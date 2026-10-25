@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meelu-api"
+version = "0.1.0"
+description = "Meelu backend — REST APIs over Postgres for the dashboard, app and agent."
+requires-python = ">=3.11"
+license = "AGPL-3.0-only"
+authors = [{ name = "Shubham Randive" }]
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "sqlalchemy>=2",
+    "psycopg[binary]",
+    "greenlet",
+    "alembic",
+    "pydantic>=2",
+    "pydantic-settings",
+    "pgvector",
+    "structlog",
+    "httpx",
+    "tenacity",
+    "onnxruntime",
+    "tokenizers",
+    "huggingface_hub",
+    "numpy",
+    "tzdata>=2026.3",
+    "apscheduler>=3.11.3",
+    "pycountry>=26.2.16",
+    "pyjwt[crypto]>=2.14",
+    "sentry-sdk[fastapi]>=2.73.0",
+]
+
+[project.optional-dependencies]
+agent = [
+    "mcp>=1.10,<2",
+    "pandas",
+    "scipy",
+    "scikit-learn",
+    "statsmodels",
+    "shap",
+    "numba>=0.59",
+]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "ruff",
+]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

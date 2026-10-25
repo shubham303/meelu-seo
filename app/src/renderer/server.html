@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'" />
+  <title>Meelu server</title>
+  <style>
+    :root {
+      --bg: #f8f5eb; --panel: #fffdf7; --edge: #e6e1d1;
+      --ink: #1f2d3d; --sub: #5b6b7f; --faint: #8fa0b3; --accent: #2563eb; --bad: #b42318;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg); color: var(--ink); padding: 24px;
+      font-family: ui-sans-serif, -apple-system, "Segoe UI", sans-serif; font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+    p { color: var(--sub); line-height: 1.5; }
+    label { display: block; font-weight: 500; margin: 18px 0 6px; }
+    input {
+      width: 100%; padding: 8px 10px; font: inherit; color: var(--ink);
+      background: var(--panel); border: 1px solid var(--edge); border-radius: 8px;
+    }
+    input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .now { margin-top: 14px; font-size: 13px; }
+    code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+    .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    button {
+      font: inherit; padding: 7px 14px; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--edge); background: var(--panel); color: var(--ink);
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button:disabled { opacity: 0.6; cursor: default; }
+    #error { color: var(--bad); margin-top: 12px; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Meelu server</h1>
+  <p>The app uses Meelu's own server unless you run Meelu yourself. To use your own server, enter its address. The app restarts to connect.</p>
+  <p class="now">Now connected to <code id="current"></code></p>
+  <label for="url">Server address</label>
+  <input id="url" type="url" placeholder="https://meelu.example.com" autocomplete="off" spellcheck="false" />
+  <p id="error" role="alert"></p>
+  <div class="row">
+    <button id="reset" hidden>Use Meelu's server</button>
+    <button id="use" class="primary">Connect</button>
+  </div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const setBusy = (busy) => { $("use").disabled = busy; $("reset").disabled = busy; };
+    window.meeluServer.current().then(({ meeluBaseUrl, custom }) => {
+      $("current").textContent = meeluBaseUrl;
+      $("reset").hidden = !custom;
+      if (custom) $("url").value = meeluBaseUrl;
+    });
+    async function run(call) {
+      $("error").textContent = "";
+      setBusy(true);
+      const result = await call();
+      if (result?.error) {
+        $("error").textContent = result.error;
+        setBusy(false);
+      }
+    }
+    $("use").addEventListener("click", () => run(() => window.meeluServer.use($("url").value)));
+    $("url").addEventListener("keydown", (e) => { if (e.key === "Enter") $("use").click(); });
+    $("reset").addEventListener("click", () => run(() => window.meeluServer.reset()));
+  </script>
+</body>
+</html>

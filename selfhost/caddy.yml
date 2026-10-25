@@ -1,0 +1,22 @@
+services:
+  caddy:
+    image: caddy:2.10.2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MEELU_DOMAIN: ${MEELU_DOMAIN}
+      AGENT_DOMAIN: ${AGENT_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - dashboard
+      - agent
+
+volumes:
+  caddy-data:
+  caddy-config:

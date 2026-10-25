@@ -1,0 +1,7 @@
+{$MEELU_DOMAIN} {
+	reverse_proxy dashboard:3000
+}
+
+{$AGENT_DOMAIN} {
+	reverse_proxy agent:8484
+}

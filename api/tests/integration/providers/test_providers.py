@@ -1,0 +1,200 @@
+from datetime import timedelta
+
+import pytest
+
+from src.core.database import unit_of_work
+from src.credits.schemas import GrantRequest
+from src.credits.service import InsufficientCreditsError, credit_service
+from src.providers.errors import ProviderRequestError
+from src.providers.registry import Caller, ProviderAdapter, ProviderFacade, VendorResponse
+from src.providers.seo_data.adapter import DEFAULT_LOCALE
+from src.providers.seo_data.service import seo_data
+from src.providers.social_search.service import social_search
+from tests.conftest import signup
+
+
+class FlakyAdapter(ProviderAdapter):
+    id = "flaky"
+    name = "Flaky"
+    capabilities = frozenset({"thing.get"})
+
+    def __init__(self):
+        self.calls = 0
+
+    async def get(self, key):
+        self.calls += 1
+        raise ProviderRequestError(self.id, 503, "flaky down")
+
+
+class StableAdapter(ProviderAdapter):
+    id = "stable"
+    name = "Stable"
+    capabilities = frozenset({"thing.get"})
+
+    def __init__(self, cost=250_000):
+        self.calls = 0
+        self.cost = cost
+
+    async def get(self, key):
+        self.calls += 1
+        return VendorResponse({"key": key, "n": self.calls}, self.cost)
+
+
+class ThingFacade(ProviderFacade):
+    domain = "things"
+    label = "things"
+
+    async def get(self, caller, key):
+        return await self.fetch(
+            caller,
+            "thing.get",
+            lambda _: {"key": key},
+            lambda a: a.get(key),
+            timedelta(hours=1),
+        )
+
+
+async def user_id_of(client, email):
+    await signup(client, email)
+    return (await client.get("/api/auth/me")).json()["data"]["id"]
+
+
+async def test_signup_grants_credits_and_ledger(client, email):
+    from tests.integration.credits.test_site_billing import make_operator
+
+    await signup(client, email)
+    r = await client.get("/api/v1/credits")
+    assert r.status_code == 200
+    assert r.json()["data"]["balanceUsd"] == 5.0
+
+    await make_operator((await client.get("/api/auth/me")).json()["data"]["id"])
+    r = await client.post("/api/v1/credits/grant", json={"amountUsd": 2.5, "note": "top up"})
+    assert r.json()["data"]["balanceUsd"] == 7.5
+
+    r = await client.get("/api/v1/credits/ledger")
+    kinds = [e["kind"] for e in r.json()["data"]]
+    assert kinds == ["grant", "grant"]
+    assert r.json()["data"][0]["note"] == "top up"
+
+
+async def test_facade_falls_back_caches_and_charges(client, email):
+    user_id = await user_id_of(client, email)
+    flaky, stable = FlakyAdapter(), StableAdapter()
+    facade = ThingFacade([flaky, stable])
+    caller = Caller(user_id=user_id)
+
+    first = await facade.get(caller, "a")
+    second = await facade.get(caller, "a")
+    assert first == second == {"key": "a", "n": 1}
+    assert flaky.calls == 1 and stable.calls == 1
+
+    r = await client.get("/api/v1/credits")
+    assert r.json()["data"]["balanceUsd"] == 4.75
+
+    r = await client.get("/api/v1/providers/calls?domain=things")
+    calls = r.json()["data"]
+    assert [c["cacheHit"] for c in calls] == [True, False]
+    assert calls[1]["provider"] == "stable"
+    assert calls[1]["chargedMicros"] == 250_000
+    assert calls[1]["vendorCostMicros"] == 250_000
+
+    r = await client.get("/api/v1/credits/ledger")
+    usage = next(e for e in r.json()["data"] if e["kind"] == "usage")
+    assert usage["providerCallId"] == calls[1]["id"]
+    assert usage["deltaMicros"] == -250_000
+
+
+async def test_facade_refuses_without_credits(client, email):
+    user_id = await user_id_of(client, email)
+    stable = StableAdapter()
+    facade = ThingFacade([stable])
+    caller = Caller(user_id=user_id)
+    async with unit_of_work() as db:
+        await credit_service.grant(db, user_id, GrantRequest(amount_usd=0.000001))
+        await db.execute(
+            __import__("sqlalchemy").text(
+                "update credit_account set balance_micros = 0 where user_id = :u"
+            ),
+            {"u": user_id},
+        )
+    with pytest.raises(InsufficientCreditsError):
+        await facade.get(caller, "b")
+    assert stable.calls == 0
+
+
+async def test_raises_when_every_adapter_fails(client, email):
+    user_id = await user_id_of(client, email)
+    facade = ThingFacade([FlakyAdapter()])
+    with pytest.raises(ProviderRequestError):
+        await facade.get(Caller(user_id=user_id), "c")
+    r = await client.get("/api/v1/providers/calls?domain=things")
+    assert r.json()["data"][0]["status"] == "error"
+
+
+async def test_status_and_platform_listing(client, email):
+    await signup(client, email)
+    r = await client.get("/api/v1/providers/status")
+    domains = {d["domain"]: d for d in r.json()["data"]}
+    assert set(domains) == {
+        "seo-data",
+        "social-listening",
+        "json-data-extractor",
+        "web-search",
+    }
+    assert domains["web-search"]["adapters"][0]["id"] == "openrouter-parallel"
+    assert domains["seo-data"]["adapters"][0]["id"] == "dataforseo"
+
+    r = await client.get("/api/v1/providers/social-listening/platforms")
+    platforms = {p["id"]: p for p in r.json()["data"]["platforms"]}
+    assert platforms["hackernews"]["available"] is True
+    assert platforms["reddit"]["available"] is True
+    assert platforms["reddit"]["access"] == "web"
+    assert not social_search.supports("search.reddit")
+    assert set(platforms) == {
+        "hackernews",
+        "stackexchange",
+        "devto",
+        "github",
+        "reddit",
+        "x",
+        "linkedin",
+        "bluesky",
+        "facebook",
+    }
+
+
+async def test_seo_tool_shapes_without_vendor(client, email):
+    user_id = await user_id_of(client, email)
+    caller = Caller(user_id=user_id)
+    assert await seo_data.keyword_overview(caller, [], DEFAULT_LOCALE) == []
+
+
+async def test_public_api_reports_failed_keywords(client, email, monkeypatch):
+    from src.providers.social_search import meelu_public
+
+    async def vendor_request(provider_id, url, *, query=None, **kwargs):
+        if query["query"] == "broken":
+            raise ProviderRequestError(provider_id, 502, "down")
+        return {
+            "hits": [
+                {
+                    "objectID": f"{query['query']}-{query['tags']}",
+                    "title": query["query"],
+                    "created_at": "2099-01-01T00:00:00Z",
+                    "author": "pg",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(meelu_public, "vendor_request", vendor_request)
+    user_id = await user_id_of(client, email)
+    result = await social_search.search_platform(
+        Caller(user_id=user_id), "hackernews", ["fine", "broken"], None, 25
+    )
+    assert len(result["posts"]) == 2
+    assert result["failedKeywords"] == ["broken"]
+
+    with pytest.raises(ProviderRequestError):
+        await social_search.search_platform(
+            Caller(user_id=user_id), "hackernews", ["broken"], None, 25
+        )
