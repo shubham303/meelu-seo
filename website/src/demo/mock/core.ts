@@ -1,5 +1,3 @@
-import { ago, DAY, HOUR, NOW } from "./rand";
-
 export class MockHttpError extends Error {
   constructor(
     public status: number,
@@ -53,5 +51,3 @@ export type Handler = (m: RegExpMatchArray, q: URLSearchParams, body: Record<str
 export type Route = [string, RegExp, Handler];
 
 export const b = (body: Record<string, unknown>, key: string) => body[key];
-
-export const demoTimes = { ago, DAY, HOUR, NOW };

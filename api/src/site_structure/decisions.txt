@@ -1,9 +1,7 @@
-WHY THIS MODULE EXISTS
+SHAPE
 
-The rebuild of site_structure, written bottom-up beside the original to fix
-the defects found while reading it, then swapped in over it (migration
-b3e9d1c4a7f2). Every table has one owning repository; services compose
-across repositories; every service and repository is a class singleton.
+Every table has one owning repository; services compose across
+repositories; every service and repository is a class singleton.
 
 
 LAYOUT
@@ -52,8 +50,7 @@ RULES
   links) ranks on structure alone. List queries order NULLS LAST.
 - pillar_page_suggestions.member_key is sha256 of the sorted, de-duplicated
   member_page_ids joined by ","; its one definition is
-  pillars/repository.py member_key(), and migration b3e9d1c4a7f2 backfilled
-  the same value.
+  pillars/repository.py member_key().
 
 
 OPEN

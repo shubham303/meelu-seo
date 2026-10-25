@@ -129,7 +129,7 @@ export function Document({
         );
         return true;
       },
-      handleDrop: (view, event) => {
+      handleDrop: (_view, event) => {
         const files = Array.from(event.dataTransfer?.files ?? []).filter((f) =>
           f.type.startsWith("image/"),
         );

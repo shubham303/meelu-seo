@@ -5,6 +5,7 @@ from sqlalchemy import text
 
 from src.agent.context import AgentContext, set_context
 from src.connected_apps import composio
+from src.connected_apps.repository import connected_apps
 from src.connected_apps.service import connected_app_service
 from src.connected_apps.tools import DESK_TOOLS
 from src.core.database import unit_of_work
@@ -375,7 +376,7 @@ async def test_sweep_removes_deleted_sites_and_abandoned_links(client, email, fa
         assert await connected_app_service.sweep(db) == 2
     assert sorted(fake.deleted) == sorted([fake.id(2), fake.id(4)])
     async with unit_of_work() as db:
-        rows = await connected_app_service.list_connections(db, user_id, site["id"])
+        rows = await connected_apps.list_for_site(db, user_id, site["id"])
     assert {(r.id, r.status) for r in rows} == {
         (kept.connection_id, "ACTIVE"),
         (finished_late.connection_id, "ACTIVE"),

@@ -1,11 +1,11 @@
 import re
 
 import src.agent.tools.core
-import src.agent_plans.tools
 import src.content.tools
 import src.data_analytics.tools as analytics_tools
 import src.notes.tools
 import src.profile.tools
+import src.providers.web_search.tools
 import src.reports.tools
 import src.site_pages.tools
 import src.technical_seo.tools  # noqa: F401
@@ -16,18 +16,7 @@ from src.agent_scope.service import agent_scope_service
 from src.core.orm import Base
 
 SITE = SiteRef(id="site_test_0001", name="Acme", domain="acme.example")
-SCRATCHPAD_TOOLS = {
-    "what_is_scratchpad",
-    "scratchpad_next",
-    "scratchpad_claim",
-    "scratchpad_update_status",
-    "scratchpad_metrics",
-    "scratchpad_get_failed",
-    "scratchpad_search",
-    "scratchpad_info",
-    "scratchpad_delete",
-}
-SHARED_READS = {"run_sql", "find_plans", "get_plan"} | SCRATCHPAD_TOOLS
+SHARED_READS = {"run_sql"}
 
 
 def catalog() -> dict[str, dict]:
@@ -88,6 +77,11 @@ def test_provider_tools_hide_until_the_scope_lists_their_domain():
     body = agent_scope_service.scope_response("ask-pages", AGENT_SCOPES["ask-pages"], SITE)
     assert "seo_ranked_keywords" not in allowed_for({"pages"}, body.writes)
     assert "seo_ranked_keywords" in allowed_for({"pages"}, body.writes, {"seo-data"})
+
+
+def test_web_search_hides_until_its_domain_is_listed():
+    assert "web_search" not in allowed_for(set(), [])
+    assert "web_search" in allowed_for(set(), [], {"web-search"})
 
 
 def test_untagged_writes_are_only_the_note_tools():

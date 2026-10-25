@@ -13,7 +13,6 @@ SiteStatus = Literal["active", "disabled"]
 
 AGENT_WRITABLE = (
     "summary",
-    "socialLinks",
     "markets",
     "language",
     "name",
@@ -60,21 +59,6 @@ def language_code(value: Any) -> str | None:
     return code
 
 
-def _social_links(value: Any) -> list[dict[str, Any]]:
-    if not isinstance(value, list):
-        raise ValueError("socialLinks must be an array.")
-    for link in value:
-        if (
-            not isinstance(link, dict)
-            or not isinstance(link.get("platform"), str)
-            or not link["platform"].strip()
-        ):
-            raise ValueError("Every socialLinks entry needs a platform.")
-        if not isinstance(link.get("url"), str) or not link["url"].strip():
-            raise ValueError("Every socialLinks entry needs a url.")
-    return value
-
-
 class SiteFilters(RequestModel):
     q: str | None = None
     domain: str | None = None
@@ -98,7 +82,6 @@ class SiteCreateRequest(RequestModel):
     language: str | None = None
     repo_url: str | None = None
     summary: str | None = None
-    social_links: list[dict[str, Any]] = Field(default_factory=list)
     sitemap_urls: list[str] = Field(default_factory=list)
     gsc_property: str | None = None
     ga_property: str | None = None
@@ -107,11 +90,6 @@ class SiteCreateRequest(RequestModel):
     @classmethod
     def _validate_domain(cls, v: Any) -> str:
         return _host(v)
-
-    @field_validator("social_links", mode="before")
-    @classmethod
-    def _validate_social_links(cls, v: Any) -> list[dict[str, Any]]:
-        return _social_links(v)
 
     @field_validator("sitemap_urls", mode="before")
     @classmethod
@@ -136,7 +114,6 @@ class SiteUpdateRequest(RequestModel):
     language: str | None = None
     repo_url: str | None = None
     summary: str | None = None
-    social_links: list[dict[str, Any]] | None = None
     sitemap_urls: list[str] | None = None
     sitemap_url_count: int | None = None
     sitemap_at_root: bool | None = None
@@ -157,11 +134,6 @@ class SiteUpdateRequest(RequestModel):
     @classmethod
     def _validate_domain(cls, v: Any) -> str | None:
         return None if v is None else _host(v)
-
-    @field_validator("social_links", mode="before")
-    @classmethod
-    def _validate_social_links(cls, v: Any) -> list[dict[str, Any]] | None:
-        return None if v is None else _social_links(v)
 
     @field_validator("sitemap_urls", mode="before")
     @classmethod
@@ -215,7 +187,6 @@ class SiteRecord(EntityModel):
     language: str | None = None
     repo_url: str | None = None
     summary: str | None = None
-    social_links: list[Any]
     sitemap_urls: list[str]
     sitemap_url_count: int | None = None
     sitemap_at_root: bool | None = None
@@ -253,7 +224,6 @@ class SiteResponse(EntityModel):
     language: str | None = None
     repo_url: str | None = None
     summary: str | None = None
-    social_links: list[Any]
     sitemap_urls: list[str]
     sitemap_url_count: int | None = None
     sitemap_at_root: bool | None = None

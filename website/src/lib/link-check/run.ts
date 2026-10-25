@@ -1,4 +1,4 @@
-import { crawlSite, MAX_PAGES, type CrawlOptions } from "@/lib/seo-audit/crawl";
+import { crawlSite, type CrawlOptions } from "@/lib/seo-audit/crawl";
 import { BROWSER_USER_AGENT, fetchUrl, pool } from "@/lib/seo-audit/net";
 import { normalise, sameSite } from "@/lib/seo-audit/url";
 import { isOk } from "@/lib/seo-audit/checks";
@@ -490,4 +490,3 @@ export async function runLinkCheck(
   return { ok: true, result };
 }
 
-export { MAX_PAGES };

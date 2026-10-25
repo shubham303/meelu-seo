@@ -17,9 +17,6 @@ READABLE_TABLES = frozenset(
         "content_pieces",
         "geo_check",
         "geo_query",
-        "lead",
-        "lead_brief",
-        "lead_run",
         "link_suggestions",
         "notes",
         "pillar_page_suggestions",
@@ -53,11 +50,6 @@ READABLE_TABLES = frozenset(
         "site_traffic_syncs",
         "site_traffic_tech_daily",
         "site_traffic_totals_daily",
-        "social_listening_config",
-        "social_listening_post",
-        "social_listening_query",
-        "social_listening_run",
-        "social_post",
         "structure_jobs",
     }
 )

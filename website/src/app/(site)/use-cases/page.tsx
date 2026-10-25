@@ -5,9 +5,9 @@ import { useCases } from "@/lib/use-cases";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Use cases: SEO, AI search, content, social listening and leads",
+  title: "Use cases: SEO, AI search, content and analytics",
   description:
-    "What Meelu does for your website: SEO, AI search, technical SEO, internal links, content writing, social listening, finding leads and data analysis.",
+    "What Meelu does for your website: SEO, AI search, technical SEO, internal links, content writing and data analysis.",
   alternates: { canonical: `${site.url}/use-cases` },
 };
 

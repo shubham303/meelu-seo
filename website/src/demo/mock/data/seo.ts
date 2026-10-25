@@ -8,8 +8,6 @@ import type {
 import { ago, DAY, hashString, NOW, seeded } from "../rand";
 import { ORIGIN } from "./site";
 
-export const LEDGERLY_DOMAIN_RANK = 310;
-
 export const LOCATION_CODES: Record<string, number> = {
   US: 2840,
   GB: 2826,
@@ -20,10 +18,6 @@ export const LOCATION_CODES: Record<string, number> = {
   DE: 2276,
   IN: 2356,
 };
-
-export function countryOf(location: number): string | undefined {
-  return Object.entries(LOCATION_CODES).find(([, code]) => code === location)?.[0];
-}
 
 const DOMAINS: Record<string, { brand: string; rank: number }> = {
   "quickbooks.intuit.com": { brand: "QuickBooks", rank: 712 },

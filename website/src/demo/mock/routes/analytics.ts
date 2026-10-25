@@ -6,7 +6,6 @@ import type {
   ReportDesk,
   ReportSummary,
 } from "@demo/lib/types";
-import { REPORT_DESKS } from "@demo/lib/types";
 import * as siteData from "../data/site";
 import * as analytics from "../data/analytics";
 import { b, MockHttpError, newId, now, ok, paginate, type Route } from "../core";
@@ -82,11 +81,6 @@ export function addReportFromAnswer(title: string, answer: string): Report {
   return addReport(title, analytics.reportHtmlFromAnswer(title, answer));
 }
 
-function reportDesk(value: unknown): ReportDesk {
-  if ((REPORT_DESKS as readonly unknown[]).includes(value)) return value as ReportDesk;
-  throw new MockHttpError(422, `desk must be one of ${REPORT_DESKS.join(", ")}.`);
-}
-
 const byNewest = (a: { updatedAt: string }, c: { updatedAt: string }) => c.updatedAt.localeCompare(a.updatedAt);
 
 export const ROUTES: Route[] = [
@@ -100,8 +94,6 @@ export const ROUTES: Route[] = [
       .map(summary);
     return paginate(rows, q);
   }],
-  ["POST", /^\/api\/v1\/reports$/, (_m, _q, body) =>
-    ok(summary(addReport(String(b(body, "title") ?? ""), String(b(body, "html") ?? ""), b(body, "createdBy") === "user" ? "user" : "agent", reportDesk(b(body, "desk")))))],
   ["GET", /^\/api\/v1\/reports\/([^/]+)$/, (m) => ok(findReport(m[1]))],
   ["PUT", /^\/api\/v1\/reports\/([^/]+)$/, (m, _q, body) => {
     const report = findReport(m[1]);
@@ -134,12 +126,6 @@ export const ROUTES: Route[] = [
     if (sdkSessionId != null) chat.sdkSessionId = String(sdkSessionId);
     chat.updatedAt = now();
     return ok(chat);
-  }],
-  ["DELETE", /^\/api\/v1\/analytics\/chats\/([^/]+)$/, (m) => {
-    const chat = findChat(m[1]);
-    state.chats = state.chats.filter((c) => c.id !== chat.id);
-    delete state.messages[chat.id];
-    return ok({ id: chat.id, deleted: true });
   }],
   ["GET", /^\/api\/v1\/analytics\/chats\/([^/]+)\/messages$/, (m, q) => {
     const chat = findChat(m[1]);

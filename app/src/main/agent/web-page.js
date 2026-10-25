@@ -7,7 +7,7 @@ import { closeWindow, renderPage } from "../render/page.js";
 
 export const WEB_PAGE_SERVER = "webpage";
 
-const READ_WEB_PAGE = "read_web_page";
+export const READ_WEB_PAGE = "read_web_page";
 const OUR_AGENT = "MeeluSEO";
 const BODY_WORDS = 1000;
 
@@ -77,8 +77,7 @@ export async function readWebPage(url) {
   };
 }
 
-export function webPageMcpServer(names) {
-  if (!(names ?? []).includes(READ_WEB_PAGE)) return null;
+export function webPageMcpServer() {
   const readTool = sdkTool(
     READ_WEB_PAGE,
     `Load any public web page in a browser, scripts included, and return what a crawl records for a page: title, meta description, headings, word count, schema, dates, link counts and the first ${BODY_WORDS} words of its text. Pages the site's robots.txt disallows are not read.`,

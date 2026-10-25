@@ -28,7 +28,6 @@ OVERVIEW_KEYWORDS_PER_REQUEST = 700
 TRENDS_PER_REQUEST = 5
 MAX_TREND_KEYWORDS = 50
 MAX_LLM_TARGETS = 10
-SERP_COMPETITOR_KEYWORDS = 100
 BULK_TARGETS = 1000
 
 TTL = timedelta(days=7)
@@ -183,36 +182,6 @@ class SeoDataProvider(ProviderFacade):
         rankings.sort(key=lambda r: r["rankGroup"])
         return {"rankings": rankings[:limit], "fetchedAt": now_iso()}
 
-    async def rival_domains(
-        self,
-        caller: Caller,
-        domain: str,
-        limit: int = 10,
-        location_code: int | None = None,
-        language_code: str | None = None,
-    ) -> dict:
-        locale = locale_of(location_code, language_code)
-        target = own_domain(domain)
-        if not target:
-            return {"rivals": []}
-        items = bundle_items(
-            await self._fetch(
-                caller,
-                "domains.competitors",
-                lambda a: a.competitors_domain(target, locale, limit),
-            )
-        )
-        rivals = [
-            {
-                "domain": i["domain"],
-                "intersections": pick(i.get("intersections")),
-                "avgPosition": pick(i.get("avg_position")),
-            }
-            for i in items
-            if i and i.get("domain") and i["domain"] != target
-        ]
-        return {"rivals": rivals[:limit]}
-
     async def serp_organic(
         self,
         caller: Caller,
@@ -335,40 +304,6 @@ class SeoDataProvider(ProviderFacade):
                 trends[keyword] = trend_points(graph, keyword, seat)
         return {"trends": trends}
 
-    async def serp_competitors(
-        self,
-        caller: Caller,
-        keywords: list[str],
-        limit: int = 10,
-        location_code: int | None = None,
-        language_code: str | None = None,
-    ) -> dict:
-        locale = locale_of(location_code, language_code)
-        sampled = normalize_keywords(keywords)[:SERP_COMPETITOR_KEYWORDS]
-        if not sampled:
-            raise ConflictError("Pass at least one keyword to sample the results pages with.")
-        items = bundle_items(
-            await self._fetch(
-                caller,
-                "serp.competitors",
-                lambda a: a.serp_competitors(sampled, locale, limit),
-            )
-        )
-        competitors = [
-            {
-                "domain": own_domain((i or {}).get("domain")),
-                "visibility": pick((i or {}).get("visibility")),
-                "avgPosition": pick((i or {}).get("avg_position")),
-                "medianPosition": pick((i or {}).get("median_position")),
-                "keywordsCount": pick((i or {}).get("keywords_count")),
-                "etv": pick((i or {}).get("etv")),
-            }
-            for i in items
-        ]
-        competitors = [c for c in competitors if c["domain"]]
-        competitors.sort(key=lambda c: -(c["visibility"] or 0))
-        return {"sampled": len(sampled), "competitors": competitors[:limit]}
-
     async def relevant_pages(
         self,
         caller: Caller,
@@ -450,7 +385,6 @@ class SeoDataProvider(ProviderFacade):
         platform: str,
         question: str,
         country: str | None = None,
-        refresh: bool = False,
     ) -> dict:
         if platform not in AI_ANSWER_PLATFORMS:
             raise ConflictError(f"No AI answers for {platform}.")
@@ -460,7 +394,6 @@ class SeoDataProvider(ProviderFacade):
             "ai.answer",
             lambda a: a.ai_answer(platform, question, country, models[a.id]),
             ttl=AI_ANSWER_TTL,
-            refresh=refresh,
         )
         return {"platform": platform, **llm_answer(first_result(envelope))}
 
@@ -470,7 +403,6 @@ class SeoDataProvider(ProviderFacade):
         question: str,
         location_code: int | None = None,
         language_code: str | None = None,
-        refresh: bool = False,
     ) -> dict:
         locale = locale_of(location_code, language_code)
         envelope = await self._fetch(
@@ -478,7 +410,6 @@ class SeoDataProvider(ProviderFacade):
             "serp.ai_overview",
             lambda a: a.serp_ai_overview(question, locale),
             ttl=AI_ANSWER_TTL,
-            refresh=refresh,
         )
         found = ai_overview_answer(first_result(envelope))
         return {

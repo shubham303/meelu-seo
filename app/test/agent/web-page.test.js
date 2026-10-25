@@ -11,10 +11,8 @@ test("the body is cut at the word cap on a line boundary and flagged", () => {
   });
 });
 
-test("the tool is registered only for a scope that lists it", () => {
-  assert.equal(webPageMcpServer(["review_link_suggestions"]), null);
-  assert.equal(webPageMcpServer(undefined), null);
-  assert.deepEqual([...webPageMcpServer(["read_web_page"]).allowed], ["read_web_page"]);
+test("the server registers read_web_page", () => {
+  assert.deepEqual([...webPageMcpServer().allowed], ["read_web_page"]);
 });
 
 test("private and non-web addresses are refused before anything is fetched", async () => {

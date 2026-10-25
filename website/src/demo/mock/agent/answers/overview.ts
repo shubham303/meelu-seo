@@ -1,7 +1,6 @@
 import { analyticsAnswer } from "./analytics";
 import { lines, link, text, tool, type Ctx, type Script } from "./common";
 import { contentPiece } from "./content";
-import { askSocial } from "./social";
 
 function splitQueries(): Script {
   return [
@@ -26,14 +25,13 @@ function splitQueries(): Script {
 export function overviewAnswer(ctx: Ctx): Script {
   const l = ctx.lower;
   if (/compete|split/.test(l)) return splitQueries();
-  if (/conversation|social/.test(l)) return [tool("add_desk"), ...askSocial(ctx)];
   if (/draft|new page|keyword worth/.test(l)) return contentPiece(ctx);
   if (/changed|search console|clicks/.test(l)) return [tool("add_desk"), ...analyticsAnswer({ ...ctx, lower: "what changed in clicks" })];
   return [
     tool("run_sql"),
     text(
       lines(
-        "From the overview I can see your pages, the last crawl, Search Console and Analytics totals and your notes. For anything deeper I load the desk that owns it — SEO, Content, Social Listening, Find Leads, GEO or Analytics — in the same reply.",
+        "From the overview I can see your pages, the last crawl, Search Console and Analytics totals and your notes. For anything deeper I load the desk that owns it — SEO, Content, GEO or Analytics — in the same reply.",
         "",
         "This is the demo, so full answers are prepared for the chips. Try one of them.",
       ),

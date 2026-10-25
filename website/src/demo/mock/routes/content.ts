@@ -12,8 +12,8 @@ const ISSUE_STATES = ["open", "fixed", "dismissed"];
 const SLUG_RE = /^\/?[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*\/?$/;
 
 function slim(p: ContentPiece): ContentPieceSlim {
-  const { id, siteId, title, slug, targetKeyword, wordCount, checks, mediaSource, mediaUrl, createdAt, updatedAt } = p;
-  return { id, siteId, title, slug, targetKeyword, wordCount, checks, mediaSource, mediaUrl, createdAt, updatedAt };
+  const { id, siteId, title, slug, targetKeyword, wordCount, checks, createdAt, updatedAt } = p;
+  return { id, siteId, title, slug, targetKeyword, wordCount, checks, createdAt, updatedAt };
 }
 
 function findPiece(id: string): ContentPiece {

@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Meelu alternatives and comparisons for small SaaS teams",
   description:
-    "How Meelu compares with Semrush, Ahrefs, Screaming Frog, Surfer, Peec AI and other SEO, GEO and social listening tools. Prices, features and who each one suits.",
+    "How Meelu compares with Semrush, Ahrefs, Screaming Frog, Surfer, Peec AI and other SEO, GEO and content tools. Prices, features and who each one suits.",
   alternates: { canonical: `${site.url}/alternatives` },
 };
 
@@ -19,9 +19,8 @@ export default function AlternativesIndex() {
       <p className="text-xs font-medium uppercase tracking-widest text-faint">Comparisons</p>
       <h1 className="mt-3 font-display text-3xl tracking-tight text-ink sm:text-4xl">Meelu compared with the tools you know.</h1>
       <p className="mt-4 text-sub text-pretty">
-        Most marketing tools do one job: an SEO suite, a crawler, a content editor, an AI visibility tracker or a Reddit
-        monitor. Meelu does SEO, GEO, content writing, social listening, finding leads and data analytics for one
-        website, and it suggests while you decide. These pages say where each tool is the better pick, and where Meelu
+        Most marketing tools do one job: an SEO suite, a crawler, a content editor, or an AI visibility tracker. Meelu does SEO,
+        GEO, content writing and data analytics for one website, and it suggests while you decide. These pages say where each tool is the better pick, and where Meelu
         is.
       </p>
 

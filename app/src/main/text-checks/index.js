@@ -16,21 +16,15 @@ const CHECKS = {
   page_rules: checkPageRules,
 };
 
-export const AVAILABLE_CHECKS = Object.keys(CHECKS);
-
-export async function runTextChecks({ text, tools, siteId, excludePageIds, excludeUrls } = {}, { cookieHeader = "", modelDir = null } = {}) {
+export async function runTextChecks({ text, siteId, excludePageIds } = {}, { cookieHeader = "", modelDir = null } = {}) {
   const body = typeof text === "string" ? text : "";
-  const wanted = Array.isArray(tools) && tools.length ? tools : AVAILABLE_CHECKS;
-  const unknown = wanted.filter((t) => !CHECKS[t]);
-  if (unknown.length) throw new Error(`Unknown check: ${unknown.join(", ")}`);
   const context = {
     siteId,
     cookieHeader,
     modelDir,
     excludePageIds: Array.isArray(excludePageIds) ? excludePageIds : [],
-    excludeUrls: Array.isArray(excludeUrls) ? excludeUrls : [],
   };
   const results = {};
-  for (const tool of wanted) results[tool] = await CHECKS[tool](body, context);
+  for (const [tool, check] of Object.entries(CHECKS)) results[tool] = await check(body, context);
   return results;
 }

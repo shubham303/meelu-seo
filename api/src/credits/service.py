@@ -59,11 +59,6 @@ class CreditService:
             billing_enabled=settings.billing_enabled,
         )
 
-    async def has_balance(self, db: AsyncSession, user_id: str, micros: int) -> bool:
-        if not settings.billing_enabled:
-            return True
-        return await credit_accounts.balance(db, user_id) >= micros
-
     async def require_balance(self, db: AsyncSession, user_id: str) -> int:
         micros = await credit_accounts.balance(db, user_id)
         floor = pricing.minimum_balance_micros()

@@ -36,28 +36,6 @@
       transform: translateX(410%);
     }
   }
-
-  /*
-   * Aliases for the shadcn names, pointed at the tokens above.
-   *
-   * Several screens were written against `text-muted-foreground`,
-   * `bg-background`, `bg-muted` and friends. Tailwind v4 generates a utility
-   * only for a token that exists, so every one of those classes was silently
-   * doing NOTHING: muted captions rendered at full ink weight, and panels had
-   * no ground of their own. It looked like sloppy design and was actually a
-   * missing variable.
-   *
-   * They are aliases rather than a rename because the alternative was ~200
-   * edits across ten files to say the same thing. New code should still use
-   * the house names; these exist so the old code is not quietly wrong.
-   */
-  --color-background: #f8f5eb;
-  --color-foreground: #1f2d3d;
-  --color-card: #fffdf7;
-  --color-muted: #f1ede0;
-  --color-muted-foreground: #5b6b7f;
-  --color-border: #e6e1d1;
-  --color-input: #d0c9b4;
 }
 
 html {

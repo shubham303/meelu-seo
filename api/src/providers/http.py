@@ -54,10 +54,8 @@ async def vendor_request(
     method: str = "GET",
     headers: dict[str, str] | None = None,
     json_body: Any = None,
-    query: dict[str, Any] | None = None,
     timeout_s: float = 30.0,
 ) -> Any:
-    params = {k: v for k, v in (query or {}).items() if v is not None}
     last: ProviderRequestError | None = None
     for attempt in range(ATTEMPTS):
         try:
@@ -66,7 +64,6 @@ async def vendor_request(
                 url,
                 headers=headers,
                 json=json_body,
-                params=params,
                 timeout=timeout_s,
             )
         except httpx.HTTPError as exc:

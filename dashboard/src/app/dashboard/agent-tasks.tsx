@@ -79,25 +79,6 @@ declare global {
         name: string;
         content: string;
       }) => Promise<{ ok?: true; canceled?: true; path?: string } | { error: string }>;
-      socialSignalsSearch?: (payload: {
-        siteId: string;
-        platforms?: string[];
-      }) => Promise<{ jobId?: string; error?: string }>;
-      socialSignalsStop?: (jobId: string) => Promise<{ stopping?: boolean; error?: string }>;
-      socialSignalsActive?: (siteId: string) => Promise<SocialSignalsSnapshot | { error: string }>;
-      socialSignalsPlatforms?: () => Promise<
-        | { platforms: Array<{ id: string; label: string; access: "direct" | "web"; available: boolean }> }
-        | { error: string }
-      >;
-      onSocialSignalsEvent?: (
-        cb: (m: { jobId: string; event: string; data: Record<string, unknown> }) => void,
-      ) => () => void;
-      findLeadsSearch?: (payload: { siteId: string; target?: number }) => Promise<{ jobId?: string; error?: string }>;
-      findLeadsStop?: (jobId: string) => Promise<{ stopping?: boolean; error?: string }>;
-      findLeadsActive?: (siteId: string) => Promise<FindLeadsSnapshot | { error: string }>;
-      onFindLeadsEvent?: (
-        cb: (m: { jobId: string; event: string; data: Record<string, unknown> }) => void,
-      ) => () => void;
     };
   }
 }
@@ -106,15 +87,6 @@ export type ConnectorsView = Record<
   string,
   { fields: Record<string, string>; updatedAt: string | null }
 >;
-
-export interface SocialSignalsSnapshot {
-  jobId: string | null;
-  stopping: boolean;
-  startedAt: number | null;
-  progress: Array<{ event: string; data: Record<string, unknown> }>;
-}
-
-export type FindLeadsSnapshot = SocialSignalsSnapshot;
 
 export interface OwnKeysView {
   anthropic: { saved: boolean; defaultModel: string };
@@ -1087,81 +1059,4 @@ function AgentTaskChat({
     </div>,
     document.body,
   );
-}
-
-export function AgentLaunchButton({
-  title,
-  hint,
-  onClick,
-}: {
-  title: string;
-  hint: string;
-  onClick: () => void;
-}) {
-  const isApp = useIsApp();
-  if (!isApp) return null;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full flex items-center gap-2.5 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2.5 text-left transition-colors hover:border-accent/50 cursor-pointer"
-    >
-      <Sparkles size={15} className="text-accent shrink-0" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm text-accent font-medium">{title}</span>
-        <span className="block text-xs text-sub">{hint}</span>
-      </span>
-    </button>
-  );
-}
-
-export async function runInlineTurn({
-  action,
-  message,
-  form,
-}: {
-  action: string;
-  message: string;
-  form?: Record<string, string | undefined>;
-}): Promise<string> {
-  const bridge = typeof window !== "undefined" ? window.meeluAgent : undefined;
-  if (!bridge) throw new Error("Meelu drafts on your device — open this in the Meelu app.");
-
-  const site = currentSiteId();
-  let text = "";
-
-  await new Promise<void>((resolve, reject) => {
-    let turnId: string | null = null;
-    const off = bridge.onEvent((m) => {
-      if (turnId === null || m.turnId !== turnId) return;
-      if (m.event === "text" && typeof m.data.text === "string") text += m.data.text;
-      if (m.event === "done") {
-        off();
-        if (!m.data.ok && typeof m.data.error === "string") reject(new Error(m.data.error));
-        else resolve();
-      }
-    });
-    bridge
-      .runTurn({
-        action,
-        siteId: site && site !== GLOBAL ? site : null,
-        message,
-        form: form ?? {},
-        model: taskModel() ?? undefined,
-      })
-      .then((res) => {
-        if (res.error || !res.turnId) {
-          off();
-          reject(new Error(res.error ?? "The app could not start the draft."));
-          return;
-        }
-        turnId = res.turnId;
-      })
-      .catch((err) => {
-        off();
-        reject(err instanceof Error ? err : new Error(String(err)));
-      });
-  });
-
-  return text.trim();
 }

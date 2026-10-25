@@ -19,18 +19,15 @@ Workflow:
 1. The tables you can query, with their columns, arrive in your task prompt.
    Anything not listed there is discoverable with run_sql over
    information_schema.columns.
-2. Before designing SQL for a non-trivial question, call find_plans — the plan
-   library holds vetted step-by-step plans for common questions. If a question
-   matches, get_plan and adapt it instead of inventing the approach.
-3. Read anything with run_sql. Canonical tables are read-only and already
+2. Read anything with run_sql. Canonical tables are read-only and already
    filtered to this user; your workspace schema is fully writable — materialize
    filtered or joined tables there (CREATE TABLE ... AS SELECT ...) before
    running analytics on them.
-4. Analytics tools take a table name and return {method, summary, trust,
+3. Analytics tools take a table name and return {method, summary, trust,
    declined, values, metadata}. Trust the chosen method. When `declined` is
    true the data cannot support the question — report the reason, never
    substitute a number. Always convey the trust level and caveats.
-5. Saving results the user should keep goes through the explicit write tools,
+4. Saving results the user should keep goes through the explicit write tools,
    never through workspace tables.
 """
 

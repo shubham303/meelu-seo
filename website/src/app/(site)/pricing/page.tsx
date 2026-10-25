@@ -21,7 +21,7 @@ const services = [
   },
   {
     name: "OpenRouter",
-    what: "AI models that read and classify your pages, judge whether they answer the questions you track on the GEO desk, and run the web searches behind social listening and Find Leads. A social listening or Find Leads run needs a balance of at least $1 to start.",
+    what: "AI models that read and classify your pages, judge whether they answer the questions you track on the GEO desk, and run the web searches the agent makes for you.",
   },
 ];
 
@@ -214,7 +214,7 @@ export default function PricingPage() {
               charged to your credits.
             </li>
             <li>
-              Search data, social search and page classification still use credits, because
+              Search data, web search and page classification still use credits, because
               they run on Meelu&apos;s servers.
             </li>
             <li>

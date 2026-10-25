@@ -18,12 +18,6 @@ export const LABEL_DOT: Record<Label, string> = {
   negative: "bg-bad",
 };
 
-export const LABEL_FILL: Record<Label, string> = {
-  positive: "bg-good",
-  neutral: "bg-edge2",
-  negative: "bg-bad",
-};
-
 export function LabelPill({ label }: { label: Label }) {
   return (
     <span

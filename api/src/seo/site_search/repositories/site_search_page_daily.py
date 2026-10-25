@@ -270,7 +270,7 @@ class SiteSearchPageDailyRepository:
         )
 
     async def page_positions(
-        self, db: AsyncSession, site_id: str, pages: list[str], days: int = WINDOW_DAYS
+        self, db: AsyncSession, site_id: str, pages: list[str]
     ) -> dict[str, tuple[float, int]]:
         if not pages:
             return {}
@@ -292,7 +292,7 @@ class SiteSearchPageDailyRepository:
             {
                 "site_id": site_id,
                 "pages": list({strip_slash(p) for p in pages}),
-                "days": days,
+                "days": WINDOW_DAYS,
             },
         )
         return {str(r.page): (float(r.position), int(r.impressions)) for r in rows}

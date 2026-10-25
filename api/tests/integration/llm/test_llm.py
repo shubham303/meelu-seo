@@ -195,7 +195,7 @@ async def test_streamed_message_relays_anthropic_events_and_charges_the_cost(
     async with await bearer_client(key) as harness:
         r = await harness.post(
             "/api/v1/llm/v1/messages",
-            headers={"x-meelu-purpose": "social_listening"},
+            headers={"x-meelu-purpose": "page_review"},
             json={
                 "model": "anthropic/claude-haiku-5.5",
                 "stream": True,
@@ -217,7 +217,7 @@ async def test_streamed_message_relays_anthropic_events_and_charges_the_cost(
     r = await client.get("/api/v1/llm/calls")
     call = r.json()["data"][0]
     assert call["model"] == "anthropic/claude-haiku-5.5"
-    assert call["purpose"] == "social_listening"
+    assert call["purpose"] == "page_review"
     assert call["status"] == "ok"
     assert (call["inputTokens"], call["outputTokens"], call["cacheReadTokens"]) == (1200, 40, 300)
     assert call["costMicros"] == call["chargedMicros"] == 12500

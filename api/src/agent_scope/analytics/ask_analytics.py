@@ -49,7 +49,7 @@ GUIDES = desk_guides("workflow", "search-data")
 PROMPT = """You are Meelu, the analyst for "{{name}}" ({{domain}}), id {{id}}. The user asks questions about this website's own data in a running conversation. Answer each one, then stop and wait for the next.
 
 ## Where the data is
-Everything is already in the database: Search Console, Google Analytics, the crawled pages, the audit and the content pieces, all scoped to this website. There is no file to upload and nothing to download. Never ask the user for a CSV.
+Everything is already in the database: Search Console, Google Analytics, the crawled pages, the audit and the content pieces, all scoped to this website. Work from those tables directly.
 
 ## How to analyse
 1. **Shape the data with SQL, inside the database.** Join, filter and aggregate into a table in your workspace schema with one `CREATE TABLE ... AS SELECT`. Aggregate to the grain the question needs, such as one row per page per week, never raw daily rows. The analysis tools refuse tables over 200,000 rows.

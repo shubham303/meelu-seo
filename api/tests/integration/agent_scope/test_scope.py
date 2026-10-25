@@ -9,7 +9,6 @@ from src.agent_scope.registry import (
     AGENT_SCOPES,
     DESK_NAMES,
     WRITE_TOOL_NAMES,
-    desk_writes,
 )
 from src.agent_scope.service import agent_scope_service
 from src.core.orm import Base
@@ -64,36 +63,12 @@ def test_payload_shape(action):
 def test_profile_setup_sees_only_the_profile():
     scope = AGENT_SCOPES["profile-setup"]
     assert scope.desk == "profile"
-    assert scope.table_names == {"profile", "notes"}
+    assert {t.__tablename__ for t in scope.tables} == {"profile", "notes"}
     assert agent_scope_service.scope_response("profile-setup", scope, None).writes == [
         "save_profile",
         "clear_profile_fields",
+        "delete_profile",
     ]
-
-
-def test_desk_writes_union_the_desks_actions():
-    assert desk_writes("site") == {
-        "save_site_market",
-        "create_site_issue",
-        "reject_issue",
-        "restore_issue",
-        "start_structure_job",
-        "propose_hierarchy_links",
-        "propose_unlinked_mentions",
-        "propose_links_from_table",
-        "propose_link_removals",
-        "screen_link_suggestions",
-        "rank_link_suggestions",
-        "propose_pillar_pages",
-        "screen_pillar_suggestions",
-        "rank_pillar_suggestions",
-        "finish_structure_job",
-        "reconcile_structure_suggestions",
-        "delete_structure_suggestion",
-        "save_note",
-        "update_note",
-        "delete_note",
-    }
 
 
 def test_scope_response_merges_added_desks():
@@ -105,14 +80,12 @@ def test_scope_response_merges_added_desks():
         "crm",
         "docs",
         "email",
-        "find-leads",
         "geo",
         "pages",
         "profile",
         "seo",
         "site",
         "social",
-        "social-listening",
     ]
     merged = agent_scope_service.scope_response(
         "issue-review", AGENT_SCOPES["issue-review"], SITE, "content,analytics"
@@ -126,14 +99,12 @@ def test_scope_response_merges_added_desks():
         "crm",
         "docs",
         "email",
-        "find-leads",
         "geo",
         "pages",
         "profile",
         "seo",
         "site",
         "social",
-        "social-listening",
     ]
     with pytest.raises(HTTPException):
         agent_scope_service.scope_response(
@@ -184,6 +155,7 @@ async def test_endpoint_serves_the_scope(scope_client, email):
     assert body["writes"] == [
         "reject_issue",
         "restore_issue",
+        "update_issue",
         "save_report",
         "update_report",
         "save_note",

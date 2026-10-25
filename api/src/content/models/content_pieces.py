@@ -26,8 +26,6 @@ class ContentPiece(EntityMixin, SiteScopedMixin, Base):
     media_alt: Mapped[str | None]
     media_width: Mapped[int | None] = mapped_column(Integer)
     media_height: Mapped[int | None] = mapped_column(Integer)
-    media_credit_name: Mapped[str | None]
-    media_credit_url: Mapped[str | None]
     media_upload_id: Mapped[str | None] = mapped_column(
         ForeignKey("post_media.id", ondelete="SET NULL")
     )

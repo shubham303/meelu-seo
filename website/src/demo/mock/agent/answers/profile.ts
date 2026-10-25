@@ -66,7 +66,7 @@ function voice(ctx: Ctx): Script {
   ctx.memory.awaiting = (c) => {
     const said = c.message.trim().replace(/\s+/g, " ");
     const description = `Plain and direct, first person. ${said.length > 20 ? `In their words: ${said.slice(0, 220)}${said.length > 220 ? "…" : ""}` : ""} Short sentences, specific numbers over adjectives, no hype, no exclamation marks.`.replace(/\s+/g, " ").trim();
-    c.memory.pending = () => [saveStep({ writingVoice: description }, "Saved your voice. Drafts on the Content desk and replies on Social Listening use it from now on.")];
+    c.memory.pending = () => [saveStep({ writingVoice: description }, "Saved your voice. Drafts on the Content desk use it from now on.")];
     return [text(lines("Here is how I would describe it:", "", `> ${description}`, "", "Would you recognise that as you? Say **yes** to save it, or tell me what to change."))];
   };
   return [text("Two questions. What do you sound like at your best — tone, sentence length, words you like? And what do you never want to sound like?")];

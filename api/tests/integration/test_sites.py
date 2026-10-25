@@ -21,7 +21,6 @@ async def test_sites_create_and_list(client, email):
     site = await create_site(client, "https://Example.com/shop", "Example")
     assert site["domain"] == "example.com"
     assert site["name"] == "Example"
-    assert site["socialLinks"] == []
     assert site["sitemapUrls"] == []
     assert "userId" not in site
     assert "seq" not in site
@@ -149,25 +148,17 @@ async def test_current_site_agent_patch(client, email):
     assert r.json() == {
         "error": {
             "message": "gscProperty is not part of the website record. This endpoint accepts "
-            "summary, socialLinks, markets, language, name, domain, repoUrl, sitemapUrls."
+            "summary, markets, language, name, domain, repoUrl, sitemapUrls."
         }
     }
 
     r = await client.patch(
         "/api/v1/site",
-        json={
-            "summary": "A solo site",
-            "socialLinks": [{"platform": "x", "url": "https://x.com/solo"}],
-        },
+        json={"summary": "A solo site"},
     )
     assert r.status_code == 200
     site = r.json()["data"]
     assert site["summary"] == "A solo site"
-    assert site["socialLinks"] == [{"platform": "x", "url": "https://x.com/solo"}]
-
-    r = await client.patch("/api/v1/site", json={"socialLinks": [{"platform": "x"}]})
-    assert r.status_code == 400
-    assert r.json() == {"error": {"message": "Every socialLinks entry needs a url."}}
 
     r = await client.delete("/api/v1/site")
     assert r.status_code == 200

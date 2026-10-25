@@ -353,14 +353,6 @@ class SitePageRepository:
             ),
         )
 
-    async def list_for_site(self, db: AsyncSession, site_id: str) -> list[SitePageRecord]:
-        rows = (
-            await db.execute(
-                select(SitePage).where(SitePage.site_id == site_id).order_by(SitePage.seq.asc())
-            )
-        ).scalars()
-        return [SitePageRecord.model_validate(p) for p in rows]
-
     async def get(self, db: AsyncSession, site_id: str, page_id: str) -> SitePageRecord | None:
         return self._record(await self._load(db, site_id, page_id=page_id))
 
@@ -408,14 +400,6 @@ class SitePageRepository:
             )
         )
         return {r.id: r.url for r in rows}
-
-    async def list_refs_by_ids(
-        self, db: AsyncSession, site_id: str, ids: list[str]
-    ) -> list[SitePageRef]:
-        return [
-            SitePageRef(id=page_id, url=url)
-            for page_id, url in (await self.urls_by_ids(db, site_id, ids)).items()
-        ]
 
     async def content_hashes_by_ids(
         self, db: AsyncSession, site_id: str, ids: list[str]
@@ -481,10 +465,6 @@ class SitePageRepository:
             select(SitePage.id, SitePage.url).where(SitePage.site_id == site_id, LIVE)
         )
         return [SitePageRef(id=r.id, url=r.url) for r in rows]
-
-    async def live_ids(self, db: AsyncSession, site_id: str) -> set[str]:
-        rows = await db.execute(select(SitePage.id).where(SitePage.site_id == site_id, LIVE))
-        return set(rows.scalars().all())
 
     async def gone_ids(
         self, db: AsyncSession, site_id: str, ids: list[str] | None = None
@@ -602,9 +582,7 @@ class SitePageRepository:
         )
         return [RenderEligiblePage.model_validate(dict(r)) for r in rows.mappings()]
 
-    async def crawl_known_pages(
-        self, db: AsyncSession, site_id: str, limit: int = 20_000
-    ) -> list[CrawlKnownPageRecord]:
+    async def crawl_known_pages(self, db: AsyncSession, site_id: str) -> list[CrawlKnownPageRecord]:
         rows = (
             await db.execute(
                 text(
@@ -612,10 +590,10 @@ class SitePageRepository:
     select url, content_hash, etag, last_modified, inlinks
       from site_pages
      where site_id = :site_id
-     limit :limit
+     limit 20000
     """
                 ),
-                {"site_id": site_id, "limit": limit},
+                {"site_id": site_id},
             )
         ).mappings()
         return [

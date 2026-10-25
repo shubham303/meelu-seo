@@ -32,4 +32,3 @@ export function baseLexicon(): Map<string, number> {
   return map;
 }
 
-export const LEXICON_SIZE = 7483;

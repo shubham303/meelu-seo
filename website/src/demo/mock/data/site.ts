@@ -677,11 +677,6 @@ export const SITE: SiteProfile = {
     "publishes a weekly blog on invoicing, tax and cash flow for self-employed people, and " +
     "carries a set of comparison pages against QuickBooks, FreshBooks, Wave and Xero. The voice is " +
     "plain and slightly dry; it explains rather than sells.",
-  socialLinks: [
-    { platform: "linkedin", url: "https://www.linkedin.com/company/ledgerly", handle: "ledgerly" },
-    { platform: "x", url: "https://x.com/ledgerlyapp", handle: "@ledgerlyapp" },
-    { platform: "youtube", url: "https://www.youtube.com/@ledgerly", handle: "@ledgerly" },
-  ],
   sitemapUrls: ["https://ledgerly.app/sitemap.xml"],
   sitemapUrlCount: PAGES.filter((p) => p.inSitemap).length,
   sitemapAtRoot: true,
@@ -897,14 +892,6 @@ export const ISSUE_SEEDS: IssueSeed[] = [
   { scope: "pages", kind: "mobile-viewport-overflow", issueType: "mobile", severity: "p2", issue: "Content is wider than the screen on mobile, so the page scrolls sideways.", paths: ["/changelog", "/docs/api"] },
 ];
 
-export const ISSUE_GROUPS: Array<{ kind: SiteIssueKind; scope: "site" | "pages"; state: SiteIssueState }> = ISSUE_SEEDS.flatMap((seed) => {
-  const state = seed.state ?? "open";
-  const rejectedPaths = Object.keys(seed.rejected ?? {});
-  const rows = [{ kind: seed.kind, scope: seed.scope, state }];
-  if (state === "open" && rejectedPaths.length) rows.push({ kind: seed.kind, scope: seed.scope, state: "rejected" });
-  return rows;
-});
-
 export const RENDERED: Record<SiteRenderDevice, { pages: number; at: string; jobAt: string; total: number }> = {
   desktop: { pages: 40, at: ago(DAY - 14 * 60_000), jobAt: ago(DAY), total: 40 },
   mobile: { pages: 24, at: ago(3 * DAY - 9 * 60_000), jobAt: ago(3 * DAY), total: 24 },
@@ -940,7 +927,6 @@ export const CRAWL_JOBS: SiteCrawlJob[] = [
     unchanged: fetched - j.changed - j.newPages,
     failed: j.status === "cancelled" ? 1 : 3,
     pagesStored: fetched,
-    passagesStored: j.status === "cancelled" ? 212 : 1_386,
     complete: j.status === "completed",
     stopReason: j.stopReason,
     notes: [],

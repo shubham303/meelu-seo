@@ -106,7 +106,6 @@ async def test_page_lookups(seeded):
         assert await site_pages.gone_ids(db, site_id, [home, gone]) == {gone}
         assert await site_pages.gone_ids(db, site_id, [home]) == set()
         assert set(await site_pages.changed_at_by_id(db, site_id, [a])) == {a}
-        assert await site_pages.live_ids(db, site_id) == {home, a}
         by_path = await site_pages.list_by_paths(db, site_id, ["/a/", "/"])
         assert {p.id for p in by_path} == {home, a}
         by_url = await site_pages.list_by_urls(db, site_id, ["https://example.com/a/"])
@@ -134,10 +133,8 @@ async def test_link_queries_and_graph_writes(seeded):
         assert set(await site_page_links.existing_pairs(db, site_id, [(home, a), (a, a)])) == {
             (home, a)
         }
-        assert await site_page_links.pairs_among(db, site_id, [home, a]) == {(home, a), (a, home)}
         assert await site_page_links.pairs_into(db, site_id, [a]) == {(home, a)}
         assert await site_page_links.pairs_into(db, site_id, []) == set()
-        assert await site_page_links.src_ids_linking_to(db, site_id, a) == {home}
         assert await site_page_links.inlink_counts(db, site_id, [a]) == {a: 1}
         assert (await site_page_links.outlink_counts(db, site_id, "body"))[home] == 1
         assert await site_page_links.out_link_counts_by_src_ids(db, site_id, [home]) == {home: 1}
@@ -211,10 +208,7 @@ async def test_chunk_and_extraction_queries(seeded):
         assert [h.page_id for h in hits] == [a]
         sem = await site_chunks.semantic_hits(db, site_id, [0.1] * 384, "m", 0.0, 10)
         assert [h.page_id for h in sem] == [a]
-        best = await site_chunks.best_similarity_by_page(db, site_id, [0.1] * 384)
-        assert best[a] == pytest.approx(1.0)
         assert len(await site_chunks.page_vectors(db, site_id)) == 1
-        assert await site_chunks.mean_embedding(db, site_id, [a]) is not None
         sims = await site_chunks.chunk_page_similarities(db, site_id, [(first, a)])
         assert sims[(first, a)] == pytest.approx(1.0)
         assert await site_chunks.page_similarities(db, site_id, [(a, a)]) == {

@@ -11,7 +11,6 @@ import { api, useApi, useCurrentSite } from "@/lib/use-api";
 import { useIsApp } from "@/lib/use-app-mode";
 import { useCredits } from "@/lib/use-credits";
 import { cn } from "@/lib/utils";
-import { MCP_CATALOG } from "@/lib/mcp-catalog";
 import type { SiteProfile } from "@/lib/types";
 
 function pausedTitle(deletesAt: string | null | undefined): string {

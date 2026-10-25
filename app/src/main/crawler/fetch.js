@@ -4,7 +4,7 @@ import { normalise } from "./url.js";
 
 const robotsParser = robotsParserModule.default ?? robotsParserModule;
 
-export const USER_AGENT = "MeeluSEO/1.0 (+https://meelu.app/crawler)";
+export const USER_AGENT = "MeeluSEO/1.0 (+https://meelu.tech)";
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 const MAX_HOPS = 5;

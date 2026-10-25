@@ -56,7 +56,6 @@ class CrawlJobRecord(EntityModel):
     unchanged: int
     failed: int
     pages_stored: int
-    passages_stored: int
     complete: bool
     error: str | None = None
     stop_reason: str | None = None

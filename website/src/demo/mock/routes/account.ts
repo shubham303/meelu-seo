@@ -99,7 +99,6 @@ function applySiteChanges(site: SiteProfile, body: Record<string, unknown>): Sit
   if (typeof body.repoUrl === "string") changes.repoUrl = body.repoUrl;
   if (typeof body.summary === "string") changes.summary = body.summary;
   if (Array.isArray(body.sitemapUrls)) changes.sitemapUrls = body.sitemapUrls.map(String).filter((u) => u.trim());
-  if (Array.isArray(body.socialLinks)) changes.socialLinks = body.socialLinks as SiteProfile["socialLinks"];
   Object.assign(site, changes, { updatedAt: now() });
   return site;
 }
@@ -173,7 +172,6 @@ function randomHex(length: number): string {
 export const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/site$/, () => ok(currentSite())],
   ["PUT", /^\/api\/v1\/site$/, (_m, _q, body) => ok(applySiteChanges(currentSite(), body))],
-  ["PATCH", /^\/api\/v1\/site$/, (_m, _q, body) => ok(applySiteChanges(currentSite(), body))],
 
   ["GET", /^\/api\/v1\/sites$/, (_m, q) => {
     const needle = q.get("q")?.toLowerCase().trim();
@@ -207,7 +205,6 @@ export const ROUTES: Route[] = [
       deletesAt: funded ? null : new Date(Date.now() + credits.PAUSED_RETENTION_DAYS * DAY).toISOString(),
       markets: [],
       language: null,
-      socialLinks: [],
       sitemapUrls: [],
       lastCrawledAt: null,
       gscProperty: null,
@@ -218,9 +215,6 @@ export const ROUTES: Route[] = [
     if (funded) chargeCredits("site_day", `${domain} · one day`, -price);
     return ok(site);
   }],
-  ["GET", /^\/api\/v1\/sites\/([^/]+)$/, (m) => ok(siteOrThrow(m[1]))],
-  ["PUT", /^\/api\/v1\/sites\/([^/]+)$/, (m, _q, body) => ok(applySiteChanges(siteOrThrow(m[1]), body))],
-  ["PATCH", /^\/api\/v1\/sites\/([^/]+)$/, (m, _q, body) => ok(applySiteChanges(siteOrThrow(m[1]), body))],
   ["DELETE", /^\/api\/v1\/sites\/([^/]+)$/, (m) => {
     const site = siteOrThrow(m[1]);
     if (site.id === siteData.SITE_ID) {
@@ -285,19 +279,14 @@ export const ROUTES: Route[] = [
     state.notes.unshift(note);
     return ok(note);
   }],
-  ["GET", /^\/api\/v1\/notes\/([^/]+)$/, (m) => {
-    const note = state.notes.find((n) => n.id === m[1]);
-    if (!note) throw new MockHttpError(404, "Not found");
-    return ok(note);
-  }],
-  ...(["PUT", "PATCH"] as const).map((method): Route => [method, /^\/api\/v1\/notes\/([^/]+)$/, (m, _q, body) => {
+  ["PUT", /^\/api\/v1\/notes\/([^/]+)$/, (m, _q, body) => {
     const note = state.notes.find((n) => n.id === m[1]);
     if (!note) throw new MockHttpError(404, "Not found");
     if (body.note !== undefined && body.note !== null) note.note = noteText(body.note);
     if (body.kind !== undefined && body.kind !== null) note.kind = noteKind(body.kind);
     note.updatedAt = now();
     return ok(note);
-  }]),
+  }],
   ["DELETE", /^\/api\/v1\/notes\/([^/]+)$/, (m) => {
     if (!state.notes.some((n) => n.id === m[1])) throw new MockHttpError(404, "Not found");
     state.notes = state.notes.filter((n) => n.id !== m[1]);
@@ -360,7 +349,6 @@ export const ROUTES: Route[] = [
     state.prompts.push(prompt);
     return ok(prompt);
   }],
-  ["GET", /^\/api\/v1\/user-prompts\/([^/]+)$/, (m) => ok(promptOrThrow(m[1]))],
   ["PATCH", /^\/api\/v1\/user-prompts\/([^/]+)$/, (m, _q, body) => {
     const prompt = promptOrThrow(m[1]);
     if (body.label !== undefined && body.label !== null) prompt.label = promptText(body.label, "name", 80);

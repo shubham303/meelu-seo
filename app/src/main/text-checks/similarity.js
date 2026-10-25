@@ -163,7 +163,7 @@ function paragraphIssue(paragraph, page, match) {
 const ISSUE_ORDER = { duplicate_page: 0, duplicate_paragraph: 1, similar_paragraph: 2 };
 
 export async function checkSimilarity(text, context = {}, { loadPages = sitePageTexts } = {}) {
-  const { siteId, cookieHeader = "", excludePageIds = [], excludeUrls = [] } = context;
+  const { siteId, cookieHeader = "", excludePageIds = [] } = context;
   const draftParagraphs = markdownParagraphs(text).map((p) => ({ ...p, print: fingerprint(p.text) }));
   const draftText = draftParagraphs.map((p) => p.text).join("\n");
   const draft = documentPrint(draftParagraphs.map((p) => p.print));
@@ -180,9 +180,8 @@ export async function checkSimilarity(text, context = {}, { loadPages = sitePage
   if (!paragraphs.length && draft.words < MIN_PAGE_WORDS) return { summary: empty, issues: [] };
 
   const skipIds = new Set(excludePageIds);
-  const skipUrls = new Set(excludeUrls.map((u) => String(u).replace(/\/$/, "")));
   const pages = (await loadPages({ siteId, cookieHeader }))
-    .filter((page) => !skipIds.has(page.id) && !skipUrls.has(page.url.replace(/\/$/, "")))
+    .filter((page) => !skipIds.has(page.id))
     .map((page) => {
       const all = pageParagraphs(page.bodyText).map((t) => ({ text: t, print: fingerprint(t) }));
       return {

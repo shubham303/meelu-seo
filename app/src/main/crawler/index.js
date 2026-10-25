@@ -1,6 +1,5 @@
 import { ENV_DEFAULTS, meeluAuthHeaders } from "../config.js";
 import { apiFetch } from "../net.js";
-import { runRender } from "../render/index.js";
 import { crawlSite } from "./crawler.js";
 import { crawlToken } from "./token.js";
 
@@ -35,10 +34,6 @@ export function requestCrawlStop(jobId) {
 }
 
 export async function runCrawl(params, emit, options = {}) {
-  if (params?.render === "desktop" || params?.render === "mobile") {
-    const { render, ...rest } = params;
-    return runRender({ ...rest, device: render }, options.emitRender ?? emit, options);
-  }
   const { siteId, sitemapUrls, trigger = "user" } = params ?? {};
   const cookieHeader = options.cookieHeader ?? "";
   if (!siteId) throw new Error("A crawl needs a website — no siteId was passed.");

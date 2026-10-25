@@ -348,50 +348,6 @@ class SiteChunkRepository:
         )
         return {r.page_id: [float(v) for v in r.vector] for r in rows}
 
-    async def best_similarity_by_page(
-        self,
-        db: AsyncSession,
-        site_id: str,
-        embedding: list[float],
-        page_ids: list[str] | None = None,
-        limit: int | None = None,
-    ) -> dict[str, float]:
-        if page_ids is not None and not page_ids:
-            return {}
-        similarity = func.max(1 - SiteChunk.embedding.cosine_distance(embedding)).label(
-            "similarity"
-        )
-        conds: list[Any] = [SiteChunk.site_id == site_id, SiteChunk.embedding.is_not(None)]
-        if page_ids is not None:
-            conds.append(SiteChunk.page_id.in_(set(page_ids)))
-        query = (
-            select(SiteChunk.page_id, similarity)
-            .where(*conds)
-            .group_by(SiteChunk.page_id)
-            .order_by(similarity.desc())
-        )
-        if limit is not None:
-            query = query.limit(limit)
-        rows = await db.execute(query)
-        return {r.page_id: float(r.similarity) for r in rows}
-
-    async def mean_embedding(
-        self, db: AsyncSession, site_id: str, page_ids: list[str], ordinal: int = 0
-    ) -> list[float] | None:
-        if not page_ids:
-            return None
-        found = (
-            await db.execute(
-                select(func.avg(SiteChunk.embedding, type_=Vector(EMBEDDING_DIMENSIONS))).where(
-                    SiteChunk.site_id == site_id,
-                    SiteChunk.page_id.in_(set(page_ids)),
-                    SiteChunk.ordinal == ordinal,
-                    SiteChunk.embedding.is_not(None),
-                )
-            )
-        ).scalar_one_or_none()
-        return None if found is None else [float(v) for v in found]
-
     async def replace_for_page(
         self,
         db: AsyncSession,

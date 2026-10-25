@@ -9,19 +9,16 @@ GUIDES: dict[str, str] = {
    contradicts your plan is the answer, not an obstacle.
 1. This prompt lists the tables you can query, and their columns, under
    "The database". You need no discovery call before writing SQL.
-2. Call `find_plans` before inventing SQL for a non-trivial question. The plan
-   library holds vetted approaches for common questions. Read a match with
-   `get_plan`. That is faster and safer than deriving the approach yourself.
-3. Explore with `run_sql`. Canonical tables are read-only and RLS-filtered to this
+2. Explore with `run_sql`. Canonical tables are read-only and RLS-filtered to this
    user; always filter site-scoped tables by the current `site_id`.
-4. For anything beyond plain SQL, make a working table in your workspace
+3. For anything beyond plain SQL, make a working table in your workspace
    schema: `CREATE TABLE my_view AS SELECT ... FROM public.some_table WHERE
    site_id = '...'`. Analytics tools that write columns only run on workspace
    tables.
-5. Each result carries the method, a summary, a trust block, a declined
+4. Each result carries the method, a summary, a trust block, a declined
    flag, the values and the metadata. When `declined` is true, report the reason. Never put
    in a number of your own. Always pass the trust level and caveats to the user.
-6. Save results the user should keep with the write tools. Workspace tables are
+5. Save results the user should keep with the write tools. Workspace tables are
    scratch: useful across a conversation, but not product data.
 """,
     "search-data": """\
@@ -218,34 +215,6 @@ asks.
   the shared wording. `suggestion` is a proposed fix when the checker had one.
   `state` is open, fixed or dismissed.
 """,
-    "social-listening": """\
-## Social listening
-
-- `social_post`: one row per public post Meelu has fetched for any site,
-  kept 30 days. You can read only the posts tied to this site. It holds the
-  content (`platform`, `url`, `title`, `text`, `author_handle`,
-  `author_name`, `posted_at`, `engagement`, `context`) and `fetched_at`, when
-  Meelu first saw it.
-- `social_listening_post`: this site's posts, one row per post, joined to
-  `social_post` by `post_id`. `status` is candidate (fetched, awaiting the
-  meaning check), matched (close in meaning to a line, awaiting the judge),
-  then the user's own states: to_reply, drafted, replied, skipped, rejected
-  (the user marked it not relevant). Posts that fail the meaning check or
-  the judge are deleted, so there are no dropped rows. `similarity` is the
-  0-1 cosine score against the line in `query_id`; `keep_reason` is the
-  judge's one-line why; `suggested_angle` is a reply angle; `reply_text` is
-  the user's own words; `run_id` is the run that found it.
-- `social_listening_query`: the lines of plain text the user listens for, at
-  most 30 per site. `enabled` gates one; `source` is user or suggested;
-  `keywords` are the two search phrases the run extracted from it.
-- `social_listening_config`: one row per site: the `platforms` list. The
-  meaning check keeps a post when its similarity to a line is at least 0.8.
-- `social_listening_run`: one row per run (always started by the user) with
-  `fetched_count`, `matched_count`, `kept_count`, per-platform
-  `platform_stats` (posts from the platform, posts from Meelu's shared store,
-  keywords that failed) and its terminal status. Each run looks back at
-  most 7 days.
-""",
     "geo": """\
 ## GEO
 
@@ -268,29 +237,6 @@ asks.
   the advice for the owner.
 - A check costs credits (three AI answers and a few model calls) and takes a
   minute or two. Checks run on the server; read `geo_check` for the outcome.
-""",
-    "find-leads": """\
-## Find leads
-
-- `lead_brief`: who the user wants to reach, one plain sentence each, at most
-  10 per site. `enabled` gates one; `source` is user or suggested; `sources`
-  lists where a run looks (posts, linkedin, web); `plan` holds the searches
-  the run built from the text (two post keywords and a LinkedIn query).
-- `lead`: one row per person, unique per site by `identity_key`
-  (platform:handle, linkedin:id, email:address or web:domain). `status` is
-  candidate (found, awaiting the first check), shortlisted (passed it,
-  awaiting the activity read and final check), then the user's own states:
-  new, contacted, discarded. People who fail either check are deleted and
-  not shown again for 30 days; a discarded person never comes back, and
-  their row is deleted 30 days after `discarded_at`. `source` is posts,
-  linkedin or web; `profile_url` and `email` are how the user reaches them
-  (an email only when a page printed it, at `email_source_url`); `reason` is
-  why they are worth a message, `angle` what to open with, `evidence` the
-  quotes with links behind it, `activity` their recent posts that the final
-  check read. Meelu stores no messages and tracks no replies.
-- `lead_run`: one row per run (always started by the user) with
-  `found_count`, `shortlisted_count`, `kept_count`, per-source
-  `source_stats` and its terminal status.
 """,
 }
 

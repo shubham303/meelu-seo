@@ -31,15 +31,7 @@ async def run_embed_passes(settings: WorkerSettings, embedder: Embedder) -> int:
     embedded = await embed_worker_service.run_embed_pass(embedder, model)
     if embedded > 0:
         log.info("embed_worker.embed.chunks_embedded", chunks=embedded)
-    listening = await embed_worker_service.run_listening_pass(
-        embedder,
-        model,
-        settings.meelu_listening_batch,
-        settings.meelu_listening_max_batches,
-    )
-    if listening > 0:
-        log.info("embed_worker.embed.posts_embedded", posts=listening)
-    return pages + embedded + listening
+    return pages + embedded
 
 
 async def run_extraction_passes() -> int:

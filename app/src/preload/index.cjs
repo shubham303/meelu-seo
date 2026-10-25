@@ -12,7 +12,6 @@ const bridge = {
   searchSync: (payload) => ipcRenderer.invoke("site:searchSync", payload),
   stopSearchSync: (payload) => ipcRenderer.invoke("site:searchSyncStop", payload),
   indexCheck: (payload) => ipcRenderer.invoke("site:indexCheck", payload),
-  contentChecks: () => ipcRenderer.invoke("content:checks"),
   checkContent: (payload) => ipcRenderer.invoke("content:check", payload),
   inspectPageUrl: (payload) => ipcRenderer.invoke("site:inspectUrl", payload),
   gscProperties: (domain) => ipcRenderer.invoke("site:gscProperties", { domain }),
@@ -63,23 +62,6 @@ const bridge = {
   getOwnKeys: () => ipcRenderer.invoke("llm:ownKeys"),
   saveOwnAnthropic: (payload) => ipcRenderer.invoke("llm:saveOwnAnthropic", payload),
   ownModels: () => ipcRenderer.invoke("llm:ownModels"),
-  socialSignalsSearch: (payload) => ipcRenderer.invoke("social-signals:search", payload),
-  socialSignalsStop: (jobId) => ipcRenderer.invoke("social-signals:stop", { jobId }),
-  socialSignalsActive: (siteId) => ipcRenderer.invoke("social-signals:active", { siteId }),
-  socialSignalsPlatforms: () => ipcRenderer.invoke("social-signals:platforms"),
-  onSocialSignalsEvent: (callback) => {
-    const listener = (_event, message) => callback(message);
-    ipcRenderer.on("social-signals:event", listener);
-    return () => ipcRenderer.removeListener("social-signals:event", listener);
-  },
-  findLeadsSearch: (payload) => ipcRenderer.invoke("find-leads:search", payload),
-  findLeadsStop: (jobId) => ipcRenderer.invoke("find-leads:stop", { jobId }),
-  findLeadsActive: (siteId) => ipcRenderer.invoke("find-leads:active", { siteId }),
-  onFindLeadsEvent: (callback) => {
-    const listener = (_event, message) => callback(message);
-    ipcRenderer.on("find-leads:event", listener);
-    return () => ipcRenderer.removeListener("find-leads:event", listener);
-  },
   saveTextFile: (params) => ipcRenderer.invoke("files:saveText", params),
 };
 

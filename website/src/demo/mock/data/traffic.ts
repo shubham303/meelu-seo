@@ -287,7 +287,6 @@ export function breakdownRows(by: string, days: number) {
 
 export const TRAFFIC_FIRST_DAY = dayKey(MAX_DAYS - 1);
 export const TRAFFIC_LAST_DAY = dayKey(1);
-export const CHANNEL_NAMES = CHANNELS.map(([n]) => n);
 export const DAYS_STORED = MAX_DAYS;
 
 export function channelShare(channel: string): number {

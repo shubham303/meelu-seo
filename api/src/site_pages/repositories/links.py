@@ -107,17 +107,6 @@ class SitePageLinkRepository:
         )
         return [SitePageEdge(src=r.src_page_id, dst=r.dst_page_id) for r in rows]
 
-    async def adjacency(self, db: AsyncSession, site_id: str) -> dict[str, set[str]]:
-        rows = await db.execute(
-            select(SitePageLink.src_page_id, SitePageLink.dst_page_id).where(
-                SitePageLink.site_id == site_id
-            )
-        )
-        links: dict[str, set[str]] = {}
-        for src, dst in rows:
-            links.setdefault(src, set()).add(dst)
-        return links
-
     async def existing_pairs(
         self, db: AsyncSession, site_id: str, pairs: list[tuple[str, str]]
     ) -> set[tuple[str, str]]:
@@ -133,21 +122,6 @@ class SitePageLinkRepository:
         )
         return {(r.src_page_id, r.dst_page_id) for r in rows}
 
-    async def pairs_among(
-        self, db: AsyncSession, site_id: str, page_ids: list[str]
-    ) -> set[tuple[str, str]]:
-        if not page_ids:
-            return set()
-        ids = set(page_ids)
-        rows = await db.execute(
-            select(SitePageLink.src_page_id, SitePageLink.dst_page_id).where(
-                SitePageLink.site_id == site_id,
-                SitePageLink.src_page_id.in_(ids),
-                SitePageLink.dst_page_id.in_(ids),
-            )
-        )
-        return {(r.src_page_id, r.dst_page_id) for r in rows}
-
     async def pairs_into(
         self, db: AsyncSession, site_id: str, dst_ids: list[str]
     ) -> set[tuple[str, str]]:
@@ -160,16 +134,6 @@ class SitePageLinkRepository:
             )
         )
         return {(r.src_page_id, r.dst_page_id) for r in rows}
-
-    async def src_ids_linking_to(
-        self, db: AsyncSession, site_id: str, dst_page_id: str
-    ) -> set[str]:
-        rows = await db.execute(
-            select(SitePageLink.src_page_id).where(
-                SitePageLink.site_id == site_id, SitePageLink.dst_page_id == dst_page_id
-            )
-        )
-        return set(rows.scalars().all())
 
     async def inlink_counts(
         self, db: AsyncSession, site_id: str, page_ids: list[str]

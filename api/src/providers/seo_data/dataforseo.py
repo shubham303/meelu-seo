@@ -8,7 +8,6 @@ from src.settings import settings
 
 ENDPOINTS = {
     "ranked_keywords": "/v3/dataforseo_labs/google/ranked_keywords/live",
-    "competitors": "/v3/dataforseo_labs/google/competitors_domain/live",
     "serp": "/v3/serp/google/organic/live/advanced",
     "autocomplete": "/v3/serp/google/autocomplete/live/advanced",
     "trends": "/v3/keywords_data/google_trends/explore/live",
@@ -21,7 +20,6 @@ ENDPOINTS = {
     "backlinks": "/v3/backlinks/backlinks/live",
     "bulk_ranks": "/v3/backlinks/bulk_ranks/live",
     "bulk_spam_score": "/v3/backlinks/bulk_spam_score/live",
-    "serp_competitors": "/v3/dataforseo_labs/google/serp_competitors/live",
     "relevant_pages": "/v3/dataforseo_labs/google/relevant_pages/live",
     "lighthouse": "/v3/on_page/lighthouse/live/json",
     "llm_mentions": "/v3/ai_optimization/llm_mentions/search/live",
@@ -36,7 +34,6 @@ LIMITS = {
     "seeds_per_request": 200,
     "discovered_per_request": 1000,
     "summary_targets": 1000,
-    "serp_competitor_keywords": 100,
     "backlinks_per_request": 1000,
     "bulk_targets": 1000,
 }
@@ -216,9 +213,6 @@ class DataForSeoAdapter(SeoDataAdapter):
             },
         )
 
-    def competitors_domain(self, target, locale, limit):
-        return query("competitors", {"target": target, "limit": clamp(limit, 1000), **locale})
-
     def backlinks_list(self, target, limit):
         return query(
             "backlinks",
@@ -253,16 +247,6 @@ class DataForSeoAdapter(SeoDataAdapter):
                 "target": target,
                 "limit": clamp(limit, 1000),
                 "order_by": ["metrics.organic.etv,desc"],
-                **locale,
-            },
-        )
-
-    def serp_competitors(self, keywords, locale, limit):
-        return query(
-            "serp_competitors",
-            {
-                "keywords": keywords[: LIMITS["serp_competitor_keywords"]],
-                "limit": clamp(limit, 100),
                 **locale,
             },
         )

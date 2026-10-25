@@ -162,20 +162,6 @@ class LinkSuggestionRepository:
         rows = (await db.execute(query)).scalars()
         return [LinkSuggestionRecord.model_validate(row) for row in rows]
 
-    async def ids_in_state(
-        self, db: AsyncSession, site_id: str, ids: list[str], state: SuggestionState
-    ) -> set[str]:
-        if not ids:
-            return set()
-        rows = await db.execute(
-            select(LinkSuggestion.id).where(
-                LinkSuggestion.site_id == site_id,
-                LinkSuggestion.id.in_(set(ids)),
-                LinkSuggestion.state == state,
-            )
-        )
-        return set(rows.scalars().all())
-
     async def transition(
         self,
         db: AsyncSession,

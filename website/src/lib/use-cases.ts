@@ -64,7 +64,6 @@ export const useCases: UseCase[] = [
         { task: "Audit the site", byHand: "A full day, once a month", withMeelu: "Every crawl" },
         { task: "Keyword research", byHand: "Hours in a spreadsheet", withMeelu: "A sorted list" },
         { task: "Check AI answers", byHand: "One question at a time", withMeelu: "Your questions, tracked" },
-        { task: "Find threads to answer", byHand: "Doom scrolling social media", withMeelu: "Found and sorted for you" },
         { task: "Write a page", byHand: "Start from nothing", withMeelu: "Start from a draft" },
       ],
     },
@@ -269,93 +268,6 @@ export const useCases: UseCase[] = [
       { href: "/tools/similarity-checker", name: "Similarity checker", body: "Compare two texts or pages to see how close they are." },
       { href: "/tools/ai-content-detector", name: "AI content detector", body: "Check whether text reads as written by a person or by AI." },
     ],
-  },
-  {
-    slug: "social-listening",
-    name: "Social listening",
-    summary:
-      "A social listening tool that finds people asking for a product like yours.",
-    title:
-      "A social listening tool that finds people asking for you.",
-    description:
-      "Tell Meelu what conversations you want to join, in plain words. It searches Reddit, X, LinkedIn, Hacker News and more, and keeps only the posts that really match. You decide which ones to answer.",
-    metaTitle:
-      "Social listening tool and Reddit monitoring | Meelu",
-    metaDescription:
-      "Monitor Reddit, X, LinkedIn, Hacker News and forums for posts where people ask for a product like yours. Meelu filters out the noise and drafts a reply. You decide what to post.",
-    problem:
-      "Most social listening tools match keywords. That brings hundreds of posts a week, and only a few are people actually asking for a tool like yours. Finding those few takes hours.",
-    steps: [
-      {
-        title: "Say what you want to hear",
-        body: "Write one sentence for each kind of conversation, such as \"people asking which tool tracks their Google rankings\". Meelu turns each sentence into searches.",
-      },
-      {
-        title: "Meelu searches and filters",
-        body: "It searches the platforms you pick. Then it reads each post and keeps only the ones that match your sentence, with the reason it kept them.",
-      },
-      {
-        title: "You reply",
-        body: "Meelu can draft a reply that answers the question first. You post it yourself, or approve it and let Meelu post it from an account you linked.",
-      },
-    ],
-    outcomes: [
-      "Posts from Reddit, X, LinkedIn, Facebook, Hacker News, Stack Exchange, Dev.to, GitHub, Bluesky and forums",
-      "A reason for every post, so you can skim the list quickly",
-      "Reply drafts that fit the platform, with no hashtags or sales tone",
-      "Nothing posted without your approval",
-    ],
-    promptsTitle: "Lines to listen for",
-    prompts: [
-      "People asking which tool tracks their Google rankings",
-      "Founders complaining that their traffic dropped",
-      "Marketers asking for an alternative to a tool I compete with",
-    ],
-    docsHref: "/docs/social-listening",
-  },
-  {
-    slug: "find-leads",
-    name: "Find leads",
-    summary:
-      "A lead generation tool that finds people who just said they need what you sell.",
-    title:
-      "A lead generation tool that finds people who need you now.",
-    description:
-      "Describe the people you want to reach in one sentence. Meelu finds people who posted about the problem, matching LinkedIn profiles, and small businesses with their own website. Each lead comes with the reason it fits.",
-    metaTitle:
-      "Lead generation tool: find leads who need your product | Meelu",
-    metaDescription:
-      "Find leads who posted about the problem you solve, matching LinkedIn profiles and businesses with public emails. Each lead has a reason and an opening line. You send every message.",
-    problem:
-      "Bought lead lists match a job title and nothing more, so most people on them never reply. The best leads are people who said in public that they have the problem. Finding them by hand takes hours.",
-    steps: [
-      {
-        title: "Describe who you want",
-        body: "Write one sentence that says who they are and what shows they need you. For example, \"owners of small Shopify stores who say their Google traffic dropped\".",
-      },
-      {
-        title: "Meelu searches and checks",
-        body: "It looks for people who posted about it, matching LinkedIn profiles and businesses with their own site. It drops anyone who does not fit, and runs new searches, up to 10 rounds, until it finds enough.",
-      },
-      {
-        title: "You reach out",
-        body: "Each lead shows why it fits, the posts behind it, and an idea for your first line. You write and send the message, then mark the lead contacted.",
-      },
-    ],
-    outcomes: [
-      "People who posted about the problem in the last 30 days",
-      "LinkedIn profiles that match the role you described",
-      "Businesses with their own site, with an email only when the page shows one",
-      "A reason and an opening line for every lead",
-      "No messages sent for you",
-    ],
-    promptsTitle: "Briefs to try",
-    prompts: [
-      "Owners of small Shopify stores who say their Google traffic dropped",
-      "Freelance web designers who hand sites to clients without SEO reports",
-      "SaaS founders asking how to get their first users",
-    ],
-    docsHref: "/docs/find-leads",
   },
   {
     slug: "data-analysis",

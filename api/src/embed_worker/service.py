@@ -3,18 +3,18 @@ import asyncio
 from src.core.database import unit_of_work
 from src.core.logging import get_logger
 from src.embed_worker.chunking import chunk_body, page_chunk
-from src.embed_worker.embedding import passage_input, post_input, query_input
-from src.providers.social_search.repository import social_posts
+from src.embed_worker.embedding import passage_input
 from src.site_pages.repositories.chunks import site_chunks
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
 from src.site_pages.schemas import SitePageChunkSource
-from src.social_listening.repositories.queries import social_listening_queries
 
 log = get_logger()
 
 MAX_EMBED_ATTEMPTS = 3
 MAX_ERROR_CHARS = 500
+EMBED_BATCH = 32
+MAX_EMBED_BATCHES = 4
 
 
 class EmbedWorkerService:
@@ -41,13 +41,13 @@ class EmbedWorkerService:
                 log.error("embed_worker.chunk.page_failed", url=page.url, error=str(e))
         return pages, chunks
 
-    async def run_embed_pass(
-        self, embedder, model: str, batch: int = 32, max_batches: int = 4
-    ) -> int:
+    async def run_embed_pass(self, embedder, model: str) -> int:
         done = 0
-        for _ in range(max_batches):
+        for _ in range(MAX_EMBED_BATCHES):
             async with unit_of_work() as db:
-                rows = await site_chunks.claim_pending_embeddings(db, MAX_EMBED_ATTEMPTS, batch)
+                rows = await site_chunks.claim_pending_embeddings(
+                    db, MAX_EMBED_ATTEMPTS, EMBED_BATCH
+                )
                 if not rows:
                     break
                 titles = {
@@ -69,30 +69,6 @@ class EmbedWorkerService:
                 incomplete = await site_chunks.page_ids_with_unembedded(db, list(touched))
                 await site_pages.clear_embed_state(db, list(touched - incomplete))
                 done += len(rows)
-        return done
-
-    async def run_listening_pass(self, embedder, model: str, batch: int, max_batches: int) -> int:
-        done = 0
-        for repository, to_input in (
-            (social_listening_queries, lambda r: query_input(r.text)),
-            (social_posts, lambda r: post_input(r.title, r.text)),
-        ):
-            for _ in range(max_batches):
-                async with unit_of_work() as db:
-                    rows = await repository.claim_pending_embeddings(db, MAX_EMBED_ATTEMPTS, batch)
-                    if not rows:
-                        break
-                    try:
-                        vectors = await asyncio.to_thread(
-                            embedder.embed, [to_input(r) for r in rows]
-                        )
-                    except Exception as e:
-                        for r in rows:
-                            await repository.mark_embed_failed(db, r.id, str(e)[:MAX_ERROR_CHARS])
-                        continue
-                    for row, vector in zip(rows, vectors):
-                        await repository.write_embedding(db, row.id, vector, model)
-                    done += len(rows)
         return done
 
     async def _rechunk_page(self, db, page: SitePageChunkSource, inbound_anchors: list[str]) -> int:

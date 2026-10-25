@@ -3,8 +3,6 @@ from src.core.schemas import EntityModel, JsDateTime
 
 class WaitingCounts(EntityModel):
     structure_suggestions: int = 0
-    conversations_to_reply: int = 0
-    leads_to_message: int = 0
     issues_open: int = 0
 
 

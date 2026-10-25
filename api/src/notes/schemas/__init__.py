@@ -6,7 +6,6 @@ from pydantic import Field, field_validator
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 
 NOTE_KINDS = ("note", "feedback")
-NOTE_SORTS = ("created", "updated")
 SEARCH_MODES = ("auto", "keyword", "semantic")
 MAX_NOTE_CHARS = 4000
 

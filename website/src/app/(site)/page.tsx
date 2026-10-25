@@ -52,8 +52,8 @@ const heroFindings = [
     evidence: "Your guide covers 5 of the 7 points a full answer needs.",
   },
   {
-    headline: "A 42-comment r/TechSEO thread asks for a tool like yours",
-    evidence: "Posted 6 hours ago. A reply is drafted for you to review.",
+    headline: "Three of your pages compete for “invoice template”",
+    evidence: "Meelu says what each page adds. You decide whether to merge them.",
   },
 ];
 
@@ -154,7 +154,7 @@ const integrationGroups: {
   },
   {
     title: "CRM",
-    body: "Save a lead as a contact, with a note on why.",
+    body: "Add the contacts and notes you approve.",
     items: [
       { name: "HubSpot", color: "#FF7A59" },
       { name: "Attio", color: "#1f2d3d" },
@@ -180,22 +180,9 @@ const integrationGroups: {
   },
 ];
 
-const listeningPlatforms = [
-  "Reddit",
-  "X (Twitter)",
-  "LinkedIn",
-  "Bluesky",
-  "Facebook",
-  "Hacker News",
-  "Stack Exchange",
-  "Dev.to",
-  "GitHub Issues",
-  "Forums and Q&A across the web",
-];
-
 const dataSources = [
   { name: "DataForSEO", what: "Keyword volumes, Google results, backlinks and AI answers" },
-  { name: "Web search", what: "Public posts and profiles for social listening and leads" },
+  { name: "Web search", what: "Searches the agent makes for you" },
   { name: "ChatGPT · Claude · AI Overview", what: "What AI search answers and cites" },
   { name: "Claude or OpenRouter", what: "The model behind the agent. You can bring your own Anthropic key." },
 ];
@@ -255,7 +242,7 @@ export default function Home() {
               <span className="text-accent">Your Open Source CMO.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base text-sub text-pretty sm:text-lg">
-              SEO, AI search, content, social listening, lead finding and analytics for your website, in one app.
+              SEO, AI search, content and analytics for your website, in one app.
               Every suggestion shows the data behind it, and you make the call.
             </p>
             <div className="mt-9">
@@ -507,18 +494,7 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-edge bg-panel p-5">
-              <h3 className="font-medium text-ink">Listens on</h3>
-              <p className="mt-1 text-sm text-sub">Where social listening and Find leads look for conversations.</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {listeningPlatforms.map((platform) => (
-                  <span key={platform} className="rounded-full border border-edge2 px-3 py-1 text-sm text-ink">
-                    {platform}
-                  </span>
-                ))}
-              </div>
-            </div>
+          <div className="mt-6">
             <div className="rounded-2xl border border-edge bg-panel p-5">
               <h3 className="font-medium text-ink">Live data, no extra accounts</h3>
               <p className="mt-1 text-sm text-sub">

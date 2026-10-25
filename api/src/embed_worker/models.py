@@ -44,11 +44,6 @@ class LazyModel(Generic[T]):
         with self._run_lock:
             return fn(instance)
 
-    def reset(self) -> None:
-        with self._lock:
-            self._loaded = False
-            self._instance = None
-
 
 def _load_embedder():
     from src.embed_worker.embedding import Embedder
@@ -74,10 +69,6 @@ reranker = LazyModel(
 
 def embed_model() -> str:
     return search_settings().meelu_embed_model
-
-
-def rerank_model() -> str:
-    return search_settings().meelu_rerank_model
 
 
 async def embed_texts(inputs: list[str]) -> list[list[float]] | None:

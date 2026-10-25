@@ -2,7 +2,7 @@ import { ENV_DEFAULTS, meeluAuthHeaders } from "../config.js";
 import { apiFetch } from "../net.js";
 import { resolveLlm } from "../agent/runner.js";
 import { ownModelId } from "../integrations/llm/own-key.js";
-import { jsonCall } from "../social-signals/llm.js";
+import { jsonCall } from "../integrations/llm/json-call.js";
 
 const ENABLED = process.env.MEELU_PAGE_REVIEW !== "0";
 const TICK_MS = Number(process.env.MEELU_PAGE_REVIEW_TICK_MS ?? 10 * 60 * 1000);

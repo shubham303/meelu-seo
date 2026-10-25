@@ -41,14 +41,13 @@ class SiteTrafficSyncRepository:
         return self._record(result.scalars().first())
 
     async def list_recent(
-        self, db: AsyncSession, site_id: str, limit: int | None = None, offset: int | None = None
+        self, db: AsyncSession, site_id: str, limit: int | None = None
     ) -> list[TrafficSyncRecord]:
         result = await db.execute(
             select(SiteTrafficSync)
             .where(SiteTrafficSync.site_id == site_id)
             .order_by(SiteTrafficSync.seq.desc())
             .limit(min(max(limit if limit is not None else 20, 1), 100))
-            .offset(max(offset if offset is not None else 0, 0))
         )
         return [TrafficSyncRecord.model_validate(r) for r in result.scalars().all()]
 

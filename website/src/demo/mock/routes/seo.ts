@@ -464,7 +464,6 @@ export const ROUTES: Route[] = [
     const rows = traffic.breakdownRows(q.get("by") ?? "source", num(q.get("days")) ?? 28);
     return ok({ rows: slice(rows, q), total: rows.length });
   }],
-  ["GET", /^\/api\/v1\/site\/traffic\/property$/, () => ok({ property: state.gaProperty, domain: siteData.SITE.domain })],
   ["PUT", /^\/api\/v1\/site\/traffic\/property$/, (_m, _q, body) => {
     const property = String(b(body, "property") ?? "").trim();
     if (!property) throw new MockHttpError(422, "property is required — the Analytics property this website reports on.");

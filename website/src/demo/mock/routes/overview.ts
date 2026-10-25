@@ -24,14 +24,12 @@ function stats() {
       lastCrawlAt: null,
       contentPieces: 0,
       reports: 0,
-      waiting: { structureSuggestions: 0, conversationsToReply: 0, leadsToMessage: 0, issuesOpen: 0 },
+      waiting: { structureSuggestions: 0, issuesOpen: 0 },
     };
   }
   const links = get<SuggestionSummary>("/api/v1/site/structure/link-suggestions/summary");
   const pillars = get<SuggestionSummary>("/api/v1/site/structure/pillar-suggestions/summary");
   const issues = get<SiteIssueSummary>("/api/v1/site/technical-seo/summary");
-  const social = get<{ toReply: number }>("/api/v1/social-listening/summary");
-  const leads = get<{ new: number }>("/api/v1/find-leads/summary");
   const pageStats = get<{ lastCrawledAt?: string | null }>("/api/v1/site/pages/stats");
   return {
     pages: siteData.PAGES.length,
@@ -40,8 +38,6 @@ function stats() {
     reports: total("/api/v1/reports?page=1&page_size=1"),
     waiting: {
       structureSuggestions: (links?.reviewApproved ?? 0) + (pillars?.reviewApproved ?? 0),
-      conversationsToReply: social?.toReply ?? 0,
-      leadsToMessage: leads?.new ?? 0,
       issuesOpen: (issues?.site.open ?? 0) + (issues?.pages.open ?? 0),
     },
   };

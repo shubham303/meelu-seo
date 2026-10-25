@@ -120,8 +120,3 @@ class HttpIntegration:
             return res.json()
         except ValueError:
             return res.text
-
-    async def aclose(self) -> None:
-        if self._client is not None:
-            await self._client.aclose()
-            self._client = None

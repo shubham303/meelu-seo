@@ -14,7 +14,7 @@ const path = "/privacy";
 const description =
   "What the Meelu app and website collect, why, where it is stored, who it is shared with, and how to delete it. Includes how Meelu handles Google Search Console and Google Analytics data.";
 
-const EFFECTIVE = "2026-10-20";
+const EFFECTIVE = "2026-10-25";
 
 export const metadata: Metadata = {
   title,
@@ -69,8 +69,8 @@ export default function PrivacyPage() {
           stay signed in.
         </p>
         <p>
-          <strong className={strong}>Websites you add.</strong> The domain, name, target markets
-          and social profile links you enter. The app crawls the public pages of your website and
+          <strong className={strong}>Websites you add.</strong> The domain, name and target markets
+          you enter. The app crawls the public pages of your website and
           we store what it finds: page addresses, titles, headings, text, links, technical
           issues, and short classifications of each page.
         </p>
@@ -85,16 +85,8 @@ export default function PrivacyPage() {
           website, and whether you approved or rejected them.
         </p>
         <p>
-          <strong className={strong}>Keyword and social data.</strong> Keywords and competitor
-          domains you track, their search volumes and rankings, and, if you use social listening,
-          the topics you watch and the public posts found for them.
-        </p>
-        <p>
-          <strong className={strong}>Leads.</strong> If you use Find Leads, the briefs you write
-          and the people found for them from public sources: their public name, handle, headline
-          and profile link, an email address only when a public page prints it, and the public
-          posts behind the reason Meelu gives. Meelu does not store your messages or track replies,
-          and it sends an email only through your own connected Resend account, when you approve it.
+          <strong className={strong}>Keyword data.</strong> Keywords and competitor domains you
+          track, and their search volumes and rankings.
         </p>
         <p>
           <strong className={strong}>Billing.</strong> Your credit balance, a history of credit
@@ -117,9 +109,7 @@ export default function PrivacyPage() {
           <strong className={strong}>On this website.</strong> We use Google Analytics to count
           visits and see which pages are read. When you download the app we ask for your email
           address and country; you can skip this. If you give them, we store them with the build
-          you chose so we can tell you about fixes and new versions. If you joined the download
-          waitlist, we keep the email address and platform you gave so we can tell you about
-          Meelu. Most free tools keep nothing you submit: they run in your browser, or fetch a
+          you chose so we can tell you about fixes and new versions. Most free tools keep nothing you submit: they run in your browser, or fetch a
           page once and discard it. The SEO audit is the exception. It saves each report, which
           holds only what it read from the public pages of the site you audited, under a private
           link so the report can be shared. Anyone with the link can open it, and search engines
@@ -247,7 +237,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className={strong}>Cloudflare</strong> &mdash; network protection for our
-            domains, and storage for database backups, app downloads and the waitlist.
+            domains, and storage for database backups and app downloads.
           </li>
           <li>
             <strong className={strong}>OpenRouter</strong> and the AI model provider you choose
@@ -263,9 +253,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className={strong}>Web search</strong> (Parallel through OpenRouter) &mdash;
-            the topics you watch in social listening and the
-            searches Find Leads runs, to find public posts and public profiles in search results.
-            We keep the link, the title and the short text the search result shows.
+            the searches the agent makes for you.
           </li>
           <li>
             <strong className={strong}>Composio</strong> &mdash; only if you connect your own
@@ -302,15 +290,6 @@ export default function PrivacyPage() {
           <li>
             Website data, including Google data, is kept until you delete the website. A website
             that stays paused for lack of credits for 30 days is deleted with all its data.
-          </li>
-          <li>
-            Public posts found by social listening are deleted 30 days after they were posted,
-            together with your replies and statuses on them.
-          </li>
-          <li>
-            Discarded leads are deleted 30 days after you discard them, and people Meelu judged not
-            a fit are forgotten after 30 days. For both, only a short key such as a profile handle
-            is kept, so the same person is not shown to you again.
           </li>
           <li>
             Payment and credit records are kept as long as tax and accounting law requires.

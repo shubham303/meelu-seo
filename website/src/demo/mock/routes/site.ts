@@ -166,10 +166,6 @@ function renderSeed(device: SiteRenderDevice): RenderHistory {
   return { jobId: `srj_${device}_7`, state: "completed", scope: "sample", total: r.total, rendered: r.total, failed: 0, startedAt: r.jobAt, finishedAt: r.at, stopReason: null };
 }
 
-export function markCrawled(): void {
-  state.lastCrawledAt = now();
-}
-
 type BridgeEvent = { event: string; data: Record<string, unknown> };
 type Subscribe = (cb: (m: BridgeEvent) => void) => () => void;
 
@@ -216,7 +212,6 @@ function onCrawlEvent({ event, data }: BridgeEvent): void {
       unchanged: Math.max(0, fetched - 2),
       failed: 3,
       pagesStored: fetched,
-      passagesStored: stopped ? Math.round(fetched * 11.6) : siteData.PAGE_STATS.chunks.total,
       complete: !stopped,
       stopReason: stopped ? "stopped by the user" : undefined,
       notes: [],
@@ -627,12 +622,6 @@ export function addPillarSuggestions(rows: PillarSuggestion[]): void {
 export const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/site\/pages\/stats$/, () => ok({ ...siteData.PAGE_STATS, lastCrawledAt: state.lastCrawledAt })],
   ["GET", /^\/api\/v1\/site\/pages\/discovery$/, () => ok(siteData.DISCOVERY)],
-  ["GET", /^\/api\/v1\/site\/pages\/by-url$/, (_m, q) => {
-    const url = q.get("url") ?? "";
-    const page = siteData.PAGES.find((p) => p.url === url || p.url === url.replace(/\/$/, ""));
-    if (!page) throw new MockHttpError(404, "That URL is not in the crawl.");
-    return ok(page);
-  }],
   ["GET", /^\/api\/v1\/site\/pages$/, (_m, q) => {
     const rows = filterPages(q);
     const text = q.get("searchText")?.trim();
@@ -660,11 +649,6 @@ export const ROUTES: Route[] = [
     listenToBridge();
     return paginate(state.crawlJobs, q, { status: crawlStatus() });
   }],
-  ["GET", /^\/api\/v1\/site\/crawl-jobs\/([^/]+)$/, (m) => {
-    const job = state.crawlJobs.find((j) => j.id === m[1]);
-    if (!job) throw new MockHttpError(404, "No crawl with that id.");
-    return ok(job);
-  }],
   ["PATCH", /^\/api\/v1\/site\/crawl-jobs\/([^/]+)$/, (m, _q, body) => {
     if (b(body, "status") === "cancelling" && state.crawl?.jobId === m[1]) state.crawl.state = "cancelling";
     return ok({ ...crawlStatus(), id: m[1], status: state.crawl?.state ?? "cancelled" });
@@ -685,10 +669,6 @@ export const ROUTES: Route[] = [
 
   ["GET", /^\/api\/v1\/site\/technical-seo\/summary$/, () => ok(summary())],
   ["GET", /^\/api\/v1\/site\/technical-seo\/groups$/, (_m, q) => ok(groups((q.get("state") ?? "open") as SiteIssueState))],
-  ["GET", /^\/api\/v1\/site\/technical-seo\/issues$/, (_m, q) => {
-    const want = q.get("state");
-    return paginate(state.siteIssues.filter((r) => !want || r.state === want), q);
-  }],
   ["PATCH", /^\/api\/v1\/site\/technical-seo\/issues$/, (_m, _q, body) => {
     const to = issueState(body);
     const kind = b(body, "kind");
@@ -715,11 +695,6 @@ export const ROUTES: Route[] = [
     for (const r of rows) Object.assign(r, { state: to, rejectionReason: reasonFor(to, body), updatedAt: now() });
     return ok({ runId: state.run.id, updated: rows.length });
   }],
-  ["GET", /^\/api\/v1\/site\/technical-seo\/page-issues\/([^/]+)$/, (m) => {
-    const row = state.pageIssues.find((r) => r.id === m[1]);
-    if (!row) throw new MockHttpError(404, "No page issue with that id.");
-    return ok(row);
-  }],
   ["PATCH", /^\/api\/v1\/site\/technical-seo\/page-issues\/([^/]+)$/, (m, _q, body) => {
     const row = state.pageIssues.find((r) => r.id === m[1]);
     if (!row) throw new MockHttpError(404, "No page issue with that id.");
@@ -734,7 +709,6 @@ export const ROUTES: Route[] = [
     for (const r of state.pageIssues) r.runId = state.run.id;
     return ok({ ...summary(), checks: state.run.rulesRun });
   }],
-  ["GET", /^\/api\/v1\/site\/technical-seo\/download$/, (_m, q) => ok({ filename: `ledgerly-app-${q.get("state") ?? "open"}-issues.csv`, body: issuesCsv(q) })],
 
   ["GET", /^\/api\/v1\/site\/structure\/link-suggestions\/summary$/, () => ok(suggestionSummary(state.links))],
   ["POST", /^\/api\/v1\/site\/structure\/link-suggestions\/reconcile$/, () => {
@@ -763,11 +737,6 @@ export const ROUTES: Route[] = [
     if (pid) rows = rows.filter((l) => l.fromPageId === pid || l.toPageId === pid);
     return paginate(byScore(rows, q), q);
   }],
-  ["GET", /^\/api\/v1\/site\/structure\/link-suggestions\/([^/]+)$/, (m) => {
-    const row = state.links.find((l) => l.id === m[1]);
-    if (!row) throw new MockHttpError(404, "No link suggestion with that id.");
-    return ok(row);
-  }],
   ["PATCH", /^\/api\/v1\/site\/structure\/link-suggestions\/([^/]+)$/, (m, _q, body) => {
     const row = state.links.find((l) => l.id === m[1]);
     if (!row) throw new MockHttpError(404, "No link suggestion with that id.");
@@ -791,11 +760,6 @@ export const ROUTES: Route[] = [
     const action = q.get("action");
     if (action) rows = rows.filter((p) => p.action === action);
     return paginate(byScore(rows, q), q);
-  }],
-  ["GET", /^\/api\/v1\/site\/structure\/pillar-suggestions\/([^/]+)$/, (m) => {
-    const row = state.pillars.find((p) => p.id === m[1]);
-    if (!row) throw new MockHttpError(404, "No pillar suggestion with that id.");
-    return ok(row);
   }],
   ["PATCH", /^\/api\/v1\/site\/structure\/pillar-suggestions\/([^/]+)$/, (m, _q, body) => {
     const row = state.pillars.find((p) => p.id === m[1]);

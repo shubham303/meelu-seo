@@ -32,12 +32,6 @@ class AgentScope:
     loaded_desks: tuple[str, ...] = ()
 
     @property
-    def table_names(self) -> frozenset[str] | None:
-        if self.tables is None:
-            return None
-        return frozenset(t.__tablename__ for t in self.tables)
-
-    @property
     def write_names(self) -> list[str]:
         return [w.__name__ for w in self.writes]
 

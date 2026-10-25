@@ -126,10 +126,10 @@ class CrawlerPermission(AiCrawler):
     allowed: bool
 
 
-def crawler_permissions(robots_txt: str, path: str = "/") -> list[CrawlerPermission]:
+def crawler_permissions(robots_txt: str) -> list[CrawlerPermission]:
     return [
         CrawlerPermission(
-            c.operator, c.job, c.agent, c.directive_only, robots_allows(robots_txt, c.agent, path)
+            c.operator, c.job, c.agent, c.directive_only, robots_allows(robots_txt, c.agent, "/")
         )
         for c in AI_CRAWLERS
     ]

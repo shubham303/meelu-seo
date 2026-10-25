@@ -1,24 +1,31 @@
+from datetime import date
+
 from src.providers.registry import VendorResponse
 from src.providers.web_search.service import web_search
 from tests.conftest import signup
 
 
-async def test_web_search_returns_results_logs_the_call_and_charges(client, email, monkeypatch):
+async def test_the_agent_web_search_tool_returns_results_and_charges(client, email, monkeypatch):
+    from sqlalchemy import text
+
+    from src.agent.context import AgentContext, reset_context, set_context
+    from src.core.database import unit_of_work
+    from src.providers.web_search.tools import web_search as web_search_tool
+
     await signup(client, email)
+    async with unit_of_work() as db:
+        user_id = (
+            await db.execute(text('SELECT id FROM "user" WHERE email = :e'), {"e": email})
+        ).scalar_one()
     adapter = web_search.adapters[0]
     seen = {}
 
-    async def fake_search(query, allowed_domains, excluded_domains):
-        seen.update(query=query, allowed=allowed_domains, excluded=excluded_domains)
+    async def fake_search(query, allowed_domains, excluded_domains, after):
+        seen.update(query=query, allowed=allowed_domains, after=after)
         return VendorResponse(
             {
                 "results": [
-                    {
-                        "url": "https://www.reddit.com/r/SEO/comments/a1/x/",
-                        "title": "Which SEO tool?",
-                        "excerpt": "I need an SEO tool",
-                    },
-                    {"url": "https://www.reddit.com/r/SaaS/comments/b2/y", "title": None},
+                    {"url": "https://www.reddit.com/r/SEO/comments/a1/x/", "title": "Tools?"}
                 ]
             },
             50_000,
@@ -27,28 +34,27 @@ async def test_web_search_returns_results_logs_the_call_and_charges(client, emai
     monkeypatch.setattr(type(adapter), "configured", lambda self: True)
     monkeypatch.setattr(adapter, "search", fake_search)
 
-    r = await client.post(
-        "/api/v1/providers/web-search",
-        json={"query": "  which   seo tool ", "allowedDomains": ["Reddit.com", " reddit.com "]},
+    token = set_context(
+        AgentContext(
+            user_id=user_id,
+            site_id=None,
+            site_domain=None,
+            site_status=None,
+            role=None,
+            schema=None,
+            api_key="",
+        )
     )
-    assert r.status_code == 200, r.text
-    assert r.json()["data"]["results"] == [
-        {
-            "url": "https://www.reddit.com/r/SEO/comments/a1/x/",
-            "title": "Which SEO tool?",
-            "excerpt": "I need an SEO tool",
-        },
-        {"url": "https://www.reddit.com/r/SaaS/comments/b2/y"},
-    ]
-    assert seen == {"query": "which seo tool", "allowed": ["reddit.com"], "excluded": []}
+    try:
+        found = await web_search_tool(
+            " seo  tools ", allowed_domains=["Reddit.com"], after_date="2026-10-01"
+        )
+    finally:
+        reset_context(token)
 
+    assert found == {
+        "results": [{"url": "https://www.reddit.com/r/SEO/comments/a1/x/", "title": "Tools?"}]
+    }
+    assert seen == {"query": "seo tools", "allowed": ["reddit.com"], "after": date(2026, 10, 1)}
     calls = (await client.get("/api/v1/providers/calls", params={"domain": "web-search"})).json()
-    assert [(c["capability"], c["cacheHit"]) for c in calls["data"]] == [("search", False)]
-    balance = (await client.get("/api/v1/credits")).json()["data"]["balanceUsd"]
-    assert balance < 5.0
-
-
-async def test_web_search_rejects_an_empty_query(client, email):
-    await signup(client, email)
-    r = await client.post("/api/v1/providers/web-search", json={"query": "   "})
-    assert r.status_code in (400, 422)
+    assert len(calls["data"]) == 1

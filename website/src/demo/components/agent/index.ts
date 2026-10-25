@@ -4,14 +4,9 @@ export {
   parseFencedBlock,
   parseLinks,
   refuseOnWeb,
-  runAgentTurn,
-  ScopeSummary,
-  ScopeWrites,
   streamTurn,
   usePinnedSite,
-  useAbortOnUnmount,
   useAgentEnabled,
-  useScopeInfo,
   type AgentBridge,
   type AgentEvent,
   type AgentScopeInfo,
@@ -24,8 +19,6 @@ export {
 
 export {
   deskHref,
-  deskLabel,
-  deskStage,
   linkHref,
 } from "./desk-scope";
 

@@ -8,7 +8,7 @@ gsap.registerPlugin(useGSAP);
 
 export { gsap, useGSAP };
 
-export function PageEnter({ children, className }: { children: ReactNode; className?: string }) {
+export function PageEnter({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useGSAP(
     () => {
@@ -21,7 +21,7 @@ export function PageEnter({ children, className }: { children: ReactNode; classN
     { scope: ref },
   );
   return (
-    <div ref={ref} className={className} style={{ opacity: 0 }}>
+    <div ref={ref} style={{ opacity: 0 }}>
       {children}
     </div>
   );
@@ -30,11 +30,9 @@ export function PageEnter({ children, className }: { children: ReactNode; classN
 export function Stagger({
   children,
   className,
-  delay = 0.05,
 }: {
   children: ReactNode;
   className?: string;
-  delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useGSAP(
@@ -50,7 +48,7 @@ export function Stagger({
           duration: 0.45,
           ease: "power3.out",
           stagger: 0.06,
-          delay,
+          delay: 0.05,
           clearProps: "transform",
         },
       );
@@ -67,21 +65,17 @@ export function Stagger({
 export function Reveal({
   children,
   className,
-  delay = 0,
-  y = 16,
 }: {
   children: ReactNode;
   className?: string;
-  delay?: number;
-  y?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useGSAP(
     () => {
       gsap.fromTo(
         ref.current,
-        { opacity: 0, y },
-        { opacity: 1, y: 0, duration: 0.55, ease: "power3.out", delay, clearProps: "transform" },
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.55, ease: "power3.out", clearProps: "transform" },
       );
     },
     { scope: ref },

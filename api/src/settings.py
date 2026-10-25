@@ -26,7 +26,6 @@ class Settings(EnvSettings):
     app_origins: list[str] = []
     api_docs_enabled: bool = False
 
-    unsplash_access_key: str = ""
 
     auth_jwks_url: str = ""
     auth_issuer: str = ""
@@ -46,12 +45,11 @@ class Settings(EnvSettings):
     dataforseo_claude_model: str = "claude-haiku-5-5"
     composio_api_key: str = ""
     composio_base_url: str = "https://backend.composio.dev/api/v3.1"
-    github_token: str = ""
-    stackexchange_key: str = ""
+    parallel_api_key: str = ""
+    parallel_base_url: str = "https://api.parallel.ai"
     openrouter_api_key: str = ""
     openrouter_base_url: str = "https://openrouter.ai/api"
     openrouter_model: str = "deepseek/deepseek-v4.1-flash"
-    openrouter_decision_model: str = "typesafe/jev-1.14"
 
     llm_default_model: str = "anthropic/claude-haiku-5.5"
     llm_featured_models: list[str] = [
@@ -78,7 +76,6 @@ class Settings(EnvSettings):
     sites_paused_retention_days: int = 30
     sites_purge_minutes: int = 60
     connected_apps_sweep_minutes: int = 60
-    seo_job_vendor_ceiling_micros: int = 2_000_000
 
     log_level: str = "INFO"
     log_slow_request_ms: int = 1000

@@ -14,9 +14,6 @@ class AgentWorkspaceTable(Base):
     )
     table_name: Mapped[str] = mapped_column(primary_key=True)
     activity: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    first_seen_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now()
-    )
     last_used_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

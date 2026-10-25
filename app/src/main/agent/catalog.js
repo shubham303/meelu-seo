@@ -40,9 +40,9 @@ async function fetchCatalog(url, headers) {
   }
 }
 
-export async function agentToolCatalog(url, headers, { refresh = false } = {}) {
+export async function agentToolCatalog(url, headers) {
   const cached = CATALOGS.get(url);
-  if (!refresh && cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.tools;
+  if (cached && Date.now() - cached.at < CATALOG_TTL_MS) return cached.tools;
   const tools = await fetchCatalog(url, headers);
   CATALOGS.set(url, { tools, at: Date.now() });
   return tools;

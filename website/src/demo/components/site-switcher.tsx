@@ -10,7 +10,6 @@ import { GLOBAL, setCurrentSite } from "@demo/lib/current-site";
 import { api, useApi, useCurrentSite } from "@demo/lib/use-api";
 import { useIsApp } from "@demo/lib/use-app-mode";
 import { cn } from "@demo/lib/utils";
-import { MCP_CATALOG } from "@demo/lib/mcp-catalog";
 import type { SiteProfile } from "@demo/lib/types";
 
 function pausedTitle(deletesAt: string | null | undefined): string {
@@ -207,7 +206,7 @@ function DeleteSiteModal({
     <Modal open={!!site} onClose={onClose} title={site ? `Delete ${site.name}?` : "Delete?"}>
       <div className="space-y-4">
         <p className="text-sm text-sub">
-          Everything under {site?.name} goes with it — pages, content, social posts, notes
+          Everything under {site?.name} goes with it — pages, content, notes
           and crawls. This cannot be undone; to work on {site?.domain} again you would add it back
           and crawl it from scratch.
         </p>

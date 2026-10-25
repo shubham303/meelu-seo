@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { isAppUserAgent } from "@demo/lib/app-mode";
 import { activeSiteId } from "@demo/lib/current-site";
-import { useApi } from "@demo/lib/use-api";
 import { taskModel } from "@demo/features/llm-models/models";
-import { cn } from "@demo/lib/utils";
 
 export interface AgentEvent {
   turnId: string;
@@ -231,28 +229,6 @@ export function usePinnedSite(): string | null {
   return siteId;
 }
 
-export function runAgentTurn(opts: StreamOptions): Promise<TurnResult> {
-  return streamTurn(opts).result;
-}
-
-export function useAbortOnUnmount(): {
-  hold: (t: RunningTurn) => RunningTurn;
-  abort: () => void;
-} {
-  const ref = useRef<RunningTurn | null>(null);
-  useEffect(() => () => ref.current?.abort(), []);
-  return {
-    hold: (t) => {
-      ref.current = t;
-      return t;
-    },
-    abort: () => {
-      ref.current?.abort();
-      ref.current = null;
-    },
-  };
-}
-
 function readScope(data: Record<string, unknown>): AgentScopeInfo | null {
   if (!data || typeof data !== "object") return null;
   const strings = (v: unknown): string[] =>
@@ -291,76 +267,3 @@ export function parseLinks(text: string): { text: string; links: AskLink[] } {
   return { text: rest, links };
 }
 
-interface ScopeResponse {
-  action: string;
-  writes: string[];
-  global?: boolean;
-}
-
-export function useScopeInfo(
-  action: string | null,
-  forAction?: string | null,
-): AgentScopeInfo | null {
-  const qs = action
-    ? `/api/v1/agent/scope?action=${encodeURIComponent(action)}` +
-      (forAction ? `&for=${encodeURIComponent(forAction)}` : "")
-    : null;
-  const { data } = useApi<ScopeResponse>(qs);
-  return useMemo(() => {
-    if (!data) return null;
-    const writes = Array.isArray(data.writes) ? data.writes : [];
-    return {
-      action: data.action ?? action ?? "",
-      readOnly: writes.length === 0,
-      writes,
-    };
-  }, [data, action]);
-}
-
-export function ScopeSummary({
-  scope,
-  fallback,
-  className,
-}: {
-  scope: AgentScopeInfo | null;
-  fallback?: ReactNode;
-  className?: string;
-}) {
-  if (!scope) {
-    return fallback ? (
-      <span className={cn("text-xs text-sub", className)}>{fallback}</span>
-    ) : null;
-  }
-  return (
-    <span className={cn("text-xs text-sub", className)}>
-      reads everything
-      {scope.readOnly ? (
-        <> · {"writes nothing at all"}</>
-      ) : (
-        <> · may write with {namesOrCount(scope.writes)}</>
-      )}
-    </span>
-  );
-}
-
-function namesOrCount(writes: string[]): string {
-  if (writes.length <= 2) return writes.join(" and ");
-  return `${writes.length} tools`;
-}
-
-export function ScopeWrites({ scope }: { scope: AgentScopeInfo | null }) {
-  if (!scope) return null;
-  if (scope.readOnly) {
-    return (
-      <p className="text-xs text-faint">
-        Zero writes. {"It cannot change anything — not even the thing it is describing."}
-      </p>
-    );
-  }
-  return (
-    <p className="text-xs text-faint">
-      Writes with{" "}
-      <span className="font-mono text-sub">{scope.writes.join(", ")}</span>
-    </p>
-  );
-}

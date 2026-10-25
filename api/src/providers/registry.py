@@ -79,9 +79,6 @@ class ProviderFacade:
     def adapters_for(self, capability: str) -> list[ProviderAdapter]:
         return [a for a in self.available() if capability in a.capabilities]
 
-    def supports(self, capability: str) -> bool:
-        return bool(self.adapters_for(capability))
-
     def status(self) -> DomainStatus:
         return DomainStatus(
             domain=self.domain,

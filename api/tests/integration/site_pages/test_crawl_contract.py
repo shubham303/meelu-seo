@@ -68,8 +68,8 @@ async def test_outlinks_resolve_to_pages_and_report_the_rest(client, site):
     async with unit_of_work() as db:
         home = await site_pages.id_by_url(db, site["id"], "https://example.com/")
         known = await site_pages.id_by_url(db, site["id"], "https://example.com/known")
-        edges = await site_page_links.adjacency(db, site["id"])
-    assert edges == {home: {known}, known: {home}}
+        edges = await site_page_links.pairs_into(db, site["id"], [home, known])
+    assert edges == {(home, known), (known, home)}
 
 
 async def test_external_links_live_on_the_page(client, site):

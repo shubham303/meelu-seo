@@ -20,15 +20,3 @@ def page_stage(
     if has_text is False:
         return "crawled"
     return "indexed" if chunked_from_hash and chunked_from_hash == content_hash else "crawled"
-
-
-STAGE_LABEL = {
-    "pending": "not fetched yet",
-    "blocked": "robots.txt disallows it",
-    "failed": "the site returned an error",
-    "skipped": "not worth reading",
-    "crawled": "fetched, not searchable yet",
-    "indexed": "searchable",
-}
-
-CRAWL_COMPLETE_STAGES = ("indexed", "skipped", "blocked")

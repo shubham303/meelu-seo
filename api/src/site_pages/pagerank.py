@@ -3,12 +3,13 @@ from collections.abc import Mapping, Sequence
 
 from src.site_pages.schemas import SitePageEdge
 
+DAMPING = 0.85
+ITERATIONS = 24
+
 
 def page_rank(
     ids: Sequence[str],
     edges: Sequence[SitePageEdge],
-    damping: float = 0.85,
-    iterations: int = 24,
     teleport: Mapping[str, float] | None = None,
 ) -> dict[str, float]:
     n = len(ids)
@@ -38,12 +39,12 @@ def page_rank(
         tele = [w / total for w in tele] if total > 0 else [1 / n] * n
 
     rank = [1 / n] * n
-    for _ in range(iterations):
+    for _ in range(ITERATIONS):
         dangling = sum(rank[i] for i in range(n) if out_weight[i] == 0)
-        nxt = [(1 - damping + damping * dangling) * tele[i] for i in range(n)]
+        nxt = [(1 - DAMPING + DAMPING * dangling) * tele[i] for i in range(n)]
         for i in range(n):
             for src, w in inbound[i]:
-                nxt[i] += damping * rank[src] * w / out_weight[src]
+                nxt[i] += DAMPING * rank[src] * w / out_weight[src]
         rank = nxt
 
     top = max(1e-12, max(rank))

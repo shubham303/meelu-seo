@@ -88,7 +88,7 @@ def ai(monkeypatch):
 
     state = {"fail": set(), "calls": []}
 
-    async def ai_answer(caller, platform, question, country=None, refresh=False):
+    async def ai_answer(caller, platform, question, country=None):
         state["calls"].append(platform)
         if platform in state["fail"]:
             raise ProviderRequestError("dataforseo", 502, f"{platform} is down", None)
@@ -104,7 +104,7 @@ def ai(monkeypatch):
             "model": "fake",
         }
 
-    async def ai_overview(caller, question, location_code=None, language_code=None, refresh=False):
+    async def ai_overview(caller, question, location_code=None, language_code=None):
         state["calls"].append("ai_overview")
         return {"platform": "ai_overview", "shown": False, "text": "", "citations": []}
 
@@ -397,7 +397,7 @@ async def test_check_history_and_timed_out_checks(client, email, llm, ai, search
         "values ('gec_stuck', %s, %s, %s, 'running', now() - interval '1 hour')",
         (user_id, site_id, question["id"]),
     )
-    r = await client.get(f"/api/v1/geo/checks/gec_stuck")
+    r = await client.get("/api/v1/geo/checks/gec_stuck")
     assert r.json()["data"]["status"] == "error"
 
     r = await client.delete(f"/api/v1/geo/checks/{done['id']}")
@@ -439,7 +439,7 @@ async def test_stop_ends_running_checks(client, email, monkeypatch):
 
 def test_geo_scopes_always_load_the_seo_desk():
     from src.agent_scope.lib import SiteRef
-    from src.agent_scope.registry import AGENT_SCOPES, desk_writes
+    from src.agent_scope.registry import AGENT_SCOPES
     from src.agent_scope.service import agent_scope_service
 
     site = SiteRef(id="site_geo_0001", name="Geo", domain=DOMAIN)
@@ -448,7 +448,6 @@ def test_geo_scopes_always_load_the_seo_desk():
             by_alias=True
         )
         assert body["loadedDesks"] == ["seo"]
-        assert desk_writes("seo") <= set(body["writes"])
         assert "seo" not in [d["name"] for d in body["desks"]]
         assert "geo_check" in body["systemPrompt"]
         assert "site_search_daily" in body["systemPrompt"]

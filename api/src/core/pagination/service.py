@@ -1,4 +1,4 @@
-from typing import Any, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -81,50 +81,6 @@ class PaginationService:
         )
 
         return PaginatedApiResponse(data=data, pagination=pagination)
-
-    @staticmethod
-    async def paginate_raw(
-        db: AsyncSession,
-        query,
-        page: int = 1,
-        page_size: int = 10,
-    ) -> tuple[list[Any], PaginationMeta]:
-        """
-        Paginate raw query results without transformation.
-
-        Args:
-            db: SQLAlchemy async session
-            query: SQLAlchemy query object
-            page: Page number (1-indexed)
-            page_size: Items per page
-
-        Returns:
-            Tuple of (items, pagination_meta)
-        """
-        params = PaginationParams(page=page, page_size=page_size).validate()
-
-        # Get total count
-        count_query = select(func.count()).select_from(query.order_by(None).subquery())
-        total = (await db.execute(count_query)).scalar_one()
-
-        # Calculate metadata
-        total_pages = (total + params.page_size - 1) // params.page_size
-
-        # Fetch paginated data
-        paginated_query = query.offset(params.offset).limit(params.page_size)
-        result = await db.execute(paginated_query)
-        items = result.scalars().all()
-
-        pagination = PaginationMeta(
-            page=params.page,
-            page_size=params.page_size,
-            total=total,
-            total_pages=total_pages,
-            has_next=params.page < total_pages,
-            has_prev=params.page > 1,
-        )
-
-        return items, pagination
 
     @staticmethod
     def build_pagination_meta(

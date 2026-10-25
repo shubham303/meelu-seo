@@ -53,9 +53,9 @@ def _expired_relations(conn, role: str, schema: str, now: datetime, cutoff: date
         if name not in known:
             conn.exec_driver_sql(
                 "INSERT INTO public.agent_workspace_tables "
-                "(role_name, table_name, activity, first_seen_at, last_used_at) "
-                "VALUES (%s, %s, %s, %s, %s)",
-                (role, name, activity, now, now),
+                "(role_name, table_name, activity, last_used_at) "
+                "VALUES (%s, %s, %s, %s)",
+                (role, name, activity, now),
             )
             continue
         seen, last_used = known[name]

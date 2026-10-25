@@ -133,17 +133,6 @@ export const SCOPES: Record<string, ScopeDef> = {
     attachments: false,
     prompt: "You analyse this website's Search Console, Analytics and page data with the deterministic analytics tools, and save reports when asked.",
   },
-  "social-listening-setup": {
-    desk: "social-listening",
-    writes: ["social_listening_save_queries", ...NOTES],
-    limits: { maxTurns: 30, maxBudgetUsd: 1.5 },
-    prompt: "You help the owner write the lines Meelu listens for.",
-  },
-  "ask-social-listening": {
-    desk: "social-listening",
-    writes: ["social_listening_update_post", "social_listening_save_queries", ...NOTES],
-    prompt: "You help the owner decide which social posts deserve a reply and suggest angles. They write and send the reply themselves.",
-  },
   "ask-overview": {
     desk: "overview",
     writes: [...NOTES],
@@ -162,23 +151,6 @@ export const SCOPES: Record<string, ScopeDef> = {
     providers: ["seo-data"],
     prompt: "You propose questions this website should track in AI search, grounded in its pages and search data, and save them once the owner agrees.",
   },
-  "ask-find-leads": {
-    desk: "find-leads",
-    writes: ["find_leads_update_lead", "find_leads_save_briefs", ...NOTES],
-    prompt: "You help the owner decide who on the list is worth a message and suggest the opening. They write and send every message themselves.",
-  },
-  "find-leads-setup": {
-    desk: "find-leads",
-    writes: ["find_leads_save_briefs"],
-    limits: { maxTurns: 30, maxBudgetUsd: 1.5 },
-    prompt: "You read the website and propose briefs describing who to look for, and save them once the owner agrees. Nothing here searches for people.",
-  },
-  "compose-reply": {
-    desk: "social-listening",
-    writes: [...NOTES],
-    limits: { maxTurns: 8, maxBudgetUsd: 0.3 },
-    prompt: "You draft one reply to one social post, in the owner's voice, for them to edit and send.",
-  },
 };
 
 const DESK_BLURBS: Record<string, string> = {
@@ -188,9 +160,7 @@ const DESK_BLURBS: Record<string, string> = {
   pages: "The crawled page corpus — search pages by text or crawl facts.",
   "technical-seo": "The technical audit — open issues, turn-downs, reject or restore findings.",
   content: "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
-  "social-listening": "Social posts where a reply from the site belongs, found from the lines of text the user listens for — set reply angles and statuses, grow the list of lines.",
   geo: "Questions people ask AI search — whether a page answers each one and what ChatGPT, Claude and AI Overviews cite; track questions and run checks.",
-  "find-leads": "People worth a personal message, found from the briefs the user writes — change a lead's status, add or reword briefs.",
   email: "The user's own mailbox and newsletter tool — search and read mail, save draft emails and newsletters for the user to send.",
   cms: "The user's own CMS — read collections and entries, save pages as drafts for the user to publish.",
   crm: "The user's own CRM — look up contacts and deals, add the contacts and notes the user approves.",

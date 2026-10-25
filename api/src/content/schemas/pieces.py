@@ -7,7 +7,7 @@ from src.content.numbers import number_or_null
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 
 SLUG_RE = re.compile(r"/?[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*)*/?")
-MEDIA_SOURCES = ("none", "upload", "unsplash")
+MEDIA_SOURCES = ("none", "upload")
 
 
 def _required_text(value: Any, name: str) -> str:
@@ -29,8 +29,6 @@ class ContentPieceMediaRequest(RequestModel):
     media_alt: str | None = None
     media_width: int | None = None
     media_height: int | None = None
-    media_credit_name: str | None = None
-    media_credit_url: str | None = None
     media_upload_id: str | None = None
 
     @field_validator("media_source", mode="before")
@@ -47,7 +45,7 @@ class ContentPieceMediaRequest(RequestModel):
     def _validate_dimension(cls, v: Any) -> int | None:
         return number_or_null(v)
 
-    @field_validator("media_alt", "media_credit_name", "media_credit_url", mode="before")
+    @field_validator("media_alt", mode="before")
     @classmethod
     def _strip(cls, v: Any) -> str | None:
         return v.strip() if isinstance(v, str) else None
@@ -137,8 +135,6 @@ class ContentPieceRecord(EntityModel):
     media_alt: str | None
     media_width: int | None
     media_height: int | None
-    media_credit_name: str | None
-    media_credit_url: str | None
     media_upload_id: str | None
     source_page_id: str | None
     created_at: JsDateTime
@@ -151,8 +147,6 @@ class PieceMediaResult(EntityModel):
     media_alt: str | None = None
     media_width: int | None = None
     media_height: int | None = None
-    media_credit_name: str | None = None
-    media_credit_url: str | None = None
     media_upload_id: str | None = None
 
 

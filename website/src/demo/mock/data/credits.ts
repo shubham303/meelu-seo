@@ -93,9 +93,6 @@ const USAGE: { note: string; weight: number; lo: number; hi: number }[] = [
   { note: "seo-data/domains.ranked_keywords", weight: 2, lo: 0.021, hi: 0.062 },
   { note: "seo-data/domains.competitors", weight: 1, lo: 0.012, hi: 0.03 },
   { note: "seo-data/backlinks.pages_summary", weight: 1, lo: 0.02, hi: 0.024 },
-  { note: "social-listening/search.reddit", weight: 5, lo: 0.018, hi: 0.092 },
-  { note: "social-listening/search.x", weight: 3, lo: 0.012, hi: 0.06 },
-  { note: "social-listening/search.linkedin", weight: 1, lo: 0.02, hi: 0.07 },
 ];
 
 const WEIGHTED = USAGE.flatMap((u) => Array.from({ length: u.weight }, () => u));

@@ -55,11 +55,6 @@ class ConnectedAppService:
             raise ValueError(f"Unknown desk {name!r}.")
         return desk
 
-    async def list_connections(
-        self, db: AsyncSession, user_id: str, site_id: str
-    ) -> list[ConnectedAppRecord]:
-        return await connected_apps.list_for_site(db, user_id, site_id)
-
     async def overview(self, db: AsyncSession, user_id: str, site_id: str) -> list[AppConnections]:
         rows = await self._refreshed(db, user_id, site_id, None)
         return [

@@ -20,6 +20,7 @@ from src.site_structure.links.tools import (
     propose_links_from_table,
     propose_unlinked_mentions,
     rank_link_suggestions,
+    save_link_suggestion,
     screen_link_suggestions,
 )
 from src.site_structure.models.link_suggestion import LinkSuggestion
@@ -28,6 +29,7 @@ from src.site_structure.models.structure_job import StructureJob
 from src.site_structure.pillars.tools import (
     propose_pillar_pages,
     rank_pillar_suggestions,
+    save_pillar_suggestion,
     screen_pillar_suggestions,
 )
 from src.site_structure.tools import delete_structure_suggestion, reconcile_structure_suggestions
@@ -68,7 +70,7 @@ ASK = AskDesk(
     produces="an answer about what this website is and says",
     pen="""One family of writes on this desk. You can **record a site-level technical issue** with create_site_issue when the user confirms one the audit missed. You can **turn an issue down** with reject_issue, site-wide by kind or for one page. Always pass the user's reason. You can bring one back with restore_issue. Rejections are the user's standing decisions. Never reject on your own judgement. Show an existing rejection reason before you recommend the same fix again.
 
-You can **propose internal links** on the Internal links screen. Open a job with start_structure_job and the prompt you are running; it hands back the job_id every suggestion carries. Then run reconcile_structure_suggestions once: it deletes link and pillar suggestions the site has outgrown. Pick the target pages with SQL over `site_pages`, `site_page_links`, `site_chunks` and the page types, then generate: propose_unlinked_mentions (each target page id with its own short phrases: title, H1, key phrases from the meta description, queries it ranks for) for links a passage should carry, propose_hierarchy_links for the skeleton (home to and from utility pages, parent hub to child hub by URL path) where text similarity says nothing. Generators skip links that exist, suggestions that already exist in any state, and pages already at their link budget. Saved rows are drafts and invisible to the user. Run screen_link_suggestions next: a cheap model moves each draft to screening_approved or screening_rejected. Then review_link_suggestions with the prompt you are running: it reads every screening_approved row one by one on your own model, off your context, and is the only step that makes a row review_approved. Then rank_link_suggestions scores every review_approved row on the site, keeps what fits each page's link budget and deletes the rest. Close with finish_structure_job. Only review_approved rows reach the user, who makes the change on the site or turns the suggestion down on the Internal links screen. Never turn a suggestion down or restore one for them. Delete a suggestion with delete_structure_suggestion only when the user asks.
+You can **propose internal links** on the Internal links screen. Open a job with start_structure_job and the prompt you are running; it hands back the job_id every suggestion carries. Then run reconcile_structure_suggestions once: it deletes link and pillar suggestions the site has outgrown. Pick the target pages with SQL over `site_pages`, `site_page_links`, `site_chunks` and the page types, then generate: propose_unlinked_mentions (each target page id with its own short phrases: title, H1, key phrases from the meta description, queries it ranks for) for links a passage should carry, propose_hierarchy_links for the skeleton (home to and from utility pages, parent hub to child hub by URL path) where text similarity says nothing. Generators skip links that exist, suggestions that already exist in any state, and pages already at their link budget. When the user names one exact link or hub to suggest, save it as a draft with save_link_suggestion or save_pillar_suggestion under the open job; anything you found yourself goes through a generator. Saved rows are drafts and invisible to the user. Run screen_link_suggestions next: a cheap model moves each draft to screening_approved or screening_rejected. Then review_link_suggestions with the prompt you are running: it reads every screening_approved row one by one on your own model, off your context, and is the only step that makes a row review_approved. Then rank_link_suggestions scores every review_approved row on the site, keeps what fits each page's link budget and deletes the rest. Close with finish_structure_job. Only review_approved rows reach the user, who makes the change on the site or turns the suggestion down on the Internal links screen. Never turn a suggestion down or restore one for them. Delete a suggestion with delete_structure_suggestion only when the user asks.
 
 You can **link one set of pages to another by meaning**, such as blog posts to the services or products they support. Select every candidate pair your strategy describes with SQL (for example informational pages to money pages, from `site_pages` joined to `site_page_llm_extraction`, leaving out pairs `site_page_links` already has) into a workspace table with from_page_id, to_page_id and a reason column, then propose_links_from_table with that table name. Be generous in the SQL; the tool keeps one suggestion per page pair, anchored in the source passage closest to the target's summary, drops pairs whose best passage is under the similarity floor, and keeps each source's closest few within its link budget. When the result shows most pairs below the threshold and too few inserted, run it again with a lower min_similarity rather than picking pairs yourself. The same screen, review and rank steps follow.
 
@@ -82,16 +84,16 @@ You can **save the website's market** with save_site_market: the countries it se
 
 Everything else here is a read. The Website profile screen is where the user edits the rest of the website's record and settings.
 
-**You do not crawl.** The crawl runs on the user's own machine from the "Crawl website" button on this desk. It spends no model and no vendor credit. If the crawl never ran, or ran months ago, say so and point at that button. There is no tool for it here. A worker rebuilds the search passages on its own schedule. There is nothing to trigger there either.""",
+**You do not crawl.** The crawl runs on the user's own machine from the "Crawl website" button on this desk. It spends no model and no vendor credit. If the crawl never ran, or ran months ago, say so and point at that button. A worker rebuilds the search passages on its own schedule after each crawl.""",
     extra=[
         "**Read the data rules at the end of this prompt before you analyze.** They cover crawl facts, the user's notes and staleness.",
         "**Answer analytical questions with SQL.** For counts, averages and groupings, query the tables with run_sql. Never walk pages to compute a number.",
         "**Page types come from the LLM extraction table.** `site_page_llm_extraction` holds one row per page with its `page_type` (money, hub, informational, support, company, legal, utility) and the model's `confidence` (0–1), classified on the server right after each crawl finishes. A page with no row, or whose row is behind the page's content hash, has not been classified yet: say so rather than guess, and treat a low confidence as a page the user should confirm. Never guess a page type from its URL.",
     ],
     elsewhere=[
-        "Judging a page, or fixing one in code → **Pages**.",
+        "Judging a single page → **Pages**.",
         "Writing a page for the site → **Content**.",
-        "Charting or exploring a file the user uploads → **Analytics**.",
+        "Counts, averages, groupings and trends over the whole site → **Analytics**.",
     ],
 )
 
@@ -110,9 +112,11 @@ scope = AgentScope(
         propose_unlinked_mentions,
         propose_links_from_table,
         propose_link_removals,
+        save_link_suggestion,
         screen_link_suggestions,
         rank_link_suggestions,
         propose_pillar_pages,
+        save_pillar_suggestion,
         screen_pillar_suggestions,
         rank_pillar_suggestions,
         finish_structure_job,

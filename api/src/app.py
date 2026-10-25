@@ -24,8 +24,6 @@ from src.credits import cron as credits_cron
 from src.credits.endpoints import router as credits_router
 from src.credits.limiter import PaidCallsBusyError
 from src.credits.service import InsufficientCreditsError, SiteDisabledError
-from src.find_leads import cron as find_leads_cron
-from src.find_leads.endpoints import router as find_leads_router
 from src.geo.endpoints import router as geo_router
 from src.identity import cron as identity_cron
 from src.keys.endpoints import router as keys_router
@@ -35,12 +33,8 @@ from src.payments.endpoints import router as payments_router
 from src.profile.endpoints import router as profile_router
 from src.providers.endpoints import router as providers_router
 from src.providers.errors import ProviderError
-from src.providers.social_search import cron as social_search_cron
 from src.render_jobs.endpoints import router as render_jobs_router
 from src.reports.endpoints import router as reports_router
-from src.server_info.endpoints import router as server_info_router
-from src.scratchpad import cron as scratchpad_cron
-from src.scratchpad.endpoints import router as scratchpad_router
 from src.seo.keyword_clusters.endpoints import router as keyword_clusters_router
 from src.seo.keyword_tracking.endpoints import router as keyword_tracking_router
 from src.seo.search_suggestions.endpoints import router as search_suggestions_router
@@ -49,14 +43,13 @@ from src.seo.serp_results.endpoints import router as serp_results_router
 from src.seo.site_search.endpoints import router as site_search_router
 from src.seo.site_seo.endpoints import router as site_seo_router
 from src.seo.site_traffic.endpoints import router as site_traffic_router
+from src.server_info.endpoints import router as server_info_router
 from src.settings import settings
 from src.site_pages.endpoints import router as site_pages_router
 from src.site_structure import cron as site_structure_cron
 from src.site_structure.endpoints import router as site_structure_router
 from src.sites import cron as sites_cron
 from src.sites.endpoints import router as sites_router
-from src.social_listening import cron as social_listening_cron
-from src.social_listening.endpoints import router as social_listening_router
 from src.stats.endpoints import router as stats_router
 from src.technical_seo.endpoints import router as technical_seo_router
 from src.user_prompts.endpoints import router as user_prompts_router
@@ -70,11 +63,7 @@ async def lifespan(app: FastAPI):
     credits_cron.register(scheduler.scheduler)
     identity_cron.register(scheduler.scheduler)
     site_structure_cron.register(scheduler.scheduler)
-    scratchpad_cron.register(scheduler.scheduler)
     sites_cron.register(scheduler.scheduler)
-    social_listening_cron.register(scheduler.scheduler)
-    social_search_cron.register(scheduler.scheduler)
-    find_leads_cron.register(scheduler.scheduler)
     connected_apps_cron.register(scheduler.scheduler)
     async with scheduler.running():
         yield
@@ -125,8 +114,6 @@ for desk in (
     notes_router,
     reports_router,
     user_prompts_router,
-    social_listening_router,
-    find_leads_router,
     geo_router,
     connected_apps_router,
     agent_scope_router,
@@ -134,7 +121,6 @@ for desk in (
     credits_router,
     payments_router,
     providers_router,
-    scratchpad_router,
     llm_router,
     server_info_router,
 ):

@@ -2,12 +2,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.content.pieces.repository import content_pieces
 from src.crawl_jobs.repository import site_crawl_jobs
-from src.find_leads.repositories.leads import leads
 from src.reports.repository import reports
 from src.site_pages.repositories.pages import site_pages
 from src.site_structure.links.repository import link_suggestions
 from src.site_structure.pillars.repository import pillar_page_suggestions
-from src.social_listening.repositories.posts import social_listening_posts
 from src.stats.schemas import StatsRecord, WaitingCounts
 from src.technical_seo.repository import site_audit_runs, site_issues, site_page_issues
 
@@ -30,12 +28,8 @@ class StatsService:
     async def waiting(self, db: AsyncSession, site_id: str) -> WaitingCounts:
         links = await link_suggestions.summary(db, site_id)
         pillars = await pillar_page_suggestions.summary(db, site_id)
-        posts = await social_listening_posts.status_counts(db, site_id)
-        lead_counts = await leads.status_counts(db, site_id)
         return WaitingCounts(
             structure_suggestions=links.review_approved + pillars.review_approved,
-            conversations_to_reply=posts.get("to_reply", 0),
-            leads_to_message=lead_counts.get("new", 0),
             issues_open=await self.open_issues(db, site_id),
         )
 

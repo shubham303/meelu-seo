@@ -72,7 +72,7 @@ Everything else here is a read.""",
     ],
     elsewhere=[
         "Crawled pages, internal links and technical checks → **Site**.",
-        "Judging a page, or fixing one in code → **Pages**.",
+        "Judging a single page → **Pages**.",
         "Writing a page for the site → **Content**.",
     ],
 )
@@ -99,7 +99,6 @@ scope = AgentScope(
         update_report,
     ],
     providers=["seo-data"],
-    local_tools=["read_web_page"],
     limits={"maxTurns": 40},
     system_prompt=ask_prompt(ASK),
 )

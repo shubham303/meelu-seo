@@ -20,6 +20,7 @@ from src.seo.site_search.schemas import (
 
 WINDOW_DAYS = 28
 YEAR_DAYS = 365
+MOVERS_LIMIT = 10
 NORMALIZE_QUERY = r"lower(regexp_replace(btrim(query), '\s+', ' ', 'g'))"
 
 INSERT_CHUNK = 1000
@@ -252,7 +253,7 @@ class SiteSearchDailyRepository:
         )
 
     async def movers(
-        self, db: AsyncSession, site_id: str, last_day: str, days: int, limit: int = 10
+        self, db: AsyncSession, site_id: str, last_day: str, days: int
     ) -> SearchMovers:
         rows = (
             (
@@ -289,7 +290,7 @@ class SiteSearchDailyRepository:
                         "last_day": _day(last_day),
                         "span": days,
                         "span2": days * 2,
-                        "limit": limit * 4,
+                        "limit": MOVERS_LIMIT * 4,
                     },
                 )
             )
@@ -309,8 +310,8 @@ class SiteSearchDailyRepository:
             for r in rows
         ]
         return SearchMovers(
-            up=[m for m in movers_all if m.clicks > m.prev_clicks][:limit],
-            down=[m for m in movers_all if m.clicks < m.prev_clicks][:limit],
+            up=[m for m in movers_all if m.clicks > m.prev_clicks][:MOVERS_LIMIT],
+            down=[m for m in movers_all if m.clicks < m.prev_clicks][:MOVERS_LIMIT],
         )
 
     async def monthly_positions(

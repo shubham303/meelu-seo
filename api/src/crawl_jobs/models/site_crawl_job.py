@@ -46,7 +46,6 @@ class SiteCrawlJob(EntityMixin, SiteScopedMixin, Base):
     unchanged: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     failed: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     pages_stored: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    passages_stored: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     complete: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     error: Mapped[str | None]
     stop_reason: Mapped[str | None]

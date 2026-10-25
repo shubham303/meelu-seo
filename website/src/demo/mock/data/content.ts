@@ -248,25 +248,6 @@ Lenses, bodies and lighting go in as equipment, so your accountant can depreciat
 TODO: add the template download and the 2027 standard rate once it is announced.`,
 };
 
-const UNSPLASH = {
-  desk: {
-    mediaUrl: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200&q=80",
-    mediaAlt: "A wooden desk with a laptop, a calculator and a stack of paper invoices",
-    mediaWidth: 1200,
-    mediaHeight: 800,
-    mediaCreditName: "Kelly Sikkema",
-    mediaCreditUrl: "https://unsplash.com/@kellysikkema",
-  },
-  camera: {
-    mediaUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=1200&q=80",
-    mediaAlt: "A photographer holding a mirrorless camera at a shoot",
-    mediaWidth: 1200,
-    mediaHeight: 800,
-    mediaCreditName: "Alexander Andrews",
-    mediaCreditUrl: "https://unsplash.com/@alex_andrews",
-  },
-};
-
 interface Seed {
   id: string;
   title: string;
@@ -279,7 +260,6 @@ interface Seed {
   createdAt: string;
   updatedAt: string;
   sourcePageId?: string | null;
-  media?: (typeof UNSPLASH)["desk"];
 }
 
 export function buildPiece(seed: Seed): ContentPiece {
@@ -298,14 +278,6 @@ export function buildPiece(seed: Seed): ContentPiece {
     checks: runChecks(seed),
     createdBy: seed.createdBy,
     sourcePageId: seed.sourcePageId ?? null,
-    mediaSource: seed.media ? "unsplash" : "none",
-    mediaUrl: seed.media?.mediaUrl ?? null,
-    mediaAlt: seed.media?.mediaAlt ?? null,
-    mediaWidth: seed.media?.mediaWidth ?? null,
-    mediaHeight: seed.media?.mediaHeight ?? null,
-    mediaCreditName: seed.media?.mediaCreditName ?? null,
-    mediaCreditUrl: seed.media?.mediaCreditUrl ?? null,
-    mediaUploadId: null,
   };
 }
 
@@ -322,7 +294,6 @@ export const PIECES: ContentPiece[] = [
     createdAt: ago(3 * DAY),
     updatedAt: ago(38 * MINUTE),
     sourcePageId: pageId("/blog/how-to-invoice-as-a-freelancer"),
-    media: UNSPLASH.desk,
   }),
   buildPiece({
     id: "pc_freshbooks",
@@ -387,7 +358,6 @@ export const PIECES: ContentPiece[] = [
     createdBy: "agent",
     createdAt: ago(DAY),
     updatedAt: ago(19 * HOUR),
-    media: UNSPLASH.camera,
   }),
   buildPiece({
     id: "pc_mileage",

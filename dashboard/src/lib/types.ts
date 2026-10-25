@@ -49,62 +49,32 @@ export type LinkRegion =
 export interface SitePage extends BaseEntity, SiteScoped {
   url: string;
   status?: number;
-  contentHash?: string;
-  etag?: string;
-  lastModified?: string;
   lastCrawledAt?: string;
   inlinks: number;
   title?: string;
   titlePixels?: number;
   metaDescription?: string;
   h1: string[];
-  headings: { level: number; text: string; ordinal: number }[];
-  bodyText?: string;
   canonical?: string;
   robotsDirectives?: string;
-  xRobotsTag?: string;
-  blockedByRobots: boolean;
-  viewportMeta?: string | null;
-  nosnippetCount?: number;
   socialMetaCount: number;
   socialMeta?: Record<string, string>;
-  hasGoogleAnalytics?: boolean | null;
-  author?: string;
-  schemaTypes: string[];
-  schemaNodes: { type: string; keys: number; props: string[] }[];
   lang?: string;
-  hreflang: Record<string, string>;
   pageType?: SitePageType | null;
   format?: string;
   inSitemap: boolean;
   depth?: number;
   redirectTo?: string;
-  redirectFinal?: string;
-  redirectHops?: number;
   fetchError?: string;
-  contentType?: string;
-  images: { src: string; alt?: string; width?: number; height?: number; bytes?: number; type?: string }[];
   publishedAt?: string;
   modifiedAt?: string;
   wordCount?: number;
-  mixedContent: boolean;
   contentChangedAt?: string;
-  indexState?: SiteIndexState;
-  coverageState?: string;
-  googleCanonical?: string;
-  indexCheckedAt?: string;
-  similarity?: number;
   match?: { text: string; headingPath?: string };
   linkScore?: number;
-  chunkedFromHash?: string;
-  embedState?: string;
-  embedError?: string;
   shallow: boolean;
   shallowReason?: SiteShallowReason;
   stage?: PageStage;
-  outLinkCount: number;
-  externalLinkCount: number;
-  isLeaf?: boolean;
 }
 
 export interface SitePageLink {
@@ -160,18 +130,6 @@ export interface SiteDiscovery {
 }
 
 export type PageStage = "pending" | "blocked" | "failed" | "skipped" | "crawled" | "indexed";
-
-export interface SiteChunk extends BaseEntity, SiteScoped {
-  pageId: ID;
-  ordinal: number;
-  headingPath?: string;
-  text: string;
-  embedModel?: string;
-  embedAttempts: number;
-  embedError?: string;
-  fromHash?: string;
-}
-
 export const NOTE_KINDS = ["note", "feedback"] as const;
 
 export type NoteKind = (typeof NOTE_KINDS)[number];
@@ -519,26 +477,9 @@ export interface SiteIssueGroup {
   reason?: string | null;
   issueType: SiteIssueType;
 }
-
-export interface SiteIssueExportRow {
-  kind: SiteIssueKind;
-  scope: SiteIssueScope;
-  severity: SiteIssueSeverity;
-  state: SiteIssueState;
-  url: string;
-  issue: string;
-}
-
 export interface SiteIssueSummary {
   site: { open: number; rejected: number };
   pages: { open: number; rejected: number };
-  openSiteIssues: {
-    kind: SiteIssueKind;
-    issue: string;
-    severity: SiteIssueSeverity;
-    issueType: SiteIssueType;
-  }[];
-  openPageIssues: SiteIssueGroup[];
 }
 
 export type SiteRenderScope = "sample" | "all";
@@ -568,82 +509,6 @@ export interface SiteRenderJobStatus {
   pendingPages: number;
   lastRenderedAt?: string | null;
 }
-
-export type SiteCrawlJobStatus =
-  | "queued"
-  | "running"
-  | "cancelling"
-  | "cancelled"
-  | "completed"
-  | "failed";
-
-export type SiteIndexState =
-  | "indexed"
-  | "crawled-not-indexed"
-  | "discovered"
-  | "excluded"
-  | "blocked"
-  | "unknown";
-
-export type SiteSearchSyncStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
-
-export interface SiteSearchSync extends BaseEntity, SiteScoped {
-  status: SiteSearchSyncStatus;
-  trigger: string;
-  property?: string | null;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-  heartbeatAt?: string | null;
-  daysTotal: number;
-  daysDone: number;
-  rowsStored: number;
-  pagesInspected: number;
-  firstDay?: string | null;
-  lastDay?: string | null;
-  error?: string | null;
-  notes: unknown[];
-}
-
-export type SiteTrafficSyncStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
-
-export interface SiteTrafficSync extends BaseEntity, SiteScoped {
-  status: SiteTrafficSyncStatus;
-  trigger: string;
-  property?: string | null;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-  heartbeatAt?: string | null;
-  daysTotal: number;
-  daysDone: number;
-  rowsStored: number;
-  firstDay?: string | null;
-  lastDay?: string | null;
-  error?: string | null;
-  notes: unknown[];
-}
-
-export interface SiteCrawlJob extends BaseEntity, SiteScoped {
-  status: SiteCrawlJobStatus;
-  trigger: string;
-  sitemapUrls: string[];
-  startedAt?: string;
-  finishedAt?: string;
-  heartbeatAt?: string;
-  discovered: number;
-  fetched: number;
-  queued: number;
-  newPages: number;
-  changed: number;
-  unchanged: number;
-  failed: number;
-  pagesStored: number;
-  passagesStored: number;
-  complete: boolean;
-  error?: string;
-  stopReason?: string;
-  notes: string[];
-}
-
 export type SitePageType =
   | "money"
   | "hub"
@@ -663,96 +528,22 @@ export interface SitePageLlmExtraction extends BaseEntity, SiteScoped {
   extractedAt: string;
 }
 
-export interface SiteSocialLink {
-  platform: string;
-  url: string;
-  handle?: string;
-}
-
 export type SiteStatus = "active" | "disabled";
 
 export interface SiteProfile extends BaseEntity {
   domain: string;
   name: string;
   status: SiteStatus;
-  pausedAt?: string | null;
   deletesAt?: string | null;
   markets: string[];
   language?: string | null;
   repoUrl?: string;
   summary?: string;
-  socialLinks: SiteSocialLink[];
   sitemapUrls: string[];
   sitemapUrlCount?: number;
-  sitemapAtRoot?: boolean | null;
-  sitemapsListingSitemaps?: string[];
-  robotsTxt?: string | null;
   robotsStatus?: number | null;
-  robotsFetchedAt?: string | null;
-  llmsTxt?: string | null;
   llmsStatus?: number | null;
-  llmsFetchedAt?: string | null;
-  crawlerAccess?: CrawlerAccess | null;
-  hostVariants?: HostVariants | null;
   lastCrawledAt?: string | null;
-  gscProperty?: string | null;
-  gaProperty?: string | null;
-}
-
-export type CrawlerEdgeVerdict = "allowed" | "blocked" | "unknown";
-
-export interface CrawlerEdgeProbe {
-  agent: string;
-  status: number | null;
-  bytes: number | null;
-  verdict: CrawlerEdgeVerdict;
-  reason?: string;
-}
-
-export interface CrawlerAccess {
-  checkedAt: string;
-  url: string;
-  baseline: { status: number | null; bytes: number | null };
-  agents: CrawlerEdgeProbe[];
-}
-
-export type HostVariantKind = "scheme" | "host" | "host-path" | "trailing-slash" | "case";
-
-export type HostVariantVerdict =
-  | "duplicate"
-  | "canonicalised"
-  | "redirects"
-  | "elsewhere"
-  | "absent"
-  | "distinct"
-  | "unknown";
-
-export interface HostVariantProbe {
-  kind: HostVariantKind;
-  url: string;
-  target: string;
-  verdict: HostVariantVerdict;
-  status: number | null;
-  hops: number;
-  finalUrl: string | null;
-  canonical: string | null;
-}
-
-export interface HostVariants {
-  checkedAt: string;
-  preferred: string;
-  sample: string | null;
-  variants: HostVariantProbe[];
-}
-
-export type MediaSource = "none" | "upload" | "unsplash";
-
-export interface PostMedia extends BaseEntity {
-  contentType: string;
-  byteSize: number;
-  width?: number | null;
-  height?: number | null;
-  originalName?: string | null;
 }
 
 export interface PieceCheck {
@@ -761,28 +552,15 @@ export interface PieceCheck {
   message: string;
 }
 
-export interface PieceMedia {
-  mediaSource: MediaSource;
-  mediaUrl?: string | null;
-  mediaAlt?: string | null;
-  mediaWidth?: number | null;
-  mediaHeight?: number | null;
-  mediaCreditName?: string | null;
-  mediaCreditUrl?: string | null;
-  mediaUploadId?: ID | null;
-}
-
 export interface ContentPieceSlim extends BaseEntity, SiteScoped {
   title: string;
   slug?: string | null;
   targetKeyword?: string | null;
   wordCount: number;
   checks: PieceCheck[];
-  mediaSource: MediaSource;
-  mediaUrl?: string | null;
 }
 
-export interface ContentPiece extends ContentPieceSlim, PieceMedia {
+export interface ContentPiece extends ContentPieceSlim {
   h1: string;
   metaDescription: string;
   bodyMarkdown: string;
@@ -831,170 +609,6 @@ export interface CreatedApiKey extends ApiKey {
   key: string;
 }
 
-export interface SocialListeningConfig extends BaseEntity, SiteScoped {
-  platforms: string[];
-}
-
-export interface SocialListeningQuery extends BaseEntity, SiteScoped {
-  text: string;
-  enabled: boolean;
-  source: "user" | "suggested";
-  keywords: string[];
-  embedded: boolean;
-  found: number;
-  kept: number;
-}
-
-export type SocialListeningRunStatus = "running" | "done" | "stopped" | "error";
-
-export interface SocialListeningPlatformStats {
-  status?: "running" | "done" | "error";
-  keywords?: number;
-  fromVendor?: number;
-  fromDatabase?: number;
-  candidates?: number;
-  failedKeywords?: string[];
-  costMicros?: number;
-  error?: string;
-}
-
-export interface SocialListeningPlatformEstimate {
-  platform: string;
-  keywords: number;
-  vendorKeywords: number;
-  maxCostMicros: number | null;
-}
-
-export interface SocialListeningEstimate {
-  platforms: SocialListeningPlatformEstimate[];
-}
-
-export interface SocialListeningRun extends BaseEntity, SiteScoped {
-  status: SocialListeningRunStatus;
-  startedAt: string;
-  finishedAt: string | null;
-  fetchedCount: number;
-  matchedCount: number;
-  keptCount: number;
-  platformStats: Record<string, SocialListeningPlatformStats>;
-  error: string | null;
-}
-
-export type SocialListeningReviewStatus = "to_reply" | "drafted" | "replied" | "skipped" | "rejected";
-export type SocialListeningPostStatus = SocialListeningReviewStatus | "candidate" | "matched";
-
-export interface SocialListeningPost extends BaseEntity, SiteScoped {
-  postId: string;
-  url: string;
-  platform: string;
-  externalId: string | null;
-  title: string | null;
-  text: string | null;
-  authorHandle: string | null;
-  authorName: string | null;
-  postedAt: string | null;
-  engagement: { score?: number | null; comments?: number | null; views?: number | null };
-  context: { subreddit?: string | null; tags?: string[] | null };
-  status: SocialListeningPostStatus;
-  similarity: number | null;
-  keepReason: string | null;
-  suggestedAngle: string | null;
-  replyText: string | null;
-  repliedAt: string | null;
-  queryId: string | null;
-  runId: string | null;
-}
-
-export interface SocialListeningSummary {
-  toReply: number;
-  drafted: number;
-  replied: number;
-  skipped: number;
-  rejected: number;
-  done: number;
-  unprocessed: number;
-  lastRun: SocialListeningRun | null;
-}
-
-export type LeadSource = "posts" | "linkedin" | "web";
-export type LeadBriefSource = "user" | "suggested";
-
-export interface LeadBriefPlan {
-  keywords?: string[];
-  linkedin?: { query: string; titles: string[]; locations: string[] };
-}
-
-export interface LeadBrief extends BaseEntity, SiteScoped {
-  text: string;
-  enabled: boolean;
-  source: LeadBriefSource;
-  sources: LeadSource[];
-  plan: LeadBriefPlan;
-  found: number;
-  kept: number;
-}
-
-export type LeadRunStatus = "running" | "done" | "stopped" | "error";
-
-export interface LeadSourceStats {
-  status?: "running" | "done" | "error";
-  candidates?: number;
-  skipped?: number;
-  fromVendor?: number;
-  fromStore?: number;
-  people?: number;
-  error?: string;
-}
-
-export interface LeadRun extends BaseEntity, SiteScoped {
-  status: LeadRunStatus;
-  startedAt: string;
-  finishedAt: string | null;
-  foundCount: number;
-  shortlistedCount: number;
-  keptCount: number;
-  sourceStats: Record<string, LeadSourceStats>;
-  error: string | null;
-}
-
-export type LeadReviewStatus = "new" | "contacted" | "discarded";
-export type LeadStatus = LeadReviewStatus | "candidate" | "shortlisted";
-
-export interface LeadEvidence {
-  url: string;
-  quote: string;
-  at?: string | null;
-}
-
-export interface Lead extends BaseEntity, SiteScoped {
-  briefId: string | null;
-  runId: string | null;
-  source: LeadSource;
-  platform: string;
-  name: string | null;
-  handle: string | null;
-  headline: string | null;
-  profileUrl: string | null;
-  email: string | null;
-  emailSourceUrl: string | null;
-  website: string | null;
-  snippet: string | null;
-  evidence: LeadEvidence[];
-  reason: string | null;
-  angle: string | null;
-  status: LeadStatus;
-  contactedAt: string | null;
-  discardedAt: string | null;
-}
-
-export interface LeadSummary {
-  new: number;
-  contacted: number;
-  discarded: number;
-  unprocessed: number;
-  lastRun: LeadRun | null;
-}
-
 export type GeoIntent = "informational" | "commercial" | "transactional" | "navigational";
 export type GeoVerdict = "no_page" | "partial" | "low_rank" | "covered";
 export type GeoPointStatus = "answers" | "partly" | "missing";
@@ -1036,7 +650,6 @@ export interface GeoCheckProgress {
 }
 
 export interface GeoCheck extends BaseEntity, SiteScoped {
-  queryId: ID;
   status: "running" | "done" | "error" | "stopped";
   progress: GeoCheckProgress;
   startedAt: string;

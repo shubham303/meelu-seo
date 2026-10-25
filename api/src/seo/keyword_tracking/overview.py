@@ -9,10 +9,6 @@ from src.seo.keyword_tracking.constants import (
 from src.seo.keyword_tracking.schemas import TrackedKeyword, TrackedStats
 
 
-def month_start(day: date) -> date:
-    return day.replace(day=1)
-
-
 def months_back(today: date, count: int) -> list[date]:
     months = []
     year, month = today.year, today.month

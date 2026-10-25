@@ -56,10 +56,10 @@ def _dedupe(items: Iterable[str]) -> list[str]:
     return list(dict.fromkeys(items))
 
 
-def unassessed(note: str | None = None) -> Trust:
+def unassessed() -> Trust:
     return Trust(
         level=TrustLevel.UNASSESSED,
-        caveats=[note or "Confidence not yet assessed for this method — interpret with care."],
+        caveats=["Confidence not yet assessed for this method — interpret with care."],
     )
 
 

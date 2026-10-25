@@ -10,7 +10,7 @@ from src.sites.models.site import Site
 from src.technical_seo.models.site_audit_run import SiteAuditRun
 from src.technical_seo.models.site_issue import SiteIssue
 from src.technical_seo.models.site_page_issue import SitePageIssue
-from src.technical_seo.tools import reject_issue, restore_issue
+from src.technical_seo.tools import reject_issue, restore_issue, update_issue
 
 DESK = "technical-seo"
 TABLES = desk_tables(
@@ -48,7 +48,7 @@ Then read what the user already struck off: `site_issues` and `site_page_issues`
 - Could a site like this one even have this problem? If not, the check fired on a shape the site does not have.
 - Is it true? Open one or two flagged pages from `site_pages` with run_sql, or fetch the live URL, and look. If the claim is not on the page, the check is wrong.
 - Does a turned-down record already rule out what this check assumes? Then strike it on the same reason.
-Anything that fails one of those goes to reject_issue with the reason you found. It stays down on every later run. Reject the kind site-wide when the check itself does not belong here. Reject a single url only when that one page is the exception. Turn nothing down you have not looked into, and never to shorten a long list. Say back each one you struck and why, so the user can correct a wrong call.
+Anything that fails one of those goes to reject_issue with the reason you found. It stays down on every later run. Reject the kind site-wide when the check itself does not belong here. Reject a single url only when that one page is the exception. Turn nothing down you have not looked into, and never to shorten a long list. Say back each one you struck and why, so the user can correct a wrong call. When an issue is real but its severity or wording is wrong for this site, correct it with update_issue instead of turning it down.
 
 **3. Draft the fix brief for every issue that survives.** For each kind, write the brief in your reply. The user copies it into their own coding agent. One brief per kind. Work in severity order: p0 first, p3 last. The brief says what is happening on THIS site: which template the pages share, what the markup serves, what pattern the URLs follow. A brief you could write without reading the site falls short.
 
@@ -67,7 +67,7 @@ You fix nothing yourself. No tool here touches the site or its code. Never claim
 Nothing is saved as a report unless the user asks. When they want to keep the audit or a brief, save it with save_report, desk "technical-seo": self-contained HTML with inline CSS only, real counts and URLs from what you read, and the run it came from. The app rejects markup that loads anything over the network. To change a saved report, use update_report with its id from the reports table.
 
 ## Finishing
-Finish with a short report. Say what you put back and why, what you turned down and why, how many briefs you drafted and which p0s lead. Note that each open issue on the Technical SEO desk now carries its copy-ready message. The desk is the deliverable; keep the chat lean."""
+Finish with a short report. Say what you put back and why, what you turned down and why, how many briefs you drafted and which p0s lead. The briefs are the deliverable; keep the rest of the chat lean."""
 
 
 def system_prompt(site: SiteRef | None) -> str:
@@ -78,7 +78,7 @@ scope = AgentScope(
     desk=DESK,
     tables=TABLES,
     guides=GUIDES,
-    writes=[reject_issue, restore_issue, save_report, update_report],
+    writes=[reject_issue, restore_issue, update_issue, save_report, update_report],
     limits={"maxTurns": 80},
     system_prompt=system_prompt,
 )

@@ -54,12 +54,6 @@ const state: AppConnections[] = CATALOG.map(([desk, app, name, label]) => ({
   connections: label ? [{ connectionId: `ca_${app}`, status: "ACTIVE", label }] : [],
 }));
 
-export function connectedApps(): Array<{ desk: string; name: string; label: string }> {
-  return state.flatMap((a) =>
-    a.connections.filter((c) => c.status === "ACTIVE").map((c) => ({ desk: a.desk, name: a.name, label: c.label ?? "" })),
-  );
-}
-
 export const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/connected-apps$/, () => ok(state)],
   ["POST", /^\/api\/v1\/connected-apps$/, (_m, _q, body) => {

@@ -21,12 +21,6 @@ from src.content.schemas.pieces import (
     PieceCheck,
     PieceMediaResult,
 )
-from src.content.schemas.unsplash import (
-    UnsplashDownloadRequest,
-    UnsplashDownloadResponse,
-    UnsplashPhotoResponse,
-    UnsplashSearchResponse,
-)
 
 __all__ = [
     "ContentPieceCreateRequest",
@@ -50,8 +44,4 @@ __all__ = [
     "PostMediaContent",
     "PostMediaRecord",
     "PostMediaResponse",
-    "UnsplashDownloadRequest",
-    "UnsplashDownloadResponse",
-    "UnsplashPhotoResponse",
-    "UnsplashSearchResponse",
 ]

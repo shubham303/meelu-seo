@@ -24,10 +24,6 @@ export function formatRelative(iso: string | null | undefined): string {
   return formatDate(iso);
 }
 
-export function truncate(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s;
-}
-
 export function formatUsd(value: number): string {
   const sign = value < 0 ? "-" : "";
   const size = Math.abs(value);

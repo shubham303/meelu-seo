@@ -9,7 +9,7 @@ from src.providers.seo_data.dataforseo import DataForSeoAdapter
 from src.providers.seo_data.service import SeoDataProvider
 from tests.conftest import signup
 
-COMPETITORS_PATH = "/v3/dataforseo_labs/google/competitors_domain/live"
+RELEVANT_PAGES_PATH = "/v3/dataforseo_labs/google/relevant_pages/live"
 
 ENVELOPE = {
     "status_code": 20000,
@@ -19,7 +19,14 @@ ENVELOPE = {
             "status_code": 20000,
             "cost": 0.01,
             "result": [
-                {"items": [{"domain": "rival.example", "intersections": 40, "avg_position": 7.5}]}
+                {
+                    "items": [
+                        {
+                            "page_address": "https://cache-test.example/pricing",
+                            "metrics": {"organic": {"count": 40, "etv": 7.5}},
+                        }
+                    ]
+                }
             ],
         }
     ],
@@ -48,23 +55,32 @@ async def test_a_response_is_stored_raw_under_its_query_fingerprint(client, emai
     adapter = RecordingDataForSeo()
     facade = SeoDataProvider([adapter])
 
-    first = await facade.rival_domains(caller, "https://Cache-Test.example/")
-    second = await facade.rival_domains(caller, "cache-test.example")
+    first = await facade.relevant_pages(caller, "https://Cache-Test.example/")
+    second = await facade.relevant_pages(caller, "cache-test.example")
 
     assert len(adapter.sent) == 1
-    assert adapter.sent[0]["endpoint"] == COMPETITORS_PATH
+    assert adapter.sent[0]["endpoint"] == RELEVANT_PAGES_PATH
     assert adapter.sent[0]["task"]["target"] == "cache-test.example"
     assert (
         first
         == second
-        == {"rivals": [{"domain": "rival.example", "intersections": 40, "avgPosition": 7.5}]}
+        == {
+            "domain": "cache-test.example",
+            "pages": [
+                {
+                    "url": "https://cache-test.example/pricing",
+                    "organicKeywords": 40,
+                    "organicEtv": 7.5,
+                }
+            ],
+        }
     )
 
     async with unit_of_work() as db:
         [row] = (
             await db.scalars(
                 select(ProviderCache).where(
-                    ProviderCache.capability == "domains.competitors",
+                    ProviderCache.capability == "domains.relevant_pages",
                     ProviderCache.request == adapter.sent[0],
                 )
             )
@@ -81,13 +97,13 @@ async def test_a_different_query_is_a_different_fingerprint(client, email):
     adapter = RecordingDataForSeo()
     facade = SeoDataProvider([adapter])
 
-    await facade.rival_domains(caller, "fingerprint.example", limit=10)
-    await facade.rival_domains(caller, "fingerprint.example", limit=20)
-    await facade.rival_domains(caller, "fingerprint.example", location_code=2356)
-    await facade.rival_domains(caller, "fingerprint.example", limit=20)
+    await facade.relevant_pages(caller, "fingerprint.example", limit=10)
+    await facade.relevant_pages(caller, "fingerprint.example", limit=20)
+    await facade.relevant_pages(caller, "fingerprint.example", location_code=2356)
+    await facade.relevant_pages(caller, "fingerprint.example", limit=20)
 
     assert [(q["task"]["limit"], q["task"]["location_code"]) for q in adapter.sent] == [
         (10, 2840),
         (20, 2840),
-        (10, 2356),
+        (100, 2356),
     ]

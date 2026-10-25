@@ -41,6 +41,5 @@ export async function describeServer(input) {
   return {
     meeluBaseUrl,
     agentMcpUrl: agentMcpUrl.replace(/\/?$/, "/"),
-    billingEnabled: payload.data.billingEnabled !== false,
   };
 }

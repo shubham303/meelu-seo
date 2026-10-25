@@ -58,7 +58,3 @@ export async function resetPasswordWithCode(email: string, otp: string, password
   await pause();
   return { created: false };
 }
-
-export async function signOutEverywhere(): Promise<void> {
-  await pause();
-}

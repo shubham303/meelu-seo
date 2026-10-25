@@ -93,10 +93,3 @@ export function call<T = unknown>(method: string, path: string, body?: unknown):
   const payload = res.payload as { data?: T } | null;
   return (payload?.data ?? null) as T | null;
 }
-
-export function callPaged<T = unknown>(path: string): T[] {
-  const res = route("GET", path);
-  if (res.status >= 400) return [];
-  const payload = res.payload as { data?: T[] } | null;
-  return Array.isArray(payload?.data) ? payload.data : [];
-}

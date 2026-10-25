@@ -10,10 +10,6 @@ def _checked(fn, value):
         raise HTTPException(400, str(exc))
 
 
-def optional_state(state: str | None = Query(None)) -> str | None:
-    return None if fields.blank(state) else _checked(fields.state, state)
-
-
 def default_open_state(state: str | None = Query(None)) -> str:
     return "open" if fields.blank(state) else _checked(fields.state, state)
 

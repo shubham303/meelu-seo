@@ -94,18 +94,17 @@ def enough_samples(*groups: Any, min_per_group: int = 20) -> bool:
     return all(_clean(g).size >= min_per_group for g in groups)
 
 
-def expected_counts_ok(table: Any, min_expected: float = 5.0) -> bool:
+def expected_counts_ok(table: Any) -> bool:
     """Check whether expected cell counts are sufficient for chi-square.
 
-    If any expected count falls below min_expected, Fisher's exact test should
+    If any expected count falls below 5, Fisher's exact test should
     be used instead of chi-square.
 
     Args:
         table: A contingency table (pandas DataFrame or 2-D array) of observed counts.
-        min_expected: Minimum acceptable expected count per cell.
 
     Returns:
-        True if all expected counts are >= min_expected.
+        True if all expected counts are >= 5.
     """
     observed = np.asarray(table, dtype="float64")
     if observed.ndim != 2 or observed.size == 0:
@@ -114,4 +113,4 @@ def expected_counts_ok(table: Any, min_expected: float = 5.0) -> bool:
         _, _, _, expected = stats.chi2_contingency(observed)
     except Exception:
         return False
-    return bool(np.all(expected >= min_expected))
+    return bool(np.all(expected >= 5.0))

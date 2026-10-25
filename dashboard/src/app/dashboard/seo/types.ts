@@ -53,7 +53,6 @@ export interface BacklinkOpportunity {
 export interface TrackedKeyword {
   keyword: string;
   position?: number;
-  previousPosition?: number;
   change?: number;
   url?: string;
   history: Array<number | null>;

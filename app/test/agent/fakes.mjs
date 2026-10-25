@@ -106,7 +106,6 @@ export async function startScopeApi(llmUrl) {
               instructions: "Judge it.",
               schema: { type: "object" },
               items: reviewItems,
-              needsSerp: ["sug_3"],
             }
           : { reviewed: 2, rejected: 0, failed: 0 };
       res.writeHead(200, { "content-type": "application/json" });

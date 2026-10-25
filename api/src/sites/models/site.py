@@ -5,7 +5,7 @@ from sqlalchemy import Boolean, DateTime, Index, Integer, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.core.orm import EMPTY_JSON_ARRAY, EMPTY_TEXT_ARRAY, Base, EntityMixin
+from src.core.orm import EMPTY_TEXT_ARRAY, Base, EntityMixin
 
 
 class Site(EntityMixin, Base):
@@ -25,9 +25,6 @@ class Site(EntityMixin, Base):
     language: Mapped[str | None]
     repo_url: Mapped[str | None]
     summary: Mapped[str | None]
-    social_links: Mapped[list[Any]] = mapped_column(
-        JSONB, nullable=False, server_default=EMPTY_JSON_ARRAY
-    )
     sitemap_urls: Mapped[list[str]] = mapped_column(
         ARRAY(TEXT), nullable=False, server_default=EMPTY_TEXT_ARRAY
     )

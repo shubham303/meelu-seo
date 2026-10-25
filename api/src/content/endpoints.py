@@ -3,7 +3,6 @@ from fastapi import (
     Depends,
     File,
     Form,
-    HTTPException,
     Query,
     Request,
     Response,
@@ -27,16 +26,10 @@ from src.content.schemas import (
     ContentPieceResponse,
     ContentPieceUpdateRequest,
     PostMediaResponse,
-    UnsplashDownloadRequest,
-    UnsplashDownloadResponse,
-    UnsplashPhotoResponse,
-    UnsplashSearchResponse,
 )
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
-from src.integrations.base import IntegrationError
-from src.integrations.unsplash import unsplash
 
 router = APIRouter()
 
@@ -198,57 +191,3 @@ async def serve_media(
             "x-content-type-options": "nosniff",
         },
     )
-
-
-def _unsplash_error(e: IntegrationError) -> HTTPException:
-    if e.status == 501:
-        return HTTPException(501, e.message)
-    if e.status is None:
-        return HTTPException(502, "Could not reach Unsplash. Check the connection and try again.")
-    if e.status == 429 or (e.status == 403 and "rate limit" in str(e.body).lower()):
-        return HTTPException(
-            429,
-            "Unsplash's hourly search limit is used up. Try again later, or upload an "
-            "image instead.",
-        )
-    if e.status == 403:
-        return HTTPException(502, "Unsplash refused the request. Check the access key.")
-    return HTTPException(502, f"Unsplash search failed ({e.status}).")
-
-
-@router.get("/content/unsplash")
-async def search_unsplash(
-    q: str | None = Query(None),
-    page: int = Query(1, ge=1),
-    orientation: str | None = Query(None),
-    user_id: str = Depends(current_user_id),
-) -> UnsplashSearchResponse:
-    term = (q or "").strip()
-    if not term:
-        return UnsplashSearchResponse(configured=unsplash.configured)
-
-    try:
-        result = await unsplash.search_photos(term, page=page, orientation=orientation)
-    except IntegrationError as e:
-        raise _unsplash_error(e)
-
-    return UnsplashSearchResponse(
-        configured=True,
-        photos=[UnsplashPhotoResponse.model_validate(p) for p in result.photos],
-        total=result.total,
-        total_pages=result.total_pages,
-    )
-
-
-@router.post("/content/unsplash")
-async def unsplash_download(
-    body: UnsplashDownloadRequest,
-    user_id: str = Depends(current_user_id),
-) -> UnsplashDownloadResponse:
-    try:
-        await unsplash.trigger_download(body.download_location)
-    except IntegrationError as e:
-        if e.status == 400:
-            raise HTTPException(400, e.message)
-        raise _unsplash_error(e)
-    return UnsplashDownloadResponse()

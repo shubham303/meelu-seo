@@ -1,16 +1,5 @@
 from __future__ import annotations
 
-COLUMN_TYPES = frozenset(
-    {
-        "continuous",
-        "categorical",
-        "categorical_nominal",
-        "categorical_ordinal",
-        "datetime",
-        "identifier",
-    }
-)
-
 SETTABLE_TYPES = frozenset({"categorical_nominal", "categorical_ordinal"})
 
 _IDENTIFIER_DISTINCT_RATIO = 0.9
@@ -64,7 +53,3 @@ def _detect(col_name: str, store: object) -> str:
         return "categorical"
 
     return "categorical"
-
-
-def classify_table(store: object, override: bool = False) -> dict[str, str]:
-    return {col: classify_column(col, store, override=override) for col in store.columns()}

@@ -6,10 +6,9 @@ x-backend-env: &backend-env
   DATABASE_URL: *database-url
   BILLING_ENABLED: "false"
   OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  PARALLEL_API_KEY: ${PARALLEL_API_KEY:-}
   DATAFORSEO_AUTH: ${DATAFORSEO_AUTH:-}
   COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
-  GITHUB_TOKEN: ${GITHUB_TOKEN:-}
-  STACKEXCHANGE_KEY: ${STACKEXCHANGE_KEY:-}
   MEELU_ONNX_THREADS: ${MEELU_ONNX_THREADS:-}
 
 services:
@@ -67,7 +66,6 @@ services:
       AUTH_ISSUER: https://${MEELU_DOMAIN}
       AUTH_AUDIENCE: https://${MEELU_DOMAIN}
       AGENT_PUBLIC_URL: https://${AGENT_DOMAIN}/mcp/
-      UNSPLASH_ACCESS_KEY: ${UNSPLASH_ACCESS_KEY:-}
     volumes:
       - embed-models:/app/.cache/models
     depends_on:

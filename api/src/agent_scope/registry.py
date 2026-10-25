@@ -2,14 +2,13 @@ import src.agent.tools.core
 import src.connected_apps.tools
 import src.data_analytics.tools
 import src.providers.seo_data.tools
-import src.scratchpad.tools
+import src.providers.web_search.tools
 import src.seo.search_suggestions.tools
 import src.seo.serp_history.tools
 import src.seo.serp_results.tools  # noqa: F401
 from src.agent import server
 from src.agent_scope.analytics import ACTIONS as ANALYTICS_ACTIONS
 from src.agent_scope.content import ACTIONS as CONTENT_ACTIONS
-from src.agent_scope.find_leads import ACTIONS as FIND_LEADS_ACTIONS
 from src.agent_scope.geo import ACTIONS as GEO_ACTIONS
 from src.agent_scope.lib import AgentScope
 from src.agent_scope.overview import ACTIONS as OVERVIEW_ACTIONS
@@ -19,7 +18,6 @@ from src.agent_scope.profile import ACTIONS as PROFILE_ACTIONS
 from src.agent_scope.reports import ACTIONS as REPORTS_ACTIONS
 from src.agent_scope.seo import ACTIONS as SEO_ACTIONS
 from src.agent_scope.site import ACTIONS as SITE_ACTIONS
-from src.agent_scope.social_listening import ACTIONS as SOCIAL_LISTENING_ACTIONS
 from src.agent_scope.technical_seo import ACTIONS as TECHNICAL_SEO_ACTIONS
 from src.connected_apps.catalog import DESKS as CONNECTED_APP_DESKS
 from src.notes.tools import delete_note, save_note, update_note
@@ -39,8 +37,6 @@ AGENT_SCOPES: dict[str, AgentScope] = {
     **CONTENT_ACTIONS,
     **PROFILE_ACTIONS,
     **ANALYTICS_ACTIONS,
-    **SOCIAL_LISTENING_ACTIONS,
-    **FIND_LEADS_ACTIONS,
     **GEO_ACTIONS,
     **REPORTS_ACTIONS,
 }
@@ -57,8 +53,6 @@ DESK_BLURBS: dict[str, str] = {
     "pages": "The crawled page corpus — search pages by text or crawl facts.",
     "technical-seo": "The technical audit — open issues, turn-downs, reject or restore findings.",
     "content": "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
-    "social-listening": "Social posts where a reply from the site belongs, found from the lines of text the user listens for — set reply angles and statuses, grow the list of lines.",
-    "find-leads": "People worth a personal message, found from the briefs the user writes — mark leads contacted or discarded, add or reword briefs.",
     "geo": "Questions people ask AI search — whether a page on the site answers each one, what ChatGPT, Claude and AI Overviews say and cite; add, remove and check tracked questions.",
     "analytics": "Analysis over this website's Search Console, Analytics and page data in the database — profiling, clustering, forecasting, period comparison, metric drivers; save reports.",
     **{d.name: d.blurb for d in CONNECTED_APP_DESKS.values()},
@@ -109,12 +103,3 @@ def _verify() -> None:
 
 _attach_note_tools()
 _verify()
-
-
-def desk_writes(desk_name: str) -> frozenset[str]:
-    return frozenset(
-        name
-        for scope in AGENT_SCOPES.values()
-        if scope.desk == desk_name
-        for name in scope.write_names
-    )

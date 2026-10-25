@@ -8,6 +8,7 @@ import { probeCrawlerAccess } from "./probe.js";
 import { normalise, onOrigin, otherHostForm, sameHost } from "./url.js";
 
 const MAX_PAGES = 10_000;
+const BASE_DELAY_MS = 200;
 
 const GOOGLEBOT = "Googlebot";
 const OUR_AGENT = "MeeluSEO";
@@ -230,7 +231,7 @@ export async function crawlSite(domain, known, opts = {}) {
   const startedAt = new Date().toISOString();
   const declaredOrigin = domain.startsWith("http") ? new URL(domain).origin : `https://${domain}`;
   const concurrency = Math.max(1, opts.concurrency ?? 8);
-  let delayMs = opts.delayMs ?? 200;
+  let delayMs = BASE_DELAY_MS;
 
   const notes = [];
 
@@ -359,7 +360,7 @@ export async function crawlSite(domain, known, opts = {}) {
 
   const imageWeights = new Map();
   const imageCandidates = [];
-  let imageBudgetLeft = Math.max(0, opts.imageBudget ?? IMAGE_PROBE_BUDGET);
+  let imageBudgetLeft = IMAGE_PROBE_BUDGET;
   let imagesWeighed = 0;
 
   const runImageProbes = async () => {
@@ -546,7 +547,7 @@ export async function crawlSite(domain, known, opts = {}) {
         }
       } else if (failed === 0) {
         consecutiveFailedBatches = 0;
-        delayMs = Math.max(delayMs / 2, opts.delayMs ?? 200);
+        delayMs = Math.max(delayMs / 2, BASE_DELAY_MS);
       }
 
       for (const res of fetched) record(res, phase);

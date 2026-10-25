@@ -1,4 +1,4 @@
-import { createSdkMcpServer, query, tool as sdkTool } from "@anthropic-ai/claude-agent-sdk";
+import { createSdkMcpServer, tool as sdkTool } from "@anthropic-ai/claude-agent-sdk";
 import { z } from "zod";
 import { ENV_DEFAULTS, meeluAuthHeaders } from "../config.js";
 import { apiFetch } from "../net.js";
@@ -23,9 +23,6 @@ const PIPELINES = {
     fields: ["title", "suggestion"],
   },
 };
-
-export const reviewToolNames = Object.keys(PIPELINES);
-
 async function meelu(path, { body, cookieHeader, siteId }) {
   const res = await apiFetch(`${ENV_DEFAULTS.meeluBaseUrl}/api/v1${path}`, {
     method: "POST",
@@ -87,7 +84,7 @@ async function mapLimited(items, limit, run, onSettled) {
 function summarise(name, batch, result, reasons, error = null) {
   const lines = [
     `${name}: ${JSON.stringify(result)}`,
-    `${batch.items.length} judged${batch.needsSerp?.length ? `, ${batch.needsSerp.length} skipped for a missing search snapshot` : ""}.`,
+    `${batch.items.length} judged.`,
   ];
   if (error) lines.push(`The model call failed at least once: ${error}`);
   if (reasons.length > 0) {

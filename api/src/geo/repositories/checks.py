@@ -40,10 +40,6 @@ class GeoCheckRepository:
         )
         return result.scalars().first()
 
-    async def get_by_id(self, db: AsyncSession, check_id: str) -> GeoCheck | None:
-        result = await db.execute(select(GeoCheck).where(GeoCheck.id == check_id).limit(1))
-        return result.scalars().first()
-
     async def running_query_ids(self, db: AsyncSession, site_id: str) -> set[str]:
         result = await db.execute(
             select(GeoCheck.query_id).where(

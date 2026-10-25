@@ -28,7 +28,6 @@ import * as chips from "@/features/prompt-chips/site";
 interface Stats {
   pages: number;
   ok: number;
-  errored: number;
   gone: number;
   shallow: number;
   notInSitemap: number;
@@ -38,9 +37,7 @@ interface Stats {
   serverError: number;
   unreachable: number;
   orphans: number;
-  byKind: { kind: string; n: number }[];
   byStage: { stage: string; n: number }[];
-  chunks: { total: number; embedded: number; failed: number };
   lastCrawledAt: string | null;
   sitemapUrlCount: number | null;
 }

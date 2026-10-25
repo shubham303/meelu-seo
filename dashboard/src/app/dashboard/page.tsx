@@ -8,9 +8,7 @@ import {
   BarChart3,
   FileText,
   Globe,
-  Radar,
   Search,
-  UserSearch,
   type LucideIcon,
 } from "lucide-react";
 import { PageEnter } from "@/components/animate";
@@ -33,8 +31,6 @@ interface Stats {
   reports: number;
   waiting: {
     structureSuggestions: number;
-    conversationsToReply: number;
-    leadsToMessage: number;
     issuesOpen: number;
   };
 }
@@ -90,11 +86,6 @@ const CHIPS: (PromptChip & { icon: LucideIcon })[] = [
     icon: FileText,
     label: "Draft a page for a keyword",
     prompt: "Help me pick a keyword worth a new page, then draft it with internal links.",
-  },
-  {
-    icon: Radar,
-    label: "Conversations I should join",
-    prompt: "Which social conversations waiting on me are most worth answering, and with what angle?",
   },
 ];
 
@@ -411,8 +402,6 @@ function WaitingOnYou({ stats }: { stats: Stats | null }) {
   const w = stats?.waiting;
   const rows: { icon: LucideIcon; label: string; count: number | undefined; href: string }[] = [
     { icon: Globe, label: "Link and pillar suggestions", count: w?.structureSuggestions, href: "/dashboard/site/structure" },
-    { icon: Radar, label: "Conversations to answer", count: w?.conversationsToReply, href: "/dashboard/social-listening" },
-    { icon: UserSearch, label: "People to message", count: w?.leadsToMessage, href: "/dashboard/find-leads" },
     { icon: Search, label: "Technical issues open", count: w?.issuesOpen, href: "/dashboard/site/technical-seo" },
   ];
   const total = rows.reduce((sum, r) => sum + (r.count ?? 0), 0);

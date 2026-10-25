@@ -145,9 +145,9 @@ The same principles apply across these use cases.
 
 ## Using Meelu for AI Agents in Marketing
 
-These workflows often span several tools: a crawler, keyword software, analytics, social listening and lead tools. AI agents can connect them and cut the manual work between them.
+These workflows often span several tools: a crawler, keyword software and analytics. AI agents can connect them and cut the manual work between them.
 
-That is the problem I am building [Meelu](/) to solve. Meelu is a desktop application that runs an AI marketing agent on your own machine. It helps with site audits, keyword research and clustering, content drafts, internal link suggestions, marketing data analysis, social listening and lead qualification. Every action waits for your approval.
+That is the problem I am building [Meelu](/) to solve. Meelu is a desktop application that runs an AI marketing agent on your own machine. It helps with site audits, keyword research and clustering, content drafts, internal link suggestions and marketing data analysis. Every action waits for your approval.
 
 You can explore Meelu's [free tools](/tools).
 

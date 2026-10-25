@@ -139,21 +139,6 @@ class PgTable:
             ).fetchone()
         return int(row[0]), int(row[1])
 
-    def count_rows(self) -> int:
-        with user_txn(self.ctx) as conn:
-            return int(conn.exec_driver_sql(f"SELECT COUNT(*) FROM {self.qualified}").fetchone()[0])
-
-    def count_non_null(self, column: str) -> int:
-        cols = self.columns()
-        if column not in cols:
-            raise KeyError(f"No column {column!r}. Known: {sorted(cols)}")
-        with user_txn(self.ctx) as conn:
-            return int(
-                conn.exec_driver_sql(
-                    f"SELECT COUNT({quote_ident(column)}) FROM {self.qualified}"
-                ).fetchone()[0]
-            )
-
     def get_frame(self) -> pd.DataFrame:
         with user_txn(self.ctx) as conn:
             all_cols = self._all_columns(conn)

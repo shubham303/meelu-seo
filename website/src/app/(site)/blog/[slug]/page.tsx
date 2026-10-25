@@ -77,8 +77,8 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
           >
             Meelu, an AI assistant for digital marketing
           </Link>{" "}
-          — site audits, keyword clusters, web page drafts, data analysis and
-          social listening, with you approving every change.{" "}
+          — site audits, keyword clusters, web page drafts and data analysis,
+          with you approving every change.{" "}
           <Link
             href="/download"
             className="font-medium text-accent transition-colors hover:text-accent-hi"

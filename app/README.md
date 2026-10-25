@@ -7,8 +7,8 @@ like the web UI because it *is* the web UI — no port, no divergence, nothing
 to keep in sync.
 
 What the app ADDS runs HERE, in the Electron main process, on the user's
-device, with the user's own model (Anthropic by default, bring-your-own-key,
-OpenRouter, or a local endpoint):
+device. Its model calls go through the Meelu gateway, or straight to Anthropic
+when the user saves their own Anthropic API key:
 
 1. **The agent harness** (`src/main/agent/runner.js`, Claude Agent SDK). Each
    agentic action fetches its scope — write allowlist, system prompt, limits —
@@ -16,8 +16,7 @@ OpenRouter, or a local endpoint):
    drift. The agent's data plane is the agent server (`../api/src/agent`, the
    `agent` compose service), reached over streamable HTTP at `MEELU_AGENT_MCP_URL` and authenticated with the
    signed-in account's workspace API key: direct SQL under RLS, the analytics
-   algorithms, and a small set of controlled write tools. External MCP servers can
-   attach per scope.
+   algorithms, and a small set of controlled write tools.
 2. **Local workers** that call the dashboard REST API like any client: the
    crawler (`src/main/crawler/`), Search Console and Analytics syncs
    (`src/main/integrations/`), and the env-gated auto-crawl schedule.
@@ -29,7 +28,7 @@ OpenRouter, or a local endpoint):
 Two channels, exactly as designed: normal UI operations call the dashboard
 REST API directly from the page; everything device-side goes over one preload
 bridge (`window.meelu`, `src/preload/index.cjs`) — agent turns and events,
-crawls and syncs, connector management, analytics source files —
+crawls, renders and syncs, content checks, connector management —
 handled by IPC in `src/main/index.js`. The dashboard backend stays a dumb
 CRUD API + database, which is what keeps hosting cheap.
 
@@ -89,8 +88,8 @@ the test endpoints from `test` and the prod endpoints from `main`, and skips
 the macOS and Windows builds unless the version is ahead of the published
 `version.json` for that flavour. To rebuild without a bump, run it by hand
 (`gh workflow run app-build.yml -f flavour=test`). After the installers
-upload, CI writes `version.json` next to them on downloads.meelu.tech. Installed apps read it on launch and every six
-hours, and when it is ahead of their own version the dashboard shows a banner
+upload, CI writes `version.json` next to them on downloads.meelu.tech. Installed apps read it on launch and every ten
+minutes, and when it is ahead of their own version the dashboard shows a banner
 whose Download button opens the installer for their platform. The user
 installs it over the old app; nothing updates silently. In development, set
 `MEELU_UPDATE_MANIFEST_URL` to try the banner against a local manifest.

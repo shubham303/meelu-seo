@@ -1,5 +1,3 @@
-import { socialRun, type SocialRunEvent } from "./routes/social";
-import { leadsRun, type LeadRunEvent } from "./routes/leads";
 import { channel, sleep, type Listener } from "./agent/channel";
 import { AVAILABLE_CHECKS, checkContent } from "./agent/checks";
 import { siteSummary, writeSiteSummary } from "./agent/hooks";
@@ -26,8 +24,6 @@ type ConnectorsView = Record<string, { fields: Record<string, string>; updatedAt
 
 const summaries = channel<SummaryEvent>();
 const billing = channel<{ message: string }>();
-const social = channel<SocialRunEvent>();
-const leads = channel<LeadRunEvent>();
 
 const DAY = 86_400_000;
 const connectors: ConnectorsView = {
@@ -160,17 +156,6 @@ export const demoBridge = {
   },
   ownModels: async () => (ownKeys.anthropic.saved ? { models: OWN_MODELS } : { error: "Save your Anthropic key first." }),
 
-  socialSignalsSearch: async (payload: { siteId: string; platforms?: string[] }) => socialRun.start(payload, (e) => social.emit(e)),
-  socialSignalsStop: async (jobId: string) => socialRun.stop(jobId),
-  socialSignalsActive: async (siteId: string) => socialRun.active(siteId),
-  socialSignalsPlatforms: async () => socialRun.platforms(),
-  onSocialSignalsEvent: (cb: Listener<SocialRunEvent>) => social.on(cb),
-
-  findLeadsSearch: async (payload: { siteId: string; target?: number }) => leadsRun.start(payload, (e) => leads.emit(e)),
-  findLeadsStop: async (jobId: string) => leadsRun.stop(jobId),
-  findLeadsActive: async (siteId: string) => leadsRun.active(siteId),
-  onFindLeadsEvent: (cb: Listener<LeadRunEvent>) => leads.on(cb),
-
   saveTextFile: async (params: { name: string; content: string }) => {
     downloadText(params.name, params.content);
     return { ok: true as const, path: `~/Downloads/${params.name}` };
@@ -180,5 +165,3 @@ export const demoBridge = {
   checkUpdate: async () => ({ currentVersion: "0.1.11", update: null }),
   downloadUpdate: async () => ({ ok: false }),
 };
-
-export type DemoBridge = typeof demoBridge;

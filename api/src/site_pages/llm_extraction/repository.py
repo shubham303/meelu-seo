@@ -233,17 +233,10 @@ class SitePageLlmExtractionRepository:
         )
         return {r.page_id: r.page_type for r in rows}
 
-    async def broad_page_types_by_page_ids(
-        self, db: AsyncSession, site_id: str, page_ids: list[str] | None = None
-    ) -> dict[str, str | None]:
-        if page_ids is not None and not page_ids:
-            return {}
-        conds: list[Any] = [SitePageLlmExtraction.site_id == site_id]
-        if page_ids is not None:
-            conds.append(SitePageLlmExtraction.page_id.in_(set(page_ids)))
+    async def broad_page_types(self, db: AsyncSession, site_id: str) -> dict[str, str | None]:
         rows = await db.execute(
             select(SitePageLlmExtraction.page_id, SitePageLlmExtraction.broad_page_type).where(
-                *conds
+                SitePageLlmExtraction.site_id == site_id
             )
         )
         return {r.page_id: r.broad_page_type for r in rows}

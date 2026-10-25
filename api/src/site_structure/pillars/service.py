@@ -395,7 +395,7 @@ class PillarPageSuggestionService:
     ) -> list[PagePoint]:
         vectors = await site_chunks.page_vectors(db, site_id)
         types = await site_page_llm_extractions.page_types_by_page_ids(db, site_id)
-        broad = await site_page_llm_extractions.broad_page_types_by_page_ids(db, site_id)
+        broad = await site_page_llm_extractions.broad_page_types(db, site_id)
         return [
             PagePoint(
                 id=p.id,

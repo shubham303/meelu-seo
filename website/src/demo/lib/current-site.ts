@@ -26,8 +26,3 @@ export function activeSiteId(): string | null {
   const id = currentSiteId();
   return id && id !== GLOBAL ? id : null;
 }
-
-export function siteHeader(): Record<string, string> {
-  const id = currentSiteId();
-  return id && id !== GLOBAL ? { "x-meelu-site": id } : {};
-}

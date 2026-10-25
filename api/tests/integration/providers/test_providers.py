@@ -9,7 +9,6 @@ from src.providers.errors import ProviderRequestError
 from src.providers.registry import Caller, ProviderAdapter, ProviderFacade, VendorResponse
 from src.providers.seo_data.adapter import DEFAULT_LOCALE
 from src.providers.seo_data.service import seo_data
-from src.providers.social_search.service import social_search
 from tests.conftest import signup
 
 
@@ -131,70 +130,20 @@ async def test_raises_when_every_adapter_fails(client, email):
     assert r.json()["data"][0]["status"] == "error"
 
 
-async def test_status_and_platform_listing(client, email):
+async def test_status_lists_every_domain(client, email):
     await signup(client, email)
     r = await client.get("/api/v1/providers/status")
     domains = {d["domain"]: d for d in r.json()["data"]}
     assert set(domains) == {
         "seo-data",
-        "social-listening",
         "json-data-extractor",
         "web-search",
     }
-    assert domains["web-search"]["adapters"][0]["id"] == "openrouter-parallel"
+    assert domains["web-search"]["adapters"][0]["id"] == "parallel"
     assert domains["seo-data"]["adapters"][0]["id"] == "dataforseo"
-
-    r = await client.get("/api/v1/providers/social-listening/platforms")
-    platforms = {p["id"]: p for p in r.json()["data"]["platforms"]}
-    assert platforms["hackernews"]["available"] is True
-    assert platforms["reddit"]["available"] is True
-    assert platforms["reddit"]["access"] == "web"
-    assert not social_search.supports("search.reddit")
-    assert set(platforms) == {
-        "hackernews",
-        "stackexchange",
-        "devto",
-        "github",
-        "reddit",
-        "x",
-        "linkedin",
-        "bluesky",
-        "facebook",
-    }
 
 
 async def test_seo_tool_shapes_without_vendor(client, email):
     user_id = await user_id_of(client, email)
     caller = Caller(user_id=user_id)
     assert await seo_data.keyword_overview(caller, [], DEFAULT_LOCALE) == []
-
-
-async def test_public_api_reports_failed_keywords(client, email, monkeypatch):
-    from src.providers.social_search import meelu_public
-
-    async def vendor_request(provider_id, url, *, query=None, **kwargs):
-        if query["query"] == "broken":
-            raise ProviderRequestError(provider_id, 502, "down")
-        return {
-            "hits": [
-                {
-                    "objectID": f"{query['query']}-{query['tags']}",
-                    "title": query["query"],
-                    "created_at": "2099-01-01T00:00:00Z",
-                    "author": "pg",
-                }
-            ]
-        }
-
-    monkeypatch.setattr(meelu_public, "vendor_request", vendor_request)
-    user_id = await user_id_of(client, email)
-    result = await social_search.search_platform(
-        Caller(user_id=user_id), "hackernews", ["fine", "broken"], None, 25
-    )
-    assert len(result["posts"]) == 2
-    assert result["failedKeywords"] == ["broken"]
-
-    with pytest.raises(ProviderRequestError):
-        await social_search.search_platform(
-            Caller(user_id=user_id), "hackernews", ["broken"], None, 25
-        )

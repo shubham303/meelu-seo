@@ -3,7 +3,7 @@ import { apiFetch } from "../net.js";
 import { extract } from "../crawler/extract.js";
 import { fetchPage } from "../crawler/fetch.js";
 import { crawlToken } from "../crawler/token.js";
-import { jsonCall } from "../social-signals/llm.js";
+import { jsonCall } from "../integrations/llm/json-call.js";
 
 const TICK_MS = Number(process.env.MEELU_SITE_SUMMARY_TICK_MS ?? 30 * 60 * 1000);
 const FIRST_TICK_MS = Number(process.env.MEELU_SITE_SUMMARY_FIRST_TICK_MS ?? 60 * 1000);

@@ -48,10 +48,8 @@ interface CheckResult {
 interface ChecksBridge {
   checkContent?: (payload: {
     text: string;
-    tools?: string[];
     siteId?: string;
     excludePageIds?: string[];
-    excludeUrls?: string[];
   }) => Promise<{
     results?: Record<string, CheckResult>;
     error?: string;

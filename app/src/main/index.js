@@ -19,22 +19,14 @@ import { saveTextFile } from "./save-text-file.js";
 import { describeOwnKeys, ownAnthropicModels, saveOwnAnthropic } from "./integrations/llm/own-key.js";
 import { closeAgentSessions, runAgentTurn } from "./agent/runner.js";
 import { requestCrawlStop, runCrawl } from "./crawler/index.js";
-import {
-  activeSignalsSearch,
-  startSignalsSearch,
-  stopSignalsSearch,
-} from "./social-signals/pipeline.js";
-import { WEB_OPTION } from "./social-signals/web.js";
-import { activeFindLeads, startFindLeads, stopFindLeads } from "./find-leads/pipeline.js";
 import { startPageReviewSchedule } from "./page-review/index.js";
 import { requestRenderStop, runRender } from "./render/index.js";
-import { AVAILABLE_CHECKS, runTextChecks } from "./text-checks/index.js";
+import { runTextChecks } from "./text-checks/index.js";
 import { inspectPageUrl, listGscProperties, runIndexCheck, runSearchSync, stopSearchSync } from "./integrations/gsc/sync.js";
 import { listGaProperties, runTrafficSync, stopTrafficSync } from "./integrations/ga/sync.js";
 import { startCrawlSchedule } from "./crawler/schedule.js";
 import { describeSite, startSiteSummarySchedule } from "./site-summary/index.js";
-import { onBillingBlocked } from "./social-signals/llm.js";
-import { createProviders } from "./providers/index.js";
+import { onBillingBlocked } from "./integrations/llm/json-call.js";
 import { clearOrphanedJobs } from "./orphaned-jobs.js";
 import { appDir, screenshotDir } from "./paths.js";
 import { crawlToken } from "./crawler/token.js";
@@ -184,15 +176,6 @@ function emitCrawl(event, data) {
   if (win && !win.isDestroyed()) win.webContents.send("crawl:event", { event, data });
 }
 
-
-function emitSignals(message) {
-  if (win && !win.isDestroyed()) win.webContents.send("social-signals:event", message);
-}
-
-function emitFindLeads(message) {
-  if (win && !win.isDestroyed()) win.webContents.send("find-leads:event", message);
-}
-
 function emitSummary(event, data) {
   if (win && !win.isDestroyed()) win.webContents.send("site-summary:event", { event, data });
 }
@@ -216,32 +199,6 @@ async function sessionCookieHeader() {
 
 function registerAgentIpc() {
   const turns = new Map();
-
-  const startDriver = async (drive, onError) => {
-    const turnId = crypto.randomUUID();
-    const abortController = new AbortController();
-    turns.set(turnId, abortController);
-    const cookieHeader = await sessionCookieHeader().catch(() => "");
-
-    const emit = (event, data) => {
-      if (event === "done") recordUsage(data);
-      if (win && !win.isDestroyed()) {
-        win.webContents.send("agent:event", { turnId, event, data });
-      }
-    };
-
-    const options = {
-      cwd: agentCwd(),
-      abortController,
-      cookieHeader,
-    };
-
-    drive(emit, options)
-      .catch((err) => onError(emit, err))
-      .finally(() => turns.delete(turnId));
-
-    return { turnId };
-  };
 
   ipcMain.handle("agent:permission", (ev, { requestId, decision } = {}) => {
     if (!allowedSender(ev)) return { error: "forbidden" };
@@ -328,10 +285,7 @@ function registerAgentIpc() {
     if (!allowedSender(ev)) return { error: "forbidden" };
     const cookieHeader = await sessionCookieHeader().catch(() => "");
     try {
-      return await runCrawl({ ...(payload ?? {}), trigger: "user" }, emitCrawl, {
-        cookieHeader,
-        emitRender,
-      });
+      return await runCrawl({ ...(payload ?? {}), trigger: "user" }, emitCrawl, { cookieHeader });
     } catch (err) {
       return { error: err instanceof Error ? err.message : "The crawl could not start." };
     }
@@ -410,11 +364,6 @@ function registerAgentIpc() {
     } catch (err) {
       return { error: err instanceof Error ? err.message : "The index check could not start." };
     }
-  });
-
-  ipcMain.handle("content:checks", (ev) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    return { tools: AVAILABLE_CHECKS };
   });
 
   ipcMain.handle("content:check", async (ev, payload) => {
@@ -509,42 +458,6 @@ function registerAgentIpc() {
     } catch (err) {
       return { error: err instanceof Error ? err.message : "Could not list your models." };
     }
-  });
-
-  const providersFor = async () =>
-    createProviders({ cookieHeader: await sessionCookieHeader().catch(() => "") });
-
-  ipcMain.handle("social-signals:search", async (ev, payload) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    const cookieHeader = await sessionCookieHeader().catch(() => "");
-    return startSignalsSearch(payload ?? {}, emitSignals, { cookieHeader });
-  });
-  ipcMain.handle("social-signals:stop", (ev, { jobId } = {}) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    return { stopping: stopSignalsSearch(jobId) };
-  });
-  ipcMain.handle("social-signals:active", (ev, { siteId } = {}) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    return activeSignalsSearch(siteId);
-  });
-  ipcMain.handle("social-signals:platforms", async (ev) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    const providers = await providersFor();
-    return { platforms: [...(await providers.listening.availablePlatforms()), WEB_OPTION] };
-  });
-
-  ipcMain.handle("find-leads:search", async (ev, payload) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    const cookieHeader = await sessionCookieHeader().catch(() => "");
-    return startFindLeads(payload ?? {}, emitFindLeads, { cookieHeader });
-  });
-  ipcMain.handle("find-leads:stop", (ev, { jobId } = {}) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    return { stopping: stopFindLeads(jobId) };
-  });
-  ipcMain.handle("find-leads:active", (ev, { siteId } = {}) => {
-    if (!allowedSender(ev)) return { error: "forbidden" };
-    return activeFindLeads(siteId);
   });
 
   ipcMain.handle("connectors:connectGsc", async (ev) => {

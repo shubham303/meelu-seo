@@ -7,9 +7,7 @@ from src.core.schemas import EntityModel, JsDateTime, RequestModel
 INTENTS = ("informational", "commercial", "transactional", "navigational")
 POINT_STATUSES = ("answers", "partly", "missing")
 VERDICTS = ("no_page", "partial", "low_rank", "covered")
-CHECK_STATUSES = ("running", "done", "error", "stopped")
 QUERY_SOURCES = ("user", "suggested")
-AI_PLATFORMS = ("chat_gpt", "claude", "ai_overview")
 GOOD_POSITION = 10.0
 MAX_QUERIES_PER_SITE = 100
 MAX_QUERY_CHARS = 300

@@ -15,6 +15,8 @@ If you would rather not run a server, the hosted version at
   app and `agent.example.com` for the agent server.
 - An [OpenRouter](https://openrouter.ai/keys) key. Meelu uses it for every LLM
   call.
+- A [Parallel](https://platform.parallel.ai) key. The agent uses it to search
+  the web.
 - Optional: a [DataForSEO](https://app.dataforseo.com/api-access) account for
   keyword and SERP data, a [Composio](https://platform.composio.dev) key for the
   email, CMS, CRM, docs and social desks, and a [Resend](https://resend.com) key

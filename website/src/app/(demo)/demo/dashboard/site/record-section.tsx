@@ -6,7 +6,7 @@ import { GLOBAL } from "@demo/lib/current-site";
 import { api, useApi, useCurrentSite } from "@demo/lib/use-api";
 import { bridge, useAgentEnabled } from "@demo/components/agent/bridge";
 import { formatRelative } from "@demo/lib/utils";
-import type { SiteProfile, SiteSocialLink } from "@demo/lib/types";
+import type { SiteProfile } from "@demo/lib/types";
 
 const EMPTY_FORM = {
   domain: "",
@@ -140,29 +140,6 @@ function Details({
           Open this site in the Meelu app and your coworker writes up what it is.
         </p>
       )}
-    </div>
-  );
-}
-
-function SocialLinks({ links }: { links: SiteSocialLink[] }) {
-  if (links.length === 0) {
-    return (
-      <p className="text-sm text-faint">
-        None found yet — a crawl picks these up from the pages it reads.
-      </p>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2">
-      {links.map((link) => (
-        <a key={link.url} href={link.url} target="_blank" rel="noreferrer">
-          <Badge className="hover:border-accent/40 hover:text-accent">
-            {link.platform}
-            {link.handle ? ` · ${link.handle}` : ""}
-          </Badge>
-        </a>
-      ))}
     </div>
   );
 }
@@ -372,14 +349,6 @@ function RecordForm({ site, onSaved }: { site: SiteProfile | null; onSaved: () =
               onChange={(e) => set("repoUrl")(e.target.value)}
               placeholder="https://github.com/you/your-site"
             />
-          </Field>
-        </div>
-        <div className="sm:col-span-2">
-          <Field
-            label="Social profiles"
-            hint="Found by the crawl and written up by your coworker, so there is nothing to type here — ask in chat to correct one."
-          >
-            <SocialLinks links={site?.socialLinks ?? []} />
           </Field>
         </div>
       </div>
