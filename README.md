@@ -21,8 +21,6 @@ until you approve it.
   your customers ask.
 - **Content:** drafts and checks pages for your site, each with a target
   keyword, title, meta description and internal links.
-- **Social Listening:** finds public threads where people ask about your topic.
-- **Find Leads:** finds people who could use what you sell.
 - **Analytics and Reports:** answers questions about your data and saves the
   answer as a report.
 
