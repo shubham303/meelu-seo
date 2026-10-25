@@ -1,15 +1,49 @@
 # Meelu
 
-Meelu is a desktop app for organic marketing: SEO, content, social listening,
-finding leads and AI search visibility, for your own website. It crawls your
-site, reads your Search Console and Google Analytics data, and an agent points
-out what it finds and why it matters. Nothing changes on your site without your
-approval.
+Meelu is an open source desktop app that helps you grow the organic traffic of
+your own website. It crawls your site, reads your Search Console and Google
+Analytics data, and tells you what to fix and why. Nothing changes on your site
+until you approve it.
 
-- **Hosted:** download the app at [meelu.tech](https://meelu.tech). $15 a
-  month, nothing to run.
-- **Self-hosted:** run the server yourself for free and connect the same app to
-  it. See [selfhost/README.md](selfhost/README.md).
+[Try the demo](https://meelu.tech/demo) ·
+[Download the app](https://meelu.tech/download) ·
+[Self-host it](selfhost/README.md)
+
+![The Meelu overview page with search data, pages that moved and suggestions waiting for review](.github/assets/overview.png)
+
+## What it does
+
+- **Site:** crawls every page and finds broken links, missing tags, pages
+  that render badly on mobile, and pages that should link to each other.
+- **SEO:** shows what changed in Search Console, keywords you almost rank for,
+  and pages that compete for the same search.
+- **GEO:** checks whether AI search answers cite your pages for the questions
+  your customers ask.
+- **Content:** drafts and checks pages for your site, each with a target
+  keyword, title, meta description and internal links.
+- **Social Listening:** finds public threads where people ask about your topic.
+- **Find Leads:** finds people who could use what you sell.
+- **Analytics and Reports:** answers questions about your data and saves the
+  answer as a report.
+
+Every suggestion shows the data it came from. You approve it, edit it or
+reject it. In your CMS and CRM, Meelu only saves drafts. An email or a reply
+to a thread goes out only after you approve it.
+
+## Hosted or self-hosted
+
+- **Hosted:** download the app for macOS or Windows at
+  [meelu.tech](https://meelu.tech). $15 a month, nothing to run.
+- **Self-hosted:** free. Run the server on your own VPS with your own
+  OpenRouter key, then point the same app at it.
+
+```bash
+git clone https://github.com/shubham303/meelu.git && cd meelu/selfhost
+cp .env.example .env   # add your hostnames, passwords and OpenRouter key
+docker compose -f docker-compose.yml -f caddy.yml up -d --build
+```
+
+[selfhost/README.md](selfhost/README.md) has the full guide, including Coolify.
 
 ## What is in this repo
 
@@ -26,8 +60,12 @@ approval.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests need to accept the
+Bug reports and ideas are welcome in
+[issues](https://github.com/shubham303/meelu/issues). For code, see
+[CONTRIBUTING.md](CONTRIBUTING.md). Pull requests need to accept the
 contribution license terms there.
+
+If Meelu is useful to you, a star helps other people find it.
 
 ## License
 
