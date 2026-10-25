@@ -7,7 +7,8 @@ until you approve it.
 
 [Try the demo](https://meelu.tech/demo) ·
 [Download the app](https://meelu.tech/download) ·
-[Self-host it](selfhost/README.md)
+[Self-host it](selfhost/README.md) ·
+[Follow me on X](https://x.com/shubham_19hshs)
 
 ![The Meelu overview page with search data, pages that moved and suggestions waiting for review](.github/assets/overview.png)
 
@@ -63,7 +64,8 @@ Bug reports and ideas are welcome in
 [CONTRIBUTING.md](CONTRIBUTING.md). Pull requests need to accept the
 contribution license terms there.
 
-If Meelu is useful to you, a star helps other people find it.
+If Meelu is useful to you, a star helps other people find it. I post what I
+ship on X: [@shubham_19hshs](https://x.com/shubham_19hshs).
 
 ## License
 
