@@ -45,6 +45,11 @@ const nextConfig: NextConfig = {
       // The open source pages were folded into the same guide, which links
       // to the repository for setup.
       {
+        source: "/docs/self-hosting",
+        destination: "/pricing",
+        permanent: true,
+      },
+      {
         source: "/open-source/:path*",
         destination: "/blog/analyze-tabular-data-with-meelu-analytics-mcp",
         permanent: true,

@@ -168,8 +168,7 @@ export default function TermsPage() {
 
       <LegalSection id="ip" heading="9. Our property">
         <p>
-          The Meelu name, logo, app and website belong to us, except for open source code, which
-          is governed by its own licence. These terms do not give you any right to our brand.
+          The Meelu name, logo, app and website belong to us. These terms do not give you any right to our brand.
         </p>
       </LegalSection>
 

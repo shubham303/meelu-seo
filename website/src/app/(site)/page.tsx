@@ -28,7 +28,7 @@ const organizationSchema = {
       },
       image: `${site.url}/meelu-mark.png`,
       email: site.email,
-      sameAs: [site.github, site.twitter],
+      sameAs: [site.twitter],
       founder: { "@type": "Person", name: site.author.name, url: site.author.url },
     },
     {
@@ -239,7 +239,7 @@ export default function Home() {
             <h1 className="mt-5 font-display text-4xl leading-[1.06] tracking-tight text-ink text-balance sm:text-5xl lg:text-6xl">
               Meelu,
               <br />
-              <span className="text-accent">Your Open Source CMO.</span>
+              <span className="text-accent">Your AI CMO.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base text-sub text-pretty sm:text-lg">
               SEO, AI search, content and analytics for your website, in one app.
@@ -261,13 +261,6 @@ export default function Home() {
                   className="text-sub underline decoration-edge underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
                 >
                   See pricing
-                </Link>
-                {" "}or{" "}
-                <Link
-                  href="/docs/self-hosting"
-                  className="text-sub underline decoration-edge underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
-                >
-                  self-host it for free
                 </Link>
                 .
               </p>

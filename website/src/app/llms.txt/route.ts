@@ -26,7 +26,7 @@ export function GET() {
 
 > ${site.description}
 
-Meelu is open source (AGPL v3, ${site.github}) and in development. The desktop app is out for macOS and Windows. It connects to the hosted Meelu server or to a server the user runs themselves (${site.url}/docs/self-hosting). Crawling and the agent run on the user's computer; site data and third-party data lookups live on Meelu's server. Nothing changes on the user's site without their approval.
+Meelu is in development. The desktop app is out for macOS and Windows and connects to the hosted Meelu server. Crawling and the agent run on the user's computer; site data and third-party data lookups live on Meelu's server. Nothing changes on the user's site without their approval.
 
 ## Desks
 
@@ -46,7 +46,6 @@ Per website, through Composio: Gmail, Outlook, Mailchimp and Kit (drafts only), 
 
 ## Open source
 
-- [Meelu](${site.github}): the whole product, server and desktop app, AGPL v3. Self-hosting guide: ${site.url}/docs/self-hosting
 - [meelu-analytics-mcp](https://github.com/shubham303/meelu-analytics-mcp): 45 deterministic analysis tools for any MCP-capable assistant (MIT)
 
 ## Free tools
@@ -72,7 +71,6 @@ ${posts}
 
 - [Contact](${site.url}/contact): who builds Meelu and how to reach them
 - Email: ${site.email}
-- GitHub: ${site.github}
 - RSS: ${site.url}/rss.xml
 
 ## Legal

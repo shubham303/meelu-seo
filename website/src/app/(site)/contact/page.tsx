@@ -26,7 +26,7 @@ const jsonLd = {
     name: site.name,
     url: site.url,
     email: site.email,
-    sameAs: [site.twitter, site.github],
+    sameAs: [site.twitter],
     founder: {
       "@type": "Person",
       name: site.author.name,

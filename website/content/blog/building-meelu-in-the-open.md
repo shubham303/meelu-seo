@@ -7,7 +7,7 @@ tags: ["meelu", "open-source", "building-in-public"]
 
 ## Quick answer
 
-**Update, October 2026:** the desktop app is out for macOS and Windows. It audits your site, clusters and tracks keywords, and drafts web pages. It suggests and you decide. We dropped outreach and social listening, so the plans for them below did not ship. Crawling and the agent run on your computer, while site data and third-party data lookups live on Meelu's server. The whole app is now open source under the AGPL, and you can [run your own server](https://github.com/shubham303/meelu/tree/main/selfhost) or use ours. The post below is the original from September.
+**Update, October 2026:** the desktop app is out for macOS and Windows. It audits your site, clusters and tracks keywords, and drafts web pages. It suggests and you decide. We dropped outreach and social listening, so the plans for them below did not ship. Crawling and the agent run on your computer, while site data and third-party data lookups live on Meelu's server. The post below is the original from September.
 
 Meelu is an upcoming desktop app where an AI marketing agent runs your marketing — site crawls and SEO audits, data analysis, outreach drafts, and social listening — locally on your machine, with your approval on every action that leaves it. It's built as a set of MCP servers that are released as open source while the app is developed; meelu-analytics-mcp is available now, and the app itself is a few months out.
 

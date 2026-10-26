@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { GitHubMark } from "@/components/github-mark";
 import { Logo } from "@/components/logo";
-import { site } from "@/lib/site";
 
 const links = [
   { href: "/use-cases", label: "Use cases", short: "Use cases" },
@@ -30,16 +28,6 @@ export function SiteHeader() {
               <span className="hidden sm:inline">{link.label}</span>
             </Link>
           ))}
-          <a
-            href={site.github}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Meelu on GitHub"
-            className="hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 py-2 lg:inline-flex text-[13px] text-sub transition-colors hover:bg-panel2 hover:text-ink sm:px-3 sm:text-sm"
-          >
-            <GitHubMark className="size-4" />
-            <span>GitHub</span>
-          </a>
           <Link
             href="/download"
             className="ml-1 whitespace-nowrap rounded-lg bg-accent px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-accent-hi sm:px-3.5 sm:text-sm"

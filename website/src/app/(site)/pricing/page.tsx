@@ -233,35 +233,6 @@ export default function PricingPage() {
         </div>
       </section>
 
-      <section className="border-t border-edge">
-        <div className="mx-auto w-full max-w-4xl px-6 py-16">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
-            Self-hosting
-          </p>
-          <h2 className="mt-3 font-display text-2xl tracking-tight text-ink">
-            Run it on your own server for free
-          </h2>
-          <p className="mt-4 text-sm text-sub text-pretty">
-            Meelu is open source under the AGPL v3 license. You can run the server on your own
-            VPS and connect the same app to it. There are no credits and no daily fee. You pay
-            OpenRouter, DataForSEO and Composio directly with your own keys, and you keep the
-            server running and up to date.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <Link href="/docs/self-hosting" className="text-ink underline underline-offset-4 hover:text-accent">
-              Read the self-hosting guide
-            </Link>
-            <a
-              href={site.github}
-              target="_blank"
-              rel="noreferrer"
-              className="text-ink underline underline-offset-4 hover:text-accent"
-            >
-              See the code on GitHub
-            </a>
-          </div>
-        </div>
-      </section>
 
       <section className="border-t border-edge">
         <div className="mx-auto w-full max-w-4xl px-6 py-16">

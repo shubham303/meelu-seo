@@ -3,9 +3,6 @@
 One `docker compose up` brings up Postgres, the backend, the agent server,
 the embedding worker and the dashboard.
 
-This file is for development. To run your own Meelu server on a VPS, follow
-[selfhost/README.md](selfhost/README.md) instead.
-
 | Piece        | Image                            | How it runs                                       |
 | ------------ | -------------------------------- | ------------------------------------------------- |
 | Postgres     | `paradedb/paradedb:0.25.2-pg17`  | long-running, data in the `pgdata` volume         |

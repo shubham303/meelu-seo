@@ -17,7 +17,7 @@ faq:
   - question: "How much does Meelu cost?"
     answer: "0.5 credits (50 US cents) a day per website, about $15 a month, plus AI model calls and data at cost. Crawling your site and importing Search Console and Analytics data are free. Your first website is free for the first day."
   - question: "Is Meelu open source?"
-    answer: "Yes. Meelu is open source under the AGPL v3 license. You can use the hosted version for about $15 a month per website, or run the server yourself for free with your own data and AI keys. OpenSEO is open source under the MIT license and can be self-hosted too."
+    answer: "No. Meelu is a hosted product at about $15 a month per website. OpenSEO is open source under the MIT license and can be self-hosted."
 ---
 
 ## The short answer
@@ -26,14 +26,14 @@ OpenSEO is an open source SEO tool, positioned as an alternative to Ahrefs and S
 
 Meelu is a desktop app for Mac and Windows with its own AI coworker. It crawls your site from your computer, reads your Search Console and Analytics data, and tells you what to fix and what to write next, with the evidence. SEO is one part of it. The same app checks AI search answers against your pages, writes pages for your site, and answers questions about your data with charts.
 
-Both are open source and both can be self-hosted. Pick OpenSEO if you already work in an AI agent like Claude Code and mainly need SEO data. Pick Meelu if you want one app that covers your marketing, with suggestions you approve.
+Pick OpenSEO if you already work in an AI agent like Claude Code and mainly need SEO data. Pick Meelu if you want one app that covers your marketing, with suggestions you approve.
 
 ## Meelu vs OpenSEO at a glance
 
 | | Meelu | OpenSEO |
 | --- | --- | --- |
 | What it is | Desktop app with its own AI coworker | Open source SEO tool with an MCP server for your AI agent |
-| Open source, self-hostable | Yes, AGPL v3 | Yes, MIT license |
+| Open source, self-hostable | No | Yes, MIT license |
 | Pricing model | Daily fee per website, data and AI at cost | Monthly base plan with included usage, or self-host |
 | Keyword research, backlinks | Yes | Yes |
 | Domain traffic estimates for any site | No | Yes |
@@ -48,7 +48,7 @@ Both are open source and both can be self-hosted. Pick OpenSEO if you already wo
 
 ## Where OpenSEO is better
 
-- **A more permissive license.** MIT lets you build closed products on top of it. Meelu's AGPL asks you to share changes if you host a modified version for others.
+- **Open source.** MIT licensed, and you can self-host it for free.
 - **It works in the agent you already use.** If you live in Claude Code or Codex, OpenSEO brings SEO data there.
 - **Low entry price.** The $10 plan includes $10 of usage, and Search Console data does not use credits.
 - **Research on any domain**, with traffic estimates and ranking keywords.

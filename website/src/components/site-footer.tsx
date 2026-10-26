@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { featuredOn } from "@/lib/featured-on";
-import { site } from "@/lib/site";
 
 export function SiteFooter() {
   return (
@@ -41,14 +40,6 @@ export function SiteFooter() {
           <Link href="/privacy" className="transition-colors hover:text-ink">
             Privacy
           </Link>
-          <a
-            href={site.github}
-            target="_blank"
-            rel="noreferrer"
-            className="transition-colors hover:text-ink"
-          >
-            GitHub
-          </a>
           <Link href="/rss.xml" className="transition-colors hover:text-ink">
             RSS
           </Link>
