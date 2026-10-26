@@ -67,7 +67,7 @@ MEELU_SHOT=/tmp/meelu.png npm run dev   # screenshot after load, then quits
 ## Package it
 
 ```bash
-npm run dist:mac -- --arm64   # dist/Meelu-mac-arm64.dmg (unsigned)
+npm run dist:mac -- --arm64   # dist/Meelu-mac-arm64.dmg (signed and notarized only when the Developer ID cert and APPLE_API_* are set)
 npm run dist:win              # dist/Meelu-windows-x64.exe (unsigned)
 npm run dist:mac:test         # Meelu-Test-*: built against test-ui.meelu.tech
 ```

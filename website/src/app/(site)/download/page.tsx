@@ -6,19 +6,9 @@ import { softwareApplicationJson } from "@/lib/software-schema";
 
 const title = "Download the Meelu desktop app (beta) for macOS and Windows";
 const description =
-  "Download the Meelu beta for macOS and Windows. It runs crawls and the AI agent on your own computer; expect a security warning on first launch.";
+  "Download the Meelu beta for macOS and Windows. It runs crawls and the AI agent on your own computer. The Mac app is signed and notarized by Apple.";
 
 const warnings = [
-  {
-    platform: "macOS",
-    message: "“Meelu” Not Opened. Apple could not verify it is free of malware.",
-    steps: [
-      "Open the downloaded file and drag Meelu into Applications.",
-      "Open Meelu once. When macOS blocks it, click Done.",
-      "Go to System Settings → Privacy & Security, scroll down and click Open Anyway next to Meelu.",
-      "Confirm with your password. After this, Meelu opens normally.",
-    ],
-  },
   {
     platform: "Windows",
     message: "Windows protected your PC. Microsoft Defender SmartScreen prevented an unrecognized app from starting.",
@@ -78,13 +68,12 @@ export default function DownloadPage() {
             <TriangleAlert size={20} className="mt-0.5 shrink-0 text-warn" />
             <div className="text-sm text-sub text-pretty">
               <p className="font-medium text-ink">
-                This is a beta, and it is not yet verified by Apple, Microsoft or Google.
+                This is a beta. The Windows installer is not yet verified by Microsoft.
               </p>
               <p className="mt-2">
-                We have not signed the app with Apple or Microsoft yet, and Google has not
-                built a reputation for the file. Your browser may warn you when you
-                download it, and your computer will warn you the first time you open it.
-                This is expected. Meelu is updated continuously, so expect some bugs and rough edges too.{" "}
+                The Mac app is signed and notarized by Apple and opens without a warning.
+                On Windows, your browser may warn you when you download the installer, and
+                Windows will warn you the first time you run it. This is expected. Meelu is updated continuously, so expect some bugs and rough edges too.{" "}
                 <a
                   href="#first-launch"
                   className="text-ink underline decoration-edge underline-offset-4 transition-colors hover:decoration-accent"
@@ -109,12 +98,11 @@ export default function DownloadPage() {
           What you will see, and how to continue
         </h2>
         <p className="mt-4 max-w-2xl text-base text-sub text-pretty">
-          Apple, Microsoft and Google warn about any app they have not verified. Meelu is
-          in beta and has not been through their verification yet, so you will see one or
-          more of these warnings. Each one appears once. Only download Meelu from this
-          page.
+          Microsoft and Google warn about any Windows app they have not verified yet, so
+          you may see one or both of these warnings. Each one appears once. Only download
+          Meelu from this page.
         </p>
-        <div className="mt-8 grid gap-5 lg:grid-cols-3">
+        <div className="mt-8 grid gap-5 lg:grid-cols-2">
           {warnings.map((warning) => (
             <div key={warning.platform} className="rounded-2xl border border-edge bg-panel p-6">
               <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
