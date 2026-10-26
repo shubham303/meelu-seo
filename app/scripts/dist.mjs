@@ -66,6 +66,7 @@ const args = [
     ? [
         "-c.electronFuses.enableEmbeddedAsarIntegrityValidation=true",
         "-c.electronFuses.resetAdHocDarwinSignature=true",
+        ...(flavourName === "test" ? ["-c.mac.notarize=false"] : []),
       ]
     : []),
   ...passthrough,

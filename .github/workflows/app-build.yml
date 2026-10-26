@@ -135,11 +135,15 @@ jobs:
         run: npm run "dist:mac${DIST_SUFFIX}" -- --x64
 
       - name: Check signature and notarization
+        env:
+          FLAVOUR: ${{ needs.check.outputs.flavour }}
         run: |
           for app in dist/mac*/*.app; do
             codesign --verify --deep --strict -vv "$app"
-            xcrun stapler validate "$app"
-            spctl --assess --type execute -vv "$app"
+            if [ "$FLAVOUR" = "prod" ]; then
+              xcrun stapler validate "$app"
+              spctl --assess --type execute -vv "$app"
+            fi
           done
 
       - uses: actions/upload-artifact@v4
