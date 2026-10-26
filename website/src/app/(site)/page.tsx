@@ -527,14 +527,14 @@ export default function Home() {
             See what Meelu finds on your site.
           </h2>
           <p className="mx-auto mt-4 max-w-md text-sub text-pretty">
-            Free to download for Mac and Windows. Your first website is free for one day. Meelu is in beta.
+            Free to download for Mac and Windows. Your first website is free for one day.
           </p>
           <div className="mx-auto mt-8 flex flex-wrap justify-center gap-3">
             <Link
               href="/download"
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hi"
             >
-              <Download size={15} /> Download the beta
+              <Download size={15} /> Download
             </Link>
             <Link
               href="/demo"

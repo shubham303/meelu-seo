@@ -55,14 +55,6 @@ function detectPlatform(): Platform {
   return "other";
 }
 
-function BetaTag() {
-  return (
-    <span className="rounded-full bg-white/20 px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest">
-      Beta
-    </span>
-  );
-}
-
 function subscribe() {
   return () => {};
 }
@@ -98,7 +90,6 @@ export function HeroDownload({
         >
           <Download size={18} />
           {primary?.label ?? "Download the app"}
-          <BetaTag />
         </a>
         {children}
       </div>
@@ -111,7 +102,6 @@ export function HeroDownload({
           {primary ? "Other platforms" : "All downloads"}
         </Link>
       </p>
-      <p className="mt-2 max-w-md text-xs text-faint text-pretty">Meelu is in beta.</p>
     </div>
   );
 }
@@ -134,8 +124,7 @@ export function DownloadButtons() {
           >
             <Download size={18} />
             {primary.label}
-            <BetaTag />
-          </a>
+            </a>
           <p className="mt-2.5 text-xs text-faint">{primary.detail}</p>
         </>
       )}

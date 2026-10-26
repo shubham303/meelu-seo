@@ -125,8 +125,8 @@ function DownloadPrompt({ build, onClose }: { build: PromptedBuild; onClose: () 
         <div className="pr-6">
           <h2 className="font-display text-xl tracking-tight text-ink">Before you download</h2>
           <p className="mt-2 text-sm text-sub text-pretty">
-            Tell us who you are so we can let you know about fixes and new versions during the
-            beta. This is optional.
+            Tell us who you are so we can let you know about fixes and new versions. This is
+            optional.
           </p>
           <p className="mt-1 text-xs text-faint">
             {build.label} · {build.detail}
