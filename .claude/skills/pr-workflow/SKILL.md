@@ -88,7 +88,7 @@ Never name it `test/...`: git cannot hold a `test/...` branch next to the `test`
 
 ## Step 5: Merge
 
-Merge with `gh pr merge <n> --rebase --delete-branch`. This keeps history linear and matches the repo. Never use `--admin`, and never merge a PR whose checks fail.
+Merge with `gh pr merge <n> --rebase --delete-branch --admin`. Rebase keeps history linear and matches the repo. The ruleset "Protect main and test" requires one approving review, which a solo owner cannot give; `--admin` uses the Admin bypass the ruleset grants the owner, and other collaborators still need an approval. Never merge a PR whose checks fail, and never use `--admin` to push past a failing check.
 
 - **simple:** merge the main PR (production deploys), then merge the test PR so test matches main.
 - **risky:** merge only the test PR. Tell the user which test environment to check (see the project's deployment notes) and stop. Leave the main PR open.
