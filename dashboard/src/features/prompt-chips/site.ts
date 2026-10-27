@@ -88,6 +88,17 @@ export function technicalSeo(): PromptChip[] {
     },
     BROKEN,
     SITEMAP,
+    {
+      label: "Export issues to your issue tracker",
+      prompt: [
+        "Export the open technical SEO issues on this website to my issue tracker.",
+        "Load the issues desk and see which trackers are connected. If exactly one is connected, use it. If several are, ask me which one. If none is, give me the link to connect one and stop until I say it is done.",
+        "If it is not obvious which repository, team or project the issues belong in, ask me.",
+        "Plan one issue per kind of open check, not one per page. Each issue gets a clear title and a body with the severity, how many pages are affected, a few example URLs and what a fix looks like.",
+        "Search the tracker for issues that already carry the same title and leave those out.",
+        "Show me the full list with each title and body before you file anything, and file only the ones I approve, exactly as approved.",
+      ].join(" "),
+    },
   ];
 }
 

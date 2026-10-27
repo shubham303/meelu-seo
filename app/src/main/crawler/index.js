@@ -64,10 +64,7 @@ export async function runCrawl(params, emit, options = {}) {
   return { jobId, siteId, started: true };
 }
 
-async function saveOutlinks(pages, siteId, cookieHeader) {
-  const withLinks = pages
-    .filter((p) => Array.isArray(p.links))
-    .map((p) => ({ url: p.url, links: p.links }));
+async function saveOutlinks(withLinks, siteId, cookieHeader) {
   const unresolved = new Set();
   for (let i = 0; i < withLinks.length; i += OUTLINK_BATCH) {
     const res = await api("/site/pages/links", {
@@ -79,6 +76,21 @@ async function saveOutlinks(pages, siteId, cookieHeader) {
     for (const url of res.unresolved ?? []) unresolved.add(url);
   }
   return [...unresolved];
+}
+
+async function settleGraph(linked, siteId, cookieHeader) {
+  const notes = [];
+  const frontier = await saveOutlinks(linked, siteId, cookieHeader).catch((e) => {
+    notes.push(`The links between pages could not be saved (${readable(e)}).`);
+    return [];
+  });
+  await api("/site/pages/graph", {
+    method: "POST",
+    siteId,
+    cookieHeader,
+    body: {},
+  }).catch((e) => notes.push(`The link graph could not be rebuilt (${readable(e)}).`));
+  return { frontier, notes };
 }
 
 async function drive(jobId, siteId, cookieHeader, broadcast) {
@@ -99,6 +111,7 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
   emit("crawl:started", { domain: target.domain, known: plan.known.length });
 
   let stored = 0;
+  const linked = [];
   let progress = { fetched: 0, queued: 0, seen: 0 };
   let sweepReliable = true;
 
@@ -116,6 +129,7 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
         body: { pages: rows },
       });
       stored += res.pages ?? 0;
+      for (const p of batch) if (Array.isArray(p.links)) linked.push({ url: p.url, links: p.links });
     } catch (e) {
       sweepReliable = false;
       throw e;
@@ -212,17 +226,8 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
       }
     }
 
-    const frontier = await saveOutlinks(result.pages, siteId, cookieHeader).catch((e) => {
-      result.notes.push(`The links between pages could not be saved (${readable(e)}).`);
-      return [];
-    });
-
-    await api("/site/pages/graph", {
-      method: "POST",
-      siteId,
-      cookieHeader,
-      body: {},
-    }).catch((e) => result.notes.push(`The link graph could not be rebuilt (${readable(e)}).`));
+    const { frontier, notes } = await settleGraph(linked, siteId, cookieHeader);
+    result.notes.push(...notes);
 
     const settled = await api(`/site/crawl-jobs/${jobId}`, {
       method: "PATCH",
@@ -271,6 +276,7 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
     });
   } catch (e) {
     const message = readable(e);
+    if (linked.length) await settleGraph(linked, siteId, cookieHeader);
     await api(`/site/crawl-jobs/${jobId}`, {
       method: "PATCH",
       siteId,

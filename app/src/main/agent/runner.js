@@ -56,7 +56,7 @@ function desksServer(offers, onAdd, onRemove) {
 const NO_WEB_DESKS = new Set(["site"]);
 const WEB_SEARCH = "web_search";
 const WEB_SEARCH_DOMAIN = "web-search";
-const OUTSIDE_TEXT_DESKS = new Set(["email", "cms", "crm", "docs", "social"]);
+const OUTSIDE_TEXT_DESKS = new Set(["email", "cms", "crm", "docs", "social", "issues"]);
 
 function webAllowed(scope) {
   return !NO_WEB_DESKS.has(scope.desk);

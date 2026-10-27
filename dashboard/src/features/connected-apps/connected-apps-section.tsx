@@ -29,6 +29,7 @@ const DESK_LABEL: Record<string, string> = {
   crm: "CRM",
   docs: "Docs",
   social: "Social",
+  issues: "Issue tracker",
 };
 
 const DESK_BLURB: Record<string, string> = {
@@ -37,6 +38,7 @@ const DESK_BLURB: Record<string, string> = {
   crm: "Meelu looks up contacts and deals and adds the contacts and notes you approve.",
   docs: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
   social: "Meelu posts a reply you approved to a thread you picked, from your own account. It never starts a post.",
+  issues: "Meelu files the issues you approve in the repository or project you picked. It never edits, closes or comments on an issue.",
 };
 
 function statusBadge(status: string) {
@@ -92,7 +94,7 @@ export function ConnectedAppsSection() {
         </Button>
       </div>
       <p className="text-sm text-sub mb-4">
-        Connect this website&apos;s own email, CMS, CRM, docs and social accounts. Sign-in runs through Composio,
+        Connect this website&apos;s own email, CMS, CRM, docs, social and issue tracker accounts. Sign-in runs through Composio,
         which keeps the account&apos;s login; Meelu asks before every write.
       </p>
 

@@ -51,16 +51,20 @@ async def _apply(kind: str, url: str | None, patch: IssueUpdateRequest) -> Issue
 
 
 @tool(writes=True, desk="technical-seo")
-async def create_site_issue(kind: str, issue: str, severity: str = "p2") -> IssueWriteResult:
-    """Record a site-level technical SEO issue on the latest audit run; an existing
-    issue of the same kind is updated and reopened."""
+async def create_site_issue(
+    issue: str, kind: str | None = None, severity: str = "p2"
+) -> IssueWriteResult:
+    """Record a site-level technical SEO issue on the latest audit run. kind is any short
+    slug (a built-in check name or your own); left out, it is made from the wording. An
+    existing issue of the same kind is updated and reopened."""
     if severity not in SEVERITIES:
         raise ValueError(f"severity must be one of {SEVERITIES}.")
     if not issue.strip():
         raise ValueError("An issue description is required.")
     ctx = require_site()
     async with unit_of_work() as db:
-        body = SiteIssueCreateRequest(kind=kind, issue=issue, severity=severity)
+        body = SiteIssueCreateRequest(kind=kind or "", issue=issue, severity=severity)
+        kind = body.kind
         try:
             created = await technical_seo_service.create_site_issue(
                 db, ctx.user_id, ctx.site_id, body

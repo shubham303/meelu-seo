@@ -34,6 +34,7 @@ from src.site_pages.schemas import (
     SitePageCountsRecord,
     SitePageCrawlItem,
     SitePageDiscoveryRecord,
+    SitePageReachResult,
     SitePageExportRecord,
     SitePageFilters,
     SitePageListResult,
@@ -274,6 +275,7 @@ DISCOVERY_COLUMNS = (
     SitePage.id,
     SitePage.url,
     SitePage.title,
+    SitePage.status,
     SitePage.inlinks,
     SitePage.depth,
     SitePage.in_sitemap,
@@ -938,7 +940,7 @@ class SitePageRepository:
         )
 
     async def page_discovery(
-        self, db: AsyncSession, site_id: str, deep_from: int, cap: int
+        self, db: AsyncSession, site_id: str, deep_from: int
     ) -> SitePageDiscoveryRecord:
         deep = and_(LIVE, SitePage.depth >= deep_from)
         row = (
@@ -974,33 +976,45 @@ class SitePageRepository:
             deep=row["deep"],
             deep_from=deep_from,
             by_depth=[DepthCount(depth=r["depth"], n=r["n"]) for r in by_depth],
-            orphan_pages=await self._discovery_pages(
-                db, site_id, ORPHAN, [SitePage.in_sitemap.desc(), SitePage.url.asc()], cap
-            ),
-            unreachable_pages=await self._discovery_pages(
-                db, site_id, UNREACHABLE, [SitePage.inlinks.asc(), SitePage.url.asc()], cap
-            ),
-            deep_pages=await self._discovery_pages(
-                db,
-                site_id,
-                deep,
-                [SitePage.depth.desc(), SitePage.inlinks.asc(), SitePage.url.asc()],
-                cap,
-            ),
         )
 
-    async def _discovery_pages(
-        self, db: AsyncSession, site_id: str, cond: Any, order: list[Any], cap: int
-    ) -> list[DiscoveryPage]:
+    async def reach_pages(
+        self, db: AsyncSession, site_id: str, which: str, deep_from: int, paging: PaginationParams
+    ) -> SitePageReachResult:
+        gone = SitePage.status.in_((404, 410))
+        cond, order = {
+            "orphans": (ORPHAN, [SitePage.in_sitemap.desc(), SitePage.url.asc()]),
+            "unreachable": (UNREACHABLE, [SitePage.inlinks.asc(), SitePage.url.asc()]),
+            "deep": (
+                and_(LIVE, SitePage.depth >= deep_from),
+                [SitePage.depth.desc(), SitePage.inlinks.asc(), SitePage.url.asc()],
+            ),
+            "broken": (gone, [SitePage.inlinks.desc(), SitePage.url.asc()]),
+            "not-in-sitemap": (
+                and_(~SitePage.in_sitemap, SitePage.status == 200),
+                [SitePage.inlinks.desc(), SitePage.url.asc()],
+            ),
+            "sitemap-dead": (and_(SitePage.in_sitemap, gone), [SitePage.url.asc()]),
+        }[which]
+        where = [SitePage.site_id == site_id, cond]
         rows = (
             await db.execute(
                 select(*DISCOVERY_COLUMNS)
-                .where(SitePage.site_id == site_id, cond)
+                .where(*where)
                 .order_by(*order)
-                .limit(cap)
+                .limit(paging.page_size)
+                .offset(paging.offset)
             )
         ).mappings()
-        return [DiscoveryPage.model_validate(dict(r)) for r in rows]
+        total = (
+            await db.execute(select(func.count()).select_from(SitePage).where(*where))
+        ).scalar_one()
+        return SitePageReachResult(
+            data=[DiscoveryPage.model_validate(dict(r)) for r in rows],
+            pagination=PaginationService.build_pagination_meta(
+                int(total), paging.page, paging.page_size
+            ),
+        )
 
     async def _briefs(
         self, db: AsyncSession, conds: list[Any], body_chars: int | None = None

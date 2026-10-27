@@ -111,6 +111,7 @@ export interface SiteDiscoveryPage {
   url: string;
   title?: string;
   pageType?: SitePageType | null;
+  status?: number | null;
   inlinks: number;
   depth?: number;
   inSitemap: boolean;
@@ -124,9 +125,6 @@ export interface SiteDiscovery {
   deep: number;
   deepFrom: number;
   byDepth: { depth?: number; n: number }[];
-  orphanPages: SiteDiscoveryPage[];
-  unreachablePages: SiteDiscoveryPage[];
-  deepPages: SiteDiscoveryPage[];
 }
 
 export type PageStage = "pending" | "blocked" | "failed" | "skipped" | "crawled" | "indexed";

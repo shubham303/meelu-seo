@@ -13,6 +13,12 @@ from src.seo.keyword_clusters.tools import (
 )
 from src.seo.keyword_tracking.models.seo_volume_history import SeoVolumeHistory
 from src.seo.keyword_tracking.tools import track_keyword_volumes
+from src.seo.seo_suggestions.models.seo_suggestion import SeoSuggestion
+from src.seo.seo_suggestions.tools import (
+    delete_seo_suggestion,
+    save_seo_suggestion,
+    update_seo_suggestion,
+)
 from src.seo.site_search.models.site_page_index_status import SitePageIndexStatus
 from src.seo.site_search.models.site_search_daily import SiteSearchDaily
 from src.seo.site_search.models.site_search_page_daily import SiteSearchPageDaily
@@ -43,6 +49,7 @@ TABLES = desk_tables(
     SiteBacklink,
     SeoKeywordCluster,
     SeoVolumeHistory,
+    SeoSuggestion,
     SiteSearchDaily,
     SiteSearchPageDaily,
     SiteSearchTotalsDaily,
@@ -60,9 +67,11 @@ GUIDES = desk_guides("workflow", "search-data", "seo")
 ASK = AskDesk(
     title="SEO",
     produces="an answer about how this website performs in search and who it competes with",
-    pen="""This desk writes the website's saved SEO lists, its keyword clusters and its tracked search volumes; how each works is in the SEO desk guide below.
+    pen="""This desk writes the website's saved SEO lists, its keyword clusters, its tracked search volumes and its SEO suggestions; how each works is in the SEO desk guide below.
 
 When the user asks to keep an answer, **save it as a report** with save_report, desk "seo": self-contained HTML with inline CSS and inline SVG charts, real numbers from what you read, and where they came from and the date range. The app rejects markup that loads anything over the network. To change a saved report, use update_report with its id from the reports table.
+
+When you recommend a change, **save each suggestion** with save_seo_suggestion: what to do and why, the evidence it rests on, the pages and keyword involved, and the id of the report when one was saved. The user approves or rejects it on the SEO desk; read earlier ones from `seo_suggestions` before saving a duplicate. update_seo_suggestion changes one, and delete_seo_suggestion is only for when the user asks.
 
 You can also **write a note for later tasks** with save_note when the user states a rule or corrects you; update_note folds overlap into an existing note, and delete_note is only for when they ask.
 
@@ -95,6 +104,9 @@ scope = AgentScope(
         add_keywords_to_clusters,
         remove_keywords_from_cluster,
         delete_keyword_clusters,
+        save_seo_suggestion,
+        update_seo_suggestion,
+        delete_seo_suggestion,
         save_report,
         update_report,
     ],

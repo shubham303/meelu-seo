@@ -6,6 +6,7 @@ import {
   Network,
   ShieldCheck,
 } from "lucide-react";
+import Link from "next/link";
 import { PageEnter, Stagger } from "@/components/animate";
 import {
   Badge,
@@ -24,6 +25,7 @@ import { SiteAskButton } from "./site-ask";
 import { useCrawl } from "./tracked";
 import type { SiteDiscovery, SiteProfile, SiteIssueSummary } from "@/lib/types";
 import * as chips from "@/features/prompt-chips/site";
+import { reachHref, type ReachList } from "./reach/lists";
 
 interface Stats {
   pages: number;
@@ -47,9 +49,13 @@ export default function SiteDeskPage() {
 
   const { data: site, refresh: reloadSite } = useApi<SiteProfile | null>("/api/v1/site");
   const { data: stats, refresh: reloadStats } = useApi<Stats>("/api/v1/site/pages/stats");
+  const { data: discovery, refresh: reloadDiscovery } = useApi<SiteDiscovery>(
+    "/api/v1/site/pages/discovery",
+  );
 
   const reload = () => {
     reloadStats();
+    reloadDiscovery();
     reloadSite();
   };
 
@@ -110,8 +116,20 @@ export default function SiteDeskPage() {
               </Card>
             )}
 
-            <Stagger className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {discovery && discovery.live > 0 && !discovery.homeFound && (
+              <Card className="flex gap-2 border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+                <span>
+                  The crawl did not read a home page at the root of this site, so click depth could
+                  not be measured. Every linked page shows as unreachable until it does.
+                </span>
+              </Card>
+            )}
+
+            <Stagger className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Stat
+                list="sitemap-dead"
+                count={stats.sitemapMissing}
                 label="Sitemap coverage"
                 value={sitemapListed ? `${Math.round((sitemapRead / sitemapListed) * 100)}%` : "—"}
                 hint={
@@ -122,6 +140,8 @@ export default function SiteDeskPage() {
                 tone={sitemapListed && sitemapRead < sitemapListed ? "warn" : "good"}
               />
               <Stat
+                list="broken"
+                count={stats.gone}
                 label="Broken"
                 value={stats.gone}
                 hint={
@@ -136,17 +156,41 @@ export default function SiteDeskPage() {
                 tone={stats.gone > 0 ? "warn" : "good"}
               />
               <Stat
+                list="not-in-sitemap"
+                count={stats.notInSitemap}
                 label="Not in sitemap"
                 value={stats.notInSitemap}
                 hint="found by following links"
                 tone={stats.notInSitemap > 0 ? "warn" : "good"}
               />
-              <Stat
-                label="Orphans"
-                value={stats.orphans}
-                hint="in the sitemap, nothing links to them"
-                tone={stats.orphans > 0 ? "warn" : "good"}
-              />
+              {discovery && (
+                <>
+                  <Stat
+                    list="orphans"
+                    count={discovery.orphans}
+                    label="Orphans"
+                    value={discovery.orphans}
+                    hint="nothing links to them"
+                    tone={discovery.orphans > 0 ? "warn" : "good"}
+                  />
+                  <Stat
+                    list="unreachable"
+                    count={discovery.unreachable}
+                    label="Unreachable"
+                    value={discovery.unreachable}
+                    hint="linked only from pages home cannot reach"
+                    tone={discovery.unreachable > 0 ? "warn" : "good"}
+                  />
+                  <Stat
+                    list="deep"
+                    count={discovery.deep}
+                    label={`${discovery.deepFrom}+ clicks deep`}
+                    value={discovery.deep}
+                    hint="too far from the home page"
+                    tone={discovery.deep > 0 ? "warn" : "good"}
+                  />
+                </>
+              )}
             </Stagger>
           </>
         )}
@@ -161,8 +205,6 @@ export default function SiteDeskPage() {
 
 function Sections({ pages }: { pages: number }) {
   const { data: summary } = useApi<SiteIssueSummary>("/api/v1/site/technical-seo/summary");
-  const { data: discovery } = useApi<SiteDiscovery>("/api/v1/site/pages/discovery");
-  const blocked = (discovery?.orphans ?? 0) + (discovery?.unreachable ?? 0) + (discovery?.deep ?? 0);
   const open = (summary?.site.open ?? 0) + (summary?.pages.open ?? 0);
   const rejected = (summary?.site.rejected ?? 0) + (summary?.pages.rejected ?? 0);
 
@@ -181,14 +223,8 @@ function Sections({ pages }: { pages: number }) {
         href="/dashboard/site/structure"
         icon={Network}
         title="Internal links"
-        blurb="How pages are reached from the home page — orphans, unreachable pages, and pages buried too deep."
-      >
-        {discovery && discovery.live > 0 && (
-          <Badge tone={blocked > 0 ? "warn" : "good"}>
-            {blocked > 0 ? `${blocked} hard to reach` : "all reachable"}
-          </Badge>
-        )}
-      </SectionCard>
+        blurb="Suggested internal links and pillar pages that tie related pages together."
+      />
 
       <SectionCard
         href="/dashboard/site/technical-seo"
@@ -205,23 +241,35 @@ function Sections({ pages }: { pages: number }) {
 }
 
 function Stat({
+  list,
+  count,
   label,
   value,
   hint,
   tone,
 }: {
+  list: ReachList;
+  count: number;
   label: string;
   value: string | number;
   hint?: string;
   tone?: BadgeTone;
 }) {
-  return (
-    <Card className="space-y-1 stagger-item">
+  const body = (
+    <>
       <div className="text-xs uppercase tracking-wide text-sub">{label}</div>
       <div className="text-2xl font-semibold">{value}</div>
       {hint && (
         <div className="text-xs text-sub">{tone ? <Badge tone={tone}>{hint}</Badge> : hint}</div>
       )}
-    </Card>
+    </>
+  );
+  if (count === 0) return <Card className="space-y-1 stagger-item">{body}</Card>;
+  return (
+    <Link href={reachHref(list)} className="stagger-item block">
+      <Card className="h-full space-y-1 transition-colors hover:border-accent/40 hover:bg-accent-soft/40">
+        {body}
+      </Card>
+    </Link>
   );
 }

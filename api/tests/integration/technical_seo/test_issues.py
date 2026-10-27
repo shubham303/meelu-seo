@@ -81,10 +81,18 @@ async def test_site_issue_crud(client, email):
     }
 
     r = await client.post(
-        "/api/v1/site/technical-seo/issues", json={"kind": "not-a-kind", "issue": "x"}
+        "/api/v1/site/technical-seo/issues",
+        json={"kind": "Hero Video Autoplays", "issue": "The hero video autoplays with sound."},
     )
-    assert r.status_code == 400
-    assert r.json()["error"]["message"].startswith('Unknown issue kind "not-a-kind".')
+    assert r.status_code == 201
+    assert r.json()["data"]["kind"] == "hero-video-autoplays"
+
+    r = await client.post(
+        "/api/v1/site/technical-seo/issues",
+        json={"issue": "Cookie banner covers the footer links on every page."},
+    )
+    assert r.status_code == 201
+    assert r.json()["data"]["kind"] == "cookie-banner-covers-the-footer-links"
 
     r = await client.post("/api/v1/site/technical-seo/issues", json={"kind": "robots-missing"})
     assert r.status_code == 400

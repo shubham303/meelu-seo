@@ -50,7 +50,7 @@ export default function ConnectionsPage() {
     <PageEnter>
       <PageHeader
         title="Connections"
-        description="The hands. Meelu is the memory; each platform you connect here is something the agent can act through. Google keys are encrypted into this device's keychain and never touch Meelu's servers; email, CMS, CRM, docs and social accounts sign in through Composio."
+        description="The hands. Meelu is the memory; each platform you connect here is something the agent can act through. Google keys are encrypted into this device's keychain and never touch Meelu's servers; email, CMS, CRM, docs, social and issue tracker accounts sign in through Composio."
       />
 
       <OwnKeyCard />

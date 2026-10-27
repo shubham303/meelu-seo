@@ -7,6 +7,8 @@ from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.site_pages.llm_extraction.service import site_page_llm_extraction_service
 from src.site_pages.schemas import (
+    SitePageReachQuery,
+    SitePageReachResult,
     SiteChunkResponse,
     SitePageBatchRequest,
     SitePageBatchResult,
@@ -120,6 +122,15 @@ async def page_discovery(
     return SitePageDiscoveryResponse.model_validate(
         await site_page_service.discovery(db, ctx.site_id)
     )
+
+
+@router.get("/site/pages/reach")
+async def reach_pages(
+    q: Annotated[SitePageReachQuery, Query()],
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> SitePageReachResult:
+    return await site_page_service.reach_pages(db, ctx.site_id, q.list, q.paging())
 
 
 @router.post("/site/pages/sweep")

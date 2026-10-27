@@ -16,13 +16,13 @@ from src.site_pages.repositories.chunks import site_chunks
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
 from src.site_pages.schemas import (
-    DiscoveryPage,
     PageTypeCount,
     SiteChunkRecord,
     SitePageBatchRequest,
     SitePageBatchResult,
     SitePageCreateRequest,
     SitePageDiscoveryRecord,
+    SitePageReachResult,
     SitePageExportRecord,
     SitePageFilters,
     SitePageLinksResult,
@@ -53,7 +53,6 @@ SEED_DAYS = 90
 MAX_DEPTH = 50
 LINK_CAP = 500
 DEEP_FROM = 4
-DISCOVERY_CAP = 500
 
 
 class SitePageService:
@@ -313,22 +312,17 @@ class SitePageService:
         )
 
     async def discovery(self, db: AsyncSession, site_id: str) -> SitePageDiscoveryRecord:
-        found = await site_pages.page_discovery(db, site_id, deep_from=DEEP_FROM, cap=DISCOVERY_CAP)
-        listed = [*found.orphan_pages, *found.unreachable_pages, *found.deep_pages]
+        return await site_pages.page_discovery(db, site_id, deep_from=DEEP_FROM)
+
+    async def reach_pages(
+        self, db: AsyncSession, site_id: str, which: str, paging: PaginationParams
+    ) -> SitePageReachResult:
+        found = await site_pages.reach_pages(db, site_id, which, DEEP_FROM, paging)
         types = await site_page_llm_extractions.page_types_by_page_ids(
-            db, site_id, list({p.id for p in listed})
+            db, site_id, [p.id for p in found.data]
         )
-
-        def typed(pages: list[DiscoveryPage]) -> list[DiscoveryPage]:
-            return [p.model_copy(update={"page_type": types.get(p.id)}) for p in pages]
-
-        return found.model_copy(
-            update={
-                "orphan_pages": typed(found.orphan_pages),
-                "unreachable_pages": typed(found.unreachable_pages),
-                "deep_pages": typed(found.deep_pages),
-            }
-        )
+        typed = [p.model_copy(update={"page_type": types.get(p.id)}) for p in found.data]
+        return found.model_copy(update={"data": typed})
 
     async def links(self, db: AsyncSession, site_id: str, page_id: str) -> SitePageLinksResult:
         page = await self._require(db, site_id, page_id)

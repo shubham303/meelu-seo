@@ -178,6 +178,15 @@ const integrationGroups: {
       { name: "GitHub", color: "#1f2d3d" },
     ],
   },
+  {
+    title: "Issue trackers",
+    body: "Meelu files only the issues you approve, in the repo or project you picked.",
+    items: [
+      { name: "GitHub Issues", color: "#1f2d3d" },
+      { name: "Linear", color: "#5E6AD2" },
+      { name: "Jira", color: "#0052CC" },
+    ],
+  },
 ];
 
 const dataSources = [
@@ -469,8 +478,8 @@ export default function Home() {
           <Eyebrow>Integrations</Eyebrow>
           <SectionTitle>Works with the tools you already use</SectionTitle>
           <p className="mt-4 max-w-2xl text-sub text-pretty">
-            Connect your mailbox, CMS, CRM and docs from the Connections screen. Meelu saves drafts, records and new
-            pages there for you to review. It never publishes a page. It sends email only through your own Resend
+            Connect your mailbox, CMS, CRM, docs and issue tracker from the Connections screen. Meelu saves drafts,
+            records, new pages and issues there for you to review. It never publishes a page. It sends email only through your own Resend
             account, after you approve it.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

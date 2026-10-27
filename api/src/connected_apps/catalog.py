@@ -239,4 +239,42 @@ SOCIAL = Desk(
     ),
 )
 
-DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, SOCIAL)}
+ISSUES = Desk(
+    name="issues",
+    noun="issue tracker",
+    blurb="The user's own issue tracker (GitHub Issues, Linear, Jira) — connect it, list the repositories, teams and projects, search existing issues, and create the issues the user approves.",
+    rule="Creates an issue only in the repository or project the user picked, with the exact text they approved. Never close, edit or comment on an existing issue.",
+    apps=(
+        App(
+            toolkit="github",
+            name="GitHub",
+            auth="managed",
+            reads=(
+                "GITHUB_LIST_REPOSITORIES_FOR_THE_AUTHENTICATED_USER",
+                "GITHUB_SEARCH_ISSUES_AND_PULL_REQUESTS",
+                "GITHUB_LIST_REPOSITORY_ISSUES",
+            ),
+            writes=("GITHUB_CREATE_AN_ISSUE",),
+        ),
+        App(
+            toolkit="linear",
+            name="Linear",
+            auth="managed",
+            reads=(
+                "LINEAR_LIST_LINEAR_TEAMS",
+                "LINEAR_LIST_LINEAR_PROJECTS",
+                "LINEAR_SEARCH_ISSUES",
+            ),
+            writes=("LINEAR_CREATE_LINEAR_ISSUE",),
+        ),
+        App(
+            toolkit="jira",
+            name="Jira",
+            auth="managed",
+            reads=("JIRA_GET_ALL_PROJECTS", "JIRA_GET_ISSUE_TYPES", "JIRA_SEARCH_ISSUES"),
+            writes=("JIRA_CREATE_ISSUE",),
+        ),
+    ),
+)
+
+DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, SOCIAL, ISSUES)}

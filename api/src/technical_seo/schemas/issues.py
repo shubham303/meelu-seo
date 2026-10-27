@@ -133,6 +133,13 @@ class IssueCreateRequest(RequestModel):
     severity: str = "p2"
     state: str = "open"
 
+    @model_validator(mode="before")
+    @classmethod
+    def _default_kind(cls, data: Any) -> Any:
+        if isinstance(data, dict) and fields.blank(fields.kind_slug(data.get("kind"))):
+            return {**data, "kind": fields.kind_from_issue(data.get("issue"))}
+        return data
+
     @field_validator("kind", mode="before")
     @classmethod
     def _kind(cls, value: Any) -> str:

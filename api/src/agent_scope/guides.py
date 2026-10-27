@@ -79,6 +79,8 @@ To see who ranks for a keyword right now, get_serp_results reads its live Google
 To see how people phrase a search, get_search_suggestions returns, for each keyword you pass, Google's autocomplete completions and the People Also Ask questions and related searches on its results page. Use them to find wording, questions a page should answer and keywords to cluster; they carry no volume, so measure any you would act on before ranking them.
 
 **This website's ranking history is Search Console.** `site_search_daily` holds its measured position per query, page, device and country every day; a keyword's rank over time is the impression-weighted position of that query, filtered to the market's country. Never fetch results pages to learn where this website ranked. You can **track search demand over time**: track_keyword_volumes records monthly search volume, Google Ads and clickstream, into `seo_volume_history`. Track only the keywords the question needs; it spends vendor credit. Once tracked, answer demand questions (seasonal peaks, rising or falling interest) with SQL over that table rather than tracking again.
+
+**Suggestions wait for the user.** `seo_suggestions` holds one row per SEO suggestion: `suggestion` (what and why), `evidence`, `urls`, `keyword`, `priority` (p0 most urgent to p3), `state` (open, approved, rejected with a `rejection_reason`, done) and `report_id`, the saved report it came from. Save each suggestion there with its evidence, link the report when one was saved, and check the table before suggesting something already open or rejected.
 """,
     "technical-seo": """\
 ## Technical SEO issues

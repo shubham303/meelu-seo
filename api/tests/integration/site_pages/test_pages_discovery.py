@@ -42,17 +42,9 @@ async def test_discovery_counts_orphans_unreachable_and_deep(client, site):
     assert d["homeFound"] is True
     assert d["live"] == 8
     assert d["orphans"] == 1
-    assert [p["url"] for p in d["orphanPages"]] == ["https://example.com/orphan"]
-    assert d["orphanPages"][0]["inSitemap"] is True
     assert d["unreachable"] == 1
-    assert [p["url"] for p in d["unreachablePages"]] == ["https://example.com/island"]
     assert d["deepFrom"] == 4
     assert d["deep"] == 2
-    assert [p["url"] for p in d["deepPages"]] == [
-        "https://example.com/d5",
-        "https://example.com/d4",
-    ]
-    assert d["deepPages"][0]["depth"] == 5
     assert {b.get("depth"): b["n"] for b in d["byDepth"]} == {
         0: 1,
         1: 1,
@@ -62,6 +54,30 @@ async def test_discovery_counts_orphans_unreachable_and_deep(client, site):
         5: 1,
         None: 2,
     }
+
+    async def reach(which: str) -> list[dict]:
+        r = await client.get(f"/api/v1/site/pages/reach?list={which}")
+        assert r.status_code == 200, r.text
+        return r.json()["data"]
+
+    orphans = await reach("orphans")
+    assert [p["url"] for p in orphans] == ["https://example.com/orphan"]
+    assert orphans[0]["inSitemap"] is True
+    assert [p["url"] for p in await reach("unreachable")] == ["https://example.com/island"]
+    deep = await reach("deep")
+    assert [p["url"] for p in deep] == ["https://example.com/d5", "https://example.com/d4"]
+    assert deep[0]["depth"] == 5
+    broken = await reach("broken")
+    assert [p["url"] for p in broken] == ["https://example.com/gone"]
+    assert broken[0]["status"] == 404
+    assert [p["url"] for p in await reach("sitemap-dead")] == []
+
+    r = await client.get("/api/v1/site/pages/reach?list=deep&pageSize=1&page=2")
+    assert [p["url"] for p in r.json()["data"]] == ["https://example.com/d4"]
+    assert r.json()["pagination"]["total"] == 2
+
+    r = await client.get("/api/v1/site/pages/reach?list=nope")
+    assert r.status_code in (400, 422)
 
 
 async def test_discovery_on_empty_site(client, site):

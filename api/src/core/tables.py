@@ -16,6 +16,7 @@ from src.render_jobs import models as render_jobs_models
 from src.reports import models as reports_models
 from src.seo.keyword_clusters import models as keyword_clusters_models
 from src.seo.keyword_tracking import models as keyword_tracking_models
+from src.seo.seo_suggestions import models as seo_suggestions_models
 from src.seo.site_search import models as site_search_models
 from src.seo.site_seo import models as site_seo_models
 from src.seo.site_traffic import models as site_traffic_models
@@ -44,6 +45,7 @@ __all__ = [
     "providers_models",
     "render_jobs_models",
     "reports_models",
+    "seo_suggestions_models",
     "site_pages_models",
     "site_search_models",
     "site_seo_models",

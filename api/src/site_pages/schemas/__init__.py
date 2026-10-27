@@ -597,14 +597,31 @@ class SitePageCountsRecord(EntityModel):
     by_shallow_reason: list[ShallowReasonCount]
 
 
+REACH_LISTS = ("orphans", "unreachable", "deep", "broken", "not-in-sitemap", "sitemap-dead")
+
+
 class DiscoveryPage(EntityModel):
     id: str
     url: str
     title: str | None
     page_type: str | None = None
+    status: int | None
     inlinks: int
     depth: int | None
     in_sitemap: bool
+
+
+class SitePageReachQuery(RequestModel):
+    list: Literal[REACH_LISTS]
+    page: int = Field(default=1, ge=1)
+    page_size: int = Field(default=50, ge=1, le=200)
+
+    def paging(self) -> PaginationParams:
+        return PaginationParams(page=self.page, page_size=self.page_size).validate()
+
+
+class SitePageReachResult(PaginatedApiResponse[DiscoveryPage]):
+    pass
 
 
 class DepthCount(EntityModel):
@@ -620,9 +637,6 @@ class SitePageDiscoveryRecord(EntityModel):
     deep: int
     deep_from: int
     by_depth: list[DepthCount]
-    orphan_pages: list[DiscoveryPage]
-    unreachable_pages: list[DiscoveryPage]
-    deep_pages: list[DiscoveryPage]
 
 
 class SitePageStatsResult(EntityModel):

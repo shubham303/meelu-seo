@@ -1,7 +1,8 @@
+import re
 from typing import Any
 
 from src.technical_seo.constants import (
-    SITE_ISSUE_KINDS,
+    CUSTOM_ISSUE_KIND,
     SITE_ISSUE_SEVERITIES,
     SITE_ISSUE_STATES,
     SITE_ISSUE_TYPES,
@@ -12,6 +13,10 @@ MAX_ISSUE_CHARS = 2_000
 MAX_REASON_CHARS = 2_000
 
 MAX_TRIGGER_CHARS = 40
+
+MAX_KIND_CHARS = 60
+
+KIND_WORDS = 6
 
 
 def blank(value: Any) -> bool:
@@ -43,13 +48,18 @@ def issue_type(value: Any) -> str:
     return chosen
 
 
+def kind_slug(value: Any) -> str:
+    text = str(value if value is not None else "").strip().lower()
+    return re.sub(r"[^a-z0-9]+", "-", text).strip("-")[:MAX_KIND_CHARS].strip("-")
+
+
 def kind(value: Any) -> str:
-    chosen = str(value if value is not None else "").strip()
-    if chosen not in SITE_ISSUE_KINDS:
-        raise ValueError(
-            f'Unknown issue kind "{chosen}". Allowed values: {", ".join(SITE_ISSUE_KINDS)}.'
-        )
-    return chosen
+    return kind_slug(value) or CUSTOM_ISSUE_KIND
+
+
+def kind_from_issue(issue: Any) -> str:
+    words = str(issue if issue is not None else "").split()[:KIND_WORDS]
+    return kind_slug(" ".join(words)) or CUSTOM_ISSUE_KIND
 
 
 def kinds(value: Any) -> list[str] | None:
@@ -58,7 +68,7 @@ def kinds(value: Any) -> list[str] | None:
     parts: list[str] = []
     for part in value if isinstance(value, list) else [value]:
         parts.extend(str(part).split(","))
-    chosen = [kind(p) for p in (part.strip() for part in parts) if p]
+    chosen = [kind_slug(p) for p in parts if kind_slug(p)]
     return chosen or None
 
 

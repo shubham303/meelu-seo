@@ -24,6 +24,7 @@ READABLE_TABLES = frozenset(
         "profile",
         "reports",
         "seo_keyword_clusters",
+        "seo_suggestions",
         "seo_volume_history",
         "site",
         "site_audit_runs",

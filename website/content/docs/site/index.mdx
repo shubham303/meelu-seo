@@ -39,19 +39,23 @@ At the top you see the title **Site**, your domain, how many pages are on record
   width={1280}
   height={900}
   caption="The Site screen after a crawl."
-  markers={[{ x: 84.1, y: 6, label: "Crawl again reads the whole site again" }, { x: 95.3, y: 6.3, label: "Ask Meelu opens ready-made questions for this desk" }, { x: 21.4, y: 38.5, label: "Pages lists every page the crawl read" }, { x: 21.4, y: 48.3, label: "Internal links shows links, orphans and suggestions" }, { x: 21.4, y: 58.1, label: "Technical SEO lists technical problems" }]}
+  markers={[{ x: 84.1, y: 6, label: "Crawl again reads the whole site again" }, { x: 95.3, y: 6.3, label: "Ask Meelu opens ready-made questions for this desk" }, { x: 21.4, y: 38.5, label: "Pages lists every page the crawl read" }, { x: 21.4, y: 48.3, label: "Internal links shows link and pillar page suggestions" }, { x: 21.4, y: 58.1, label: "Technical SEO lists technical problems" }]}
 />
 
-### The four numbers
+### The six numbers
 
-After the first crawl, four cards sum up the health of your site.
+After the first crawl, six cards sum up the health of your site. Click a card with pages behind it to see the list.
 
 | Card | What it tells you |
 | --- | --- |
 | **Sitemap coverage** | How many of the pages your sitemap lists Meelu could read. A **sitemap** is a file on your site that lists the pages you want search engines to find. Below 100% means some listed pages did not load. |
 | **Broken** | Pages that returned "not found" (404) or "gone" (410). The hint below the number also counts pages that blocked Meelu, had a server error or did not answer. |
 | **Not in sitemap** | Pages Meelu found by following links, but your sitemap does not list. Either add them to the sitemap or decide they should not be in search. |
-| **Orphans** | Pages in your sitemap that no other page on your site links to. Visitors and search engines struggle to find them. |
+| **Orphans** | Pages no other page on your site links to. Visitors and search engines struggle to find them. |
+| **Unreachable** | Pages linked only from pages that the home page cannot reach. You cannot get to them by clicking from the home page. |
+| **4+ clicks deep** | Pages four or more clicks from the home page. Link to them from a page nearer the top, such as a hub page or your menu. |
+
+The numbers update every time a crawl ends. If the crawl did not find a home page at the root of your site, a warning appears: Meelu cannot measure click depth, so every linked page shows as unreachable.
 
 If your sitemap lists pages that no longer exist, a yellow warning appears above the cards. Search engines see dead entries in a sitemap as a sign of a poorly kept site, so it is worth cleaning up.
 
@@ -62,7 +66,7 @@ Below the numbers are three cards. Click one to open that screen.
 | Section | What you find there | Badge |
 | --- | --- | --- |
 | **Pages** | Every page the crawl has read, and the passages inside them. | How many pages are on record. |
-| **Internal links** | How pages are reached from the home page. | How many pages are hard to reach, or "all reachable". |
+| **Internal links** | Suggested internal links and pillar pages. | None. |
 | **Technical SEO** | Every check Meelu can answer from the pages it has read. | How many checks are open, and how many you turned down. |
 
 At the bottom of the screen is **The website** card. See [The website record](/docs/site/website-profile).
