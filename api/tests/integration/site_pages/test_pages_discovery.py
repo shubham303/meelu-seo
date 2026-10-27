@@ -45,15 +45,6 @@ async def test_discovery_counts_orphans_unreachable_and_deep(client, site):
     assert d["unreachable"] == 1
     assert d["deepFrom"] == 4
     assert d["deep"] == 2
-    assert {b.get("depth"): b["n"] for b in d["byDepth"]} == {
-        0: 1,
-        1: 1,
-        2: 1,
-        3: 1,
-        4: 1,
-        5: 1,
-        None: 2,
-    }
 
     async def reach(which: str) -> list[dict]:
         r = await client.get(f"/api/v1/site/pages/reach?list={which}")
@@ -86,4 +77,3 @@ async def test_discovery_on_empty_site(client, site):
     d = r.json()["data"]
     assert d["homeFound"] is False
     assert d["orphans"] == 0 and d["deep"] == 0 and d["unreachable"] == 0
-    assert d["byDepth"] == []

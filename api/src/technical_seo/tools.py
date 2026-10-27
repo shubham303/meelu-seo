@@ -14,6 +14,8 @@ from src.technical_seo.schemas import (
     SiteIssueCreateRequest,
 )
 
+DERIVED_KIND_TRIES = 20
+
 
 async def _apply(kind: str, url: str | None, patch: IssueUpdateRequest) -> IssueChangeResult:
     ctx = require_site()
@@ -55,8 +57,8 @@ async def create_site_issue(
     issue: str, kind: str | None = None, severity: str = "p2"
 ) -> IssueWriteResult:
     """Record a site-level technical SEO issue on the latest audit run. kind is any short
-    slug (a built-in check name or your own); left out, it is made from the wording. An
-    existing issue of the same kind is updated and reopened."""
+    slug (a built-in check name or your own); an existing issue of that kind is updated and
+    reopened. Left out, a new kind is made from the wording."""
     if severity not in SEVERITIES:
         raise ValueError(f"severity must be one of {SEVERITIES}.")
     if not issue.strip():
@@ -64,15 +66,22 @@ async def create_site_issue(
     ctx = require_site()
     async with unit_of_work() as db:
         body = SiteIssueCreateRequest(kind=kind or "", issue=issue, severity=severity)
-        kind = body.kind
-        try:
-            created = await technical_seo_service.create_site_issue(
-                db, ctx.user_id, ctx.site_id, body
-            )
-            return IssueWriteResult(run_id=created.run_id, kind=kind, state="open")
-        except HTTPException as exc:
-            if exc.status_code != 409:
-                raise
+        candidates = (
+            [body.kind]
+            if kind
+            else [body.kind, *(f"{body.kind}-{n}" for n in range(2, DERIVED_KIND_TRIES + 1))]
+        )
+        for candidate in candidates:
+            try:
+                created = await technical_seo_service.create_site_issue(
+                    db, ctx.user_id, ctx.site_id, body.model_copy(update={"kind": candidate})
+                )
+                return IssueWriteResult(run_id=created.run_id, kind=candidate, state="open")
+            except HTTPException as exc:
+                if exc.status_code != 409:
+                    raise
+        if not kind:
+            raise ValueError("Too many issues share this wording; pass a distinct kind.")
         updated = await technical_seo_service.update_site_issues_by_kind(
             db,
             ctx.site_id,
@@ -80,7 +89,7 @@ async def create_site_issue(
                 kind=body.kind, issue=body.issue, severity=body.severity, state="open"
             ),
         )
-        return IssueWriteResult(run_id=updated.run_id, kind=kind, state="open")
+        return IssueWriteResult(run_id=updated.run_id, kind=body.kind, state="open")
 
 
 @tool(writes=True, desk="technical-seo")

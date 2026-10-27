@@ -624,11 +624,6 @@ class SitePageReachResult(PaginatedApiResponse[DiscoveryPage]):
     pass
 
 
-class DepthCount(EntityModel):
-    depth: int | None
-    n: int
-
-
 class SitePageDiscoveryRecord(EntityModel):
     live: int
     home_found: bool
@@ -636,7 +631,6 @@ class SitePageDiscoveryRecord(EntityModel):
     unreachable: int
     deep: int
     deep_from: int
-    by_depth: list[DepthCount]
 
 
 class SitePageStatsResult(EntityModel):

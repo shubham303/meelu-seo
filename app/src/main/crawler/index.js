@@ -112,6 +112,7 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
 
   let stored = 0;
   const linked = [];
+  let graphSettled = false;
   let progress = { fetched: 0, queued: 0, seen: 0 };
   let sweepReliable = true;
 
@@ -227,6 +228,7 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
     }
 
     const { frontier, notes } = await settleGraph(linked, siteId, cookieHeader);
+    graphSettled = true;
     result.notes.push(...notes);
 
     const settled = await api(`/site/crawl-jobs/${jobId}`, {
@@ -276,7 +278,7 @@ async function drive(jobId, siteId, cookieHeader, broadcast) {
     });
   } catch (e) {
     const message = readable(e);
-    if (linked.length) await settleGraph(linked, siteId, cookieHeader);
+    if (linked.length && !graphSettled) await settleGraph(linked, siteId, cookieHeader);
     await api(`/site/crawl-jobs/${jobId}`, {
       method: "PATCH",
       siteId,

@@ -72,7 +72,10 @@ export default function SeoSuggestionsPage() {
   const suggestions = usePagedApi<SeoSuggestion>(
     `/api/v1/site/seo/suggestions?page=${page}&page_size=${PAGE_SIZE}${state}${term}`,
   );
-  const reload = () => void suggestions.refresh();
+  const reload = () => {
+    if (page > 1 && (suggestions.data?.data.length ?? 0) <= 1) setPage(page - 1);
+    else void suggestions.refresh();
+  };
 
   return (
     <PageEnter>

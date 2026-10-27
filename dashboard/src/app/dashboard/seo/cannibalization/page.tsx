@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { Fragment, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, Copy, Split } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Copy, Split } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import {
   Badge,
   type BadgeTone,
   Card,
   EmptyState,
+  IconButton,
   Input,
   PageHeader,
   Spinner,
@@ -52,6 +53,8 @@ function num(value: number | undefined, digits = 0): string {
       });
 }
 
+const QUERY_PAGE = 50;
+
 function path(url: string): string {
   try {
     const u = new URL(url);
@@ -64,9 +67,10 @@ function path(url: string): string {
 export default function CannibalizationPage() {
   const [tab, setTab] = useState<Tab>("search");
   const [search, setSearch] = useState("");
+  const [offset, setOffset] = useState(0);
   const term = search.trim();
   const queries = useApi<CannibalizedQueries>(
-    `${BASE}/queries${term ? `?search=${encodeURIComponent(term)}` : ""}`,
+    `${BASE}/queries?limit=${QUERY_PAGE}&offset=${offset}${term ? `&search=${encodeURIComponent(term)}` : ""}`,
   );
   const duplicates = useApi<NearDuplicates>(`${BASE}/duplicates`);
   const reload = () => {
@@ -138,13 +142,18 @@ export default function CannibalizationPage() {
               className="w-56"
               placeholder="Find a query"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setOffset(0);
+              }}
             />
           </div>
           <QueriesBody
             loading={queries.loading && !queries.data}
             error={queries.error}
             data={queries.data}
+            offset={offset}
+            onOffset={setOffset}
           />
           <p className="border-t border-edge px-4 py-3 text-xs text-sub">
             A query shows here when two or more of your pages each earned at
@@ -192,10 +201,14 @@ function QueriesBody({
   loading,
   error,
   data,
+  offset,
+  onOffset,
 }: {
   loading: boolean;
   error: string | null;
   data: CannibalizedQueries | null;
+  offset: number;
+  onOffset: (offset: number) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   if (loading) return <Loading />;
@@ -247,9 +260,27 @@ function QueriesBody({
         </tbody>
       </table>
       {data.total > data.rows.length && (
-        <p className="border-t border-edge px-4 py-3 text-xs text-sub">
-          Showing the top {data.rows.length} of {data.total} split queries.
-        </p>
+        <div className="flex items-center justify-end gap-2 border-t border-edge px-4 py-2.5 text-xs text-sub">
+          <span className="tabular-nums">
+            {offset + 1}–{offset + data.rows.length} of {data.total}
+          </span>
+          <IconButton
+            aria-label="Previous page"
+            disabled={offset === 0}
+            className="disabled:pointer-events-none disabled:opacity-40"
+            onClick={() => onOffset(Math.max(0, offset - QUERY_PAGE))}
+          >
+            <ChevronLeft size={14} />
+          </IconButton>
+          <IconButton
+            aria-label="Next page"
+            disabled={offset + data.rows.length >= data.total}
+            className="disabled:pointer-events-none disabled:opacity-40"
+            onClick={() => onOffset(offset + QUERY_PAGE)}
+          >
+            <ChevronRight size={14} />
+          </IconButton>
+        </div>
       )}
     </div>
   );

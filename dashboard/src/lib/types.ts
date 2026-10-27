@@ -124,7 +124,6 @@ export interface SiteDiscovery {
   unreachable: number;
   deep: number;
   deepFrom: number;
-  byDepth: { depth?: number; n: number }[];
 }
 
 export type PageStage = "pending" | "blocked" | "failed" | "skipped" | "crawled" | "indexed";

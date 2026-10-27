@@ -24,7 +24,6 @@ from src.core.pagination import PaginationParams, PaginationService
 from src.site_pages.models.site_page import SitePage
 from src.site_pages.schemas import (
     CrawlKnownPageRecord,
-    DepthCount,
     DiscoveryPage,
     RenderEligiblePage,
     ShallowReasonCount,
@@ -960,14 +959,6 @@ class SitePageRepository:
             .mappings()
             .one()
         )
-        by_depth = (
-            await db.execute(
-                select(SitePage.depth, cast(func.count(), Integer).label("n"))
-                .where(SitePage.site_id == site_id, LIVE)
-                .group_by(SitePage.depth)
-                .order_by(SitePage.depth.asc().nulls_last())
-            )
-        ).mappings()
         return SitePageDiscoveryRecord(
             live=row["live"],
             home_found=row["home"] > 0,
@@ -975,7 +966,6 @@ class SitePageRepository:
             unreachable=row["unreachable"],
             deep=row["deep"],
             deep_from=deep_from,
-            by_depth=[DepthCount(depth=r["depth"], n=r["n"]) for r in by_depth],
         )
 
     async def reach_pages(

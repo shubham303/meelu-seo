@@ -152,10 +152,10 @@ class CannibalizationService:
 
         exact = _exact_pairs(pages)
         near_total, near = _near_pairs(embedded, [vectors[i] for i in embedded], exact, keep)
-        ranked: list[tuple[str, float, Pair]] = [("exact", 1.0, pair) for pair in sorted(exact)] + [
-            ("near", similarity, pair) for similarity, pair in near
-        ]
-        ranked = ranked[:keep]
+        near_rows = [("near", similarity, pair) for similarity, pair in near]
+        exact_rows = [("exact", 1.0, pair) for pair in sorted(exact)]
+        exact_room = max(keep - len(near_rows), (keep + 1) // 2)
+        ranked: list[tuple[str, float, Pair]] = (exact_rows[:exact_room] + near_rows)[:keep]
 
         involved = list({page_id for _, _, pair in ranked for page_id in pair})
         statuses = {
