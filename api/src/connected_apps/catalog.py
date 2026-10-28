@@ -205,10 +205,10 @@ DOCS = Desk(
     ),
 )
 
-SOCIAL = Desk(
-    name="social",
-    noun="social",
-    blurb="The user's own social accounts (Reddit, LinkedIn, GitHub) — connect them, read a thread, and post a reply the user wrote or approved from their account.",
+COMMUNITY = Desk(
+    name="community",
+    noun="community",
+    blurb="Threads in communities the user takes part in (Reddit, LinkedIn, GitHub) — connect the account, read a thread, and post a reply the user wrote or approved.",
     rule="Posts publicly under the user's name: only a reply to a thread the user picked, with the exact text they approved. Never start a new post.",
     apps=(
         App(
@@ -277,4 +277,4 @@ ISSUES = Desk(
     ),
 )
 
-DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, SOCIAL, ISSUES)}
+DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, COMMUNITY, ISSUES)}

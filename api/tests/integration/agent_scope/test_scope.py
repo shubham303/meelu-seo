@@ -76,6 +76,7 @@ def test_scope_response_merges_added_desks():
     assert [d.name for d in base.desks] == [
         "analytics",
         "cms",
+        "community",
         "content",
         "crm",
         "docs",
@@ -86,7 +87,6 @@ def test_scope_response_merges_added_desks():
         "profile",
         "seo",
         "site",
-        "social",
     ]
     merged = agent_scope_service.scope_response(
         "issue-review", AGENT_SCOPES["issue-review"], SITE, "content,analytics"
@@ -97,6 +97,7 @@ def test_scope_response_merges_added_desks():
     assert "content_pieces" in merged.system_prompt
     assert [d.name for d in merged.desks] == [
         "cms",
+        "community",
         "crm",
         "docs",
         "email",
@@ -106,7 +107,6 @@ def test_scope_response_merges_added_desks():
         "profile",
         "seo",
         "site",
-        "social",
     ]
     with pytest.raises(HTTPException):
         agent_scope_service.scope_response(

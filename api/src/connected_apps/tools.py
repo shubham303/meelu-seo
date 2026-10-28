@@ -61,7 +61,8 @@ def _register(desk: Desk) -> dict[str, ToolFn]:
                 apps,
                 f"{n}_apps",
                 f"The {desk.noun} apps this website can connect ({apps_list}), its connections, and "
-                "for each connected app the actions with their input schemas. Call it first.",
+                "for each connected app the actions with their input schemas. Each website connects its "
+                "own accounts. Call it first.",
             )
         ),
         "connect": tool(desk=n)(

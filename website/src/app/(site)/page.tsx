@@ -170,7 +170,7 @@ const integrationGroups: {
     ],
   },
   {
-    title: "Social replies",
+    title: "Community replies",
     body: "Meelu posts only the reply you approved, on the thread you picked.",
     items: [
       { name: "Reddit", color: "#FF4500" },

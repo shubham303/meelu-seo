@@ -292,7 +292,9 @@ class ConnectedAppService:
             return match
         if not candidates:
             raise ValueError(
-                f"No active {app.name} connection on this website. Offer the user a connect link."
+                f"No active {app.name} connection on this website. Each website connects its own "
+                "accounts, so one connected on another website is not available here. Offer the "
+                "user a connect link."
             )
         if len(candidates) > 1:
             ids = ", ".join(f"{r.id} ({r.label or 'unnamed'})" for r in candidates)

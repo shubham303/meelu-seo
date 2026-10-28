@@ -28,7 +28,7 @@ const DESK_LABEL: Record<string, string> = {
   cms: "CMS",
   crm: "CRM",
   docs: "Docs",
-  social: "Social",
+  community: "Community",
   issues: "Issue tracker",
 };
 
@@ -37,7 +37,7 @@ const DESK_BLURB: Record<string, string> = {
   cms: "Meelu reads your collections and saves pages as drafts. You publish them.",
   crm: "Meelu looks up contacts and deals and adds the contacts and notes you approve.",
   docs: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
-  social: "Meelu posts a reply you approved to a thread you picked, from your own account. It never starts a post.",
+  community: "Meelu posts a reply you approved to a Reddit, LinkedIn or GitHub thread you picked, from your own account. It never starts a post.",
   issues: "Meelu files the issues you approve in the repository or project you picked. It never edits, closes or comments on an issue.",
 };
 
@@ -94,8 +94,9 @@ export function ConnectedAppsSection() {
         </Button>
       </div>
       <p className="text-sm text-sub mb-4">
-        Connect this website&apos;s own email, CMS, CRM, docs, social and issue tracker accounts. Sign-in runs through Composio,
-        which keeps the account&apos;s login; Meelu asks before every write.
+        Connect this website&apos;s own email, CMS, CRM, docs, community and issue tracker accounts. Each website
+        connects its own accounts, so an account connected on another website does not show here. Sign-in runs
+        through Composio, which keeps the account&apos;s login; Meelu asks before every write.
       </p>
 
       {(error || actionError) && <p className="text-sm text-bad mb-4">{actionError ?? error}</p>}

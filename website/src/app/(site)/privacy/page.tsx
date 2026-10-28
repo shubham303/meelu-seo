@@ -210,7 +210,8 @@ export default function PrivacyPage() {
           and the data the assistant needs to answer (your pages, keywords, reports), is sent to
           the model you selected through OpenRouter, or directly to Anthropic if you use your own
           key. Page classification on our servers uses a model through OpenRouter and sends only
-          the public text of your website&rsquo;s pages. We do not use your data to train models.
+          the public text of your website&rsquo;s pages.
+          We do not use your data to train models.
         </p>
       </LegalSection>
 
@@ -257,7 +258,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className={strong}>Composio</strong> &mdash; only if you connect your own
-            email, CMS, CRM, docs, social or issue tracker account to a website. Composio holds that
+            email, CMS, CRM, docs, community or issue tracker account to a website. Composio holds that
             account&rsquo;s sign-in and runs the actions you approve on it: reading mail, contacts,
             documents or posts, saving drafts or records, posting a reply you approved, and filing an issue you approved. Disconnecting the account or deleting the website removes it from
             Composio.
