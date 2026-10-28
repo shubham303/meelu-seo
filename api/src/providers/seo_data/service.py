@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -85,13 +86,13 @@ class SeoDataProvider(ProviderFacade):
         per_request: int,
         build: Callable[[SeoDataAdapter, list[str]], dict],
     ) -> list[dict]:
-        items: list[dict] = []
-        for part in chunk(keywords, per_request):
-            envelope = await self._fetch(
-                caller, capability, lambda a, part=part: build(a, part), ttl=None
+        envelopes = await asyncio.gather(
+            *(
+                self._fetch(caller, capability, lambda a, part=part: build(a, part), ttl=None)
+                for part in chunk(keywords, per_request)
             )
-            items.extend(i for i in bundle_items(envelope) if i and i.get("keyword"))
-        return items
+        )
+        return [i for e in envelopes for i in bundle_items(e) if i and i.get("keyword")]
 
     async def keyword_overview(
         self, caller: Caller, keywords: list[str], locale: dict
@@ -107,33 +108,42 @@ class SeoDataProvider(ProviderFacade):
     async def discover_keywords(
         self, caller: Caller, seeds: list[str], limit: int, locale: dict
     ) -> list[str]:
-        found: dict[str, None] = {}
-        ideas = await self._fetch(
-            caller, "keywords.ideas", lambda a: a.keyword_ideas(seeds, locale, limit)
+        ideas, suggestions, related = await asyncio.gather(
+            self._fetch(caller, "keywords.ideas", lambda a: a.keyword_ideas(seeds, locale, limit)),
+            asyncio.gather(
+                *(
+                    self._fetch(
+                        caller,
+                        "keywords.suggestions",
+                        lambda a, seed=seed: a.keyword_suggestions(seed, locale, limit),
+                    )
+                    for seed in seeds
+                )
+            ),
+            asyncio.gather(
+                *(
+                    self._fetch(
+                        caller,
+                        "keywords.related",
+                        lambda a, seed=seed: a.related_keywords(seed, locale, limit),
+                    )
+                    for seed in seeds
+                )
+            ),
         )
-        found.update(
-            dict.fromkeys(i["keyword"] for i in bundle_items(ideas) if i and i.get("keyword"))
+        found: dict[str, None] = dict.fromkeys(
+            i["keyword"] for i in bundle_items(ideas) if i and i.get("keyword")
         )
-        for seed in seeds:
-            suggested = await self._fetch(
-                caller,
-                "keywords.suggestions",
-                lambda a, seed=seed: a.keyword_suggestions(seed, locale, limit),
-            )
+        for suggested, near in zip(suggestions, related, strict=True):
             found.update(
                 dict.fromkeys(
                     i["keyword"] for i in bundle_items(suggested) if i and i.get("keyword")
                 )
             )
-            related = await self._fetch(
-                caller,
-                "keywords.related",
-                lambda a, seed=seed: a.related_keywords(seed, locale, limit),
-            )
             found.update(
                 dict.fromkeys(
                     d["keyword"]
-                    for i in bundle_items(related)
+                    for i in bundle_items(near)
                     if (d := (i or {}).get("keyword_data")) and d.get("keyword")
                 )
             )

@@ -662,6 +662,24 @@ function goHome() {
   void loadDashboard();
 }
 
+function installContextMenu(contents) {
+  contents.on("context-menu", (_ev, params) => {
+    const { editFlags, isEditable, selectionText } = params;
+    const items = isEditable
+      ? [
+          { role: "cut", enabled: editFlags.canCut },
+          { role: "copy", enabled: editFlags.canCopy },
+          { role: "paste", enabled: editFlags.canPaste },
+          { type: "separator" },
+          { role: "selectAll", enabled: editFlags.canSelectAll },
+        ]
+      : selectionText.trim()
+        ? [{ role: "copy" }, { type: "separator" }, { role: "selectAll" }]
+        : [{ role: "selectAll" }];
+    Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(contents) ?? undefined });
+  });
+}
+
 function installMenu() {
   const history = () => win?.webContents.navigationHistory;
   const template = [
@@ -720,6 +738,7 @@ function boot() {
   });
 
   guardNavigation(win.webContents);
+  installContextMenu(win.webContents);
   installMenu();
 
   win.webContents.on("render-process-gone", (_ev, details) => {
