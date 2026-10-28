@@ -111,7 +111,7 @@ export default function TermsPage() {
           <li>
             Credits have no cash value and cannot be transferred. Purchased credits are not
             refundable, except where the law requires a refund or we charged you in error. Free
-            credits given at sign-up can be withdrawn if they are abused.
+            credits we give you can be withdrawn if they are abused.
           </li>
           <li>We may change prices. A change does not affect credits you already bought.</li>
         </LegalList>

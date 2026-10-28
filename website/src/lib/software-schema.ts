@@ -15,10 +15,10 @@ export const softwareApplicationSchema = {
     "@type": "Offer",
     url: `${site.url}/pricing`,
     priceCurrency: "USD",
-    price: 0.4,
+    price: 0.5,
     priceSpecification: {
       "@type": "UnitPriceSpecification",
-      price: 0.4,
+      price: 0.5,
       priceCurrency: "USD",
       unitText: "website per day",
     },

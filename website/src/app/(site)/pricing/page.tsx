@@ -21,7 +21,11 @@ const services = [
   },
   {
     name: "OpenRouter",
-    what: "AI models that read and classify your pages, judge whether they answer the questions you track on the GEO desk and run the web searches the agent makes for you.",
+    what: "The AI model behind the agent, and the models that sort your pages and check them against your GEO questions. Not charged when you use your own Anthropic key.",
+  },
+  {
+    name: "Parallel",
+    what: "The web searches the agent makes for you.",
   },
 ];
 

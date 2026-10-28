@@ -253,8 +253,8 @@ export default function PrivacyPage() {
             ask about, to fetch search volumes and rankings.
           </li>
           <li>
-            <strong className={strong}>Web search</strong> (Parallel through OpenRouter) &mdash;
-            the searches the agent makes for you.
+            <strong className={strong}>Parallel</strong> &mdash; the searches the agent makes for
+            you.
           </li>
           <li>
             <strong className={strong}>Composio</strong> &mdash; only if you connect your own
