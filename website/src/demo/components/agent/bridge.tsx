@@ -266,4 +266,3 @@ export function parseLinks(text: string): { text: string; links: AskLink[] } {
   }
   return { text: rest, links };
 }
-

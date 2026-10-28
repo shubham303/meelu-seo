@@ -34,7 +34,6 @@ interface Payment {
   checkoutUrl: string | null;
   paidAmount: number | null;
   paidCurrency: string | null;
-  creditedAt: string | null;
   createdAt: string;
 }
 

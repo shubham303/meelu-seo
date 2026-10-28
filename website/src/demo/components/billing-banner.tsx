@@ -24,7 +24,6 @@ interface Balance {
 
 interface SiteBilling {
   status: string;
-  nextChargeAt: string | null;
 }
 
 function usd(value: number | undefined): string | null {

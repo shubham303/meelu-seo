@@ -47,7 +47,7 @@ export function AnalyticsTree({ canChat }: { canChat: boolean }) {
 
   useEffect(() => onChatsChanged(() => void load(1)), [load]);
 
-  const row = (href: string, active: boolean) =>
+  const row = (active: boolean) =>
     cn(
       "flex items-center gap-2 truncate rounded-md px-2 py-1.5 text-[13px] transition-colors",
       active ? "bg-panel2 text-ink" : "text-sub hover:bg-panel2 hover:text-ink",
@@ -56,7 +56,7 @@ export function AnalyticsTree({ canChat }: { canChat: boolean }) {
   return (
     <div className="ml-[1.4rem] mt-0.5 mb-1 space-y-0.5 border-l border-edge pl-2">
       {canChat && (
-        <Link href={NEW_CHAT} onClick={startNewChat} className={row(NEW_CHAT, pathname === NEW_CHAT)}>
+        <Link href={NEW_CHAT} onClick={startNewChat} className={row(pathname === NEW_CHAT)}>
           <Plus size={13} className="shrink-0" /> New chat
         </Link>
       )}
@@ -65,7 +65,7 @@ export function AnalyticsTree({ canChat }: { canChat: boolean }) {
           key={chat.id}
           href={chatHref(chat.id)}
           title={chat.title}
-          className={row(chatHref(chat.id), pathname === chatHref(chat.id))}
+          className={row(pathname === chatHref(chat.id))}
         >
           <span className="truncate">{chat.title}</span>
         </Link>

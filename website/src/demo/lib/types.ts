@@ -49,62 +49,32 @@ export type LinkRegion =
 export interface SitePage extends BaseEntity, SiteScoped {
   url: string;
   status?: number;
-  contentHash?: string;
-  etag?: string;
-  lastModified?: string;
   lastCrawledAt?: string;
   inlinks: number;
   title?: string;
   titlePixels?: number;
   metaDescription?: string;
   h1: string[];
-  headings: { level: number; text: string; ordinal: number }[];
-  bodyText?: string;
   canonical?: string;
   robotsDirectives?: string;
-  xRobotsTag?: string;
-  blockedByRobots: boolean;
-  viewportMeta?: string | null;
-  nosnippetCount?: number;
   socialMetaCount: number;
   socialMeta?: Record<string, string>;
-  hasGoogleAnalytics?: boolean | null;
-  author?: string;
-  schemaTypes: string[];
-  schemaNodes: { type: string; keys: number; props: string[] }[];
   lang?: string;
-  hreflang: Record<string, string>;
   pageType?: SitePageType | null;
   format?: string;
   inSitemap: boolean;
   depth?: number;
   redirectTo?: string;
-  redirectFinal?: string;
-  redirectHops?: number;
   fetchError?: string;
-  contentType?: string;
-  images: { src: string; alt?: string; width?: number; height?: number; bytes?: number; type?: string }[];
   publishedAt?: string;
   modifiedAt?: string;
   wordCount?: number;
-  mixedContent: boolean;
   contentChangedAt?: string;
-  indexState?: SiteIndexState;
-  coverageState?: string;
-  googleCanonical?: string;
-  indexCheckedAt?: string;
-  similarity?: number;
   match?: { text: string; headingPath?: string };
   linkScore?: number;
-  chunkedFromHash?: string;
-  embedState?: string;
-  embedError?: string;
   shallow: boolean;
   shallowReason?: SiteShallowReason;
   stage?: PageStage;
-  outLinkCount: number;
-  externalLinkCount: number;
-  isLeaf?: boolean;
 }
 
 export interface SitePageLink {
@@ -141,6 +111,7 @@ export interface SiteDiscoveryPage {
   url: string;
   title?: string;
   pageType?: SitePageType | null;
+  status?: number | null;
   inlinks: number;
   depth?: number;
   inSitemap: boolean;
@@ -153,14 +124,9 @@ export interface SiteDiscovery {
   unreachable: number;
   deep: number;
   deepFrom: number;
-  byDepth: { depth?: number; n: number }[];
-  orphanPages: SiteDiscoveryPage[];
-  unreachablePages: SiteDiscoveryPage[];
-  deepPages: SiteDiscoveryPage[];
 }
 
 export type PageStage = "pending" | "blocked" | "failed" | "skipped" | "crawled" | "indexed";
-
 export const NOTE_KINDS = ["note", "feedback"] as const;
 
 export type NoteKind = (typeof NOTE_KINDS)[number];
@@ -507,17 +473,9 @@ export interface SiteIssueGroup {
   reason?: string | null;
   issueType: SiteIssueType;
 }
-
 export interface SiteIssueSummary {
   site: { open: number; rejected: number };
   pages: { open: number; rejected: number };
-  openSiteIssues: {
-    kind: SiteIssueKind;
-    issue: string;
-    severity: SiteIssueSeverity;
-    issueType: SiteIssueType;
-  }[];
-  openPageIssues: SiteIssueGroup[];
 }
 
 export type SiteRenderScope = "sample" | "all";
@@ -547,44 +505,6 @@ export interface SiteRenderJobStatus {
   pendingPages: number;
   lastRenderedAt?: string | null;
 }
-
-export type SiteCrawlJobStatus =
-  | "queued"
-  | "running"
-  | "cancelling"
-  | "cancelled"
-  | "completed"
-  | "failed";
-
-export type SiteIndexState =
-  | "indexed"
-  | "crawled-not-indexed"
-  | "discovered"
-  | "excluded"
-  | "blocked"
-  | "unknown";
-
-export interface SiteCrawlJob extends BaseEntity, SiteScoped {
-  status: SiteCrawlJobStatus;
-  trigger: string;
-  sitemapUrls: string[];
-  startedAt?: string;
-  finishedAt?: string;
-  heartbeatAt?: string;
-  discovered: number;
-  fetched: number;
-  queued: number;
-  newPages: number;
-  changed: number;
-  unchanged: number;
-  failed: number;
-  pagesStored: number;
-  complete: boolean;
-  error?: string;
-  stopReason?: string;
-  notes: string[];
-}
-
 export type SitePageType =
   | "money"
   | "hub"
@@ -610,7 +530,6 @@ export interface SiteProfile extends BaseEntity {
   domain: string;
   name: string;
   status: SiteStatus;
-  pausedAt?: string | null;
   deletesAt?: string | null;
   markets: string[];
   language?: string | null;
@@ -618,64 +537,9 @@ export interface SiteProfile extends BaseEntity {
   summary?: string;
   sitemapUrls: string[];
   sitemapUrlCount?: number;
-  sitemapAtRoot?: boolean | null;
-  robotsTxt?: string | null;
   robotsStatus?: number | null;
-  robotsFetchedAt?: string | null;
-  llmsTxt?: string | null;
   llmsStatus?: number | null;
-  llmsFetchedAt?: string | null;
-  crawlerAccess?: CrawlerAccess | null;
-  hostVariants?: HostVariants | null;
   lastCrawledAt?: string | null;
-  gscProperty?: string | null;
-  gaProperty?: string | null;
-}
-
-export type CrawlerEdgeVerdict = "allowed" | "blocked" | "unknown";
-
-export interface CrawlerEdgeProbe {
-  agent: string;
-  status: number | null;
-  bytes: number | null;
-  verdict: CrawlerEdgeVerdict;
-  reason?: string;
-}
-
-export interface CrawlerAccess {
-  checkedAt: string;
-  url: string;
-  baseline: { status: number | null; bytes: number | null };
-  agents: CrawlerEdgeProbe[];
-}
-
-export type HostVariantKind = "scheme" | "host" | "host-path" | "trailing-slash" | "case";
-
-export type HostVariantVerdict =
-  | "duplicate"
-  | "canonicalised"
-  | "redirects"
-  | "elsewhere"
-  | "absent"
-  | "distinct"
-  | "unknown";
-
-export interface HostVariantProbe {
-  kind: HostVariantKind;
-  url: string;
-  target: string;
-  verdict: HostVariantVerdict;
-  status: number | null;
-  hops: number;
-  finalUrl: string | null;
-  canonical: string | null;
-}
-
-export interface HostVariants {
-  checkedAt: string;
-  preferred: string;
-  sample: string | null;
-  variants: HostVariantProbe[];
 }
 
 export interface PieceCheck {
@@ -782,7 +646,6 @@ export interface GeoCheckProgress {
 }
 
 export interface GeoCheck extends BaseEntity, SiteScoped {
-  queryId: ID;
   status: "running" | "done" | "error" | "stopped";
   progress: GeoCheckProgress;
   startedAt: string;

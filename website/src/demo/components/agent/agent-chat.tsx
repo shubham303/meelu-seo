@@ -6,6 +6,7 @@ import { IconButton } from "@demo/components/ui";
 import { cn } from "@demo/lib/utils";
 import { TaskModelPicker } from "@demo/features/llm-models/task-model-picker";
 import { ChatMarkdown } from "./chat-markdown";
+import { useDraftText } from "@demo/lib/draft-text";
 
 function Said({ children }: { children: ReactNode }) {
   return (
@@ -118,6 +119,7 @@ export interface AgentChatProps<TChip extends ChatChip = ChatChip> {
   sendLabel?: string;
   stopLabel?: string;
   autoFocus?: boolean;
+  draftKey?: string;
   showThinking?: boolean;
   layout?: "panel" | "bounded" | "inline";
   logClassName?: string;
@@ -148,11 +150,15 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
   sendLabel = "Send",
   stopLabel = "Stop",
   autoFocus,
+  draftKey,
   layout = "panel",
   logClassName,
   className,
 }: AgentChatProps<TChip>) {
-  const [text, setText] = useState("");
+  const [localText, setLocalText] = useState("");
+  const [savedText, setSavedText] = useDraftText(draftKey ?? null);
+  const text = draftKey ? savedText : localText;
+  const setText = draftKey ? setSavedText : setLocalText;
   const logRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 

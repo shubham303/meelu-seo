@@ -1,4 +1,4 @@
-import type { LinkSuggestion, PillarSuggestion } from "@demo/lib/types";
+import type { LinkSuggestion, PillarSuggestion } from "@demo/mock/types";
 import { ORIGIN, PAGES, SITE_ID } from "../../data/site";
 import { uid } from "../channel";
 import { addLinkSuggestions, addPillarSuggestions, call } from "../hooks";

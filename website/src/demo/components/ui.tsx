@@ -15,8 +15,6 @@ import {
   ChevronDown,
   ChevronUp,
   ChevronsUpDown,
-  Maximize2,
-  Minimize2,
   X,
   Loader2,
   Trash2,
@@ -25,7 +23,6 @@ import {
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { cn } from "@demo/lib/utils";
-import { Sparkline } from "./charts";
 
 type ButtonVariant = "primary" | "outline" | "ghost" | "danger";
 
@@ -76,21 +73,12 @@ export function IconButton({
 export function Card({
   className,
   children,
-  onClick,
 }: {
   className?: string;
   children: ReactNode;
-  onClick?: () => void;
 }) {
   return (
-    <div
-      onClick={onClick}
-      className={cn(
-        "bg-panel border border-edge rounded-2xl p-5",
-        onClick && "cursor-pointer hover:border-edge2 transition-colors",
-        className,
-      )}
-    >
+    <div className={cn("bg-panel border border-edge rounded-2xl p-5", className)}>
       {children}
     </div>
   );
@@ -119,14 +107,10 @@ export function PageHeader({
 export function StatCard({
   label,
   value,
-  change,
-  spark,
   hint,
 }: {
   label: string;
   value: string | number;
-  change?: number;
-  spark?: number[];
   hint?: string;
 }) {
   return (
@@ -135,14 +119,8 @@ export function StatCard({
         <div>
           <p className="text-xs text-sub uppercase tracking-wide">{label}</p>
           <p className="font-display text-2xl text-ink mt-1.5">{value}</p>
-          {change !== undefined && (
-            <p className={cn("text-xs mt-1", change >= 0 ? "text-good" : "text-bad")}>
-              {change >= 0 ? "▲" : "▼"} {Math.abs(change)}%
-            </p>
-          )}
           {hint && <p className="text-xs text-faint mt-1">{hint}</p>}
         </div>
-        {spark && spark.length > 1 && <Sparkline data={spark} />}
       </div>
     </Card>
   );
@@ -237,14 +215,12 @@ export function Modal({
   onClose,
   title,
   children,
-  wide,
   elevated,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
-  wide?: boolean;
   elevated?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
@@ -295,10 +271,7 @@ export function Modal({
       />
       <div
         ref={panelRef}
-        className={cn(
-          "absolute right-0 top-0 h-full w-full bg-panel border-l border-edge2 flex flex-col will-change-transform",
-          wide ? "max-w-2xl" : "max-w-lg",
-        )}
+        className="absolute right-0 top-0 h-full w-full max-w-lg bg-panel border-l border-edge2 flex flex-col will-change-transform"
       >
         <div className="flex items-center justify-between px-6 py-5 border-b border-edge">
           <h2 className="font-display text-lg text-ink">{title}</h2>
@@ -320,20 +293,15 @@ export function Drawer({
   onClose,
   title,
   children,
-  actions,
-  fullscreenToggle,
 }: {
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
   children: ReactNode;
-  actions?: ReactNode;
-  fullscreenToggle?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
   const [width, setWidth] = useState(560);
-  const [maximized, setMaximized] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ startX: number; startWidth: number; overshoot: number } | null>(null);
@@ -415,33 +383,21 @@ export function Drawer({
       />
       <div
         ref={panelRef}
-        style={maximized ? { width: "100vw" } : { width }}
+        style={{ width }}
         className="absolute right-0 top-0 h-full bg-panel border-l border-edge2 flex flex-col will-change-transform select-none"
       >
-        {!maximized && (
-          <div
-            onPointerDown={onHandleDown}
-            onPointerMove={onHandleMove}
-            onPointerUp={onHandleUp}
-            className="absolute left-0 top-0 z-10 h-full w-4 -translate-x-1/2 cursor-col-resize group flex items-center justify-center touch-none"
-            aria-hidden
-          >
-            <div className="h-16 w-1 rounded-full bg-edge2 group-hover:bg-accent transition-colors" />
-          </div>
-        )}
+        <div
+          onPointerDown={onHandleDown}
+          onPointerMove={onHandleMove}
+          onPointerUp={onHandleUp}
+          className="absolute left-0 top-0 z-10 h-full w-4 -translate-x-1/2 cursor-col-resize group flex items-center justify-center touch-none"
+          aria-hidden
+        >
+          <div className="h-16 w-1 rounded-full bg-edge2 group-hover:bg-accent transition-colors" />
+        </div>
         <div className="flex items-start justify-between gap-3 px-6 py-5 border-b border-edge">
           <div className="min-w-0">{title}</div>
           <div className="flex items-center gap-1 shrink-0">
-            {actions}
-            {fullscreenToggle && (
-              <IconButton
-                onClick={() => setMaximized((v) => !v)}
-                aria-label={maximized ? "Restore" : "Maximize"}
-                title={maximized ? "Restore" : "Maximize"}
-              >
-                {maximized ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              </IconButton>
-            )}
             <IconButton onClick={onClose} aria-label="Close">
               <X size={16} />
             </IconButton>
@@ -654,11 +610,9 @@ export function THead({
 export function TRow({
   children,
   onClick,
-  className,
 }: {
   children: ReactNode;
   onClick?: () => void;
-  className?: string;
 }) {
   return (
     <tr
@@ -666,7 +620,6 @@ export function TRow({
       className={cn(
         "border-b border-edge last:border-0",
         onClick && "cursor-pointer hover:bg-panel2 transition-colors",
-        className,
       )}
     >
       {children}
@@ -677,14 +630,12 @@ export function TRow({
 export function TCell({
   children,
   className,
-  colSpan,
 }: {
   children?: ReactNode;
   className?: string;
-  colSpan?: number;
 }) {
   return (
-    <td colSpan={colSpan} className={cn("px-4 py-3 text-ink align-top", className)}>
+    <td className={cn("px-4 py-3 text-ink align-top", className)}>
       {children}
     </td>
   );

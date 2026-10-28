@@ -8,11 +8,9 @@ import type { PromptChip } from "@demo/features/prompt-chips/lib";
 export function LinkStrategies({
   title,
   strategies,
-  onRan,
 }: {
   title: string;
   strategies: PromptChip[];
-  onRan?: () => void;
 }) {
   const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
@@ -40,7 +38,6 @@ export function LinkStrategies({
                 draft: {},
                 autoStart: s.prompt,
                 promptSurface: "structure",
-                onCreated: onRan,
               })
             }
             className="group flex items-start gap-3 rounded-lg border border-edge bg-panel p-3 text-left transition hover:border-accent/40 hover:bg-accent-soft/40"

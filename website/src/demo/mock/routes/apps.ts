@@ -18,6 +18,7 @@ const CATALOG: Array<[string, string, string, string | null]> = [
   ["email", "outlook", "Outlook", null],
   ["email", "mailchimp", "Mailchimp", "Ledgerly newsletter"],
   ["email", "kit", "Kit", null],
+  ["email", "resend", "Resend", null],
   ["cms", "webflow", "Webflow", "ledgerly.app"],
   ["cms", "contentful", "Contentful", null],
   ["crm", "hubspot", "HubSpot", "Ledgerly · portal 4419027"],
@@ -25,9 +26,12 @@ const CATALOG: Array<[string, string, string, string | null]> = [
   ["crm", "pipedrive", "Pipedrive", null],
   ["docs", "notion", "Notion", "Ledgerly Marketing"],
   ["docs", "googledocs", "Google Docs", null],
-  ["social", "reddit", "Reddit", "u/ledgerly_maya"],
-  ["social", "linkedin", "LinkedIn", null],
-  ["social", "github", "GitHub", null],
+  ["community", "reddit", "Reddit", "u/ledgerly_maya"],
+  ["community", "linkedin", "LinkedIn", null],
+  ["community", "github", "GitHub", null],
+  ["issues", "github", "GitHub", "ledgerly-app"],
+  ["issues", "linear", "Linear", null],
+  ["issues", "jira", "Jira", null],
 ];
 
 const LABELS: Record<string, string> = {
@@ -35,6 +39,7 @@ const LABELS: Record<string, string> = {
   outlook: "maya@ledgerly.app",
   mailchimp: "Ledgerly newsletter",
   kit: "Ledgerly newsletter",
+  resend: "ledgerly.app",
   webflow: "ledgerly.app",
   contentful: "Ledgerly · master",
   hubspot: "Ledgerly · portal 4419027",
@@ -45,13 +50,15 @@ const LABELS: Record<string, string> = {
   reddit: "u/ledgerly_maya",
   linkedin: "Maya Chen",
   github: "ledgerly-app",
+  linear: "Ledgerly",
+  jira: "ledgerly.atlassian.net",
 };
 
 const state: AppConnections[] = CATALOG.map(([desk, app, name, label]) => ({
   desk,
   app,
   name,
-  connections: label ? [{ connectionId: `ca_${app}`, status: "ACTIVE", label }] : [],
+  connections: label ? [{ connectionId: `ca_${desk}_${app}`, status: "ACTIVE", label }] : [],
 }));
 
 export const ROUTES: Route[] = [

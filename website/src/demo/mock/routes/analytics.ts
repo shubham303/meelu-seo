@@ -5,7 +5,7 @@ import type {
   Report,
   ReportDesk,
   ReportSummary,
-} from "@demo/lib/types";
+} from "@demo/mock/types";
 import * as siteData from "../data/site";
 import * as analytics from "../data/analytics";
 import { b, MockHttpError, newId, now, ok, paginate, type Route } from "../core";

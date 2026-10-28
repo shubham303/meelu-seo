@@ -1,4 +1,4 @@
-import type { AnalyticsChat, AnalyticsChatMessage, Report } from "@demo/lib/types";
+import type { AnalyticsChat, AnalyticsChatMessage, Report } from "@demo/mock/types";
 import { ago, DAY, HOUR, NOW, seeded } from "../rand";
 import { SITE_ID } from "./site";
 

@@ -74,12 +74,6 @@ export interface AgentRunsApi {
 
 const RunsContext = createContext<AgentRunsApi | null>(null);
 
-export function useAgentRuns(): AgentRunsApi {
-  const ctx = useContext(RunsContext);
-  if (!ctx) throw new Error("useAgentRuns needs <AgentRunsProvider> in the dashboard layout");
-  return ctx;
-}
-
 export function useAgentRunsOptional(): AgentRunsApi | null {
   return useContext(RunsContext);
 }

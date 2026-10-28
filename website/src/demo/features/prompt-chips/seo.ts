@@ -123,8 +123,21 @@ const CLUSTER_SEARCH_CONSOLE: PromptChip = {
   ].join(" "),
 };
 
+const CLUSTER_SERIES: PromptChip = {
+  label: "Plan a series of pages from keyword clusters",
+  blurb: "A hub and the pages around it, built from the clusters you saved for a topic.",
+  prompt: [
+    "Ask me which topic I want to cover. Then find all the keyword clusters I saved around that topic and review each one.",
+    "Plan one detailed set of pages for the topic: a hub page and the pages around it, linking to each other, that cover the topic fully. Include both informational and commercial pages where the clusters call for them.",
+    "Check how this site's pages are made first. If many indexed pages are listings that come and go and that I do not write, such as job posts, products or events, treat the keywords they already cover as covered by them but out of my control. Plan the static pages I do control around them, and say how those pages should link to the listings.",
+    "For each planned page give the target cluster, the search intent, what it should cover, which existing page it replaces or updates if any, and which pages it should link to and from.",
+    "Put the plan in a report. Do not write the pages themselves.",
+  ].join(" "),
+};
+
 export function desk(): PromptChip[] {
   return [
+    CLUSTER_SERIES,
     LONG_TAIL,
     SEED_IDEAS,
     MATCH_COMPETITOR,
@@ -219,6 +232,29 @@ export function tracked(): PromptChip[] {
       blurb: "Read monthly search volume and say when each keyword peaks.",
       prompt: [
         "Read the monthly search volume of the tracked keywords and tell me which are seasonal, when each one peaks, and how far ahead a page should be ready.",
+      ].join(" "),
+    },
+  ];
+}
+
+export function cannibalization(): PromptChip[] {
+  return [
+    {
+      label: "Who should own each query?",
+      blurb: "Per split query, the page that should own it and what the others add.",
+      prompt: [
+        "Read the queries where two or more of my pages earn impressions in Search Console over the last 28 days, the biggest splits first.",
+        "For each one, read the competing pages and suggest which page should own the query, and what each other page adds that the owner lacks.",
+        "Do not change any page. Give me the suggestions with the numbers behind them so I can decide whether to refocus, merge or leave each page alone.",
+      ].join(" "),
+    },
+    {
+      label: "Are these duplicates?",
+      blurb: "Read near-duplicate pages and say which pairs truly repeat each other.",
+      prompt: [
+        "Find the pages of my site that are indexable and read almost the same as another indexable page, with no canonical pointing between them.",
+        "Read each pair and tell me whether they really repeat each other or serve different searchers, and which page has the stronger search performance.",
+        "Suggest only; I decide whether to merge, set a canonical or keep both.",
       ].join(" "),
     },
   ];

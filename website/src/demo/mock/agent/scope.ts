@@ -165,7 +165,8 @@ const DESK_BLURBS: Record<string, string> = {
   cms: "The user's own CMS — read collections and entries, save pages as drafts for the user to publish.",
   crm: "The user's own CRM — look up contacts and deals, add the contacts and notes the user approves.",
   docs: "The user's own docs — read pages, add new pages, rows and comments.",
-  social: "The user's own social accounts — post a reply the user approved to a thread they picked; never a new post.",
+  community: "Threads in communities the user takes part in (Reddit, LinkedIn, GitHub) — read a thread and post a reply the user wrote or approved; never a new post.",
+  issues: "The user's own issue tracker (GitHub Issues, Linear, Jira) — list projects, search existing issues and create the issues the user approves.",
   analytics: "Analysis over this website's Search Console, Analytics and page data in the database — profiling, clustering, forecasting, period comparison, metric drivers; save reports.",
 };
 

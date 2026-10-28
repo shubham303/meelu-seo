@@ -1,4 +1,4 @@
-import type { SiteIssueSummary, SuggestionSummary } from "@demo/lib/types";
+import type { SiteIssueSummary, SuggestionSummary } from "@demo/mock/types";
 import { activeSiteId } from "@demo/lib/current-site";
 import * as search from "../data/search";
 import * as siteData from "../data/site";

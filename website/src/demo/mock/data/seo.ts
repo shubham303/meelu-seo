@@ -324,7 +324,6 @@ function trackedRow(t: TrackSeed): TrackedKeyword {
   return {
     keyword: t.keyword,
     position,
-    previousPosition: previous,
     change: change || undefined,
     url: t.path && position !== undefined ? `${ORIGIN}${t.path}` : undefined,
     history,

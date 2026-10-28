@@ -8,6 +8,7 @@ import type {
 } from "@/app/(demo)/demo/dashboard/seo/types";
 import * as search from "../data/search";
 import * as seo from "../data/seo";
+import * as findings from "../data/seo-findings";
 import * as siteData from "../data/site";
 import * as traffic from "../data/traffic";
 import { ago, DAY } from "../rand";
@@ -363,7 +364,47 @@ function trafficOverview(q: URLSearchParams) {
   };
 }
 
+const suggestions = findings.SUGGESTIONS.map((s) => ({ ...s }));
+
+function listSuggestions(q: URLSearchParams) {
+  const state = q.get("state");
+  const term = (q.get("search") ?? q.get("q") ?? "").toLowerCase();
+  const rows = suggestions
+    .filter((s) => !state || s.state === state)
+    .filter((s) => !term || `${s.title} ${s.suggestion} ${s.keyword ?? ""}`.toLowerCase().includes(term))
+    .sort((a, b) => a.priority.localeCompare(b.priority) || b.createdAt.localeCompare(a.createdAt));
+  return paginate(rows, q);
+}
+
+function findSuggestion(id: string) {
+  const s = suggestions.find((x) => x.id === id);
+  if (!s) throw new MockHttpError(404, "Suggestion not found.");
+  return s;
+}
+
+function cannibalizedQueries(q: URLSearchParams) {
+  const term = (q.get("search") ?? "").toLowerCase();
+  const rows = findings.CANNIBALIZED.filter((r) => !term || r.query.includes(term));
+  return { hasData: true, lastDay: ago(2 * DAY).slice(0, 10), days: 28, total: rows.length, rows: slice(rows, q) };
+}
+
 export const ROUTES: Route[] = [
+  ["GET", /^\/api\/v1\/site\/seo\/suggestions$/, (_m, q) => listSuggestions(q)],
+  ["PATCH", /^\/api\/v1\/site\/seo\/suggestions\/([^/]+)$/, (m, _q, body) => {
+    const s = findSuggestion(m[1]);
+    if (body.state) s.state = body.state as typeof s.state;
+    if ("rejectionReason" in body) s.rejectionReason = (body.rejectionReason as string | null) ?? undefined;
+    s.updatedAt = now();
+    return ok(s);
+  }],
+  ["DELETE", /^\/api\/v1\/site\/seo\/suggestions\/([^/]+)$/, (m) => {
+    const s = findSuggestion(m[1]);
+    suggestions.splice(suggestions.indexOf(s), 1);
+    return ok({ deleted: true });
+  }],
+  ["GET", /^\/api\/v1\/site\/seo\/cannibalization\/queries$/, (_m, q) => ok(cannibalizedQueries(q))],
+  ["GET", /^\/api\/v1\/site\/seo\/cannibalization\/duplicates$/, () =>
+    ok({ pagesChecked: 48, pagesEmbedded: 48, threshold: 0.9, total: findings.DUPLICATES.length, rows: findings.DUPLICATES })],
   ["GET", /^\/api\/v1\/site\/seo\/competitors$/, () =>
     ok([...state.competitors].sort((a, c) => (c.domainRank ?? 0) - (a.domainRank ?? 0)))],
   ["POST", /^\/api\/v1\/site\/seo\/competitors$/, (_m, _q, body) => ok(addCompetitors(cleanDomains(b(body, "domains"))))],

@@ -26,6 +26,7 @@ import { IconButton } from "@demo/components/ui";
 import { currentSiteId, GLOBAL } from "@demo/lib/current-site";
 import { useApi, useCurrentSite } from "@demo/lib/use-api";
 import { useIsApp } from "@demo/lib/use-app-mode";
+import { useSession } from "@demo/lib/session";
 import { formatRelative } from "@demo/lib/utils";
 import type { PromptChip } from "@demo/features/prompt-chips/lib";
 import { taskModel } from "@demo/features/llm-models/models";
@@ -35,6 +36,7 @@ import { ChartFrame } from "@demo/components/agent/chart-frame";
 import { PermissionPrompt } from "@demo/components/agent/permission-prompt";
 import type { UserPromptSurface } from "@demo/features/user-prompts/api";
 import { UserPromptEditor } from "@demo/features/user-prompts/prompt-editor";
+import { dropChat, loadChat, loadTasks, saveChat, saveTasks, taskDraftKey } from "./agent-task-store";
 
 declare global {
   interface Window {
@@ -48,6 +50,7 @@ declare global {
         params?: Record<string, string>;
         files?: Array<{ name: string; type: string; data: string }>;
         model?: string;
+        history?: Array<{ role: "user" | "assistant"; text: string }>;
       }) => Promise<{ turnId?: string; error?: string }>;
       onEvent: (
         cb: (m: { turnId: string; event: string; data: Record<string, unknown> }) => void,
@@ -99,21 +102,28 @@ export interface OwnModel {
 
 export type AgentTaskStatus = "idle" | "running" | "done" | "failed";
 
-export interface AgentTaskInit {
+type TaskDraft = Record<string, string | undefined>;
+
+interface AgentTaskHooks {
+  onCreated?: () => void | Promise<void>;
+  onWrote?: (tool: string) => void | Promise<void>;
+  getDraft?: () => TaskDraft;
+}
+
+export interface AgentTaskInit extends AgentTaskHooks {
+  key?: string;
   title: string;
   endpoint: string;
   emptyHint: string;
-  draft: Record<string, string | undefined>;
+  draft: TaskDraft;
   params?: Record<string, string>;
   suggestions?: PromptChip[];
   global?: boolean;
   autoStart?: string;
   promptSurface?: UserPromptSurface;
-  onCreated?: () => void | Promise<void>;
-  onWrote?: (tool: string) => void | Promise<void>;
 }
 
-interface AgentTask extends AgentTaskInit {
+interface AgentTask extends Omit<AgentTaskInit, keyof AgentTaskHooks> {
   id: string;
   createdAt: number;
   siteId: string | null;
@@ -124,8 +134,9 @@ interface AgentTasksApi {
   launchTask: (init: AgentTaskInit) => string;
   openTask: (id: string) => void;
   hasTask: (id: string) => boolean;
-  updateTaskDraft: (id: string, draft: Record<string, string | undefined>) => void;
-  updateTaskHooks: (id: string, hooks: Pick<AgentTaskInit, "onCreated" | "onWrote">) => void;
+  findTask: (key: string) => string | null;
+  tasksReady: boolean;
+  updateTaskHooks: (id: string, hooks: AgentTaskHooks) => void;
 }
 
 const AgentTasksContext = createContext<AgentTasksApi | null>(null);
@@ -146,6 +157,30 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const [panelWidth, setPanelWidth] = useState(SHEET_DEFAULT);
   const [panelMaximized, setPanelMaximized] = useState(false);
   const tasksRef = useRef<AgentTask[]>([]);
+  const hooksRef = useRef(new Map<string, AgentTaskHooks>());
+  const { data: session } = useSession();
+  const userId = session?.user.id ?? null;
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isApp || !userId || restoredFor === userId) return;
+    const restored = loadTasks<AgentTask>(userId).map((t) => ({
+      ...t,
+      status: t.status === "running" ? ("idle" as const) : t.status,
+    }));
+    setTasks((prev) => {
+      const fresh = prev.filter((t) => !restored.some((r) => r.id === t.id));
+      const next = [...restored, ...fresh];
+      tasksRef.current = next;
+      return next;
+    });
+    setRestoredFor(userId);
+  }, [isApp, userId, restoredFor]);
+
+  useEffect(() => {
+    if (!userId || restoredFor !== userId) return;
+    saveTasks(userId, tasks);
+  }, [tasks, userId, restoredFor]);
 
   const { data: sites } = useApi<Array<{ id: string; name: string }>>("/api/v1/sites?page_size=100");
   const siteName = useCallback(
@@ -166,11 +201,13 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
       }
       const id = crypto.randomUUID();
       const site = currentSiteId();
+      const { onCreated, onWrote, getDraft, ...fields } = init;
+      hooksRef.current.set(id, { onCreated, onWrote, getDraft });
       setTasks((prev) => {
         const next = [
           ...prev,
           {
-            ...init,
+            ...fields,
             id,
             createdAt: Date.now(),
             siteId: init.global || !site || site === GLOBAL ? null : site,
@@ -192,28 +229,27 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     setOpenTaskId(id);
     setLastTaskId(id);
   }, []);
-  const updateTaskDraft = useCallback(
-    (id: string, draft: Record<string, string | undefined>) =>
-      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, draft } : t))),
-    [],
-  );
-  const updateTaskHooks = useCallback(
-    (id: string, hooks: Pick<AgentTaskInit, "onCreated" | "onWrote">) =>
-      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...hooks } : t))),
-    [],
-  );
+  const updateTaskHooks = useCallback((id: string, hooks: AgentTaskHooks) => {
+    hooksRef.current.set(id, { ...hooksRef.current.get(id), ...hooks });
+  }, []);
   const switchTask = useCallback((id: string) => {
     setInstantId(id);
     setOpenTaskId(id);
     setLastTaskId(id);
   }, []);
   const hasTask = useCallback((id: string) => tasksRef.current.some((t) => t.id === id), []);
+  const findTask = useCallback(
+    (key: string) => tasksRef.current.findLast((t) => t.key === key)?.id ?? null,
+    [],
+  );
   const setTaskStatus = useCallback(
     (id: string, status: AgentTaskStatus) =>
       setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t))),
     [],
   );
   const removeTask = useCallback((id: string) => {
+    hooksRef.current.delete(id);
+    if (userId) dropChat(userId, id);
     setTasks((prev) => {
       const next = prev.filter((t) => t.id !== id);
       tasksRef.current = next;
@@ -221,7 +257,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     });
     setOpenTaskId((prev) => (prev === id ? null : prev));
     setLastTaskId((prev) => (prev === id ? null : prev));
-  }, []);
+  }, [userId]);
 
   const site = useCurrentSite();
   const here = site === GLOBAL ? null : site;
@@ -251,8 +287,15 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const dockCount = mine.length + liveRuns;
 
   const api = useMemo(
-    () => ({ launchTask, openTask, hasTask, updateTaskDraft, updateTaskHooks }),
-    [launchTask, openTask, hasTask, updateTaskDraft, updateTaskHooks],
+    () => ({
+      launchTask,
+      openTask,
+      hasTask,
+      findTask,
+      tasksReady: restoredFor !== null,
+      updateTaskHooks,
+    }),
+    [launchTask, openTask, hasTask, findTask, restoredFor, updateTaskHooks],
   );
 
   return (
@@ -263,10 +306,12 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
         tasks.map((task) => (
         <AgentTaskChat
           key={task.id}
+          taskId={task.id}
+          userId={userId}
           title={task.title}
           endpoint={task.endpoint}
           emptyHint={task.emptyHint}
-          draft={task.draft}
+          getDraft={() => hooksRef.current.get(task.id)?.getDraft?.() ?? task.draft}
           params={task.params}
           suggestions={task.suggestions}
           autoStart={task.autoStart}
@@ -296,10 +341,10 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
           }}
           onStatus={(s) => setTaskStatus(task.id, s)}
           onCreated={async () => {
-            await task.onCreated?.();
+            await hooksRef.current.get(task.id)?.onCreated?.();
           }}
           onWrote={async (tool) => {
-            await task.onWrote?.(tool);
+            await hooksRef.current.get(task.id)?.onWrote?.(tool);
           }}
         />
         ))}
@@ -584,10 +629,12 @@ const MAX_FILES = 5;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 
 function AgentTaskChat({
+  taskId,
+  userId,
   title,
   endpoint,
   emptyHint,
-  draft,
+  getDraft,
   params,
   suggestions,
   autoStart,
@@ -605,10 +652,12 @@ function AgentTaskChat({
   onCreated,
   onWrote,
 }: {
+  taskId: string;
+  userId: string | null;
   title: string;
   endpoint: string;
   emptyHint: string;
-  draft: Record<string, string | undefined>;
+  getDraft: () => TaskDraft;
   params?: Record<string, string>;
   suggestions?: PromptChip[];
   autoStart?: string;
@@ -626,21 +675,36 @@ function AgentTaskChat({
   onCreated: () => void | Promise<void>;
   onWrote: (tool: string) => void | Promise<void>;
 }) {
-  const [items, setItems] = useState<ChatItem[]>([]);
+  const [restored] = useState(() => (userId ? loadChat<ChatItem>(userId, taskId) : null));
+  const [items, setItems] = useState<ChatItem[]>(() =>
+    (restored?.items ?? []).filter((it) => it.kind !== "permission" || it.answered !== undefined),
+  );
   const [files, setFiles] = useState<PendingFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(restored?.done ?? false);
   const [error, setError] = useState<string | null>(null);
   const [savingPrompt, setSavingPrompt] = useState<string | null>(null);
-  const sessionRef = useRef<string | null>(null);
+  const sessionRef = useRef<string | null>(restored?.sessionId ?? null);
+  const historyPending = useRef((restored?.items.length ?? 0) > 0);
   const abortRef = useRef<{ abort: () => void } | null>(null);
-  const draftRef = useRef(draft);
+  const getDraftRef = useRef(getDraft);
   const onWroteRef = useRef(onWrote);
   useEffect(() => {
-    draftRef.current = draft;
+    getDraftRef.current = getDraft;
     onWroteRef.current = onWrote;
   });
+
+  useEffect(() => {
+    if (!userId) return;
+    const persist = () => saveChat(userId, taskId, { items, sessionId: sessionRef.current, done });
+    if (!busy) {
+      persist();
+      return;
+    }
+    const t = setTimeout(persist, 1000);
+    return () => clearTimeout(t);
+  }, [userId, taskId, items, done, busy]);
 
   const [closing, setClosing] = useState(false);
   const visible = open || closing;
@@ -791,6 +855,9 @@ function AgentTaskChat({
   async function send(text: string, displayAs?: string) {
     const message = text.trim() || (files.length > 0 ? "Use the attached file(s)." : "");
     if (!message || busy || done) return;
+    const earlierTurns = items.flatMap((it): Array<{ role: "user" | "assistant"; text: string }> =>
+      it.kind === "user" || it.kind === "assistant" ? [{ role: it.kind, text: it.text }] : [],
+    );
     const attachments = files;
     setFiles([]);
     setError(null);
@@ -810,6 +877,7 @@ function AgentTaskChat({
     const handleEvent = (event: string, data: Record<string, unknown>) => {
       if (event === "session" && typeof data.sessionId === "string") {
         sessionRef.current = data.sessionId;
+        historyPending.current = false;
       } else if (event === "text" && typeof data.text === "string") {
         appendAssistant(data.text);
       } else if (event === "tool" && typeof data.name === "string") {
@@ -871,10 +939,11 @@ function AgentTaskChat({
               siteId,
               message,
               sessionId: sessionRef.current ?? undefined,
-              form: draftRef.current,
+              form: getDraftRef.current(),
               params,
               files: attachments.length > 0 ? attachments : undefined,
               model: taskModel() ?? undefined,
+              history: historyPending.current ? earlierTurns : undefined,
             })
             .then((res) => {
               if (res.error || !res.turnId) {
@@ -1003,6 +1072,7 @@ function AgentTaskChat({
           onSend={(text) => void send(text)}
           onStop={() => abortRef.current?.abort()}
           allowEmptySend={files.length > 0}
+          draftKey={taskDraftKey(taskId)}
           placeholder="Tell Meelu what you want…"
           busyPlaceholder="Meelu is working…"
           onAttach={() => fileInputRef.current?.click()}

@@ -1,4 +1,4 @@
-import type { GeoAiAnswer, GeoCheck, GeoIntent, GeoPage, GeoPointStatus, GeoQuery, GeoVerdict } from "@demo/lib/types";
+import type { GeoAiAnswer, GeoCheck, GeoIntent, GeoPage, GeoPointStatus, GeoQuery, GeoVerdict } from "@demo/mock/types";
 import { ago, DAY, HOUR } from "../rand";
 import { ORIGIN, PAGE_BY_PATH, pageId, SITE_ID } from "./site";
 

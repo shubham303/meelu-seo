@@ -1,4 +1,4 @@
-import type { SitePage } from "@demo/lib/types";
+import type { SitePage } from "@demo/mock/types";
 import { ORIGIN, PAGE_BY_PATH, pageId } from "../../data/site";
 
 export type Step =

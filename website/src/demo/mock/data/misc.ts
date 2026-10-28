@@ -1,4 +1,4 @@
-import type { ApiKey, Note, UserProfile } from "@demo/lib/types";
+import type { ApiKey, Note, UserProfile } from "@demo/mock/types";
 import { ago, DAY, HOUR } from "../rand";
 import { SITE_ID } from "./site";
 

@@ -14,7 +14,7 @@ import type {
   SiteRenderJobStatus,
   SuggestionState,
   SuggestionSummary,
-} from "@demo/lib/types";
+} from "@demo/mock/types";
 import * as siteData from "../data/site";
 import { b, MockHttpError, newId, now, num, ok, paginate, type Route } from "../core";
 
@@ -622,6 +622,8 @@ export function addPillarSuggestions(rows: PillarSuggestion[]): void {
 export const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/site\/pages\/stats$/, () => ok({ ...siteData.PAGE_STATS, lastCrawledAt: state.lastCrawledAt })],
   ["GET", /^\/api\/v1\/site\/pages\/discovery$/, () => ok(siteData.DISCOVERY)],
+  ["GET", /^\/api\/v1\/site\/pages\/reach$/, (_m, q) =>
+    paginate((siteData.REACH[q.get("list") ?? ""] ?? []).map(siteData.discoveryPage), q)],
   ["GET", /^\/api\/v1\/site\/pages$/, (_m, q) => {
     const rows = filterPages(q);
     const text = q.get("searchText")?.trim();

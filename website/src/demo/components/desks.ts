@@ -18,7 +18,6 @@ export interface Desk {
   icon: LucideIcon;
   exact?: boolean;
   blurb: string;
-  scope: "site" | "global";
 }
 
 export const WEBSITE_DESKS: Desk[] = [
@@ -29,7 +28,6 @@ export const WEBSITE_DESKS: Desk[] = [
     icon: LayoutDashboard,
     exact: true,
     blurb: "What is waiting on you, and what each desk holds.",
-    scope: "site",
   },
   {
     id: "site",
@@ -37,7 +35,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "Site",
     icon: Globe,
     blurb: "The corpus and its shape — what your pages actually say.",
-    scope: "site",
   },
   {
     id: "seo",
@@ -45,7 +42,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "SEO",
     icon: Search,
     blurb: "How Google sees the site and what visitors do — Search Console and Analytics.",
-    scope: "site",
   },
   {
     id: "geo",
@@ -53,7 +49,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "GEO",
     icon: MessageCircleQuestion,
     blurb: "Questions people ask AI search — whether a page answers each one, and what ChatGPT, Claude and AI Overviews cite.",
-    scope: "site",
   },
   {
     id: "content",
@@ -61,7 +56,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "Content",
     icon: FileText,
     blurb: "Pages for your website — keyword, internal links, title, H1 and meta description, checked on every save.",
-    scope: "site",
   },
   {
     id: "analytics",
@@ -69,7 +63,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "Analytics",
     icon: BarChart3,
     blurb: "Ask about your Search Console and Analytics data — answers with charts and evidence; keep the ones that matter as reports.",
-    scope: "site",
   },
   {
     id: "reports",
@@ -77,7 +70,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "Reports",
     icon: FileChartColumn,
     blurb: "Results you asked Meelu to keep, from Analytics, SEO and Technical SEO.",
-    scope: "site",
   },
   {
     id: "notes",
@@ -85,7 +77,6 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "Notes",
     icon: NotebookPen,
     blurb: "What you have told your coworker once. It reads these before every task.",
-    scope: "site",
   },
 ];
 
@@ -96,7 +87,6 @@ export const APP_DESKS: Desk[] = [
     label: "Settings",
     icon: Settings,
     blurb: "Websites, model and connectors.",
-    scope: "global",
   },
 ];
 

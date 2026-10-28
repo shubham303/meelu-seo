@@ -31,6 +31,7 @@ import type {
   BacklinkOpportunity,
   Competitor,
   KeywordCluster,
+  SeoSuggestion,
   TrackedOverview,
 } from "./types";
 import { ImportanceBadge, IntentBadge } from "./signals";
@@ -98,6 +99,12 @@ export default function SeoPage() {
   );
   const { data: opportunities } = usePagedApi<BacklinkOpportunity>(
     "/api/v1/site/seo/backlink-opportunities?page_size=1",
+  );
+  const { data: openSuggestions } = usePagedApi<SeoSuggestion>(
+    "/api/v1/site/seo/suggestions?page_size=1&state=open",
+  );
+  const { data: split } = useApi<{ total: number }>(
+    "/api/v1/site/seo/cannibalization/queries?limit=1",
   );
 
   const lastPage = Math.max(1, clusters.data?.pagination.total_pages ?? 1);
@@ -250,7 +257,39 @@ export default function SeoPage() {
             </span>
           </Card>
         </Link>
+        <Link href="/demo/dashboard/seo/cannibalization" className="block h-full">
+          <Card className="flex h-full flex-col gap-1.5 transition-colors hover:border-edge2">
+            <span className="flex items-center justify-between">
+              <span className="text-sm font-medium text-ink">
+                Cannibalization
+              </span>
+              <span className="font-display text-xl text-ink">
+                {split?.total ?? 0}
+              </span>
+            </span>
+            <span className="text-xs text-sub">
+              Searches your own pages split, and pages that read almost the
+              same.
+            </span>
+          </Card>
+        </Link>
       </div>
+
+      <Link href="/demo/dashboard/seo/suggestions" className="mb-6 block">
+        <Card className="flex flex-wrap items-center justify-between gap-2 transition-colors hover:border-edge2">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium text-ink">Suggestions</span>
+            <span className="text-xs text-sub">
+              What Meelu suggests, with its evidence, waiting for you to
+              approve or reject.
+            </span>
+          </span>
+          <span className="font-display text-xl text-ink">
+            {openSuggestions?.pagination.total ?? 0}
+            <span className="ml-1.5 font-sans text-xs text-sub">open</span>
+          </span>
+        </Card>
+      </Link>
 
       <section id="clusters" className="min-w-0">
         <Card className="overflow-hidden p-0">

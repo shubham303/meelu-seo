@@ -1,4 +1,4 @@
-import type { UserProfile } from "@demo/lib/types";
+import type { UserProfile } from "@demo/mock/types";
 import { call } from "../hooks";
 import { lines, text, tool, type Ctx, type Script, type Step } from "./common";
 

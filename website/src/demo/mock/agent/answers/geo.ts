@@ -1,4 +1,4 @@
-import type { GeoQuery } from "@demo/lib/types";
+import type { GeoQuery } from "@demo/mock/types";
 import { call } from "../hooks";
 import { isYes, lines, link, text, tool, type Ctx, type Script, type Step } from "./common";
 

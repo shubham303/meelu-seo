@@ -19,7 +19,7 @@ import type {
   SiteRenderDevice,
   SiteShallowReason,
   SuggestionState,
-} from "@demo/lib/types";
+} from "@demo/mock/types";
 import { ago, DAY, hashString, HOUR } from "../rand";
 
 export const SITE_ID = "site_ledgerly";
@@ -768,18 +768,28 @@ export function pageLinks(id: string) {
   };
 }
 
+export const REACH: Record<string, SitePage[]> = {} as Record<string, SitePage[]>;
 const live = PAGES.filter((p) => (p.status ?? 0) >= 200 && (p.status ?? 0) < 300 && !p.blockedByRobots);
 const orphanPages = live.filter((p) => p.inlinks === 0 && p.depth !== 0);
 const unreachablePages = live.filter((p) => p.inlinks > 0 && p.depth === undefined);
 const deepPages = live.filter((p) => (p.depth ?? 0) >= 4);
 export const DEEP_FROM = 4;
 
-function discoveryPage(p: SitePage): SiteDiscoveryPage {
+export function discoveryPage(p: SitePage): SiteDiscoveryPage {
   return { id: p.id, url: p.url, title: p.title, pageType: p.pageType ?? null, inlinks: p.inlinks, depth: p.depth, inSitemap: p.inSitemap };
 }
 
 const depthBuckets = new Map<number | undefined, number>();
 for (const p of live) depthBuckets.set(p.depth, (depthBuckets.get(p.depth) ?? 0) + 1);
+
+Object.assign(REACH, {
+  "sitemap-dead": PAGES.filter((p) => p.inSitemap && (p.status === 404 || p.status === 410)),
+  broken: PAGES.filter((p) => p.status === 404 || p.status === 410),
+  "not-in-sitemap": live.filter((p) => !p.inSitemap),
+  orphans: orphanPages,
+  unreachable: unreachablePages,
+  deep: [...deepPages].sort((a, b) => (b.depth ?? 0) - (a.depth ?? 0)),
+});
 
 export const DISCOVERY: SiteDiscovery = {
   live: live.length,

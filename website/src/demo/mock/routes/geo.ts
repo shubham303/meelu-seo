@@ -1,4 +1,4 @@
-import type { GeoCheck, GeoQuery, GeoSummary } from "@demo/lib/types";
+import type { GeoCheck, GeoQuery, GeoSummary } from "@demo/mock/types";
 import * as data from "../data/geo";
 import { SITE_ID } from "../data/site";
 import { MockHttpError, newId, now, ok, type Route } from "../core";

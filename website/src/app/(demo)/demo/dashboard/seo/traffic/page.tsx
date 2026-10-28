@@ -13,7 +13,6 @@ import { useGaConnected, useTrafficSync, type GaAccount } from "./sync";
 
 interface Totals {
   users: number;
-  newUsers: number;
   sessions: number;
   engagedSessions: number;
   pageViews: number;

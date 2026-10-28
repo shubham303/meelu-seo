@@ -75,7 +75,7 @@ export const TOUR_STEPS: TourStep[] = [
     path: `${D}/connections`,
     chapter: "Set up",
     title: "Connect your own accounts",
-    body: "Connect this website's email, CMS, CRM, docs and social accounts: Gmail, Outlook, Mailchimp, Kit, Webflow, Contentful, HubSpot, Attio, Pipedrive, Notion, Google Docs, Reddit, LinkedIn and GitHub. Sign-in runs through Composio. Meelu saves drafts, records and new pages for you to approve. It never sends an email or publishes a page. The one exception: on a thread you picked, it can post a reply you approved.",
+    body: "Connect this website's email, CMS, CRM, docs, community and issue tracker accounts: Gmail, Outlook, Mailchimp, Kit, Resend, Webflow, Contentful, HubSpot, Attio, Pipedrive, Notion, Google Docs, Reddit, LinkedIn, GitHub, Linear and Jira. Sign-in runs through Composio. Meelu saves drafts, records and new pages for you to approve. It never publishes a page. After you approve it, it can post a reply on a thread you picked, send an email through Resend, or file an issue in a project you picked.",
     target: { text: "Your accounts" },
   },
   {
@@ -112,8 +112,8 @@ export const TOUR_STEPS: TourStep[] = [
     id: "structure",
     path: `${D}/site/structure`,
     chapter: "The desks",
-    title: "Site: structure",
-    body: "How pages are reached from the home page. Meelu suggests internal links to add or remove, and pillar pages where several pages split one search. It never changes your site on its own.",
+    title: "Site: internal links",
+    body: "Meelu suggests internal links to add or remove, and pillar pages where several pages split one search. Orphans, unreachable and deep pages are lists on the Site desk. It never changes your site on its own.",
   },
   {
     id: "seo",
@@ -130,6 +130,20 @@ export const TOUR_STEPS: TourStep[] = [
     title: "Start a task",
     body: "Each card starts a task with your coworker, already scoped to this desk. It works through the data, shows its evidence and asks before it saves anything. Tasks run in the desktop app.",
     target: { text: "Start a task" },
+  },
+  {
+    id: "seo-suggestions",
+    path: `${D}/seo/suggestions`,
+    chapter: "The desks",
+    title: "SEO: suggestions",
+    body: "Fixes Meelu found, each with the evidence behind it and a priority. Approve, reject or mark one done. Nothing changes on your site until you do it.",
+  },
+  {
+    id: "cannibalization",
+    path: `${D}/seo/cannibalization`,
+    chapter: "The desks",
+    title: "SEO: pages splitting one search",
+    body: "Searches where two or more of your pages share the impressions, and pages that say nearly the same thing. Ask Meelu which page should own each search. You decide whether to merge, refocus or leave them.",
   },
   {
     id: "competitors",

@@ -1,4 +1,4 @@
-import type { ApiKey, CreatedApiKey, Note, NoteHit, NoteKind, SiteProfile, UserProfile } from "@demo/lib/types";
+import type { ApiKey, CreatedApiKey, Note, NoteHit, NoteKind, SiteProfile, UserProfile } from "@demo/mock/types";
 import type { UserPrompt, UserPromptSurface } from "@demo/features/user-prompts/api";
 import { activeSiteId } from "@demo/lib/current-site";
 import * as siteData from "../data/site";

@@ -1,11 +1,11 @@
-import type { LinkSuggestion, PillarSuggestion } from "@demo/lib/types";
+import type { LinkSuggestion, PillarSuggestion } from "@demo/mock/types";
 import { addLinkSuggestions as insertLinkSuggestions, addPillarSuggestions as insertPillarSuggestions } from "../routes/site";
 import * as seo from "../routes/seo";
 import { chargeCredits, setSiteSummary, siteSummary as accountSiteSummary } from "../routes/account";
 import * as analyticsRoutes from "../routes/analytics";
 import { route } from "../api";
 import { reportHtmlFromAnswer } from "../data/analytics";
-import type { ReportDesk } from "@demo/lib/types";
+import type { ReportDesk } from "@demo/mock/types";
 
 interface AnalyticsHooks {
   analyticsState?: { chats: Array<{ id: string; sdkSessionId?: string; updatedAt: string }> };
