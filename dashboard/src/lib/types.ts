@@ -683,3 +683,194 @@ export interface GeoSummary {
   cited: number;
   lastCheckedAt?: string;
 }
+
+export type LocalScanGrid = 5 | 7 | 9;
+export type LocalScanSchedule = "off" | "every_15_days" | "monthly";
+export type LocalImportance = "low" | "medium" | "high";
+export type LocalScanStatus = "queued" | "running" | "done" | "error" | "stopped";
+export type LocalIssueSeverity = "high" | "medium" | "low";
+export type LocalIssueState = "open" | "dismissed" | "resolved";
+export type LocalSentiment = "positive" | "neutral" | "negative";
+
+export interface LocalLocation extends BaseEntity, SiteScoped {
+  gbpName: string;
+  placeId?: string | null;
+  cid?: string | null;
+  title: string;
+  primaryCategory?: string | null;
+  additionalCategories: string[];
+  address?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  isServiceArea: boolean;
+  serviceArea: unknown[];
+  phone?: string | null;
+  websiteUri?: string | null;
+  description?: string | null;
+  hours: unknown[];
+  specialHours: unknown[];
+  attributes: unknown[];
+  services: unknown[];
+  profileState: Record<string, unknown>;
+  scanCenterLat?: number | null;
+  scanCenterLng?: number | null;
+  scanGrid: LocalScanGrid;
+  scanSpacingM: number;
+  scanSchedule: LocalScanSchedule;
+  syncedAt?: string | null;
+  reviewsSyncedAt?: string | null;
+}
+
+export interface LocalScan {
+  id: ID;
+  locationId: ID;
+  keywordId?: ID | null;
+  keyword: string;
+  grid: number;
+  spacingM: number;
+  centerLat: number;
+  centerLng: number;
+  zoom: number;
+  status: LocalScanStatus;
+  progress: Record<string, unknown>;
+  trigger: "user" | "agent" | "schedule";
+  skipCache: boolean;
+  fromCache: boolean;
+  costMicros: number;
+  arp?: number | null;
+  atrp?: number | null;
+  solv?: number | null;
+  foundPoints?: number | null;
+  ownRanks: (number | null)[];
+  startedAt: string;
+  finishedAt?: string | null;
+  error?: string | null;
+}
+
+export interface LocalScanResult {
+  row: number;
+  col: number;
+  lat: number;
+  lng: number;
+  rank: number;
+  placeId?: string | null;
+  cid?: string | null;
+  title: string;
+  category?: string | null;
+  rating?: number | null;
+  votes?: number | null;
+  domain?: string | null;
+  isOwn: boolean;
+}
+
+export interface LocalScanDetail extends LocalScan {
+  results: LocalScanResult[];
+}
+
+export interface LocalScanStart {
+  scan: LocalScan;
+  estimatedCostUsd: number;
+  points: number;
+}
+
+export interface LocalKeyword extends BaseEntity {
+  locationId: ID;
+  text: string;
+  enabled: boolean;
+  importance?: LocalImportance | null;
+  importanceReason?: string | null;
+  probeRank?: number | null;
+  probedAt?: string | null;
+  latestScan?: LocalScan | null;
+}
+
+export interface LocalIssue {
+  id: ID;
+  locationId: ID;
+  kind: string;
+  severity: LocalIssueSeverity;
+  detail: string;
+  evidence: Record<string, unknown>;
+  state: LocalIssueState;
+  firstSeenAt: string;
+  resolvedAt?: string | null;
+}
+
+export interface LocalProfileChange {
+  id: ID;
+  locationId: ID;
+  field: string;
+  before?: unknown;
+  after?: unknown;
+  madeBy: "owner" | "google";
+  detectedAt: string;
+  seenAt?: string | null;
+}
+
+export interface LocalMetricDay {
+  day: string;
+  impressionsDesktopMaps: number;
+  impressionsDesktopSearch: number;
+  impressionsMobileMaps: number;
+  impressionsMobileSearch: number;
+  calls: number;
+  directions: number;
+  websiteClicks: number;
+  messages: number;
+  bookings: number;
+}
+
+export interface LocalSearchTerm {
+  id: ID;
+  month: string;
+  term: string;
+  impressions?: number | null;
+  belowThreshold?: number | null;
+}
+
+export interface LocalReview {
+  id: ID;
+  locationId: ID;
+  gbpReviewId: string;
+  rating?: number | null;
+  text?: string | null;
+  reviewer?: string | null;
+  postedAt?: string | null;
+  reply?: string | null;
+  repliedAt?: string | null;
+  replyDraft?: string | null;
+  sentiment?: LocalSentiment | null;
+  topics: string[];
+}
+
+export interface LocalCompetitor {
+  placeId?: string | null;
+  cid?: string | null;
+  title: string;
+  category?: string | null;
+  rating?: number | null;
+  votes?: number | null;
+  domain?: string | null;
+  pointsSeen: number;
+  pointsAboveYou: number;
+  topThreeShare: number;
+  averageRank: number;
+  keywords: string[];
+}
+
+export interface LocalSummary {
+  locationId: ID;
+  keywords: number;
+  unscannedKeywords: number;
+  solv?: number | null;
+  rating?: number | null;
+  reviews: number;
+  unansweredReviews: number;
+  negativeUnanswered: number;
+  callsRecent?: number | null;
+  callsPrevious?: number | null;
+  openIssues: number;
+  googleChangesUnseen: number;
+  lastScanAt?: string | null;
+  topCompetitor?: LocalCompetitor | null;
+}

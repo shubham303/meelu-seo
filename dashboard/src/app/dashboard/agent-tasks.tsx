@@ -72,6 +72,7 @@ declare global {
       removeConnector?: (provider: string) => Promise<ConnectorsView | { error: string }>;
       connectGsc?: () => Promise<ConnectorsView | { error: string }>;
       connectGa4?: () => Promise<ConnectorsView | { error: string }>;
+      connectGbp?: () => Promise<{ ok?: true; error?: string }>;
       getOwnKeys?: () => Promise<OwnKeysView | { error: string }>;
       saveOwnAnthropic?: (payload: {
         apiKey?: string;

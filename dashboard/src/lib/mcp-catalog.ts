@@ -91,8 +91,23 @@ const GA4: CatalogEntry = {
     "Connecting opens Google's sign-in in your browser and asks for read-only Analytics access. The token is exchanged on your machine and stored in this device's keychain — it never touches a Meelu server. Sign in with the Google account that can read the site's property: if the property list comes back empty, that is the wrong account rather than an absence of data.",
 };
 
+const GBP: CatalogEntry = {
+  id: "gbp",
+  name: "Google Business Profile",
+  blurb:
+    "Your locations on Google Maps: profile details, calls, directions and website clicks, search terms and reviews, for the Local SEO desk.",
+  category: "data",
+  docsUrl: "https://developers.google.com/my-business",
+  publisher: "official",
+  verifiedOn: "2026-10-28",
+  transport: { kind: "stdio", command: "", args: [] },
+  fields: [],
+  connect: "gbp",
+  caveat:
+    "Connecting opens Google's sign-in in your browser and asks for Business Profile access. The token is exchanged on your machine and stored in this device's keychain. It never touches a Meelu server. Meelu only reads the profile: it never edits it, posts updates or replies to reviews.",
+};
 
-export const MCP_CATALOG: readonly CatalogEntry[] = [GSC, GA4];
+export const MCP_CATALOG: readonly CatalogEntry[] = [GSC, GA4, GBP];
 
 export const CATEGORY_LABEL: Record<CatalogCategory, string> = {
   cms: "Content & docs",

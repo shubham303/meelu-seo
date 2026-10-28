@@ -32,7 +32,26 @@ export default function ConnectionsPage() {
 
   const [oauthBusy, setOauthBusy] = useState<string | null>(null);
 
+  const runGbpConnect = async () => {
+    if (!bridge?.connectGbp || !bridge.getConnectors) return;
+    const res = await bridge.connectGbp();
+    if (res.error) {
+      setError(res.error);
+      return;
+    }
+    const view = await bridge.getConnectors();
+    if ("error" in view) setError(view.error as string);
+    else setConnectors(view);
+  };
+
   const runOauthConnect = async (e: CatalogEntry) => {
+    if (e.connect === "gbp") {
+      setOauthBusy(e.id);
+      setError(null);
+      await runGbpConnect();
+      setOauthBusy(null);
+      return;
+    }
     const connect = e.connect === "ga4" ? bridge?.connectGa4 : bridge?.connectGsc;
     if (!connect) return;
     setOauthBusy(e.id);
