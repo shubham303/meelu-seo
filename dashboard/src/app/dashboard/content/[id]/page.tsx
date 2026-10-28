@@ -24,7 +24,6 @@ import { useAgentTasks } from "../../agent-tasks";
 
 type Panel = "rail" | "checks" | null;
 
-const pieceTasks = new Map<string, string>();
 
 function issuesDraft(issues: PieceIssue[]): string | undefined {
   if (issues.length === 0) return undefined;
@@ -116,7 +115,8 @@ export default function ContentPiecePage() {
   const getDraft = useCallback(() => current(), [current]);
   const getIssues = useCallback(() => openIssuesRef.current, []);
   const agent = useAgent(id, getDraft, getIssues);
-  const { launchTask, openTask, hasTask, updateTaskDraft, updateTaskHooks } = useAgentTasks();
+  const { launchTask, openTask, findTask, tasksReady, updateTaskHooks } = useAgentTasks();
+  const taskKey = `content:${id}`;
 
   const wordCount = useMemo(
     () => (form?.bodyMarkdown.match(/\S+/g) ?? []).length,
@@ -173,45 +173,42 @@ export default function ContentPiecePage() {
     }
   }, [applyMarkdown, current, id, propose, setForm]);
 
-  const taskDraft = useMemo(
-    () => ({
-      piece: `"${form?.title ?? ""}" (id ${id})`,
-      title: form?.title || "(empty)",
-      h1: form?.h1 || "(empty)",
-      metaDescription: form?.metaDescription || "(empty)",
-      slug: form?.slug || "(empty)",
-      targetKeyword: form?.targetKeyword || "(empty)",
-      text: form?.bodyMarkdown ? `"""${form.bodyMarkdown}"""` : "(empty so far)",
-      openIssues: issuesDraft(openIssues),
-    }),
-    [form, id, openIssues],
-  );
+  const taskDraft = useCallback(() => {
+    const live = current();
+    return {
+      piece: `"${live?.title ?? ""}" (id ${id})`,
+      title: live?.title || "(empty)",
+      h1: live?.h1 || "(empty)",
+      metaDescription: live?.metaDescription || "(empty)",
+      slug: live?.slug || "(empty)",
+      targetKeyword: live?.targetKeyword || "(empty)",
+      text: live?.bodyMarkdown ? `"""${live.bodyMarkdown}"""` : "(empty so far)",
+      openIssues: issuesDraft(openIssuesRef.current),
+    };
+  }, [current, id]);
 
   useEffect(() => {
-    const taskId = pieceTasks.get(id);
-    if (!taskId || !hasTask(taskId)) return;
-    updateTaskDraft(taskId, taskDraft);
-  }, [hasTask, id, taskDraft, updateTaskDraft]);
-
-  useEffect(() => {
-    const taskId = pieceTasks.get(id);
-    if (!taskId || !hasTask(taskId)) return;
-    updateTaskHooks(taskId, { onWrote: takeAgentSave });
-  }, [hasTask, id, takeAgentSave, updateTaskHooks]);
+    const taskId = findTask(taskKey);
+    if (!taskId) return;
+    updateTaskHooks(taskId, { onWrote: takeAgentSave, getDraft: taskDraft });
+  }, [findTask, taskKey, tasksReady, takeAgentSave, taskDraft, updateTaskHooks]);
 
   const openAgent = () => {
-    const existing = pieceTasks.get(id);
-    if (existing && hasTask(existing)) {
+    const existing = findTask(taskKey);
+    if (existing) {
+      updateTaskHooks(existing, { onWrote: takeAgentSave, getDraft: taskDraft });
       openTask(existing);
       return;
     }
-    const taskId = launchTask({
+    launchTask({
+      key: taskKey,
       title: `Edit: ${form?.title || "Untitled piece"}`,
       endpoint: "/api/agent/content-draft",
       emptyHint:
         "Say what you want and it lands in the draft as marked changes you keep or discard. Ask a question and it answers instead of writing." +
         (openIssues.length > 0 ? " It can see every open issue the checks flagged." : ""),
-      draft: taskDraft,
+      draft: taskDraft(),
+      getDraft: taskDraft,
       suggestions: [
         ...(openIssues.length > 0
           ? [
@@ -230,7 +227,6 @@ export default function ContentPiecePage() {
       ],
       onWrote: takeAgentSave,
     });
-    if (taskId) pieceTasks.set(id, taskId);
   };
 
   const replaceSelection = useCallback(

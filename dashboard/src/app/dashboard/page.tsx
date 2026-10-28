@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,7 +14,8 @@ import {
 import { PageEnter } from "@/components/animate";
 import { Card, Spinner } from "@/components/ui";
 import { Sparkline } from "@/components/charts";
-import { useApi } from "@/lib/use-api";
+import { useApi, useCurrentSite } from "@/lib/use-api";
+import { useDraftText } from "@/lib/draft-text";
 import { useIsApp } from "@/lib/use-app-mode";
 import { cn, formatRelative } from "@/lib/utils";
 import type { PromptChip } from "@/features/prompt-chips/lib";
@@ -175,7 +176,8 @@ export default function OverviewPage() {
 
 function AskBox({ siteName }: { siteName: string }) {
   const { launchTask } = useAgentTasks();
-  const [text, setText] = useState("");
+  const site = useCurrentSite();
+  const [text, setText] = useDraftText(site ? `overview:${site}` : null);
 
   const ask = (prompt: string, label: string) =>
     launchTask({

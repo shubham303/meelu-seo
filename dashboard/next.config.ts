@@ -33,6 +33,7 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyTimeout: 10 * 60 * 1000,
     proxyClientMaxBodySize: "32mb",
+    staleTimes: { dynamic: 300 },
   },
   images: { unoptimized: true },
   async rewrites() {

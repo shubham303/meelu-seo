@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { currentSiteId, setCurrentSite, siteHeader, subscribeToSite } from "./current-site";
 import {
   billingResolvedCount,
@@ -73,45 +73,88 @@ export function useCurrentSite(): string | null {
   );
 }
 
-function useFetched<T>(path: string | null, fetcher: (path: string) => Promise<T>) {
+const CACHE_LIMIT = 300;
+const cached = new Map<string, unknown>();
+const listeners = new Map<string, Set<(value: unknown) => void>>();
+
+function remember(key: string, value: unknown) {
+  cached.delete(key);
+  cached.set(key, value);
+  if (cached.size > CACHE_LIMIT) cached.delete(cached.keys().next().value as string);
+  listeners.get(key)?.forEach((notify) => notify(value));
+}
+
+function listen(key: string, notify: (value: unknown) => void) {
+  const set = listeners.get(key) ?? new Set();
+  set.add(notify);
+  listeners.set(key, set);
+  return () => {
+    set.delete(notify);
+    if (set.size === 0) listeners.delete(key);
+  };
+}
+
+function useFetched<T>(
+  kind: string,
+  path: string | null,
+  fetcher: (path: string) => Promise<T>,
+) {
   const siteId = useCurrentSite();
   const billingResolved = useSyncExternalStore(
     subscribeToBillingBlock,
     billingResolvedCount,
     () => 0,
   );
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
+  const key = path ? `${siteId ?? ""}|${kind}|${path}` : null;
+  const hit = key !== null && cached.has(key);
+  const [shownKey, setShownKey] = useState(key);
+  const [data, setData] = useState<T | null>(() => (hit ? (cached.get(key) as T) : null));
+  const [loading, setLoading] = useState(!hit);
   const [error, setError] = useState<string | null>(null);
+  const latest = useRef(0);
+  if (shownKey !== key) {
+    setShownKey(key);
+    setData(hit ? (cached.get(key) as T) : null);
+    setError(null);
+    setLoading(!hit);
+  }
 
-  const refresh = useCallback(async () => {
-    if (!path) return;
-    try {
-      const d = await fetcher(path);
-      setData(d);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
+  const refresh = useCallback((): Promise<void> => {
+    if (!path || !key) return Promise.resolve();
+    const ticket = ++latest.current;
+    return fetcher(path).then(
+      (d) => {
+        if (ticket !== latest.current) return;
+        remember(key, d);
+        setData(d);
+        setError(null);
+        setLoading(false);
+      },
+      (e: unknown) => {
+        if (ticket !== latest.current) return;
+        setError(e instanceof Error ? e.message : "Something went wrong");
+        setLoading(false);
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path, siteId, billingResolved]);
+  }, [key, billingResolved]);
 
   useEffect(() => {
-    setData(null);
-    setError(null);
-    setLoading(true);
     void refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (!key) return;
+    return listen(key, (value) => setData(value as T));
+  }, [key]);
 
   return { data, loading, error, refresh };
 }
 
 export function useApi<T = unknown>(path: string | null) {
-  return useFetched<T>(path, (p) => api<T>(p));
+  return useFetched<T>("data", path, (p) => api<T>(p));
 }
 
 export function usePagedApi<T = unknown, Extra = object>(path: string | null) {
-  return useFetched<Paged<T, Extra>>(path, (p) => apiPaged<T, Extra>(p));
+  return useFetched<Paged<T, Extra>>("paged", path, (p) => apiPaged<T, Extra>(p));
 }
