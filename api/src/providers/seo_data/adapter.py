@@ -22,6 +22,10 @@ SEO_CAPABILITIES = frozenset(
         "llm.mentions",
         "ai.answer",
         "serp.ai_overview",
+        "maps.point",
+        "maps.grid",
+        "business.info",
+        "business.reviews",
     }
 )
 
@@ -87,6 +91,22 @@ class SeoDataAdapter(ProviderAdapter):
 
     def serp_ai_overview(self, keyword: str, locale: dict) -> dict:
         raise self.unsupported("serp.ai_overview")
+
+    def maps_point(
+        self, keyword: str, point: tuple[float, float], zoom: int, language: str, depth: int
+    ) -> dict:
+        raise self.unsupported("maps.point")
+
+    def maps_grid(
+        self, keyword: str, points: list[tuple[float, float]], zoom: int, language: str, depth: int
+    ) -> dict:
+        raise self.unsupported("maps.grid")
+
+    def business_info(self, place_id: str, language: str) -> dict:
+        raise self.unsupported("business.info")
+
+    def business_reviews(self, place_id: str, depth: int, language: str) -> dict:
+        raise self.unsupported("business.reviews")
 
     async def send(self, query: dict) -> VendorResponse:
         raise NotImplementedError

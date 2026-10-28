@@ -26,6 +26,8 @@ from src.credits.limiter import PaidCallsBusyError
 from src.credits.service import InsufficientCreditsError, SiteDisabledError
 from src.geo.endpoints import router as geo_router
 from src.identity import cron as identity_cron
+from src.local_seo import cron as local_seo_cron
+from src.local_seo.endpoints import router as local_seo_router
 from src.keys.endpoints import router as keys_router
 from src.llm.endpoints import router as llm_router
 from src.notes.endpoints import router as notes_router
@@ -67,6 +69,7 @@ async def lifespan(app: FastAPI):
     site_structure_cron.register(scheduler.scheduler)
     sites_cron.register(scheduler.scheduler)
     connected_apps_cron.register(scheduler.scheduler)
+    local_seo_cron.register(scheduler.scheduler)
     async with scheduler.running():
         yield
 
@@ -119,6 +122,7 @@ for desk in (
     reports_router,
     user_prompts_router,
     geo_router,
+    local_seo_router,
     connected_apps_router,
     agent_scope_router,
     agent_plans_router,

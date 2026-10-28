@@ -240,6 +240,36 @@ asks.
 - A check costs credits (three AI answers and a few model calls) and takes a
   minute or two. Checks run on the server; read `geo_check` for the outcome.
 """,
+    "local-seo": """\
+## Local SEO
+
+- `local_location`: one row per Google Business Profile location, synced from the
+  app. Categories, services, hours, `special_hours`, attributes, `profile_state`
+  (verified, suspended, duplicate). The grid centre is `scan_center_lat/lng`
+  when set, else `lat/lng`; `scan_grid` (5, 7 or 9), `scan_spacing_m`,
+  `scan_schedule` (off, every_15_days, monthly).
+- `local_keyword`: tracked searches per location. `importance` (low, medium,
+  high) with `importance_reason`, and `probe_rank`, the location's rank at the
+  centre from a single-point probe (null when not in the top 20). Only high
+  ones are scanned on the schedule.
+- `local_scan`: one grid scan of one keyword, newest by `seq`. `status` queued,
+  running, done, error or stopped. `arp` is the average rank where the
+  location was found, `atrp` the average over every point counting a miss as
+  21, `solv` the share of points where it is in the top 3. `from_cache` is
+  true when the results came from the 15-day cache.
+- `local_scan_result`: up to 20 businesses per grid point (`row`, `col` from
+  the north-west corner, `rank`, `place_id`, `title`, `category`, `rating`,
+  `votes`, `domain`, `is_own`). Join on `scan_id`; aggregate with SQL.
+- `local_issue`: fixed profile checks, one row per kind, `state` open,
+  dismissed or resolved, with `evidence`.
+- `local_profile_change`: each field change with `before`, `after` and
+  `made_by` (owner or google). `local_metric_daily`: impressions by
+  device and Maps or Search, calls, directions, website clicks.
+  `local_search_term_monthly`: what people typed to find the location;
+  `below_threshold` holds Google's "under N" when it hides the count.
+- `local_review`: the location's reviews, `reply`, `reply_draft`, and
+  `sentiment` and `topics` labelled on the server.
+""",
 }
 
 
