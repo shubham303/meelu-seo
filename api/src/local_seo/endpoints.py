@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import AuthContext, require_site
@@ -37,8 +37,15 @@ from src.local_seo.schemas import (
     UpsertResponse,
 )
 from src.local_seo.service import local_seo_service
+from src.settings import settings
 
-router = APIRouter()
+
+async def require_local_seo() -> None:
+    if not settings.local_seo_enabled:
+        raise HTTPException(404, "Local SEO is not available yet.")
+
+
+router = APIRouter(dependencies=[Depends(require_local_seo)])
 
 
 @router.get("/local/locations")

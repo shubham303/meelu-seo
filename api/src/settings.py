@@ -61,6 +61,7 @@ class Settings(EnvSettings):
     llm_stream_timeout_seconds: float = 600.0
     llm_stream_max_seconds: float = 1200.0
     billing_enabled: bool = True
+    local_seo_enabled: bool = False
     credits_trial_days: int = 1
     credits_site_daily_usd: float = 0.5
     credits_site_daily_discounted_usd: float = 0.25

@@ -11,6 +11,7 @@ async def test_server_info_needs_no_sign_in(client, monkeypatch):
     assert r.json()["data"] == {
         "agentMcpUrl": "https://agent.example.com/mcp/",
         "billingEnabled": False,
+        "localSeoEnabled": False,
     }
 
 

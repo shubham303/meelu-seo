@@ -7,6 +7,7 @@ from src.core.database import unit_of_work
 from src.core.logging import get_logger
 from src.credits.service import InsufficientCreditsError
 from src.local_seo.service import local_seo_service
+from src.settings import settings
 
 log = get_logger()
 
@@ -15,6 +16,8 @@ SCHEDULE_MINUTES = 60
 
 
 async def scheduled_scans() -> None:
+    if not settings.local_seo_enabled:
+        return
     try:
         async with unit_of_work() as db:
             due = await local_seo_service.due_scans(db)

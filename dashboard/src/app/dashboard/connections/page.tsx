@@ -5,6 +5,7 @@ import { Cable, ExternalLink, Plug, Trash2 } from "lucide-react";
 import { PageEnter, Stagger } from "@/components/animate";
 import { Badge, Button, Card, ConfirmDelete, PageHeader, Spinner } from "@/components/ui";
 import { CATEGORY_LABEL, isInstallable, MCP_CATALOG, type CatalogEntry } from "@/lib/mcp-catalog";
+import { useLocalSeoEnabled } from "@/lib/use-server-features";
 import { formatRelative } from "@/lib/utils";
 import { ModelPricingCard } from "@/features/llm-models/model-pricing-card";
 import { OwnKeyCard } from "@/features/llm-models/own-key-card";
@@ -14,6 +15,7 @@ import type { ConnectorsView } from "../agent-tasks";
 export default function ConnectionsPage() {
   const bridge = typeof window !== "undefined" ? window.meeluAgent : undefined;
   const canConnect = !!bridge?.getConnectors;
+  const localSeo = useLocalSeoEnabled();
 
   const [connectors, setConnectors] = useState<ConnectorsView | null>(null);
   const [loading, setLoading] = useState(canConnect);
@@ -89,7 +91,7 @@ export default function ConnectionsPage() {
         <Spinner />
       ) : (
         <Stagger className="grid gap-4 sm:grid-cols-2">
-          {MCP_CATALOG.map((e) => {
+          {MCP_CATALOG.filter((e) => e.id !== "gbp" || localSeo === true).map((e) => {
             const connected = connectors?.[e.id];
             const isOauth = !!e.connect;
             const waiting = oauthBusy === e.id;

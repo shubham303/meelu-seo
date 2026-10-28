@@ -29,6 +29,13 @@ def location(**overrides):
     return {**base, **overrides}
 
 
+@pytest.fixture(autouse=True)
+def enabled(monkeypatch):
+    from src.settings import settings
+
+    monkeypatch.setattr(settings, "local_seo_enabled", True)
+
+
 @pytest.fixture
 async def site(client, email):
     await signup(client, email, credits=10.0)
@@ -397,6 +404,16 @@ async def test_reviews_metrics_and_search_terms(client, site, labels):
     summary = (await client.get(f"/api/v1/local/locations/{loc['id']}/summary")).json()["data"]
     assert summary["reviews"] == 2 and summary["negativeUnanswered"] == 1
     assert summary["callsRecent"] in (5 * 27, 5 * 28)
+
+
+async def test_routes_hidden_when_disabled(client, site, monkeypatch):
+    from src.settings import settings
+
+    monkeypatch.setattr(settings, "local_seo_enabled", False)
+    r = await client.get("/api/v1/local/locations")
+    assert r.status_code == 404
+    r = await client.get("/api/v1/server")
+    assert r.json()["data"]["localSeoEnabled"] is False
 
 
 async def test_other_site_cannot_read_locations(client, site, email):

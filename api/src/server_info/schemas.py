@@ -8,3 +8,4 @@ class ServerInfoResponse(EntityModel):
 
     agent_mcp_url: str | None
     billing_enabled: bool
+    local_seo_enabled: bool

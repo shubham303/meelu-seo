@@ -22,6 +22,7 @@ import { useCredits } from "@/lib/use-credits";
 import { SiteSwitcher } from "./site-switcher";
 import { AnalyticsTree } from "./analytics-tree";
 import { APP_DESKS, GLOBAL_HOME, WEBSITE_DESKS, type Desk } from "./desks";
+import { useLocalSeoEnabled } from "@/lib/use-server-features";
 
 const COLLAPSED_KEY = "meelu.sidebar.collapsed";
 
@@ -55,7 +56,10 @@ export function Sidebar() {
     } catch {}
   };
 
-  const website = global ? [] : WEBSITE_DESKS;
+  const localSeo = useLocalSeoEnabled();
+  const website = global
+    ? []
+    : WEBSITE_DESKS.filter((d) => d.id !== "local-seo" || localSeo === true);
   const appGroup = APP_DESKS;
 
   useEffect(() => {
