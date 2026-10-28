@@ -56,6 +56,11 @@ export const GA_OAUTH_CLIENT = {
   clientSecret: env.MEELU_GA_CLIENT_SECRET || bundled.clientSecret || "",
 };
 
+export const GBP_OAUTH_CLIENT = {
+  clientId: env.MEELU_GBP_CLIENT_ID || bundled.clientId || "",
+  clientSecret: env.MEELU_GBP_CLIENT_SECRET || bundled.clientSecret || "",
+};
+
 export const DEFAULT_SERVER = app.isPackaged
   ? PACKAGED_ENDPOINTS[BUILD_FLAVOUR]
   : {

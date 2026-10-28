@@ -18,6 +18,7 @@ const bridge = {
   trafficSync: (payload) => ipcRenderer.invoke("site:trafficSync", payload),
   stopTrafficSync: (payload) => ipcRenderer.invoke("site:trafficSyncStop", payload),
   gaProperties: () => ipcRenderer.invoke("site:gaProperties"),
+  localSync: (payload) => ipcRenderer.invoke("site:localSync", payload),
   describeSite: (siteId) => ipcRenderer.invoke("site:describe", { siteId }),
   onSiteSummaryEvent: (callback) => {
     const listener = (_event, message) => callback(message);
@@ -59,6 +60,7 @@ const bridge = {
   removeConnector: (provider) => ipcRenderer.invoke("connectors:remove", provider),
   connectGsc: () => ipcRenderer.invoke("connectors:connectGsc"),
   connectGa4: () => ipcRenderer.invoke("connectors:connectGa4"),
+  connectGbp: () => ipcRenderer.invoke("connectors:connectGbp"),
   getOwnKeys: () => ipcRenderer.invoke("llm:ownKeys"),
   saveOwnAnthropic: (payload) => ipcRenderer.invoke("llm:saveOwnAnthropic", payload),
   ownModels: () => ipcRenderer.invoke("llm:ownModels"),

@@ -5,6 +5,7 @@ import { appFile, writeSecretFile } from "./paths.js";
 const CONNECTOR_FIELDS = {
   gsc: { refreshToken: "secret" },
   ga4: { refreshToken: "secret" },
+  gbp: { refreshToken: "secret" },
 };
 
 function storeFile() {

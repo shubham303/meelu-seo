@@ -15,6 +15,7 @@ import { describeServer } from "./server-choice.js";
 import { startUpdateCheck } from "./update-check.js";
 import { connectSearchConsole } from "./integrations/gsc/oauth.js";
 import { connectAnalytics } from "./integrations/ga/oauth.js";
+import { connectBusinessProfile } from "./integrations/gbp/oauth.js";
 import { saveTextFile } from "./save-text-file.js";
 import { describeOwnKeys, ownAnthropicModels, saveOwnAnthropic } from "./integrations/llm/own-key.js";
 import { closeAgentSessions, runAgentTurn } from "./agent/runner.js";
@@ -24,6 +25,7 @@ import { requestRenderStop, runRender } from "./render/index.js";
 import { runTextChecks } from "./text-checks/index.js";
 import { inspectPageUrl, listGscProperties, runIndexCheck, runSearchSync, stopSearchSync } from "./integrations/gsc/sync.js";
 import { listGaProperties, runTrafficSync, stopTrafficSync } from "./integrations/ga/sync.js";
+import { runLocalSync } from "./integrations/gbp/sync.js";
 import { startCrawlSchedule } from "./crawler/schedule.js";
 import { describeSite, startSiteSummarySchedule } from "./site-summary/index.js";
 import { onBillingBlocked } from "./integrations/llm/json-call.js";
@@ -347,6 +349,16 @@ function registerAgentIpc() {
     }
   });
 
+  ipcMain.handle("site:localSync", async (ev, payload) => {
+    if (!allowedSender(ev)) return { error: "forbidden" };
+    const cookieHeader = await sessionCookieHeader().catch(() => "");
+    try {
+      return await runLocalSync(payload ?? {}, emitCrawl, { cookieHeader });
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "The Business Profile sync could not run." };
+    }
+  });
+
   ipcMain.handle("site:gaProperties", async (ev) => {
     if (!allowedSender(ev)) return { error: "forbidden" };
     try {
@@ -479,6 +491,17 @@ function registerAgentIpc() {
       return listConnectors();
     } catch (err) {
       return { error: err instanceof Error ? err.message : "Could not connect Google Analytics." };
+    }
+  });
+
+  ipcMain.handle("connectors:connectGbp", async (ev) => {
+    if (!allowedSender(ev)) return { error: "forbidden" };
+    try {
+      const { refreshToken } = await connectBusinessProfile();
+      saveConnector("gbp", { refreshToken });
+      return listConnectors();
+    } catch (err) {
+      return { error: err instanceof Error ? err.message : "Could not connect Business Profile." };
     }
   });
 
