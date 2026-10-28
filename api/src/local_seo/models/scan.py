@@ -4,7 +4,7 @@ from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.core.orm import EMPTY_JSON_OBJECT, Base, EntityMixin, SiteScopedMixin
+from src.core.orm import EMPTY_JSON_ARRAY, EMPTY_JSON_OBJECT, Base, EntityMixin, SiteScopedMixin
 
 
 class LocalScan(EntityMixin, SiteScopedMixin, Base):
@@ -43,6 +43,7 @@ class LocalScan(EntityMixin, SiteScopedMixin, Base):
     atrp: Mapped[float | None]
     solv: Mapped[float | None]
     found_points: Mapped[int | None]
+    own_ranks: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=EMPTY_JSON_ARRAY)
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

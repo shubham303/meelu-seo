@@ -204,6 +204,7 @@ def upgrade() -> None:
     sa.Column('atrp', sa.REAL(), nullable=True),
     sa.Column('solv', sa.REAL(), nullable=True),
     sa.Column('found_points', sa.Integer(), nullable=True),
+    sa.Column('own_ranks', postgresql.JSONB(astext_type=sa.Text()), server_default=sa.text("'[]'::jsonb"), nullable=False),
     sa.Column('started_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.Column('finished_at', sa.DateTime(timezone=True), nullable=True),
     sa.Column('error', sa.Text(), nullable=True),

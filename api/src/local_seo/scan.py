@@ -119,6 +119,7 @@ class ScanRunner:
                     "atrp": grid_score.atrp,
                     "solv": grid_score.solv,
                     "found_points": grid_score.found_points,
+                    "own_ranks": own_ranks,
                     "finished_at": datetime.now(UTC),
                 },
             )

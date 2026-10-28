@@ -213,6 +213,7 @@ class ScanResponse(EntityModel):
     atrp: float | None = None
     solv: float | None = None
     found_points: int | None = None
+    own_ranks: list[int | None] = Field(default_factory=list)
     started_at: JsDateTime
     finished_at: JsDateTime | None = None
     error: str | None = None

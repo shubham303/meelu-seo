@@ -244,6 +244,7 @@ async def test_keywords_and_scans(client, site, maps):
     assert scan["status"] == "done", scan
     assert scan["arp"] == 2.0
     assert scan["foundPoints"] == 25
+    assert scan["ownRanks"][:2] == [2, None]
     assert scan["solv"] == pytest.approx(25 / 49, abs=1e-4)
     assert scan["costMicros"] == 29400
     assert len(scan["results"]) == 49 + 25
