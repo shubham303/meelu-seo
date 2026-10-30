@@ -529,15 +529,16 @@ PAGE_RULES: list[PageRule] = [
     ),
     PageRule(
         kind="home-missing-google-analytics",
-        severity="p3",
+        severity="p0",
         issue=(
-            "No Google Analytics tag was found on the home page — no gtag.js or Tag Manager script "
-            "and no inline measurement snippet. Analytics changes nothing about how the site ranks, "
-            "but without it there is no record of what visitors do once they arrive, so every other "
-            "fix here is flying blind: you cannot see which pages earn traffic, where people land or "
-            "what they leave from. Install the GA4 tag (directly or through Google Tag Manager) on "
-            "every page. If analytics is loaded through a consent manager or another product "
-            "entirely, this can be ignored."
+            "No GA4 tag was found on the home page: no gtag.js script with a G- measurement ID, no "
+            "Google Tag Manager container and no inline gtag config for a G- ID. An old Universal "
+            "Analytics (UA-) tag does not count, Google stopped collecting it in 2024. Without GA4 "
+            "there is no record of what visitors do once they arrive, so every other fix here is "
+            "flying blind: you cannot see which pages earn traffic, where people land or what they "
+            "leave from. Install the GA4 tag (directly or through Google Tag Manager) on every page. "
+            "If analytics is loaded through a consent manager that holds the tag back until consent, "
+            "or through another product entirely, this can be rejected."
         ),
         where=f"""site_pages.status = 200 and {IS_HOME}
       and site_pages.has_google_analytics = false""",

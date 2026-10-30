@@ -302,8 +302,8 @@ export function extract(html, url, status) {
     .some((el) => {
       const src = $(el).attr("src") ?? "";
       return (
-        /googletagmanager\.com\/(gtag\/js|gtm\.js)/i.test(src) ||
-        /google-analytics\.com\/(analytics|ga)\.js/i.test(src)
+        /googletagmanager\.com\/gtag\/js\?(.*&)?id=(G|GT)-/i.test(src) ||
+        /googletagmanager\.com\/gtm\.js/i.test(src)
       );
     });
   const gaInline = $("script:not([src])")
@@ -311,9 +311,8 @@ export function extract(html, url, status) {
     .some((el) => {
       const text = $(el).text();
       return (
-        /gtag\s*\(\s*['"]config['"]\s*,\s*['"](G|UA|AW|DC)-/i.test(text) ||
-        /googletagmanager\.com\/gtm\.js/i.test(text) ||
-        /GoogleAnalyticsObject/.test(text)
+        /gtag\s*\(\s*['"]config['"]\s*,\s*['"](G|GT)-/i.test(text) ||
+        /googletagmanager\.com\/gtm\.js/i.test(text)
       );
     });
   const hasGoogleAnalytics = gaScriptSrc || gaInline;
