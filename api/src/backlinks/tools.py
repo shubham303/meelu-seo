@@ -7,6 +7,8 @@ from src.backlinks.schemas import (
     BacklinksFetched,
     DomainsRequest,
     OpportunitiesDismissed,
+    Prospect,
+    ProspectCreate,
 )
 from src.backlinks.service import backlink_service
 from src.core.database import unit_of_work
@@ -67,3 +69,15 @@ async def remove_backlink_domain(domain: str) -> BacklinkDomainRemoved:
     body = BacklinkDomainRequest(domain=domain)
     async with unit_of_work() as db:
         return await backlink_service.remove_domain(db, ctx.site_id, body.domain)
+
+
+@tool(writes=True, desk=DESK)
+async def add_backlink_prospect(
+    domain: str, page_url: str | None = None, note: str | None = None
+) -> Prospect:
+    """Add a site to this website's backlink opportunities by hand, with the page the link
+    would go on and a one-line reason. Only for a site the user agreed to add."""
+    ctx = require_site()
+    body = ProspectCreate(domain=domain, page_url=page_url, note=note)
+    async with unit_of_work() as db:
+        return await backlink_service.add_prospect(db, ctx.user_id, ctx.site_id, body)

@@ -76,6 +76,8 @@ class BacklinkOpportunity(EntityModel):
     dofollow: bool
     example_url: str
     example_anchor: str | None = None
+    added: bool = False
+    note: str | None = None
 
 
 class BacklinkDomainRemoved(EntityModel):
@@ -115,3 +117,29 @@ class BacklinkSummary(EntityModel):
     median_domain_rank: int | None = None
     pages_linked: int
     fetched_at: JsDateTime | None = None
+
+
+class ProspectCreate(RequestModel):
+    domain: str
+    page_url: str | None = Field(default=None, max_length=2000)
+    note: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("domain")
+    @classmethod
+    def _domain(cls, value: str) -> str:
+        return clean_domains([value])[0]
+
+
+class ProspectUpdate(RequestModel):
+    page_url: str | None = Field(default=None, max_length=2000)
+    note: str | None = Field(default=None, max_length=1000)
+    dismissed: bool | None = None
+
+
+class Prospect(EntityModel):
+    id: str
+    domain: str
+    page_url: str | None = None
+    note: str | None = None
+    dismissed: bool
+    created_at: JsDateTime

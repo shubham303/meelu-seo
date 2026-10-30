@@ -3,10 +3,13 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.backlinks.constants import BACKLINKS_PER_DOMAIN
+from src.backlinks.constants import BACKLINKS_PER_DOMAIN, PROSPECT_EXISTS, PROSPECT_NOT_FOUND
 from src.backlinks.models.site_backlink import is_genuine
+from src.backlinks.models.site_backlink_prospect import SiteBacklinkProspect
+from src.backlinks.prospect_repository import site_backlink_prospects
 from src.backlinks.repository import site_backlinks
 from src.backlinks.schemas import (
     BacklinkDomainRemoved,
@@ -18,6 +21,9 @@ from src.backlinks.schemas import (
     BacklinkTarget,
     OpportunitiesDismissed,
     OwnBacklink,
+    Prospect,
+    ProspectCreate,
+    ProspectUpdate,
 )
 from src.core.pagination import PaginatedApiResponse, PaginationMeta, PaginationParams
 from src.providers.registry import Caller
@@ -184,10 +190,57 @@ class BacklinkService:
     async def dismiss_opportunities(
         self, db: AsyncSession, site_id: str, domains: list[str]
     ) -> OpportunitiesDismissed:
-        dismissed = await site_backlinks.dismiss(db, site_id, domains)
+        fetched = await site_backlinks.dismiss(db, site_id, domains)
+        added = await site_backlink_prospects.dismiss(db, site_id, domains)
+        dismissed = sorted({*fetched, *added})
         return OpportunitiesDismissed(
             dismissed=dismissed, not_found=[d for d in domains if d not in dismissed]
         )
+
+    async def add_prospect(
+        self, db: AsyncSession, user_id: str, site_id: str, body: ProspectCreate
+    ) -> Prospect:
+        if await site_backlink_prospects.get_by_domain(db, site_id, body.domain):
+            raise HTTPException(409, PROSPECT_EXISTS)
+        row = await site_backlink_prospects.create(db, user_id, site_id, body.model_dump())
+        return Prospect.model_validate(row, from_attributes=True)
+
+    async def get_prospect(self, db: AsyncSession, site_id: str, prospect_id: str) -> Prospect:
+        return Prospect.model_validate(
+            await self._prospect(db, site_id, prospect_id), from_attributes=True
+        )
+
+    async def update_prospect(
+        self, db: AsyncSession, site_id: str, prospect_id: str, body: ProspectUpdate
+    ) -> Prospect:
+        row = await self._prospect(db, site_id, prospect_id)
+        row = await site_backlink_prospects.update(db, row, body.model_dump(exclude_unset=True))
+        return Prospect.model_validate(row, from_attributes=True)
+
+    async def delete_prospect(self, db: AsyncSession, site_id: str, prospect_id: str) -> None:
+        await site_backlink_prospects.delete(db, await self._prospect(db, site_id, prospect_id))
+
+    async def list_prospects(
+        self, db: AsyncSession, site_id: str, dismissed: bool | None, paging: PaginationParams
+    ) -> PaginatedApiResponse[Prospect]:
+        params = paging.validate()
+        rows, total = await site_backlink_prospects.list(
+            db, site_id, dismissed, params.offset, params.page_size
+        )
+        return page_of(
+            [Prospect.model_validate(r, from_attributes=True) for r in rows],
+            total,
+            params.page,
+            params.page_size,
+        )
+
+    async def _prospect(
+        self, db: AsyncSession, site_id: str, prospect_id: str
+    ) -> SiteBacklinkProspect:
+        row = await site_backlink_prospects.get(db, site_id, prospect_id)
+        if row is None:
+            raise HTTPException(404, PROSPECT_NOT_FOUND)
+        return row
 
 
 backlink_service = BacklinkService()

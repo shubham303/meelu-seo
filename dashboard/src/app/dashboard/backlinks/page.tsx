@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import { Badge, Button, Card, PageHeader, Spinner, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Input, PageHeader, Spinner, Tabs } from "@/components/ui";
 import { api, useApi, usePagedApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
 import * as chips from "@/features/prompt-chips/backlinks";
@@ -122,21 +122,26 @@ function Opportunities({
         <Spinner className="py-12" />
       ) : (
         <Card className="overflow-hidden p-0">
-          <div className="border-b border-edge px-4 py-4">
-            <h2 className="font-display text-lg text-ink">Opportunities</h2>
-            <p className="text-xs text-sub">{total} sites, the ones linking to the most competitors first.</p>
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-edge px-4 py-4">
+            <div>
+              <h2 className="font-display text-lg text-ink">Opportunities</h2>
+              <p className="text-xs text-sub">
+                {total} sites. The ones you added come first, then those linking to the most competitors.
+              </p>
+            </div>
+            <AddSite onAdded={onChanged} />
           </div>
           {rows.length === 0 ? (
             <p className="px-4 py-8 text-center text-sm text-sub">
               {fetchedAny ? (
-                "No opportunities left. Every site linking your competitors links you too, or was dismissed."
+                "No opportunities left. Every site on the list links you already, or was dismissed."
               ) : (
                 <>
-                  Opportunities appear once you fetch a competitor&apos;s backlinks on the{" "}
+                  Add a site above, or fetch a competitor&apos;s backlinks on the{" "}
                   <Link href="/dashboard/seo/competitors" className="text-accent hover:text-accent-hi">
                     Competitors screen
-                  </Link>
-                  .
+                  </Link>{" "}
+                  to see who links to them.
                 </>
               )}
             </p>
@@ -158,15 +163,23 @@ function Opportunities({
                 <tbody>
                   {rows.map((o) => (
                     <tr key={o.domain} className="border-t border-edge align-top">
-                      <td className="px-4 py-3">
-                        <SiteLink domain={o.domain} />
+                      <td className="max-w-xs px-4 py-3">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <SiteLink domain={o.domain} />
+                          {o.added && <Badge tone="accent">Added by you</Badge>}
+                        </span>
+                        {o.note && <span className="mt-0.5 block text-xs text-sub">{o.note}</span>}
                       </td>
                       <td className="px-3 py-3">
-                        <span className="flex flex-wrap gap-1">
-                          {o.linksTo.map((d) => (
-                            <Badge key={d}>{d}</Badge>
-                          ))}
-                        </span>
+                        {o.linksTo.length ? (
+                          <span className="flex flex-wrap gap-1">
+                            {o.linksTo.map((d) => (
+                              <Badge key={d}>{d}</Badge>
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="text-faint">—</span>
+                        )}
                       </td>
                       <td className="px-3 py-3 text-right tabular-nums text-ink">{o.domainRank ?? "—"}</td>
                       <td className="px-3 py-3 text-right tabular-nums text-sub">
@@ -308,6 +321,74 @@ function Yours({
         </Card>
       )}
     </>
+  );
+}
+
+function AddSite({ onAdded }: { onAdded: () => void }) {
+  const [domain, setDomain] = useState("");
+  const [pageUrl, setPageUrl] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function add() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api("/api/v1/site/backlinks/prospects", {
+        method: "POST",
+        body: { domain: domain.trim(), pageUrl: pageUrl.trim() || null, note: note.trim() || null },
+      });
+      setDomain("");
+      setPageUrl("");
+      setNote("");
+      onAdded();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (domain.trim()) void add();
+      }}
+    >
+      <div className="flex flex-wrap gap-2">
+        <label className="sr-only" htmlFor="prospect-domain">Site to add</label>
+        <Input
+          id="prospect-domain"
+          className="w-44"
+          value={domain}
+          onChange={(e) => setDomain(e.target.value)}
+          placeholder="site.com"
+        />
+        <label className="sr-only" htmlFor="prospect-page">Page the link would go on</label>
+        <Input
+          id="prospect-page"
+          className="w-56"
+          value={pageUrl}
+          onChange={(e) => setPageUrl(e.target.value)}
+          placeholder="Page (optional)"
+        />
+        <label className="sr-only" htmlFor="prospect-note">Why it fits</label>
+        <Input
+          id="prospect-note"
+          className="w-56"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Why it fits (optional)"
+        />
+        <Button type="submit" disabled={!domain.trim() || busy}>
+          {busy ? "Adding…" : "Add a site"}
+        </Button>
+      </div>
+      {error && <p className="text-xs text-bad">{error}</p>}
+    </form>
   );
 }
 

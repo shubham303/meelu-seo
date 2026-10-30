@@ -3,13 +3,14 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, exists, func, or_, select, update
-from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
+from sqlalchemy import ARRAY, Text, cast, delete, exists, func, literal, or_, select, update
+from sqlalchemy.dialects.postgresql import aggregate_order_by, array, insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from src.backlinks.constants import BACKLINK_ID_PREFIX
 from src.backlinks.models.site_backlink import SiteBacklink
+from src.backlinks.models.site_backlink_prospect import SiteBacklinkProspect
 from src.backlinks.schemas import BacklinkDraft
 from src.core.ids import uid
 
@@ -146,13 +147,13 @@ class BacklinkRepository:
         best_anchor = func.array_agg(
             aggregate_order_by(theirs.anchor, theirs.page_rank.desc().nulls_last())
         )
-        linked = func.count(theirs.site_domain.distinct())
-        query = (
+        computed = (
             select(
                 theirs.backlinking_domain.label("domain"),
                 func.array_agg(
                     aggregate_order_by(theirs.site_domain.distinct(), theirs.site_domain)
                 ).label("links_to"),
+                func.count(theirs.site_domain.distinct()).label("linked"),
                 func.max(theirs.domain_rank).label("domain_rank"),
                 func.max(theirs.domain_spam_score).label("domain_spam_score"),
                 func.min(theirs.backlink_spam_score).label("backlink_spam_score"),
@@ -176,13 +177,45 @@ class BacklinkRepository:
                 ),
             )
             .group_by(theirs.backlinking_domain)
+            .subquery()
         )
+        prospect = SiteBacklinkProspect
+        added = (
+            select(prospect.domain, prospect.page_url, prospect.note, prospect.created_at)
+            .where(
+                prospect.site_id == site_id,
+                ~prospect.dismissed,
+                prospect.domain != own_domain,
+                ~exists().where(
+                    ours.site_id == site_id,
+                    ours.site_domain == own_domain,
+                    ours.backlinking_domain == prospect.domain,
+                ),
+            )
+            .subquery()
+        )
+        query = select(
+            func.coalesce(computed.c.domain, added.c.domain).label("domain"),
+            func.coalesce(computed.c.links_to, cast(array([]), ARRAY(Text))).label("links_to"),
+            computed.c.domain_rank,
+            computed.c.domain_spam_score,
+            computed.c.backlink_spam_score,
+            func.coalesce(computed.c.dofollow, False).label("dofollow"),
+            func.coalesce(
+                computed.c.example_url, added.c.page_url, literal("https://") + added.c.domain
+            ).label("example_url"),
+            computed.c.example_anchor,
+            added.c.domain.is_not(None).label("added"),
+            added.c.note,
+        ).select_from(computed.join(added, computed.c.domain == added.c.domain, full=True))
         total = await db.scalar(select(func.count()).select_from(query.subquery()))
         rows = await db.execute(
             query.order_by(
-                linked.desc(),
-                func.max(theirs.domain_rank).desc().nulls_last(),
-                theirs.backlinking_domain,
+                added.c.domain.is_(None),
+                added.c.created_at.desc().nulls_last(),
+                computed.c.linked.desc().nulls_last(),
+                computed.c.domain_rank.desc().nulls_last(),
+                func.coalesce(computed.c.domain, added.c.domain),
             )
             .offset(offset)
             .limit(limit)

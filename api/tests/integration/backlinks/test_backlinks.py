@@ -192,6 +192,79 @@ async def test_our_own_backlinks_and_their_summary(client, email, vendor):
     }
 
 
+async def test_added_sites_join_the_opportunities_first(client, email, vendor):
+    await make_site(client, email)
+    await fetch(client, ["rival.com", "other.io"])
+
+    r = await client.post(
+        f"{BASE}/prospects",
+        json={"domain": "https://www.Coffee-Directory.com/list", "note": "Lists espresso shops"},
+    )
+    assert r.status_code == 201, r.text
+    added = r.json()["data"]
+    assert (added["domain"], added.get("pageUrl"), added["dismissed"]) == (
+        "coffee-directory.com",
+        None,
+        False,
+    )
+    r = await client.post(
+        f"{BASE}/prospects",
+        json={"domain": "blog.net", "pageUrl": "https://blog.net/resources"},
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["data"]["pageUrl"] == "https://blog.net/resources"
+    r = await client.post(f"{BASE}/prospects", json={"domain": "coffee-directory.com"})
+    assert r.status_code == 409
+
+    r = await client.get(f"{BASE}/opportunities")
+    found = r.json()["data"]
+    assert [(o["domain"], o["added"]) for o in found] == [
+        ("blog.net", True),
+        ("coffee-directory.com", True),
+        ("news.org", False),
+    ]
+    assert found[0]["linksTo"] == ["rival.com"]
+    assert found[0]["exampleUrl"].startswith("https://blog.net/espresso")
+    assert found[1] == {
+        "domain": "coffee-directory.com",
+        "linksTo": [],
+        "dofollow": False,
+        "exampleUrl": "https://coffee-directory.com",
+        "added": True,
+        "note": "Lists espresso shops",
+    }
+    assert r.json()["pagination"]["total"] == 3
+
+    r = await client.post(
+        f"{BASE}/opportunities/dismiss", json={"domains": ["coffee-directory.com"]}
+    )
+    assert r.json()["data"]["dismissed"] == ["coffee-directory.com"]
+    r = await client.get(f"{BASE}/opportunities")
+    assert [o["domain"] for o in r.json()["data"]] == ["blog.net", "news.org"]
+
+
+async def test_prospect_crud(client, email, vendor):
+    await make_site(client, email)
+    r = await client.post(f"{BASE}/prospects", json={"domain": "already.org"})
+    prospect = r.json()["data"]
+
+    r = await client.patch(f"{BASE}/prospects/{prospect['id']}", json={"note": "Wrote about us"})
+    assert r.json()["data"]["note"] == "Wrote about us"
+    r = await client.get(f"{BASE}/prospects/{prospect['id']}")
+    assert r.json()["data"]["domain"] == "already.org"
+    r = await client.get(f"{BASE}/prospects")
+    assert [p["domain"] for p in r.json()["data"]] == ["already.org"]
+
+    await fetch(client, ["rival.com"])
+    r = await client.get(f"{BASE}/opportunities")
+    assert "already.org" not in [o["domain"] for o in r.json()["data"]]
+
+    r = await client.delete(f"{BASE}/prospects/{prospect['id']}")
+    assert r.status_code == 204
+    r = await client.get(f"{BASE}/prospects/{prospect['id']}")
+    assert r.status_code == 404
+
+
 async def test_domains_must_be_given(client, email, vendor):
     await make_site(client, email)
     r = await client.post(f"{BASE}/fetch", json={"domains": ["   "]})

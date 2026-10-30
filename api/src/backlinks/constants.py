@@ -2,6 +2,12 @@ import re
 
 BACKLINK_ID_PREFIX = "sbl"
 
+PROSPECT_ID_PREFIX = "sbp"
+
+PROSPECT_NOT_FOUND = "No such backlink site on this website."
+
+PROSPECT_EXISTS = "That site is already on this website's backlink list."
+
 MAX_DOMAINS_PER_CALL = 20
 
 BACKLINKS_PER_DOMAIN = 1000

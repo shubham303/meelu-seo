@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import AuthContext, require_site
@@ -12,6 +12,9 @@ from src.backlinks.schemas import (
     DomainsRequest,
     OpportunitiesDismissed,
     OwnBacklink,
+    Prospect,
+    ProspectCreate,
+    ProspectUpdate,
 )
 from src.backlinks.service import backlink_service
 from src.core.database import get_db
@@ -94,3 +97,51 @@ async def remove_domain(
 ) -> BacklinkDomainRemoved:
     body = BacklinkDomainRequest(domain=domain)
     return await backlink_service.remove_domain(db, ctx.site_id, body.domain)
+
+
+@router.post("/prospects", status_code=201)
+async def add_prospect(
+    body: ProspectCreate,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> Prospect:
+    return await backlink_service.add_prospect(db, ctx.user_id, ctx.site_id, body)
+
+
+@router.get("/prospects")
+async def list_prospects(
+    dismissed: bool | None = None,
+    paging: PaginationParams = Depends(get_pagination_params),
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> PaginatedApiResponse[Prospect]:
+    return await backlink_service.list_prospects(db, ctx.site_id, dismissed, paging)
+
+
+@router.get("/prospects/{prospect_id}")
+async def get_prospect(
+    prospect_id: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> Prospect:
+    return await backlink_service.get_prospect(db, ctx.site_id, prospect_id)
+
+
+@router.patch("/prospects/{prospect_id}")
+async def update_prospect(
+    prospect_id: str,
+    body: ProspectUpdate,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> Prospect:
+    return await backlink_service.update_prospect(db, ctx.site_id, prospect_id, body)
+
+
+@router.delete("/prospects/{prospect_id}")
+async def delete_prospect(
+    prospect_id: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> Response:
+    await backlink_service.delete_prospect(db, ctx.site_id, prospect_id)
+    return Response(status_code=204)

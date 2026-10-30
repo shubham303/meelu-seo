@@ -37,6 +37,7 @@ READABLE_TABLES = frozenset(
         "seo_volume_history",
         "site",
         "site_audit_runs",
+        "site_backlink_prospects",
         "site_backlinks",
         "site_chunks",
         "site_competitors",

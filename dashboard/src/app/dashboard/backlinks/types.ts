@@ -7,6 +7,8 @@ export interface BacklinkOpportunity {
   dofollow: boolean;
   exampleUrl: string;
   exampleAnchor?: string;
+  added?: boolean;
+  note?: string;
 }
 
 export interface BacklinkTarget {
