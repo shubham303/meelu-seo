@@ -214,7 +214,7 @@ asks.
   query the page is written for, `body_markdown` the text after the H1, and
   `word_count`. `checks` holds the page warnings found on save (title length,
   missing H1 or meta description, a stray H1 in the body, keyword placement).
-  Meelu never publishes a piece; the user puts it on the site. The `media_*`
+  Meelu never publishes a piece on its own; the user puts it on the site. The `media_*`
   fields hold the featured image. `source_page_id` points at the site page
   that prompted it.
 - `content_piece_issues`: findings from the checks run on a piece. The checks

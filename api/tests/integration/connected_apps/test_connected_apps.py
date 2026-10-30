@@ -308,7 +308,7 @@ async def test_another_site_cannot_use_a_connection(client, email, fake, as_agen
 
     as_agent(user_id, other["id"])
     with pytest.raises(ValueError, match="No active HubSpot connection"):
-        await DESK_TOOLS["crm"]["read"]("HUBSPOT_SEARCH_CONTACTS_BY_CRITERIA", {})
+        await DESK_TOOLS["crm"]["write"]("HUBSPOT_CREATE_CONTACTS", {})
     with pytest.raises(ValueError, match="No connection"):
         await DESK_TOOLS["crm"]["disconnect"](link.connection_id)
     assert all(a.connections == [] for a in await DESK_TOOLS["crm"]["apps"]())
@@ -323,19 +323,19 @@ async def test_vendor_failures_and_oversized_results(client, email, fake, as_age
     await crm["apps"]()
 
     fake.result = {"successful": False, "error": "Missing scope", "data": {}}
-    with pytest.raises(ValueError, match="Attio refused ATTIO_SEARCH_RECORDS: Missing scope"):
-        await crm["read"]("ATTIO_SEARCH_RECORDS", {"query": "acme"})
+    with pytest.raises(ValueError, match="Attio refused ATTIO_CREATE_PERSON: Missing scope"):
+        await crm["write"]("ATTIO_CREATE_PERSON", {})
 
     fake.result = {"successful": True, "data": {"rows": ["x" * 70_000]}}
     with pytest.raises(ValueError, match="Narrow it"):
-        await crm["read"]("ATTIO_SEARCH_RECORDS", {"query": "acme"})
+        await crm["write"]("ATTIO_CREATE_PERSON", {})
 
     async def refuse(*args):
-        raise ProviderRequestError("composio", 400, "Invalid argument query")
+        raise ProviderRequestError("composio", 400, "Invalid argument name")
 
     monkeypatch.setattr(composio, "execute", refuse)
-    with pytest.raises(ValueError, match="Attio refused ATTIO_SEARCH_RECORDS: Invalid argument"):
-        await crm["read"]("ATTIO_SEARCH_RECORDS", {"query": "acme"})
+    with pytest.raises(ValueError, match="Attio refused ATTIO_CREATE_PERSON: Invalid argument"):
+        await crm["write"]("ATTIO_CREATE_PERSON", {})
 
 
 async def test_disconnect_and_rest_routes(client, email, fake, as_agent):

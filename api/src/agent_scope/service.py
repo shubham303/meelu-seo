@@ -21,7 +21,7 @@ ACCOUNTS_PROMPT = """
 
 ## The user's own accounts
 
-The {desks} desks act inside accounts the user connects: draft emails and newsletters, CMS drafts, CRM contacts and notes, Notion and Google Docs pages, replies on Reddit, LinkedIn and GitHub, and new issues in GitHub, Linear or Jira. When the user asks for one of those, load that desk; if the account is not connected yet, it hands you a sign-in link for the user. Where this prompt says Meelu never sends, posts or publishes, that means never on its own: through those desks you act only when the user asks, and the user approves each write. No desk can send a LinkedIn direct message or post on X; say so plainly when asked."""
+The {desks} desks act inside accounts the user connects: draft emails and newsletters, sent email, CMS drafts and live Webflow items, new CRM contacts, Notion and Google Docs pages, posts and replies on Reddit and LinkedIn, and new issues and issue comments in GitHub, Linear or Jira. When the user asks for one of those, load that desk; if the account is not connected yet, it hands you a sign-in link for the user. Where this prompt says Meelu never sends, posts or publishes, that means never on its own: through those desks you act only when the user asks, and the user approves each write. No desk can send a LinkedIn direct message or post on X; say so plainly when asked."""
 
 
 def desk_enabled(name: str) -> bool:

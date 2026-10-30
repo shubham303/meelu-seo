@@ -160,12 +160,12 @@ const DESK_BLURBS: Record<string, string> = {
   "technical-seo": "The technical audit — open issues, turn-downs, reject or restore findings.",
   content: "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
   geo: "Questions people ask AI search — whether a page answers each one and what ChatGPT, Claude and AI Overviews cite; track questions and run checks.",
-  email: "The user's own mailbox and newsletter tool — search and read mail, save draft emails and newsletters for the user to send.",
-  cms: "The user's own CMS — read collections and entries, save pages as drafts for the user to publish.",
-  crm: "The user's own CRM — look up contacts and deals, add the contacts and notes the user approves.",
+  email: "The user's own mailbox and newsletter tool — search and read mail, save draft emails and newsletters, and send email the user approved.",
+  cms: "The user's own CMS — read collections and entries, save pages as drafts, and publish a Webflow item live when the user asks.",
+  crm: "The user's own CRM — add the contacts the user approves.",
   docs: "The user's own docs — read pages, add new pages, rows and comments.",
-  community: "Threads in communities the user takes part in (Reddit, LinkedIn, GitHub) — read a thread and post a reply the user wrote or approved; never a new post.",
-  issues: "The user's own issue tracker (GitHub Issues, Linear, Jira) — list projects, search existing issues and create the issues the user approves.",
+  community: "Communities the user takes part in (Reddit, LinkedIn) — read a thread and publish a post or reply the user wrote or approved.",
+  issues: "The user's own issue tracker (GitHub Issues, Linear, Jira) — list projects, search and read existing issues and create the issues and comments the user approves.",
   analytics: "Analysis over this website's Search Console, Analytics and page data in the database — profiling, clustering, forecasting, period comparison, metric drivers; save reports.",
 };
 

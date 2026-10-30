@@ -33,12 +33,12 @@ const DESK_LABEL: Record<string, string> = {
 };
 
 const DESK_BLURB: Record<string, string> = {
-  email: "Meelu searches your mail and saves draft emails and newsletters. You send every one yourself.",
-  cms: "Meelu reads your collections, entries and posts and saves pages as drafts. You publish them.",
-  crm: "Meelu looks up contacts and deals and adds the contacts and notes you approve.",
+  email: "Meelu searches your mail and saves draft emails and newsletters. It sends an email through Outlook or Resend only after you approve it.",
+  cms: "Meelu reads your collections, entries and posts and saves pages as drafts. In Webflow it publishes a page live only when you ask.",
+  crm: "Meelu adds the contacts you approve.",
   docs: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
-  community: "Meelu posts a reply you approved to a Reddit, LinkedIn or GitHub thread you picked, from your own account. It never starts a post.",
-  issues: "Meelu files the issues you approve in the repository or project you picked. It never edits, closes or comments on an issue.",
+  community: "Meelu publishes a post or reply you approved on Reddit or LinkedIn, from your own account.",
+  issues: "Meelu files the issues and comments you approve in the repository or project you picked. It never edits or closes an issue.",
 };
 
 function statusBadge(status: string) {

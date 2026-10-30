@@ -155,7 +155,7 @@ const integrationGroups: {
   },
   {
     title: "CRM",
-    body: "Add the contacts and notes you approve.",
+    body: "Add the contacts you approve.",
     items: [
       { name: "HubSpot", color: "#FF7A59" },
       { name: "Attio", color: "#1f2d3d" },
@@ -480,8 +480,8 @@ export default function Home() {
           <SectionTitle>Works with the tools you already use</SectionTitle>
           <p className="mt-4 max-w-2xl text-sub text-pretty">
             Connect your mailbox, CMS, CRM, docs and issue tracker from the Connections screen. Meelu saves drafts,
-            records, new pages and issues there for you to review. It never publishes a page. It sends email only through your own Resend
-            account, after you approve it.
+            records, new pages and issues there for you to review. It never publishes or sends on its own: it posts, sends email
+            or publishes a Webflow item only after you approve it.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {integrationGroups.map((group) => (

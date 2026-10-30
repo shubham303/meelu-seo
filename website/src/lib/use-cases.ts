@@ -233,7 +233,7 @@ export const useCases: UseCase[] = [
     metaTitle:
       "SEO content writer for your own site | Meelu",
     metaDescription:
-      "Write SEO content from your own keyword clusters and Search Console data. Drafts come with a title, meta description, internal links and checks. Meelu never publishes; you do.",
+      "Write SEO content from your own keyword clusters and Search Console data. Drafts come with a title, meta description, internal links and checks. Meelu never publishes on its own; you do.",
     problem:
       "Most AI writers do not know your site. They pick keywords you cannot rank for, repeat pages you already have, and add no internal links. The new page then competes with your own pages.",
     steps: [

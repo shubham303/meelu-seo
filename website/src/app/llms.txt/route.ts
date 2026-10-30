@@ -40,7 +40,7 @@ Meelu is in development. The desktop app is out for macOS and Windows and connec
 
 ## Integrations
 
-Per website, through Composio: Gmail, Outlook, Mailchimp and Kit (drafts only), Resend (sends only email the user approved), Webflow, Contentful and WordPress.com (draft pages; WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites), HubSpot, Attio and Pipedrive (contacts and notes the user approves), Notion and Google Docs (new pages), Reddit, LinkedIn and GitHub (posts only a reply the user approved, never a new post), GitHub Issues, Linear and Jira (files only the issues the user approved, in the repository or project they picked). Google Search Console and Google Analytics 4 connect from the app.
+Per website, through Composio: Gmail, Mailchimp and Kit (drafts only), Outlook (drafts, and sends a draft the user approved), Resend (sends only email the user approved), Webflow, Contentful and WordPress.com (draft pages; Webflow can also publish an item live when the user asks; WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites), HubSpot, Attio and Pipedrive (adds the contacts the user approves), Notion and Google Docs (new pages), Reddit and LinkedIn (publishes only a post or reply the user approved), GitHub Issues, Linear and Jira (files only the issues and comments the user approved, in the repository or project they picked). Google Search Console and Google Analytics 4 connect from the app.
 
 ## Pricing
 

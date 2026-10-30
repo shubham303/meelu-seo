@@ -44,7 +44,7 @@ Meelu is a desktop app for founders and marketers. It crawls your whole site, re
 
 ## Where Meelu is better
 
-- **You decide what ships.** Meelu never publishes or changes your site. Your brand and your judgement stay in charge.
+- **You decide what ships.** Meelu never publishes or changes your site on its own. Your brand and your judgement stay in charge.
 - **Your whole site.** Meelu crawls up to 10,000 pages and suggests changes to the pages you already have, not only new ones. RankAI rewrites only the articles it creates.
 - **Beyond SEO.** AI search checks and analytics questions are in the same app.
 - **Price.** About $15 a month per website, with AI and data at what they cost.

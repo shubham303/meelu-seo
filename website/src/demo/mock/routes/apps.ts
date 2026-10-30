@@ -29,7 +29,6 @@ const CATALOG: Array<[string, string, string, string | null]> = [
   ["docs", "googledocs", "Google Docs", null],
   ["community", "reddit", "Reddit", "u/ledgerly_maya"],
   ["community", "linkedin", "LinkedIn", null],
-  ["community", "github", "GitHub", null],
   ["issues", "github", "GitHub", "ledgerly-app"],
   ["issues", "linear", "Linear", null],
   ["issues", "jira", "Jira", null],
