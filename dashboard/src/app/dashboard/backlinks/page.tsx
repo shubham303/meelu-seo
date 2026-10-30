@@ -158,7 +158,9 @@ function Opportunities({
                 <tbody>
                   {rows.map((o) => (
                     <tr key={o.domain} className="border-t border-edge align-top">
-                      <td className="px-4 py-3 font-medium text-ink">{o.domain}</td>
+                      <td className="px-4 py-3">
+                        <SiteLink domain={o.domain} />
+                      </td>
                       <td className="px-3 py-3">
                         <span className="flex flex-wrap gap-1">
                           {o.linksTo.map((d) => (
@@ -274,7 +276,7 @@ function Yours({
                   {rows.map((b) => (
                     <tr key={b.id} className="border-t border-edge align-top">
                       <td className="max-w-xs px-4 py-3">
-                        <span className="font-medium text-ink">{b.backlinkingDomain}</span>
+                        <SiteLink domain={b.backlinkingDomain} />
                         <a
                           href={b.backlinkingUrl}
                           target="_blank"
@@ -306,6 +308,20 @@ function Yours({
         </Card>
       )}
     </>
+  );
+}
+
+function SiteLink({ domain }: { domain: string }) {
+  return (
+    <a
+      href={`https://${domain}`}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent"
+    >
+      {domain}
+      <ExternalLink size={11} className="shrink-0 text-faint" />
+    </a>
   );
 }
 
