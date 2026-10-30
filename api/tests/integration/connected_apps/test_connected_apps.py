@@ -177,6 +177,47 @@ async def test_api_key_apps_get_a_custom_auth_config(client, email, fake, as_age
     assert len(fake.created_configs) == 1
 
 
+async def test_oauth_apps_use_meelu_client_credentials(client, email, fake, as_agent, monkeypatch):
+    user_id, site = await setup_site(client, email)
+    as_agent(user_id, site["id"])
+    cms = DESK_TOOLS["cms"]
+
+    monkeypatch.setattr(settings, "wordpress_com_client_id", "")
+    with pytest.raises(ValueError, match="WordPress.com sign-in is not set up"):
+        await cms["connect"]("wordpress_com")
+    assert fake.created_configs == []
+
+    monkeypatch.setattr(settings, "wordpress_com_client_id", "wp-id")
+    monkeypatch.setattr(settings, "wordpress_com_client_secret", "wp-secret")
+    fake.configs.append(
+        {
+            "id": "ac_managed",
+            "toolkit": "wordpress_com",
+            "status": "ENABLED",
+            "is_composio_managed": True,
+            "auth_scheme": "OAUTH2",
+        }
+    )
+    await cms["connect"]("wordpress_com")
+    assert fake.created_configs == [
+        (
+            "wordpress_com",
+            {
+                "type": "use_custom_auth",
+                "authScheme": "OAUTH2",
+                "credentials": {
+                    "client_id": "wp-id",
+                    "client_secret": "wp-secret",
+                    "oauth_redirect_uri": composio.OAUTH_REDIRECT_URI,
+                },
+            },
+        )
+    ]
+    connected_app_service._auth_configs.clear()
+    await cms["connect"]("wordpress_com")
+    assert len(fake.created_configs) == 1
+
+
 async def test_actions_are_bound_to_desk_kind_and_connection(client, email, fake, as_agent):
     user_id, site = await setup_site(client, email)
     as_agent(user_id, site["id"])

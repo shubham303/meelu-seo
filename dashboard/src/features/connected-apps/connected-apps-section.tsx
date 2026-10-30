@@ -34,7 +34,7 @@ const DESK_LABEL: Record<string, string> = {
 
 const DESK_BLURB: Record<string, string> = {
   email: "Meelu searches your mail and saves draft emails and newsletters. You send every one yourself.",
-  cms: "Meelu reads your collections and saves pages as drafts. You publish them.",
+  cms: "Meelu reads your collections, entries and posts and saves pages as drafts. You publish them.",
   crm: "Meelu looks up contacts and deals and adds the contacts and notes you approve.",
   docs: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
   community: "Meelu posts a reply you approved to a Reddit, LinkedIn or GitHub thread you picked, from your own account. It never starts a post.",

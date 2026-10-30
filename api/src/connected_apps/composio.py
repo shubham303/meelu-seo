@@ -13,8 +13,21 @@ READ_ATTEMPTS = 3
 
 MANAGED_AUTH = {"type": "use_composio_managed_auth"}
 API_KEY_AUTH = {"type": "use_custom_auth", "authScheme": "API_KEY", "credentials": {}}
+OAUTH_REDIRECT_URI = "https://backend.composio.dev/api/v3/toolkits/auth/callback"
 
 _client: httpx.AsyncClient | None = None
+
+
+def oauth_auth(client_id: str, client_secret: str) -> dict[str, Any]:
+    return {
+        "type": "use_custom_auth",
+        "authScheme": "OAUTH2",
+        "credentials": {
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "oauth_redirect_uri": OAUTH_REDIRECT_URI,
+        },
+    }
 
 
 class ComposioNotConfiguredError(ValueError):

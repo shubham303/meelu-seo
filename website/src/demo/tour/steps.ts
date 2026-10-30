@@ -75,7 +75,7 @@ export const TOUR_STEPS: TourStep[] = [
     path: `${D}/connections`,
     chapter: "Set up",
     title: "Connect your own accounts",
-    body: "Connect this website's email, CMS, CRM, docs, community and issue tracker accounts: Gmail, Outlook, Mailchimp, Kit, Resend, Webflow, Contentful, HubSpot, Attio, Pipedrive, Notion, Google Docs, Reddit, LinkedIn, GitHub, Linear and Jira. Sign-in runs through Composio. Meelu saves drafts, records and new pages for you to approve. It never publishes a page. After you approve it, it can post a reply on a thread you picked, send an email through Resend, or file an issue in a project you picked.",
+    body: "Connect this website's email, CMS, CRM, docs, community and issue tracker accounts: Gmail, Outlook, Mailchimp, Kit, Resend, Webflow, Contentful, WordPress.com, HubSpot, Attio, Pipedrive, Notion, Google Docs, Reddit, LinkedIn, GitHub, Linear and Jira. Sign-in runs through Composio. Meelu saves drafts, records and new pages for you to approve. It never publishes a page. After you approve it, it can post a reply on a thread you picked, send an email through Resend, or file an issue in a project you picked.",
     target: { text: "Your accounts" },
   },
   {

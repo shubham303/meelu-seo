@@ -33,7 +33,7 @@ Meelu is a desktop app for founders and marketers. It crawls your site, reads yo
 | AI search tracking | Questions you check, each against your own pages | 50 to 200 prompts tracked daily, depending on plan |
 | Site crawl | Up to 10,000 pages, with JavaScript rendering checks | Site audits of 100, 1,200 or 2,500 pages, depending on plan |
 | Content | Drafts pages for your site from your own data | AI article writer and content agent |
-| Changes to your site | Never. You publish, or Meelu saves a draft in Webflow or Contentful | Writes to your CMS when you approve a fix, and auto-applies some site audit fixes |
+| Changes to your site | Never. You publish, or Meelu saves a draft in Webflow, Contentful or WordPress.com | Writes to your CMS when you approve a fix, and auto-applies some site audit fixes |
 | Runs as | Desktop app for Mac and Windows | Web app |
 | Starting price | About $15 a month per website, plus usage at cost | $99 a month, or $79 billed yearly |
 

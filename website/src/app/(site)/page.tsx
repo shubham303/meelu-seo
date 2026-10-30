@@ -150,6 +150,7 @@ const integrationGroups: {
     items: [
       { name: "Webflow", color: "#146EF5" },
       { name: "Contentful", color: "#2478CC" },
+      { name: "WordPress.com", color: "#3858E9" },
     ],
   },
   {

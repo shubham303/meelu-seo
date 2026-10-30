@@ -247,7 +247,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Check it and publish",
-        body: "Meelu checks the page every time you save it. You copy the page to your site, or save it as a draft in Webflow or Contentful.",
+        body: "Meelu checks the page every time you save it. You copy the page to your site, or save it as a draft in Webflow, Contentful or WordPress.com.",
       },
     ],
     outcomes: [

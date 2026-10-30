@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-AuthKind = Literal["managed", "api_key"]
+AuthKind = Literal["managed", "api_key", "oauth"]
 ActionKind = Literal["read", "write"]
 
 
@@ -100,7 +100,7 @@ EMAIL = Desk(
 CMS = Desk(
     name="cms",
     noun="CMS",
-    blurb="The user's own CMS (Webflow, Contentful) — connect it, read its collections and entries, and save pages there as drafts for the user to publish.",
+    blurb="The user's own CMS (Webflow, Contentful, WordPress.com) — connect it, read its collections, entries and posts, and save pages there as drafts for the user to publish.",
     rule="Writes only save drafts; the user reviews and publishes every page in their CMS.",
     apps=(
         App(
@@ -129,6 +129,18 @@ CMS = Desk(
                 "CONTENTFUL_GET_ENTRY",
             ),
             writes=("CONTENTFUL_CREATE_SPACES_ENVIRONMENTS_ENTRIES", "CONTENTFUL_UPDATE_ENTRY"),
+        ),
+        App(
+            toolkit="wordpress_com",
+            name="WordPress.com",
+            auth="oauth",
+            reads=(
+                "WORDPRESS_COM_LIST_SITES",
+                "WORDPRESS_COM_LIST_CONTENT",
+                "WORDPRESS_COM_GET_POST",
+                "WORDPRESS_COM_LIST_CMS_RESOURCES",
+            ),
+            writes=("WORDPRESS_COM_CREATE_DRAFT_POST", "WORDPRESS_COM_UPDATE_DRAFT_POST"),
         ),
     ),
 )

@@ -45,6 +45,8 @@ class Settings(EnvSettings):
     dataforseo_claude_model: str = "claude-haiku-5-5"
     composio_api_key: str = ""
     composio_base_url: str = "https://backend.composio.dev/api/v3.1"
+    wordpress_com_client_id: str = ""
+    wordpress_com_client_secret: str = ""
     parallel_api_key: str = ""
     parallel_base_url: str = "https://api.parallel.ai"
     openrouter_api_key: str = ""

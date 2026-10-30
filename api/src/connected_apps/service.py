@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -20,6 +21,7 @@ from src.connected_apps.schemas import (
 )
 from src.core.logging import get_logger
 from src.providers.errors import ProviderRequestError
+from src.settings import settings
 
 log = get_logger()
 
@@ -29,6 +31,12 @@ SCHEMA_TTL_S = 6 * 60 * 60
 MAX_RESULT_CHARS = 60_000
 PENDING_RETENTION = timedelta(days=1)
 SWEEP_BATCH = 200
+OAUTH_CLIENTS: dict[str, Callable[[], tuple[str, str]]] = {
+    "wordpress_com": lambda: (
+        settings.wordpress_com_client_id,
+        settings.wordpress_com_client_secret,
+    ),
+}
 
 
 def composio_user(user_id: str, site_id: str) -> str:
@@ -347,17 +355,26 @@ class ConnectedAppService:
                 None,
             )
             if found is None:
-                found = await composio.create_auth_config(
-                    app.toolkit,
-                    composio.MANAGED_AUTH if app.auth == "managed" else composio.API_KEY_AUTH,
-                )
+                found = await composio.create_auth_config(app.toolkit, self._new_auth_config(app))
                 log.info("connected_apps.auth_config_created", toolkit=app.toolkit, auth=app.auth)
             self._auth_configs[app.toolkit] = found
             return found
 
+    def _new_auth_config(self, app: App) -> dict[str, Any]:
+        if app.auth == "managed":
+            return composio.MANAGED_AUTH
+        if app.auth == "api_key":
+            return composio.API_KEY_AUTH
+        client_id, client_secret = OAUTH_CLIENTS.get(app.toolkit, lambda: ("", ""))()
+        if not client_id or not client_secret:
+            raise ValueError(f"{app.name} sign-in is not set up on this server yet.")
+        return composio.oauth_auth(client_id, client_secret)
+
     def _fits(self, app: App, config: dict[str, Any]) -> bool:
         if app.auth == "managed":
             return bool(config.get("is_composio_managed"))
+        if app.auth == "oauth":
+            return config.get("auth_scheme") == "OAUTH2" and not config.get("is_composio_managed")
         return config.get("auth_scheme") == "API_KEY"
 
     async def _tool_schemas(self, slugs: list[str]) -> dict[str, dict[str, Any]]:

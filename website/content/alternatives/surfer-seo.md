@@ -15,7 +15,7 @@ faq:
   - question: "Is Meelu cheaper than Surfer?"
     answer: "Surfer starts at $49 a month billed yearly. Meelu costs 0.5 credits (50 US cents) a day per website, about $15 a month, plus the AI model and keyword data it uses at cost. If you use your own Anthropic key, the agent's AI model calls are not charged. Keyword data and page classification still use credits."
   - question: "Does Meelu publish to WordPress?"
-    answer: "No. Meelu never publishes. You copy the finished page to your site, or have Meelu save it as a draft in Webflow or Contentful for you to publish."
+    answer: "No. Meelu never publishes. You copy the finished page to your site, or have Meelu save it as a draft in Webflow, Contentful or WordPress.com for you to publish."
 ---
 
 ## The short answer
@@ -43,7 +43,7 @@ Pick Surfer if you write a lot of content and want a score for every draft. Pick
 ## Where Surfer is better
 
 - **A score for every draft.** Surfer compares your text with the pages that rank and tells you which terms to add. Meelu checks the page fields and the text, but it does not score against competitors.
-- **Integrations for writers.** From the Standard plan, Surfer works inside Google Docs and WordPress. Meelu keeps drafts in the app, and can save a page as a draft in Webflow or Contentful once you connect them.
+- **Integrations for writers.** From the Standard plan, Surfer works inside Google Docs and WordPress. Meelu keeps drafts in the app, and can save a page as a draft in Webflow, Contentful or WordPress.com once you connect them.
 - **Many writers at once.** Surfer's plans include up to 360 documents a month, or unlimited on Peace of Mind, which suits a content team.
 
 ## Where Meelu is better
