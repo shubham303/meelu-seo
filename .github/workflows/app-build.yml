@@ -146,12 +146,18 @@ jobs:
             fi
           done
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac
-          retention-days: 1
-          path: app/dist/Meelu*.dmg
-          if-no-files-found: error
+      - name: Stage the installers in R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          set -- dist/Meelu*.dmg
+          [ -e "$1" ] || { echo "::error::no dmg was built"; exit 1; }
+          for f in "$@"; do
+            aws s3 cp "$f" "s3://meelu-downloads/staging/${{ github.run_id }}/$(basename "$f")" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          done
 
   windows:
     needs: check
@@ -186,35 +192,50 @@ jobs:
       - name: Build x64
         run: npm run "dist:win${DIST_SUFFIX}" -- --x64
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          retention-days: 1
-          path: app/dist/Meelu*.exe
-          if-no-files-found: error
+      - name: Stage the installer in R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          set -- dist/Meelu*.exe
+          [ -e "$1" ] || { echo "::error::no exe was built"; exit 1; }
+          for f in "$@"; do
+            aws s3 cp "$f" "s3://meelu-downloads/staging/${{ github.run_id }}/$(basename "$f")" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          done
 
       - name: Build the Microsoft Store package
         if: needs.check.outputs.flavour == 'prod'
         run: npm run dist:store -- --x64
 
-      - uses: actions/upload-artifact@v4
+      - name: Keep the Microsoft Store package in R2
         if: needs.check.outputs.flavour == 'prod'
-        with:
-          name: store
-          retention-days: 7
-          path: app/dist/Meelu*.appx
-          if-no-files-found: error
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -- dist/Meelu*.appx
+          [ -e "$1" ] || { echo "::error::no appx was built"; exit 1; }
+          for f in "$@"; do
+            aws s3 cp "$f" "s3://meelu-downloads/store/${VERSION}/$(basename "$f")" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+          done
 
   publish:
     needs: [check, mac, windows]
     runs-on: ubuntu-latest
-    permissions:
-      actions: write
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
+      - name: Fetch the staged installers
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        run: |
+          aws s3 cp "s3://meelu-downloads/staging/${{ github.run_id }}/" dist/ --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
 
       - name: Upload to downloads.meelu.tech
         env:
@@ -224,7 +245,6 @@ jobs:
           R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
           PREFIX: ${{ needs.check.outputs.prefix }}
         run: |
-          rm -f dist/*.appx
           ls -la dist
           sha256sum dist/* > dist/SHA256SUMS.txt
           for f in dist/*; do
@@ -257,12 +277,16 @@ jobs:
           cat version.json
           aws s3 cp version.json "s3://meelu-downloads/${PREFIX}version.json" --endpoint-url "$R2_ENDPOINT" --content-type application/json --cache-control "no-cache" --only-show-errors
 
-      - name: Delete the installer artifacts
+  clean:
+    needs: [check, mac, windows, publish]
+    if: always() && needs.check.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the staged installers
         env:
-          GH_TOKEN: ${{ github.token }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
-          gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" \
-            --jq '.artifacts[] | select(.name == "mac" or .name == "windows") | .id' |
-            while read -r id; do
-              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
-            done
+          aws s3 rm "s3://meelu-downloads/staging/${{ github.run_id }}/" --recursive --endpoint-url "$R2_ENDPOINT" --only-show-errors
