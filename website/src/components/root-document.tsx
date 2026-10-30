@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Fraunces, Newsreader } from "next/font/google";
+import Script from "next/script";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { site } from "@/lib/site";
 
@@ -58,6 +59,12 @@ export function RootDocument({ children }: { children: React.ReactNode }) {
     >
       <body className="min-h-full flex flex-col">{children}</body>
       {gaId && <GoogleAnalytics gaId={gaId} />}
+      <Script
+        src="https://cdn.affonso.io/js/pixel.min.js"
+        data-affonso="cmvuqr01n002q1304ucycvzir"
+        data-cookie_duration="30"
+        strategy="afterInteractive"
+      />
     </html>
   );
 }
