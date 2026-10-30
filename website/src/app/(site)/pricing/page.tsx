@@ -14,21 +14,6 @@ export const metadata: Metadata = {
   openGraph: { title, description, url: `${site.url}/pricing`, type: "website" },
 };
 
-const services = [
-  {
-    name: "DataForSEO",
-    what: "Keyword volumes, rankings, backlinks, search results pages, and the answers ChatGPT, Claude and Google's AI Overview give for GEO checks.",
-  },
-  {
-    name: "OpenRouter",
-    what: "The AI model behind the agent, and the models that sort your pages and check them against your GEO questions. Not charged when you use your own Anthropic key.",
-  },
-  {
-    name: "Parallel",
-    what: "The web searches the agent makes for you.",
-  },
-];
-
 const byoKeySteps = [
   {
     title: "Create a key.",
@@ -106,13 +91,24 @@ export default function PricingPage() {
             <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
               Per website
             </p>
-            <p className="mt-4 font-display text-4xl tracking-tight text-ink">
-              0.5 <span className="text-lg text-sub">credits / day</span>
-            </p>
-            <p className="mt-1 text-sm text-faint">
-              About 15 credits a month for each of your first five websites, then 0.25 credits a
-              day (about 7.5 a month) for every website after that
-            </p>
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              <div>
+                <p className="font-display text-4xl tracking-tight text-ink">
+                  0.5 <span className="text-lg text-sub">/ day</span>
+                </p>
+                <p className="mt-1 text-sm text-faint">
+                  Each of websites 1 to 5. About 15 credits a month.
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-4xl tracking-tight text-ink">
+                  0.25 <span className="text-lg text-sub">/ day</span>
+                </p>
+                <p className="mt-1 text-sm text-faint">
+                  Each website after the fifth. About 7.5 credits a month.
+                </p>
+              </div>
+            </div>
             <p className="mt-4 text-sm text-sub text-pretty">
               Taken automatically every day for each website you add. It covers
               keeping the website in Meelu: its pages, crawls, history and the
@@ -132,24 +128,6 @@ export default function PricingPage() {
               extra credits, only when it runs. No call, no charge.
             </p>
           </div>
-        </div>
-
-        <div className="mt-5 rounded-2xl border border-edge bg-panel p-6">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
-            Services charged per use
-          </p>
-          <ul className="mt-4 divide-y divide-edge">
-            {services.map((s) => (
-              <li key={s.name} className="flex flex-col gap-1 py-3 sm:flex-row sm:gap-6">
-                <span className="w-32 shrink-0 text-sm text-ink">{s.name}</span>
-                <span className="text-sm text-sub">{s.what}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-sm text-faint text-pretty">
-            More services may be added. Each one is charged the same way: per
-            use, shown in your credit history.
-          </p>
         </div>
       </section>
 
