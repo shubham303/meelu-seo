@@ -2,12 +2,14 @@ import {
   BarChart3,
   FileText,
   FileChartColumn,
-  Globe,
   LayoutDashboard,
+  Link,
+  Link2,
   MessageCircleQuestion,
   NotebookPen,
   Search,
   Settings,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -30,11 +32,18 @@ export const WEBSITE_DESKS: Desk[] = [
     blurb: "What is waiting on you, and what each desk holds.",
   },
   {
-    id: "site",
-    href: "/demo/dashboard/site",
-    label: "Site",
-    icon: Globe,
-    blurb: "The corpus and its shape — what your pages actually say.",
+    id: "technical-seo",
+    href: "/demo/dashboard/site/technical-seo",
+    label: "Technical SEO",
+    icon: ShieldCheck,
+    blurb: "Crawl health and every check that can be answered from the pages read or rendered.",
+  },
+  {
+    id: "internal-links",
+    href: "/demo/dashboard/site/structure",
+    label: "Internal links",
+    icon: Link2,
+    blurb: "Suggested links between your pages and pillar pages that tie a topic together.",
   },
   {
     id: "seo",
@@ -42,6 +51,13 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "SEO",
     icon: Search,
     blurb: "How Google sees the site and what visitors do — Search Console and Analytics.",
+  },
+  {
+    id: "backlinks",
+    href: "/demo/dashboard/seo/backlinks",
+    label: "Backlinks",
+    icon: Link,
+    blurb: "Who links to your competitors and not to you, why they link, and your own backlinks.",
   },
   {
     id: "geo",

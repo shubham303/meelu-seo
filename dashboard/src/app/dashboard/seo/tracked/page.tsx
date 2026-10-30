@@ -18,7 +18,7 @@ import {
 import { useApi } from "@/lib/use-api";
 import { cn, formatDate } from "@/lib/utils";
 import * as chips from "@/features/prompt-chips/seo";
-import { SiteAskButton } from "../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { countryName } from "../market";
 import { SEO_ASK, TaskCards } from "../task-cards";
 import type { TrackedKeyword, TrackedOverview } from "../types";
@@ -61,7 +61,7 @@ export default function TrackedPage() {
         title="Tracked keywords"
         description="How demand moves for the keywords Meelu tracks, next to where you rank for them in Search Console. Twelve months of both."
         actions={
-          <SiteAskButton
+          <AskButton
             title="Ask — Tracked keywords"
             hint="Ask what moved, why, and when demand peaks."
             suggestions={chips.tracked()}

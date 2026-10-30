@@ -6,7 +6,7 @@ import { ArrowLeft, BarChart3, Loader2 } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
-import { SiteAskButton } from "../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import * as chips from "@/features/prompt-chips/seo";
 import { LineChart, type ChartSeries } from "../search/line-chart";
 import { useGaConnected, useTrafficSync, type GaAccount } from "./sync";
@@ -171,7 +171,7 @@ export default function TrafficPage() {
                 {sync.running ? "Syncing…" : "Sync now"}
               </Button>
             )}
-            <SiteAskButton
+            <AskButton
               title="Ask — Traffic"
               hint="Ask about the measured traffic — where it comes from, what converts, what changed."
               suggestions={chips.traffic()}

@@ -32,7 +32,7 @@ export function LinkStrategies({
             onClick={() =>
               launchTask({
                 title: `${title} — ${s.label}`,
-                endpoint: "/api/agent/ask-site",
+                endpoint: "/api/agent/ask-internal-links",
                 emptyHint: s.blurb ?? s.label,
                 suggestions: strategies,
                 draft: {},

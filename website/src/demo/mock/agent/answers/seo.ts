@@ -60,7 +60,7 @@ function striking(): Script {
         `| freshbooks alternative | 8.9 | 1,410 | 3.8% | ${link("/compare/freshbooks")} |`,
         `| bank reconciliation | 21.4 | 1,180 | 0 clicks | ${link("/blog/bank-reconciliation-basics")} |`,
         "",
-        "The first two have real demand and pages that already rank — those are the cheapest to move. Whether to strengthen them with links or with more content is yours to pick; the Site desk can suggest internal links for either.",
+        "The first two have real demand and pages that already rank — those are the cheapest to move. Whether to strengthen them with links or with more content is yours to pick; the Internal links desk can suggest internal links for either.",
       ),
     ),
   ];

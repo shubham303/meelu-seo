@@ -18,7 +18,7 @@ class SavedPillarSuggestion(EntityModel):
     id: str
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def save_pillar_suggestion(
     job_id: str,
     topic: str,
@@ -45,7 +45,7 @@ async def save_pillar_suggestion(
     return SavedPillarSuggestion(id=record.id)
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def propose_pillar_pages(
     job_id: str,
     source_table: str | None = None,
@@ -65,7 +65,7 @@ async def propose_pillar_pages(
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def screen_pillar_suggestions(
     job_id: str | None = None, ids: list[str] | None = None, limit: int = 100
 ) -> ScreenResult:
@@ -78,7 +78,7 @@ async def screen_pillar_suggestions(
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def rank_pillar_suggestions(budget: int = PILLAR_BUDGET) -> RankResult:
     """Score every review_approved pillar suggestion on the site and keep the top budget; the
     rest are deleted so they can come back later. Run it after review."""

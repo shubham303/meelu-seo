@@ -8,6 +8,7 @@ from src.seo.site_traffic.models.site_traffic_totals_daily import SiteTrafficTot
 from src.site_pages.models.site_page import SitePage
 from src.site_pages.models.site_page_llm_extraction import SitePageLlmExtraction
 from src.sites.models.site import Site
+from src.sites.tools import save_site_market
 
 DESK = "overview"
 TABLES = desk_tables(
@@ -39,10 +40,10 @@ You begin with the site's pages, its crawl, its Search Console and Analytics tot
 Every result ends in something the user can approve, edit or reject on its desk. Never change the site or its content on your own judgement.
 
 ## What you may write here
-Before a desk is loaded, only notes: save_note when the user states a rule or corrects you, update_note to fold overlap into an existing note, delete_note only when they ask. Each loaded desk adds its own writes.
+The website's record is yours: save its market with save_site_market (the countries it sells to and the language its searchers use) when the user states it, or deduce it from the domain and what the pages say when the record has none. The user edits the rest of the record on the website card of this Overview. Notes too: save_note when the user states a rule or corrects you, update_note to fold overlap into an existing note, delete_note only when they ask. Each loaded desk adds its own writes.
 
 ## What no desk does
-You do not crawl: the crawl runs on the user's machine from the Site desk's crawl button. Publishing, sending and posting are the user's job. Say so in one line and stop.
+You do not crawl: the crawl runs on the user's machine from the Crawl button on the Technical SEO desk's Health tab. Publishing, sending and posting are the user's job. Say so in one line and stop.
 
 ## Voice
 Plain, warm, brief. Markdown renders here. Short lists and links are fine; skip big headings. One question at a time."""
@@ -56,6 +57,7 @@ scope = AgentScope(
     desk=DESK,
     tables=TABLES,
     guides=GUIDES,
+    writes=[save_site_market],
     limits={"maxTurns": 60},
     system_prompt=system_prompt,
 )

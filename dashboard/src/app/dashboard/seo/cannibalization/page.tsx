@@ -17,7 +17,7 @@ import {
 } from "@/components/ui";
 import { useApi } from "@/lib/use-api";
 import * as chips from "@/features/prompt-chips/seo";
-import { SiteAskButton } from "../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { SEO_ASK, TaskCards } from "../task-cards";
 import type {
   CannibalizedQueries,
@@ -90,7 +90,7 @@ export default function CannibalizationPage() {
         title="Cannibalization"
         description="Searches your own pages split between them, and indexable pages that read almost the same. Meelu points them out; you decide what to do with each."
         actions={
-          <SiteAskButton
+          <AskButton
             title="Ask — Cannibalization"
             hint="Ask which page should own a query, or whether two pages repeat each other."
             suggestions={chips.cannibalization()}
@@ -395,7 +395,7 @@ function PageLink({
   );
   return pageId ? (
     <Link
-      href={`/dashboard/site/pages/${pageId}`}
+      href={`/dashboard/technical-seo/pages/${pageId}`}
       className="block hover:underline"
     >
       {label}

@@ -16,7 +16,7 @@ function splitQueries(): Script {
         "",
         "For the first, a pillar page on invoicing as a freelancer that links down to both would let each keep its own job. For the others, a clear link between the pair may be enough.",
         "",
-        "These are suggestions: whether to refocus, merge or leave a page is your call. The Site desk can turn any of them into link or pillar suggestions you approve one by one.",
+        "These are suggestions: whether to refocus, merge or leave a page is your call. The Internal links desk can turn any of them into link or pillar suggestions you approve one by one.",
       ),
     ),
   ];

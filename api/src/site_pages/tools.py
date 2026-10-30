@@ -20,7 +20,7 @@ from src.site_pages.service import site_page_service
 from src.site_pages.stage import STAGES
 
 
-@tool(desk="pages")
+@tool()
 async def search_page(
     search_text: str,
     url: str | None = None,
@@ -116,7 +116,7 @@ async def search_page(
         )
 
 
-@tool(writes=True, desk="pages")
+@tool(writes=True, desk="technical-seo")
 async def set_page_type(page_id: str, page_type: Literal[PAGE_TYPES]) -> PageLlmExtractionResponse:
     """Set the page type for a page the classifier left unset because it was not
     confident. Only call it for a page whose type you can see is missing — it

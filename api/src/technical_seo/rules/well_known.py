@@ -98,12 +98,12 @@ def well_known_rules(site: SiteRecord) -> list[SiteRule]:
             severity="p1",
             issue=(
                 "The last crawl found no sitemap URLs at all — robots.txt named none, the usual "
-                "locations produced none, and any sitemap given on the Website profile screen came back "
+                "locations produced none, and any sitemap given on the website card on Overview came back "
                 "empty or unreadable. Without one a crawler discovers pages only by following links, so "
                 "anything the navigation does not reach may never be read, and nothing says which URLs "
                 "are the ones worth indexing. It also stops the crawl: this desk reads the pages a "
                 "sitemap lists, so until there is one there is nothing to audit. Publish a sitemap, then "
-                "name it in robots.txt and on the Website profile screen."
+                "name it in robots.txt and on the website card on Overview."
             ),
             holds=crawled and not site.sitemap_url_count,
         ),

@@ -53,7 +53,9 @@ function desksServer(offers, onAdd, onRemove) {
   return createSdkMcpServer({ name: "desks", version: "1.0.0", tools: [addDesk, removeDesk] });
 }
 
-const NO_WEB_DESKS = new Set(["site"]);
+const NO_WEB_DESKS = new Set(["internal-links"]);
+const STRUCTURE_DESK = "internal-links";
+const LINK_REVIEW_TOOL = "review_link_suggestions";
 const WEB_SEARCH = "web_search";
 const WEB_SEARCH_DOMAIN = "web-search";
 const OUTSIDE_TEXT_DESKS = new Set(["email", "cms", "crm", "docs", "community", "issues"]);
@@ -88,7 +90,7 @@ Why the tools and not you: the site is thousands of passages. Reading pages
 to spot links yourself covers a handful, spends the whole context, and misses
 every pair you did not think to open. The tools below walk the entire corpus,
 score every pair with the same search and reranker the workspace already
-uses, and store the result as rows the user reviews on the Internal links screen.
+uses, and store the result as rows the user reviews on the Internal links desk.
 Rows are the deliverable, not prose. A link you describe in chat but never
 save does not exist.
 
@@ -136,12 +138,12 @@ Run in this order:
    can come back once budget frees up. Run it once, after review.
 8. finish_structure_job with the job_id and COMPLETED, or FAILED if a step
    could not run. Then tell the user, in a few lines, how many suggestions are
-   approved on the Internal links screen, what was rejected and why in one
+   approved on the Internal links desk, what was rejected and why in one
    sentence, and what the strategy could not cover.
 
 Rules that hold for every strategy:
 - Never turn a suggestion down or restore one; those are the user's decisions
-  on the Internal links screen.
+  on the Internal links desk.
 - Save a suggestion by hand only when the user names that exact link or hub.
   Route every pair you found yourself through a generator so it is
   deduplicated and scored like every other one.
@@ -149,6 +151,13 @@ Rules that hold for every strategy:
   pipeline there rather than improvising the step yourself.
 - Numbers about the site (how many orphans, how many hubs) come from run_sql,
   never from counting what you read.`;
+
+const STRUCTURE_ELSEWHERE = `
+
+Finding new internal links needs the review step, which only a task started on the
+Internal links desk can run. Here, read its pages, links and suggestions; do not
+start a link job. When the user wants new links, say in one line that it is a task
+for the Internal links desk.`;
 
 function readerAgent(readToolNames, siteId, withWeb) {
   const webTools = withWeb ? [`mcp__${WEB_PAGE_SERVER}__${READ_WEB_PAGE}`] : [];
@@ -347,7 +356,7 @@ function sitePrompt(siteId) {
   return `\n\n## The website this task is about\n\nThis task is pinned to website \`${siteId}\`. The tools already know which website you mean; there is nothing to pass or choose. When you write SQL over site-scoped tables, filter with \`site_id = '${siteId}'\`. The database holds this user's other websites too.\n\n## Read the user's notes before you start\n\nBefore any other work, run \`SELECT note, kind FROM notes WHERE site_id = '${siteId}'\`. Notes are standing rules ('note') and past corrections ('feedback'). A note that contradicts your plan is the answer, not an obstacle. The user should never have to repeat one.`;
 }
 
-const LINKS_PROMPT = `\n\n## Linking to Meelu screens\n\nWhen you point the user at a record in Meelu, link with a path that starts with \`/dashboard\`, never a full URL or a domain: the chat opens it inside the app. A content piece is \`/dashboard/content/<id>\`, a crawled page \`/dashboard/site/pages/<id>\`, a keyword cluster \`/dashboard/seo/clusters/<id>\`, a saved report \`/dashboard/reports/<id>\`. Use the row's id, never a slug or URL. Link nothing else inside Meelu; name the screen instead.`;
+const LINKS_PROMPT = `\n\n## Linking to Meelu screens\n\nWhen you point the user at a record in Meelu, link with a path that starts with \`/dashboard\`, never a full URL or a domain: the chat opens it inside the app. A content piece is \`/dashboard/content/<id>\`, a crawled page \`/dashboard/technical-seo/pages/<id>\`, a keyword cluster \`/dashboard/seo/clusters/<id>\`, a saved report \`/dashboard/reports/<id>\`. Use the row's id, never a slug or URL. Link nothing else inside Meelu; name the screen instead.`;
 
 const CHARTS_PROMPT = `\n\n## Charts in the conversation\n\nThe chat draws charts for you. When the user asks for a chart or graph, or one answers better than a sentence, put it in a fenced code block whose language is exactly \`chart\`. Its body is one self-contained HTML fragment: inline SVG and inline CSS, real numbers from tool results, no scripts, nothing loaded over the network. One chart per block, with a title and labelled axes. Any other fence language, such as \`svg\` or \`html\`, shows as raw code. Never draw a chart with text characters, and never say you cannot draw one.`;
 
@@ -562,6 +571,7 @@ async function buildConfig(session) {
   }
   const readOnly = isReadOnly(scope);
   const withWeb = webAllowed(scope);
+  const runsLinkPipeline = !isReadOnly(scope) && (scope.localTools ?? []).includes(LINK_REVIEW_TOOL);
   const providerDomains = providersFor(scope.providers, readOnly, withWeb);
   const loadedDesks = [scope.desk, ...(scope.loadedDesks ?? [])];
   session.access = deskAccess(catalog, [...loadedDesks, ...desks], writes, providerDomains, scope.silentWrites);
@@ -601,7 +611,9 @@ async function buildConfig(session) {
       const offer = deskOffers.find((d) => d.name === desk);
       desks.add(desk);
       await refreshDesks();
-      return offer?.brief ?? `The ${desk} desk is loaded.`;
+      const brief = offer?.brief ?? `The ${desk} desk is loaded.`;
+      if (desk !== STRUCTURE_DESK) return brief;
+      return brief + (runsLinkPipeline ? STRUCTURE_PROMPT : STRUCTURE_ELSEWHERE);
     },
     async (desk) => {
       if (!desks.has(desk)) return `The ${desk} desk is not loaded.`;
@@ -690,7 +702,8 @@ async function buildConfig(session) {
     tools: ["Agent", "Task"],
     systemPrompt:
       scope.systemPrompt +
-      (withWeb ? WEB_TOOLS_PROMPT : NO_WEB_PROMPT + STRUCTURE_PROMPT) +
+      (withWeb ? WEB_TOOLS_PROMPT : NO_WEB_PROMPT) +
+      (runsLinkPipeline ? STRUCTURE_PROMPT : loadedDesks.includes(STRUCTURE_DESK) ? STRUCTURE_ELSEWHERE : "") +
       readerPrompt(withWeb) +
       vendorPrompt +
       sitePrompt(siteId) +

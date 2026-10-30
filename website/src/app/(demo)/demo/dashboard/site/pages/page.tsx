@@ -316,7 +316,7 @@ export default function SitePagesPage() {
             hint="Ask what the site covers, where it is thin, or what is broken. Answers come back as links to pages, not as pasted text."
             suggestions={chips.pages()}
             draft={{ searched: text.trim() || undefined }}
-            endpoint="/api/agent/ask-pages"
+            endpoint="/api/agent/ask-technical-seo"
           />
         }
       />

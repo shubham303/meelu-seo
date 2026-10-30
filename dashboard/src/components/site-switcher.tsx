@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronsUpDown, Globe, Layers, Plus, Trash2 } from "lucide-react";
 import { Button, Field, IconButton, Input, Modal } from "@/components/ui";
 import { bridge } from "@/components/agent/bridge";
-import { GLOBAL_HOME, SITE_ROOT, WEBSITE_HOME } from "@/components/desks";
+import { GLOBAL_HOME, WEBSITE_HOME } from "@/components/desks";
 import { GLOBAL, setCurrentSite } from "@/lib/current-site";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
 import { useIsApp } from "@/lib/use-app-mode";
@@ -51,7 +51,7 @@ export function SiteSwitcher() {
     async (site: SiteProfile) => {
       await refresh();
       setCurrentSite(site.id);
-      router.push(SITE_ROOT);
+      router.push(WEBSITE_HOME);
     },
     [refresh, router],
   );
@@ -304,8 +304,8 @@ function AddSiteModal({
         )}
         <p className="text-xs text-faint">
           {isApp
-            ? "That's all we need — your coworker reads the homepage and writes up what the site is about in the background, and the crawl starts from the Site desk."
-            : "Next you'll crawl it from the Site desk. In the Meelu app your coworker then writes up what the site is about."}
+            ? "That's all we need — your coworker reads the homepage and writes up what the site is about in the background, and the crawl starts from the Technical SEO desk."
+            : "Next you'll crawl it from the Technical SEO desk. In the Meelu app your coworker then writes up what the site is about."}
         </p>
         {err && <p className="text-sm text-bad">{err}</p>}
         <div className="flex justify-end gap-2">

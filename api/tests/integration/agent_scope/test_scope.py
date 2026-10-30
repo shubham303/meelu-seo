@@ -72,9 +72,12 @@ def test_profile_setup_sees_only_the_profile():
 
 
 def test_scope_response_merges_added_desks():
-    base = agent_scope_service.scope_response("issue-review", AGENT_SCOPES["issue-review"], SITE)
+    base = agent_scope_service.scope_response(
+        "ask-technical-seo", AGENT_SCOPES["ask-technical-seo"], SITE
+    )
     assert [d.name for d in base.desks] == [
         "analytics",
+        "backlinks",
         "cms",
         "community",
         "content",
@@ -82,38 +85,37 @@ def test_scope_response_merges_added_desks():
         "docs",
         "email",
         "geo",
+        "internal-links",
         "issues",
-        "pages",
         "profile",
         "seo",
-        "site",
     ]
     merged = agent_scope_service.scope_response(
-        "issue-review", AGENT_SCOPES["issue-review"], SITE, "content,analytics"
+        "ask-technical-seo", AGENT_SCOPES["ask-technical-seo"], SITE, "content,analytics"
     )
     assert "content_create_piece" in merged.writes
     assert "save_report" in merged.writes
     assert merged.allow_attachments is True
     assert "content_pieces" in merged.system_prompt
     assert [d.name for d in merged.desks] == [
+        "backlinks",
         "cms",
         "community",
         "crm",
         "docs",
         "email",
         "geo",
+        "internal-links",
         "issues",
-        "pages",
         "profile",
         "seo",
-        "site",
     ]
     with pytest.raises(HTTPException):
         agent_scope_service.scope_response(
-            "issue-review", AGENT_SCOPES["issue-review"], SITE, "nope"
+            "ask-technical-seo", AGENT_SCOPES["ask-technical-seo"], SITE, "nope"
         )
     mailbox = agent_scope_service.scope_response(
-        "issue-review", AGENT_SCOPES["issue-review"], SITE, "email"
+        "ask-technical-seo", AGENT_SCOPES["ask-technical-seo"], SITE, "email"
     )
     assert {"email_write", "email_disconnect"} <= set(mailbox.writes)
     assert "email_read" not in mailbox.writes
@@ -148,16 +150,18 @@ async def test_endpoint_serves_the_scope(scope_client, email):
 
     r = await scope_client.get(
         "/api/v1/agent/scope",
-        params={"action": "issue-review"},
+        params={"action": "ask-technical-seo"},
         headers={"x-meelu-site": site["id"]},
     )
     assert r.status_code == 200, r.text
     body = r.json()["data"]
     assert body["desk"] == "technical-seo"
     assert body["writes"] == [
+        "create_site_issue",
         "reject_issue",
         "restore_issue",
         "update_issue",
+        "set_page_type",
         "save_report",
         "update_report",
         "save_note",
@@ -172,11 +176,13 @@ async def test_endpoint_accepts_name_as_the_action_alias(scope_client, email):
     site = await make_site(scope_client)
 
     r = await scope_client.get(
-        "/api/v1/agent/scope", params={"name": "ask-site"}, headers={"x-meelu-site": site["id"]}
+        "/api/v1/agent/scope",
+        params={"name": "ask-internal-links"},
+        headers={"x-meelu-site": site["id"]},
     )
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["action"] == "ask-site"
-    assert r.json()["data"]["desk"] == "site"
+    assert r.json()["data"]["action"] == "ask-internal-links"
+    assert r.json()["data"]["desk"] == "internal-links"
 
 
 async def test_endpoint_global_scope_needs_no_site(scope_client, email):

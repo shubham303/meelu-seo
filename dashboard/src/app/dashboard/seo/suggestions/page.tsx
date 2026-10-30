@@ -31,7 +31,7 @@ import {
 import { api, usePagedApi, type Pagination } from "@/lib/use-api";
 import { cn, formatDate } from "@/lib/utils";
 import * as chips from "@/features/prompt-chips/seo";
-import { SiteAskButton } from "../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { SEO_ASK } from "../task-cards";
 import type { SeoSuggestion, SeoSuggestionState } from "../types";
 
@@ -89,7 +89,7 @@ export default function SeoSuggestionsPage() {
         title="Suggestions"
         description="What Meelu suggests for your search presence, with the data behind each one. Approve what you will act on, reject what does not fit."
         actions={
-          <SiteAskButton
+          <AskButton
             title="Ask — SEO"
             hint="Ask about clusters, search performance, competitors or tracked keywords."
             suggestions={chips.desk()}

@@ -27,9 +27,7 @@ export interface Competitor {
   id: string;
   domain: string;
   domainRank?: number;
-  backlinksFetchedAt?: string;
   createdAt: string;
-  backlinks: number;
 }
 
 export interface CompetitorsChange {
@@ -37,17 +35,6 @@ export interface CompetitorsChange {
   removed: string[];
   unchanged: string[];
   competitors: string[];
-}
-
-export interface BacklinkOpportunity {
-  domain: string;
-  linksTo: string[];
-  domainRank?: number;
-  domainSpamScore?: number;
-  backlinkSpamScore?: number;
-  dofollow: boolean;
-  exampleUrl: string;
-  exampleAnchor?: string;
 }
 
 export interface TrackedKeyword {

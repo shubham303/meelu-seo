@@ -6,7 +6,7 @@ import { PageEnter } from "@/components/animate";
 import { PageHeader, Spinner } from "@/components/ui";
 import { useApi } from "@/lib/use-api";
 import * as chips from "@/features/prompt-chips/seo";
-import { SiteAskButton } from "../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { CompetitorList } from "../competitor-list";
 import { SEO_ASK, TaskCards } from "../task-cards";
 import type { Competitor } from "../types";
@@ -27,9 +27,9 @@ export default function CompetitorsPage() {
       </Link>
       <PageHeader
         title="Competitors"
-        description="Domains chasing the same searchers for the same thing. Adding one looks up its domain rank and backlinks, which feed your backlink opportunities."
+        description="Domains chasing the same searchers for the same thing. Adding one looks up its domain rank. Fetching its backlinks feeds the opportunities on the Backlinks desk."
         actions={
-          <SiteAskButton
+          <AskButton
             title="Ask — Competitors"
             hint="Ask who you compete with, or how you compare with one of them."
             suggestions={chips.competitors()}

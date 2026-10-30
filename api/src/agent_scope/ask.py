@@ -40,9 +40,6 @@ def ask_prompt(d: AskDesk) -> Callable[[SiteRef | None], str]:
             "## When it spans desks",
             "Load the desks it needs and do the whole of it, in order. Point at Plan only when the user wants an ordered list to approve step by step first. Never do only your half and leave the rest.",
             "",
-            "## Moving work is free",
-            f"Sending rows to another desk is one click, with no model cost. If four rows belong to {'Pages' if d.title == 'Content' else 'Content'}, say so and let the user send them.",
-            "",
             "## Voice",
             "Plain, warm, brief. Markdown renders here. Short lists and links are fine; skip big headings. One question at a time.",
         ]

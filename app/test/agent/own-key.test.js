@@ -52,7 +52,7 @@ beforeEach(async () => {
 async function turn(message, model) {
   const events = [];
   await runner.runAgentTurn(
-    { action: "ask-pages", siteId: "site_test", message, form: {}, model },
+    { action: "ask-technical-seo", siteId: "site_test", message, form: {}, model },
     (event, data) => events.push([event, data]),
     { cwd, abortController: new AbortController(), askPermission: async () => "allow" },
   );

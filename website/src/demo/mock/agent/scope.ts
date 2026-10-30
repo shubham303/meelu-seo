@@ -61,20 +61,25 @@ export const SCOPES: Record<string, ScopeDef> = {
     limits: {},
     prompt: "You plan work across this website's desks. You read; you never write.",
   },
-  "ask-site": {
-    desk: "site",
-    writes: ["save_site_market", "create_site_issue", "reject_issue", "restore_issue", ...STRUCTURE_WRITES, ...NOTES],
+  "ask-technical-seo": {
+    desk: "technical-seo",
+    writes: ["create_site_issue", "reject_issue", "restore_issue", "update_issue", "set_page_type", "save_report", "update_report", ...NOTES],
+    silent: ["set_page_type"],
+    limits: { maxTurns: 80, maxBudgetUsd: 5 },
+    prompt: "You answer from the crawl and the technical checks: what each finding costs, which pages it touches, which are cosmetic, and what a fix looks like.",
+  },
+  "ask-internal-links": {
+    desk: "internal-links",
+    writes: [...STRUCTURE_WRITES, "set_page_type", ...NOTES],
+    silent: ["set_page_type"],
     localTools: ["review_link_suggestions", "review_pillar_suggestions"],
-    prompt: "You answer questions about the website record, its crawl and its structure, and run structure strategies that end in suggestions the owner reviews.",
+    prompt: "You run internal link and pillar page strategies that end in suggestions the owner reviews.",
   },
   "ask-seo": {
     desk: "seo",
     writes: [
       "add_competitors",
-      "fetch_competitor_backlinks",
       "remove_competitors",
-      "dismiss_backlink_opportunities",
-      "remove_backlink_domain",
       "track_keyword_volumes",
       "save_site_market",
       "create_keyword_clusters_from_seeds",
@@ -89,19 +94,7 @@ export const SCOPES: Record<string, ScopeDef> = {
     ],
     limits: { maxTurns: 40, maxBudgetUsd: 2 },
     providers: ["seo-data"],
-    prompt: "You read measured search and traffic data, the saved competitors and backlink opportunities, and suggest what to target. Every number you quote is measured.",
-  },
-  "ask-pages": {
-    desk: "pages",
-    writes: ["set_page_type", ...NOTES],
-    silent: ["set_page_type"],
-    prompt: "You search and read the crawled pages of this website and answer from what they say.",
-  },
-  "issue-review": {
-    desk: "technical-seo",
-    writes: ["reject_issue", "restore_issue", "save_report", "update_report", ...NOTES],
-    limits: { maxTurns: 80, maxBudgetUsd: 5 },
-    prompt: "You review the technical audit with the owner: what each finding costs, which pages it touches, which are cosmetic.",
+    prompt: "You read measured search and traffic data and the saved competitors, and suggest what to target. Every number you quote is measured.",
   },
   "content-draft": {
     desk: "content",
@@ -133,9 +126,15 @@ export const SCOPES: Record<string, ScopeDef> = {
     attachments: false,
     prompt: "You analyse this website's Search Console, Analytics and page data with the deterministic analytics tools, and save reports when asked.",
   },
+  "ask-backlinks": {
+    desk: "backlinks",
+    writes: ["fetch_backlinks", "dismiss_backlink_opportunities", "remove_backlink_domain", ...NOTES],
+    limits: { maxTurns: 40, maxBudgetUsd: 2 },
+    prompt: "You read who links to the saved competitors and not to this website, why they link, and which page here deserves the link. You never find contacts or write outreach.",
+  },
   "ask-overview": {
     desk: "overview",
-    writes: [...NOTES],
+    writes: ["save_site_market", ...NOTES],
     prompt: "You answer from the site's pages, crawl, Search Console and Analytics totals and the owner's notes, and load the desk a question belongs to in the same reply.",
   },
   "ask-geo": {

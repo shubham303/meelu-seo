@@ -16,7 +16,7 @@ import {
 } from "@/components/ui";
 import { api, useApi } from "@/lib/use-api";
 import * as chips from "@/features/prompt-chips/seo";
-import { SiteAskButton } from "../../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { countryName } from "../../market";
 import { SEO_ASK, TaskCards } from "../../task-cards";
 import type { KeywordCluster } from "../../types";
@@ -96,7 +96,7 @@ export default function ClusterDetailPage() {
             >
               Track this keyword
             </Button>
-            <SiteAskButton
+            <AskButton
               title={`Ask — ${cluster.mainKeyword}`}
               hint="Ask about this cluster: what page would win it, and why."
               suggestions={chips.cluster(cluster.mainKeyword)}

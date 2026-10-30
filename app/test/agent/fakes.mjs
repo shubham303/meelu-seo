@@ -10,15 +10,16 @@ export const CATALOG = [
   { name: "save_note", desk: null, writes: true },
   { name: "update_note", desk: null, writes: true },
   { name: "delete_note", desk: null, writes: true },
-  { name: "search_page", desk: "pages", writes: false },
+  { name: "search_page", desk: null, writes: false },
+  { name: "get_serp_results", desk: "seo", writes: false },
   { name: "content_create_piece", desk: "content", writes: true },
   { name: "content_update_piece", desk: "content", writes: true },
   { name: "cluster", desk: "analytics", writes: false },
   { name: "forecast", desk: "analytics", writes: false },
   { name: "save_profile", desk: "profile", writes: true },
-  { name: "start_structure_job", desk: "site", writes: true },
-  { name: "screen_link_suggestions", desk: "site", writes: true },
-  { name: "rank_link_suggestions", desk: "site", writes: true },
+  { name: "start_structure_job", desk: "internal-links", writes: true },
+  { name: "screen_link_suggestions", desk: "internal-links", writes: true },
+  { name: "rank_link_suggestions", desk: "internal-links", writes: true },
 ];
 
 const NOTE_WRITES = ["save_note", "update_note", "delete_note"];
@@ -30,17 +31,17 @@ export const SCOPES = {
     allowAttachments: false,
     systemPrompt: "ANALYTICS DESK PROMPT.",
   },
-  "ask-pages": {
-    desk: "pages",
+  "ask-technical-seo": {
+    desk: "technical-seo",
     writes: NOTE_WRITES,
-    systemPrompt: "PAGES DESK PROMPT. Answer about the site's pages.\n\n## The database\n\n- site_pages: url text",
+    systemPrompt: "TECHNICAL SEO DESK PROMPT. Answer about the site's pages.\n\n## The database\n\n- site_pages: url text",
   },
-  "ask-site": {
-    desk: "site",
+  "ask-internal-links": {
+    desk: "internal-links",
     localTools: ["review_link_suggestions"],
     writes: [...NOTE_WRITES, "start_structure_job", "screen_link_suggestions", "rank_link_suggestions"],
     silentWrites: ["screen_link_suggestions", "rank_link_suggestions"],
-    systemPrompt: "SITE DESK PROMPT.\n\n## The database\n\n- site_link_suggestions: id text",
+    systemPrompt: "INTERNAL LINKS DESK PROMPT.\n\n## The database\n\n- site_link_suggestions: id text",
   },
   "ask-geo": {
     desk: "geo",
@@ -48,10 +49,10 @@ export const SCOPES = {
     writes: NOTE_WRITES,
     systemPrompt: "GEO DESK PROMPT.",
   },
-  "ask-pages+content": {
-    desk: "pages",
+  "ask-technical-seo+content": {
+    desk: "technical-seo",
     writes: [...NOTE_WRITES, "content_create_piece", "content_update_piece"],
-    systemPrompt: "PAGES DESK PROMPT. Answer about the site's pages.\n\n## The database\n\n- site_pages: url text\n- content_pieces: title text",
+    systemPrompt: "TECHNICAL SEO DESK PROMPT. Answer about the site's pages.\n\n## The database\n\n- site_pages: url text\n- content_pieces: title text",
   },
 };
 

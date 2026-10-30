@@ -24,7 +24,7 @@ class SavedLinkSuggestion(EntityModel):
     id: str
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def save_link_suggestion(
     job_id: str,
     from_page_id: str,
@@ -52,7 +52,7 @@ async def save_link_suggestion(
     return SavedLinkSuggestion(id=record.id)
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def propose_hierarchy_links(job_id: str) -> HierarchyResult:
     """Save draft link suggestions for the site's skeleton, ignoring text similarity: home
     to and from every utility page, and hub to hub where one URL path is the parent of the
@@ -65,7 +65,7 @@ async def propose_hierarchy_links(job_id: str) -> HierarchyResult:
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def propose_unlinked_mentions(
     job_id: str, targets: list[MentionTarget], limit_per_target: int = 50
 ) -> MentionsResult:
@@ -81,7 +81,7 @@ async def propose_unlinked_mentions(
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def propose_link_removals(job_id: str, source_table: str) -> RemovalsResult:
     """Save draft delete suggestions for the existing links listed in a table in your
     workspace schema (columns from_page_id, to_page_id, optional reason). Keeps only body
@@ -93,7 +93,7 @@ async def propose_link_removals(job_id: str, source_table: str) -> RemovalsResul
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def propose_links_from_table(
     job_id: str, source_table: str, min_similarity: float | None = None, per_source: int = 3
 ) -> PairsResult:
@@ -114,7 +114,7 @@ async def propose_links_from_table(
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def screen_link_suggestions(
     job_id: str | None = None,
     ids: list[str] | None = None,
@@ -134,7 +134,7 @@ async def screen_link_suggestions(
         )
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def rank_link_suggestions(
     max_per_target: int | None = None, target_discount: float = 1.0
 ) -> RankResult:

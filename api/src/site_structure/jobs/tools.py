@@ -19,7 +19,7 @@ class FinishedJob(EntityModel):
     status: JobStatus
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def start_structure_job(prompt: str) -> StartedJob:
     """Open a structure job for the prompt you are about to run and get its job_id; every
     suggestion you save carries it."""
@@ -31,7 +31,7 @@ async def start_structure_job(prompt: str) -> StartedJob:
     return StartedJob(job_id=job.id)
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def finish_structure_job(job_id: str, status: str = "COMPLETED") -> FinishedJob:
     """Close a structure job as COMPLETED or FAILED once the prompt has run."""
     ctx = require_site()

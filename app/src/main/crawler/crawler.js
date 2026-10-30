@@ -242,8 +242,8 @@ export async function crawlSite(domain, known, opts = {}) {
       startedAt,
       `${declaredOrigin} did not answer (${home.why}). That is the exact host on the website ` +
         `record, and the crawl reads that host and no other — a www address and a bare one are ` +
-        `separate websites unless one redirects to the other. Check the host on the Website ` +
-        `profile screen: if the site serves on the other form, put that form on the record.`,
+        `separate websites unless one redirects to the other. Check the host on the website ` +
+        `card on Overview: if the site serves on the other form, put that form on the record.`,
       { unreachableHost: true },
     );
   }
@@ -283,7 +283,7 @@ export async function crawlSite(domain, known, opts = {}) {
           ? `Tried ${sitemap.tried.slice(0, 6).join(", ")}. `
           : "") +
         `The crawl reads the pages a sitemap lists and nothing else, so it needs one — add the ` +
-        `sitemap URL on the Website profile screen and run the crawl again.`,
+        `sitemap URL on the website card on Overview and run the crawl again.`,
       { needsSitemap: true, sitemapsTried: sitemap.tried, ...wellKnown },
     );
   }
@@ -307,7 +307,7 @@ export async function crawlSite(domain, known, opts = {}) {
       origin,
       startedAt,
       `The sitemap for ${origin} lists no URLs on that host, so there was nothing to read. ` +
-        `Check the sitemap URL on the Website profile screen.`,
+        `Check the sitemap URL on the website card on Overview.`,
       { needsSitemap: true, sitemapsTried: sitemap.tried, ...wellKnown },
     );
   }

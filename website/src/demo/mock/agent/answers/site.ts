@@ -2,7 +2,7 @@ import type { LinkSuggestion, PillarSuggestion } from "@demo/mock/types";
 import { ORIGIN, PAGES, SITE_ID } from "../../data/site";
 import { uid } from "../channel";
 import { addLinkSuggestions, addPillarSuggestions, call } from "../hooks";
-import { cap, isYes, lines, link, page, text, tool, tools, topicFrom, type Ctx, type Script, type Step } from "./common";
+import { cap, lines, link, page, text, tool, tools, topicFrom, type Ctx, type Script, type Step } from "./common";
 
 const live = () => PAGES.filter((p) => p.status === 200);
 
@@ -505,7 +505,3 @@ export function siteAnswer(ctx: Ctx): Script | null {
   return null;
 }
 
-export function pagesFallback(ctx: Ctx): Script {
-  if (isYes(ctx.lower)) return [text("There is nothing waiting for a yes in this task. Ask me about a page or a topic and I will search what the crawl read.")];
-  return coveredFollowUp(ctx);
-}

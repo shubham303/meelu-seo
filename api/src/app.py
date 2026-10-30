@@ -46,6 +46,7 @@ from src.seo.serp_history.endpoints import router as serp_history_router
 from src.seo.serp_results.endpoints import router as serp_results_router
 from src.seo.site_search.endpoints import router as site_search_router
 from src.seo.site_seo.endpoints import router as site_seo_router
+from src.backlinks.endpoints import router as backlinks_router
 from src.seo.site_traffic.endpoints import router as site_traffic_router
 from src.server_info.endpoints import router as server_info_router
 from src.settings import settings
@@ -107,6 +108,7 @@ for desk in (
     render_jobs_router,
     site_search_router,
     site_seo_router,
+    backlinks_router,
     cannibalization_router,
     keyword_clusters_router,
     keyword_tracking_router,

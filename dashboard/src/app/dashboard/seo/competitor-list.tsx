@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Button, Card, Input } from "@/components/ui";
-import { api } from "@/lib/use-api";
+import { api, useApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
+import type { BacklinkTarget } from "../backlinks/types";
 import type { Competitor, CompetitorsChange } from "./types";
 
 const MAX_COMPETITORS = 50;
@@ -19,6 +20,8 @@ export function CompetitorList({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { data: targets, refresh: refreshTargets } = useApi<BacklinkTarget[]>("/api/v1/site/backlinks/targets");
+  const fetched = new Map((targets ?? []).map((t) => [t.domain, t]));
 
   const toAdd = draft
     .split(/[\s,]+/)
@@ -31,6 +34,7 @@ export function CompetitorList({
     try {
       await work();
       onChanged();
+      void refreshTargets();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
     } finally {
@@ -114,11 +118,11 @@ export function CompetitorList({
                     {c.domainRank ?? "—"}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums text-sub">
-                    {c.backlinks.toLocaleString()}
+                    {(fetched.get(c.domain)?.backlinks ?? 0).toLocaleString()}
                   </td>
                   <td className="px-3 py-3 text-sub">
-                    {c.backlinksFetchedAt
-                      ? formatRelative(c.backlinksFetchedAt)
+                    {fetched.get(c.domain)
+                      ? formatRelative(fetched.get(c.domain)!.fetchedAt)
                       : "not fetched"}
                   </td>
                   <td className="px-4 py-3">
@@ -137,7 +141,7 @@ export function CompetitorList({
                         disabled={busy !== null}
                         onClick={() =>
                           void run(`fetch:${c.id}`, () =>
-                            api("/api/v1/site/seo/backlinks/fetch", {
+                            api("/api/v1/site/backlinks/fetch", {
                               method: "POST",
                               body: { domains: [c.domain] },
                             }),
@@ -146,7 +150,7 @@ export function CompetitorList({
                       >
                         {busy === `fetch:${c.id}`
                           ? "Fetching…"
-                          : c.backlinksFetchedAt
+                          : fetched.has(c.domain)
                             ? "Refetch backlinks"
                             : "Fetch backlinks"}
                       </Button>
@@ -155,11 +159,14 @@ export function CompetitorList({
                         size="sm"
                         disabled={busy !== null}
                         onClick={() =>
-                          void run(c.id, () =>
-                            api(`/api/v1/site/seo/competitors/${c.id}`, {
-                              method: "DELETE",
-                            }),
-                          )
+                          void run(c.id, async () => {
+                            await api(`/api/v1/site/seo/competitors/${c.id}`, { method: "DELETE" });
+                            if (fetched.has(c.domain)) {
+                              await api(`/api/v1/site/backlinks/domains/${encodeURIComponent(c.domain)}`, {
+                                method: "DELETE",
+                              });
+                            }
+                          })
                         }
                       >
                         Remove

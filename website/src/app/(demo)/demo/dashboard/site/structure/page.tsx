@@ -60,7 +60,7 @@ export default function SiteStructurePage() {
             <LinkStrategies title="Find links" strategies={chips.linkStrategies()} />
             <YourPrompts
               surface="structure"
-              endpoint="/api/agent/ask-site"
+              endpoint="/api/agent/ask-internal-links"
               titlePrefix="Internal links"
               suggestions={chips.structure()}
             />
@@ -72,7 +72,7 @@ export default function SiteStructurePage() {
             <LinkStrategies title="Find pillar pages" strategies={chips.pillarStrategies()} />
             <YourPrompts
               surface="structure"
-              endpoint="/api/agent/ask-site"
+              endpoint="/api/agent/ask-internal-links"
               titlePrefix="Internal links"
               suggestions={chips.structure()}
             />

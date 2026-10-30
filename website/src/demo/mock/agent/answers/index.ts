@@ -3,7 +3,7 @@ import { isNo, isYes, lines, text, tool, type Ctx, type Script } from "./common"
 import { askContent, contentDraft, contentPiece } from "./content";
 import { profileAnswer } from "./profile";
 import { seoAnswer } from "./seo";
-import { pagesFallback, siteAnswer } from "./site";
+import { siteAnswer } from "./site";
 import { geoAnswer } from "./geo";
 import { overviewAnswer } from "./overview";
 
@@ -14,9 +14,10 @@ const CHIP_LENGTH = 160;
 function fallback(ctx: Ctx): Script {
   const asked = ctx.message.length > 140 ? `${ctx.message.slice(0, 137).trimEnd()}…` : ctx.message;
   const where: Record<string, string> = {
-    "ask-site": "the website record, the crawl and the technical audit",
+    "ask-technical-seo": "the crawl, the technical checks and the pages they flag",
+    "ask-internal-links": "the crawled pages, their links and the link suggestions",
     "ask-seo": "Search Console, Analytics and the saved SEO lists",
-    "issue-review": "the open technical checks and the pages they flag",
+    "ask-backlinks": "the backlinks of this website and its competitors",
     plan: "every desk's tables",
   };
   return [
@@ -36,12 +37,11 @@ function fallback(ctx: Ctx): Script {
 
 function byAction(ctx: Ctx): Script {
   switch (ctx.action) {
-    case "ask-site":
-    case "issue-review":
+    case "ask-technical-seo":
+    case "ask-internal-links":
       return siteAnswer(ctx) ?? fallback(ctx);
-    case "ask-pages":
-      return siteAnswer(ctx) ?? pagesFallback(ctx);
     case "ask-seo":
+    case "ask-backlinks":
       return seoAnswer(ctx) ?? fallback(ctx);
     case "content-piece":
       return contentPiece(ctx);

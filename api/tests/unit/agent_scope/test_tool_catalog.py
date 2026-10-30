@@ -16,7 +16,7 @@ from src.agent_scope.service import agent_scope_service
 from src.core.orm import Base
 
 SITE = SiteRef(id="site_test_0001", name="Acme", domain="acme.example")
-SHARED_READS = {"run_sql"}
+SHARED_READS = {"run_sql", "search_page"}
 
 
 def catalog() -> dict[str, dict]:
@@ -74,9 +74,9 @@ def test_only_the_shared_reads_are_untagged():
 
 
 def test_provider_tools_hide_until_the_scope_lists_their_domain():
-    body = agent_scope_service.scope_response("ask-pages", AGENT_SCOPES["ask-pages"], SITE)
-    assert "seo_ranked_keywords" not in allowed_for({"pages"}, body.writes)
-    assert "seo_ranked_keywords" in allowed_for({"pages"}, body.writes, {"seo-data"})
+    body = agent_scope_service.scope_response("ask-overview", AGENT_SCOPES["ask-overview"], SITE)
+    assert "seo_ranked_keywords" not in allowed_for({"overview"}, body.writes)
+    assert "seo_ranked_keywords" in allowed_for({"overview"}, body.writes, {"seo-data"})
 
 
 def test_web_search_hides_until_its_domain_is_listed():
@@ -93,12 +93,11 @@ def test_untagged_writes_are_only_the_note_tools():
     assert untagged == {"save_note", "update_note", "delete_note"}
 
 
-def test_pages_desk_sees_eight_tools():
-    body = agent_scope_service.scope_response("ask-pages", AGENT_SCOPES["ask-pages"], SITE)
-    allowed = allowed_for({"pages"}, body.writes)
+def test_overview_desk_sees_the_shared_reads_notes_and_the_market():
+    body = agent_scope_service.scope_response("ask-overview", AGENT_SCOPES["ask-overview"], SITE)
+    allowed = allowed_for({"overview"}, body.writes)
     assert allowed == SHARED_READS | {
-        "search_page",
-        "set_page_type",
+        "save_site_market",
         "save_note",
         "update_note",
         "delete_note",
@@ -107,9 +106,9 @@ def test_pages_desk_sees_eight_tools():
 
 def test_loading_the_analytics_desk_adds_the_engine():
     body = agent_scope_service.scope_response(
-        "ask-pages", AGENT_SCOPES["ask-pages"], SITE, "analytics"
+        "ask-overview", AGENT_SCOPES["ask-overview"], SITE, "analytics"
     )
-    allowed = allowed_for({"pages", "analytics"}, body.writes)
+    allowed = allowed_for({"overview", "analytics"}, body.writes)
     assert "cluster" in allowed
     assert "forecast" in allowed
     assert "content_create_piece" not in allowed
@@ -124,10 +123,10 @@ def test_the_analytics_chat_has_the_engine_and_report_writes():
 
 
 def test_report_writers_get_the_report_tools():
-    for action in ("ask-analytics", "ask-seo", "issue-review"):
+    for action in ("ask-analytics", "ask-seo", "ask-technical-seo"):
         body = agent_scope_service.scope_response(action, AGENT_SCOPES[action], SITE)
         assert {"save_report", "update_report"} <= set(body.writes), action
-    body = agent_scope_service.scope_response("ask-pages", AGENT_SCOPES["ask-pages"], SITE)
+    body = agent_scope_service.scope_response("ask-overview", AGENT_SCOPES["ask-overview"], SITE)
     assert "save_report" not in body.writes
 
 

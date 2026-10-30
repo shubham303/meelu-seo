@@ -38,7 +38,7 @@ function lastTurn(req) {
 async function turn(
   message,
   sessionId,
-  { action = "ask-pages", askPermission = async () => "allow", history, model } = {},
+  { action = "ask-technical-seo", askPermission = async () => "allow", history, model } = {},
 ) {
   const events = [];
   let sid = sessionId;
@@ -54,8 +54,8 @@ async function turn(
   return { sessionId: sid, done, events };
 }
 
-const PAGES_TOOLS = ["delete_note", "find_plans", "get_plan", "run_sql", "save_note", "search_page", "update_note"];
-const CONTENT_TOOLS = [...PAGES_TOOLS, "content_create_piece", "content_update_piece"].sort();
+const BASE_TOOLS = ["delete_note", "find_plans", "get_plan", "run_sql", "save_note", "search_page", "update_note"];
+const CONTENT_TOOLS = [...BASE_TOOLS, "content_create_piece", "content_update_piece"].sort();
 
 test("one task reads the catalog once across three turns, and sends only its own desk's tools", async () => {
   llm.script.push({ text: "one" }, { text: "two" }, { text: "three" });
@@ -72,8 +72,8 @@ test("one task reads the catalog once across three turns, and sends only its own
   assert.equal(mcp.counts.initialize, 1, "no connection to the agent server until a tool is called");
 
   for (const req of llm.requests) {
-    assert.deepEqual(meeluTools(req), PAGES_TOOLS);
-    assert.ok(!req.tools.some((t) => t.name === "mcp__meelu__cluster"), "analytics engine hidden on pages");
+    assert.deepEqual(meeluTools(req), BASE_TOOLS);
+    assert.ok(!req.tools.some((t) => t.name === "mcp__meelu__cluster"), "analytics engine hidden on technical-seo");
     assert.ok(req.tools.some((t) => t.name === "mcp__desks__add_desk"), "add_desk offered");
   }
   assert.equal(scopeApi.calls.length, 1, "scope fetched once per task, not per turn");
@@ -82,9 +82,10 @@ test("one task reads the catalog once across three turns, and sends only its own
 test("the system prompt sent to the model is the scope prompt plus the runner blocks", async () => {
   const req = llm.requests[0];
   const sys = systemText(req);
-  assert.ok(sys.includes("PAGES DESK PROMPT. Answer about the site's pages."));
+  assert.ok(sys.includes("TECHNICAL SEO DESK PROMPT. Answer about the site's pages."));
   assert.ok(sys.includes("## The database"));
   assert.ok(sys.includes("## You can read the open web"));
+  assert.ok(!sys.includes("## Finding internal links"), "the link pipeline belongs to the Internal links desk");
   assert.ok(sys.includes("## Delegating bulk reads"));
   assert.ok(sys.includes("## The website this task is about"));
   assert.ok(sys.includes("site_id = 'site_test'"));
@@ -93,8 +94,8 @@ test("the system prompt sent to the model is the scope prompt plus the runner bl
   assert.ok(sys.includes("## Other desks (load on demand)"));
   assert.ok(sys.includes("- content: content desk"));
   assert.ok(sys.includes("- analytics: analytics desk"));
-  assert.ok(!sys.includes("- pages:"), "the loaded desk is not offered again");
-  for (const hidden of CATALOG.filter((t) => t.desk && t.desk !== "pages")) {
+  assert.ok(!sys.includes("- technical-seo:"), "the loaded desk is not offered again");
+  for (const hidden of CATALOG.filter((t) => t.desk && t.desk !== "technical-seo")) {
     for (const form of [`\`${hidden.name}\``, `mcp__meelu__${hidden.name}`]) {
       assert.ok(!sys.includes(form), `${hidden.name} leaked into the prompt`);
     }
@@ -111,7 +112,7 @@ test("add_desk sends the desk's tools on the next model call without a new hands
   const res = await turn("write a page");
   assert.equal(res.done.ok, true, res.done.error);
   const [beforeAdd, afterAdd] = llm.requests.slice(start);
-  assert.deepEqual(meeluTools(beforeAdd), PAGES_TOOLS);
+  assert.deepEqual(meeluTools(beforeAdd), BASE_TOOLS);
   assert.deepEqual(meeluTools(afterAdd), CONTENT_TOOLS);
   assert.ok(!afterAdd.tools.some((t) => t.name === "mcp__meelu__cluster"), "analytics still hidden");
 
@@ -142,7 +143,7 @@ test("remove_desk refuses the desk's tools at once and drops their schemas from 
   const res = await turn("write a page, then move on");
   assert.equal(res.done.ok, true, res.done.error);
   const [beforeAdd, afterAdd, afterRemove, afterRefused] = llm.requests.slice(start);
-  assert.deepEqual(meeluTools(beforeAdd), PAGES_TOOLS);
+  assert.deepEqual(meeluTools(beforeAdd), BASE_TOOLS);
   assert.deepEqual(meeluTools(afterAdd), CONTENT_TOOLS);
   assert.ok(toolResultText(afterRemove).includes("unloaded"));
   assert.match(toolResultText(afterRefused), /not in this task|No such tool available/, "a removed desk's tool is refused");
@@ -152,7 +153,7 @@ test("remove_desk refuses the desk's tools at once and drops their schemas from 
   const next = await turn("something else", res.sessionId);
   assert.equal(next.done.ok, true, next.done.error);
   const nextReq = llm.requests.at(-1);
-  assert.deepEqual(meeluTools(nextReq), PAGES_TOOLS, "content tools gone from the request");
+  assert.deepEqual(meeluTools(nextReq), BASE_TOOLS, "content tools gone from the request");
   for (const gone of ["content_create_piece", "content_update_piece"]) {
     assert.ok(!JSON.stringify(nextReq.tools).includes(gone), `${gone} schema still sent`);
   }
@@ -178,7 +179,7 @@ test("silent writes of an approved job skip the permission prompt", async () => 
     { tool: "mcp__meelu__rank_link_suggestions", input: { job_id: "sjob_2" } },
     { text: "done" },
   );
-  const res = await turn("link related articles", undefined, { action: "ask-site", askPermission });
+  const res = await turn("link related articles", undefined, { action: "ask-internal-links", askPermission });
   assert.equal(res.done.ok, true, res.done.error);
   assert.deepEqual(asked, ["start_structure_job", "screen_link_suggestions", "rank_link_suggestions"]);
 });
@@ -196,7 +197,7 @@ test("the local review tool judges every suggestion and returns counts, not rows
       ? '```json\n{"verdict": "review_rejected", "reason": "too thin"}\n```'
       : '{"verdict": "review_approved", "reason": "worth it"}';
   const before = llm.judgeRequests.length;
-  const res = await turn("review the drafts", undefined, { action: "ask-site" });
+  const res = await turn("review the drafts", undefined, { action: "ask-internal-links" });
   assert.equal(res.done.ok, true, res.done.error);
 
   assert.equal(llm.judgeRequests.length - before, 2, "one model call per suggestion");
@@ -220,7 +221,7 @@ test("a live session refuses a turn sent for another website", async () => {
   await assert.rejects(
     () =>
       runner.runAgentTurn(
-        { action: "ask-pages", siteId: "site_other", message: "again", sessionId: first.sessionId, form: {} },
+        { action: "ask-technical-seo", siteId: "site_other", message: "again", sessionId: first.sessionId, form: {} },
         () => {},
         { cwd, abortController: new AbortController(), askPermission: async () => "allow" },
       ),
@@ -315,7 +316,7 @@ test("a desk the scope always loads sends its read tools from the first call and
   const req = llm.requests.at(-1);
   const tools = meeluTools(req);
   assert.ok(tools.includes("cluster") && tools.includes("forecast"), "preloaded desk reads are listed");
-  assert.ok(!tools.includes("search_page"), "a desk neither owned nor loaded stays hidden");
+  assert.ok(!tools.includes("get_serp_results"), "a desk neither owned nor loaded stays hidden");
   const offered = JSON.stringify(req.tools.find((t) => t.name === "mcp__desks__add_desk")?.input_schema ?? {});
   assert.ok(!offered.includes("analytics"), "the preloaded desk is not offered again");
 });

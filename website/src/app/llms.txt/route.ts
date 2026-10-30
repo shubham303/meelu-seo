@@ -30,8 +30,10 @@ Meelu is in development. The desktop app is out for macOS and Windows and connec
 
 ## Desks
 
-- Site and Technical SEO: crawl the site, map internal links, find broken links, missing tags and pages that render differently on mobile
-- SEO: Search Console and Google Analytics next to keyword volumes, Google's top 10, competitors and backlinks; keyword clusters with one page per search
+- Technical SEO: crawl the site, find broken, orphaned and buried pages, missing tags and pages that render differently on mobile
+- Internal links: suggest links between the site's pages and pillar pages that tie a topic together, for the user to add
+- SEO: Search Console and Google Analytics next to keyword volumes, Google's top 10 and competitors; keyword clusters with one page per search
+- Backlinks: sites that link to the user's competitors but not to them, why they link, and the user's own backlinks; Meelu suggests, the user decides who to ask
 - GEO: track questions people ask AI search, check whether a page answers each one and what ChatGPT, Claude and Google's AI Overview say and cite
 - Content: write web pages for the user's own site (title, H1, meta description, slug, target keyword, body), checked on every save
 - Analytics and Reports: ask questions about Search Console and Analytics data, answered with charts and evidence, and keep the ones that matter

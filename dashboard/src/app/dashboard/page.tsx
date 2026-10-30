@@ -7,8 +7,9 @@ import {
   ArrowUp,
   BarChart3,
   FileText,
-  Globe,
+  Link2,
   Search,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import { PageEnter } from "@/components/animate";
@@ -21,6 +22,7 @@ import { cn, formatRelative } from "@/lib/utils";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import type { SiteProfile } from "@/lib/types";
 import { useAgentTasks } from "./agent-tasks";
+import { WebsiteCard } from "./website-card";
 
 const OVERVIEW_ASK = "/api/agent/ask-overview";
 const WINDOW_DAYS = 28;
@@ -158,6 +160,8 @@ export default function OverviewPage() {
             <p className="mt-1 text-sm text-sub">{site.domain}</p>
           </header>
         )}
+
+        <WebsiteCard />
 
         {statsError && <p className="text-sm text-bad">{statsError}</p>}
 
@@ -403,8 +407,8 @@ function PagesThatMoved({ changes }: { changes: ChangesResponse | null }) {
 function WaitingOnYou({ stats }: { stats: Stats | null }) {
   const w = stats?.waiting;
   const rows: { icon: LucideIcon; label: string; count: number | undefined; href: string }[] = [
-    { icon: Globe, label: "Link and pillar suggestions", count: w?.structureSuggestions, href: "/dashboard/site/structure" },
-    { icon: Search, label: "Technical issues open", count: w?.issuesOpen, href: "/dashboard/site/technical-seo" },
+    { icon: Link2, label: "Link and pillar suggestions", count: w?.structureSuggestions, href: "/dashboard/internal-links" },
+    { icon: ShieldCheck, label: "Technical issues open", count: w?.issuesOpen, href: "/dashboard/technical-seo" },
   ];
   const total = rows.reduce((sum, r) => sum + (r.count ?? 0), 0);
 
@@ -438,7 +442,7 @@ function Glance({ stats }: { stats: Stats | null }) {
     {
       value: num(stats?.pages),
       label: stats?.lastCrawlAt ? `pages in the last crawl, ${formatRelative(stats.lastCrawlAt)}` : "pages read; no finished crawl yet",
-      href: "/dashboard/site/pages",
+      href: "/dashboard/technical-seo",
     },
     { value: num(stats?.contentPieces), label: "pages written on the Content desk", href: "/dashboard/content" },
     { value: num(stats?.reports), label: "reports saved", href: "/dashboard/reports" },

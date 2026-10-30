@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -57,14 +57,6 @@ class CompetitorRepository:
             )
         )
         return list(added)
-
-    async def mark_fetched(self, db: AsyncSession, site_id: str, domain: str) -> None:
-        now = datetime.now(UTC)
-        await db.execute(
-            update(SiteCompetitor)
-            .where(SiteCompetitor.site_id == site_id, SiteCompetitor.domain == domain)
-            .values(backlinks_fetched_at=now, updated_at=now)
-        )
 
     async def delete_domains(self, db: AsyncSession, site_id: str, domains: list[str]) -> list[str]:
         if not domains:

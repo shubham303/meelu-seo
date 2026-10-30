@@ -198,18 +198,6 @@ export function competitors(): PromptChip[] {
   ];
 }
 
-export function backlinks(): PromptChip[] {
-  return [
-    {
-      label: "Why do they link to competitors?",
-      blurb: "Read what each site links to and the reason, so the ask fits.",
-      prompt: [
-        "For the top backlink opportunities of this website, find what they link to on my competitors' sites and why, so I know what to offer each one.",
-      ].join(" "),
-    },
-  ];
-}
-
 export function tracked(): PromptChip[] {
   return [
     {

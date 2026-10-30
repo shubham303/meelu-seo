@@ -8,17 +8,17 @@ import src.seo.serp_history.tools
 import src.seo.serp_results.tools  # noqa: F401
 from src.agent import server
 from src.agent_scope.analytics import ACTIONS as ANALYTICS_ACTIONS
+from src.agent_scope.backlinks import ACTIONS as BACKLINKS_ACTIONS
 from src.agent_scope.content import ACTIONS as CONTENT_ACTIONS
 from src.agent_scope.geo import ACTIONS as GEO_ACTIONS
+from src.agent_scope.internal_links import ACTIONS as INTERNAL_LINKS_ACTIONS
 from src.agent_scope.lib import AgentScope
 from src.agent_scope.local_seo import ACTIONS as LOCAL_SEO_ACTIONS
 from src.agent_scope.overview import ACTIONS as OVERVIEW_ACTIONS
-from src.agent_scope.pages import ACTIONS as PAGES_ACTIONS
 from src.agent_scope.plan import scope as plan
 from src.agent_scope.profile import ACTIONS as PROFILE_ACTIONS
 from src.agent_scope.reports import ACTIONS as REPORTS_ACTIONS
 from src.agent_scope.seo import ACTIONS as SEO_ACTIONS
-from src.agent_scope.site import ACTIONS as SITE_ACTIONS
 from src.agent_scope.technical_seo import ACTIONS as TECHNICAL_SEO_ACTIONS
 from src.connected_apps.catalog import DESKS as CONNECTED_APP_DESKS
 from src.notes.tools import delete_note, save_note, update_note
@@ -31,10 +31,10 @@ NOTE_TOOLS = (save_note, update_note, delete_note)
 AGENT_SCOPES: dict[str, AgentScope] = {
     "plan": plan,
     **OVERVIEW_ACTIONS,
-    **SITE_ACTIONS,
     **SEO_ACTIONS,
-    **PAGES_ACTIONS,
+    **BACKLINKS_ACTIONS,
     **TECHNICAL_SEO_ACTIONS,
+    **INTERNAL_LINKS_ACTIONS,
     **CONTENT_ACTIONS,
     **PROFILE_ACTIONS,
     **ANALYTICS_ACTIONS,
@@ -50,10 +50,10 @@ DESK_NAMES = frozenset(scope.desk for scope in AGENT_SCOPES.values())
 
 DESK_BLURBS: dict[str, str] = {
     "profile": "The business profile record — who the user is, what they sell, voice and positioning; save or clear its fields.",
-    "site": "The website record and site-wide technical issues — record one the audit missed, reject or restore one.",
-    "seo": "Keyword research and search competition — build keyword clusters (with intent and importance), read live and past Google results and search suggestions, track search volume, and curate competitors and backlink opportunities over Search Console and Analytics.",
-    "pages": "The crawled page corpus — search pages by text or crawl facts.",
-    "technical-seo": "The technical audit — open issues, turn-downs, reject or restore findings.",
+    "seo": "Keyword research and search competition — build keyword clusters (with intent and importance), read live and past Google results and search suggestions, track search volume, and curate competitors over Search Console and Analytics.",
+    "backlinks": "Backlinks of this website and its competitors — fetch them, read backlink opportunities, dismiss or remove linking domains.",
+    "technical-seo": "The technical audit — open issues, turn-downs, record, reject, restore or correct findings, fix briefs.",
+    "internal-links": "Internal link and pillar page suggestions — run a link strategy through the generate, screen, review and rank pipeline.",
     "content": "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
     "geo": "Questions people ask AI search — whether a page on the site answers each one, what ChatGPT, Claude and AI Overviews say and cite; add, remove and check tracked questions.",
     "local-seo": "Google Maps for the site's locations — Business Profile data, reviews, profile checks, grid scans of tracked searches and the businesses that rank above; track searches, start scans and save review reply drafts.",

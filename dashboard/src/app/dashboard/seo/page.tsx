@@ -22,13 +22,12 @@ import { api, useApi, usePagedApi, type Pagination } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import type { SiteProfile } from "@/lib/types";
 import * as chips from "@/features/prompt-chips/seo";
-import { SiteAskButton } from "../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { useAgentTasks } from "../agent-tasks";
 import { marketLabel } from "./market";
 import { SEO_ASK, TaskCards } from "./task-cards";
 import { YourPrompts } from "@/features/user-prompts/your-prompts";
 import type {
-  BacklinkOpportunity,
   Competitor,
   KeywordCluster,
   SeoSuggestion,
@@ -97,9 +96,6 @@ export default function SeoPage() {
   const { data: competitors } = useApi<Competitor[]>(
     "/api/v1/site/seo/competitors",
   );
-  const { data: opportunities } = usePagedApi<BacklinkOpportunity>(
-    "/api/v1/site/seo/backlink-opportunities?page_size=1",
-  );
   const { data: openSuggestions } = usePagedApi<SeoSuggestion>(
     "/api/v1/site/seo/suggestions?page_size=1&state=open",
   );
@@ -125,7 +121,7 @@ export default function SeoPage() {
             <Badge tone="neutral" className="px-3 py-1 text-xs">
               Market · {marketLabel(site?.markets, site?.language)}
             </Badge>
-            <SiteAskButton
+            <AskButton
               title="Ask — SEO"
               hint="Ask about clusters, search performance, competitors or tracked keywords."
               suggestions={chips.desk()}
@@ -240,21 +236,6 @@ export default function SeoPage() {
             ) : (
               <span className="text-xs text-sub">None saved yet.</span>
             )}
-          </Card>
-        </Link>
-        <Link href="/dashboard/seo/backlinks" className="block h-full">
-          <Card className="flex h-full flex-col gap-1.5 transition-colors hover:border-edge2">
-            <span className="flex items-center justify-between">
-              <span className="text-sm font-medium text-ink">
-                Backlink opportunities
-              </span>
-              <span className="font-display text-xl text-ink">
-                {opportunities?.pagination.total ?? 0}
-              </span>
-            </span>
-            <span className="text-xs text-sub">
-              Genuine sites linking to your competitors but not to you.
-            </span>
           </Card>
         </Link>
         <Link href="/dashboard/seo/cannibalization" className="block h-full">

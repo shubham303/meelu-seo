@@ -24,15 +24,8 @@ from src.seo.site_search.models.site_search_daily import SiteSearchDaily
 from src.seo.site_search.models.site_search_page_daily import SiteSearchPageDaily
 from src.seo.site_search.models.site_search_sync import SiteSearchSync
 from src.seo.site_search.models.site_search_totals_daily import SiteSearchTotalsDaily
-from src.seo.site_seo.models.site_backlink import SiteBacklink
 from src.seo.site_seo.models.site_competitor import SiteCompetitor
-from src.seo.site_seo.tools import (
-    add_competitors,
-    dismiss_backlink_opportunities,
-    fetch_competitor_backlinks,
-    remove_backlink_domain,
-    remove_competitors,
-)
+from src.seo.site_seo.tools import add_competitors, remove_competitors
 from src.seo.site_traffic.models.site_traffic_channels_daily import SiteTrafficChannelsDaily
 from src.seo.site_traffic.models.site_traffic_landing_daily import SiteTrafficLandingDaily
 from src.seo.site_traffic.models.site_traffic_pages_daily import SiteTrafficPagesDaily
@@ -46,7 +39,6 @@ DESK = "seo"
 TABLES = desk_tables(
     Site,
     SiteCompetitor,
-    SiteBacklink,
     SeoKeywordCluster,
     SeoVolumeHistory,
     SeoSuggestion,
@@ -80,8 +72,9 @@ Everything else here is a read.""",
         "**You can read any public web page.** read_web_page loads it in a browser, scripts included, and returns what a crawl records: title, meta description, headings, word count, schema, dates, link counts and its first 1000 words. Use it to see what a competitor's page covers next to this website's own; it skips pages their robots.txt disallows.",
     ],
     elsewhere=[
-        "Crawled pages, internal links and technical checks → **Site**.",
-        "Judging a single page → **Pages**.",
+        "Crawl health and technical checks → **Technical SEO**.",
+        "Internal links and pillar pages → **Internal links**.",
+        "Backlinks and who links to competitors → **Backlinks**.",
         "Writing a page for the site → **Content**.",
     ],
 )
@@ -92,10 +85,7 @@ scope = AgentScope(
     guides=GUIDES,
     writes=[
         add_competitors,
-        fetch_competitor_backlinks,
         remove_competitors,
-        dismiss_backlink_opportunities,
-        remove_backlink_domain,
         track_keyword_volumes,
         save_site_market,
         create_keyword_clusters_from_seeds,

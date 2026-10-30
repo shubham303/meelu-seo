@@ -13,7 +13,7 @@ export function SiteAskButton({
   suggestions,
   draft,
   onRan,
-  endpoint = "/api/agent/ask-site",
+  endpoint = "/api/agent/ask-technical-seo",
   promptSurface,
 }: {
   title: string;

@@ -10,7 +10,7 @@ import { useIsApp } from "@/lib/use-app-mode";
 import type { LocalLocation } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import * as chips from "@/features/prompt-chips/local";
-import { SiteAskButton } from "../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import { LocalDeskProvider, useLocalDesk } from "./local-context";
 import { LOCAL_ASK, hasCentre, localBridge, locationDraft, parseCoordinate, splitPastedPair } from "./lib";
 
@@ -70,7 +70,7 @@ function ShellBody({ children }: { children: ReactNode }) {
                   {desk.syncing ? "Syncing…" : "Sync now"}
                 </Button>
               )}
-              <SiteAskButton
+              <AskButton
                 title="Ask — Local SEO"
                 hint="Ask who ranks above you and why, what to fix on your profile, or what your reviews say."
                 suggestions={chips.ask()}

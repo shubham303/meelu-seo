@@ -5,7 +5,7 @@ from src.sites.schemas import SiteResponse, SiteUpdateRequest
 from src.sites.service import site_service
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="overview")
 async def save_site_market(markets: list[str], language: str | None = None) -> SiteResponse:
     """Save the countries this website sells to (two-letter codes such as US or GB) and the
     language its searchers use (such as en)."""

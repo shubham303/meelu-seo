@@ -7,7 +7,7 @@ import { PageEnter } from "@/components/animate";
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
 import { IndexationSection, type GooglePrefers } from "../indexation";
-import { SiteAskButton } from "../../site/site-ask";
+import { AskButton } from "@/app/dashboard/ask-button";
 import * as chips from "@/features/prompt-chips/seo";
 import { LineChart, type ChartSeries } from "./line-chart";
 import {
@@ -205,7 +205,7 @@ export default function SearchPerformancePage() {
                 {sync.running ? "Syncing…" : "Sync now"}
               </Button>
             )}
-            <SiteAskButton
+            <AskButton
               title="Ask — Search"
               hint="Ask about the measured search data — what changed, what dropped, what is close."
               suggestions={chips.search()}
@@ -953,7 +953,7 @@ function StrikingDistance() {
       </table>
       <p className="mt-3 text-xs text-faint">
         A page sitting just outside the top ten with two internal links needs something entirely
-        different from one sitting there with forty — the Internal links screen has the link insertions.
+        different from one sitting there with forty — the Internal links desk has the link insertions.
       </p>
     </Card>
   );

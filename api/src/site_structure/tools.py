@@ -8,7 +8,7 @@ from src.site_structure.schemas.results import (
 from src.site_structure.service import site_structure_service
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def reconcile_structure_suggestions() -> StructureReconcileResult:
     """Delete link and pillar suggestions the site has outgrown: pages gone, links already
     added or already removed, pillars fallen apart or already built. Run it before
@@ -18,7 +18,7 @@ async def reconcile_structure_suggestions() -> StructureReconcileResult:
         return await site_structure_service.reconcile(db, ctx.site_id)
 
 
-@tool(writes=True, desk="site")
+@tool(writes=True, desk="internal-links")
 async def delete_structure_suggestion(suggestion_id: str) -> StructureSuggestionDeleteResponse:
     """Delete one link or pillar suggestion by its id. Only when the user asks; to turn a
     suggestion down, leave it for the user to reject so it is not proposed again."""
