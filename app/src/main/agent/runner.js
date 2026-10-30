@@ -14,7 +14,7 @@ import { agentToolCatalog, allowedToolNames, forgetToolCatalog } from "./catalog
 import { MEELU_SERVER, meeluMcpServer } from "./meelu-server.js";
 
 const MAX_TURNS = 24;
-const MAX_BUDGET_USD = 5;
+const MAX_BUDGET_USD = 50;
 const SILENT_TOOLS = new Set(["run_sql"]);
 
 const MODEL_LIST_MS = 6 * 60 * 60 * 1000;
