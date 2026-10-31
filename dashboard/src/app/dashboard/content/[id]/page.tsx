@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { Editor } from "@tiptap/react";
-import { ArrowLeft, Check, Copy, Eye, PanelRight, PencilLine, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, Copy, Eye, PanelLeft, PanelRight, PencilLine, Sparkles } from "lucide-react";
 import { Button, Card, ConfirmDelete, Spinner } from "@/components/ui";
 import { siteHeader } from "@/lib/current-site";
 import type { SiteProfile } from "@/lib/types";
@@ -18,12 +18,22 @@ import { Document, scrollToAnchor } from "./document";
 import { PageFields } from "./page-fields";
 import { ProposalReview } from "./proposal-review";
 import { Rail } from "./rail";
+import { SectionsPanel } from "./sections";
 import { useAgent } from "./use-agent";
 import { formFrom, useAutosave, type SaveState } from "./use-autosave";
 import { useAgentTasks } from "../../agent-tasks";
 
 type Panel = "rail" | "checks" | null;
 
+const SECTIONS_KEY = "meelu.content.sections";
+
+function readSectionsOpen(): boolean {
+  try {
+    return localStorage.getItem(SECTIONS_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
 
 function issuesDraft(issues: PieceIssue[]): string | undefined {
   if (issues.length === 0) return undefined;
@@ -95,6 +105,19 @@ export default function ContentPiecePage() {
   const { data: site } = useApi<SiteProfile>("/api/v1/site");
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const editorRef = useRef<Editor | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [sectionsOpen, setSectionsOpen] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSectionsOpen(readSectionsOpen());
+  }, []);
+  const toggleSections = () => {
+    const next = !sectionsOpen;
+    setSectionsOpen(next);
+    try {
+      localStorage.setItem(SECTIONS_KEY, next ? "1" : "0");
+    } catch {}
+  };
   const togglePanel = (next: Exclude<Panel, null>) => setPanel((p) => (p === next ? null : next));
 
   const { data: issueRows, refresh: refreshIssues } = useApi<PieceIssue[]>(
@@ -340,6 +363,9 @@ export default function ContentPiecePage() {
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-edge bg-panel px-8">
         <div className="flex items-center gap-4">
           <Back />
+          <TopToggle active={sectionsOpen} onClick={toggleSections}>
+            <PanelLeft size={14} /> Sections
+          </TopToggle>
           <div className="flex rounded-lg border border-edge2 p-0.5 text-xs">
             {(["edit", "preview"] as const).map((m) => (
               <button
@@ -398,7 +424,8 @@ export default function ContentPiecePage() {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-y-auto px-16 py-14">
+        {sectionsOpen && <SectionsPanel markdown={form.bodyMarkdown} issues={openIssues} scrollRef={scrollRef} />}
+        <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto px-16 py-14">
           <div className="mx-auto max-w-[680px]">
             <PageFields
               form={form}
