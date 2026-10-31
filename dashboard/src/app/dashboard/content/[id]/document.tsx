@@ -27,6 +27,7 @@ import { FindInDoc } from "./find-in-doc";
 import { blockifyHtml, HtmlBlock, htmlSnippet } from "./html-block";
 import { openDocLink } from "./links";
 import { findText, highlightKey, IssueHighlights } from "./issue-highlights";
+import { TabKey } from "./tab-key";
 
 export interface SelectionRequest {
   instruction: string;
@@ -100,11 +101,12 @@ export function Document({
       HtmlBlock,
       IssueHighlights,
       FindInDoc,
+      TabKey,
     ],
     content: blockifyHtml(markdown),
     contentType: "markdown",
     editorProps: {
-      attributes: { class: "piece-doc focus:outline-none" },
+      attributes: { class: "piece-doc focus:outline-none", spellcheck: "true" },
       handleClick: (view, _pos, event) => {
         if (view.editable) return false;
         const anchor = (event.target as Element | null)?.closest("a") ?? null;

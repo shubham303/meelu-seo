@@ -687,9 +687,25 @@ function goHome() {
 
 function installContextMenu(contents) {
   contents.on("context-menu", (_ev, params) => {
-    const { editFlags, isEditable, selectionText } = params;
+    const { editFlags, isEditable, selectionText, misspelledWord, dictionarySuggestions } = params;
+    const spelling = isEditable && misspelledWord
+      ? [
+          ...(dictionarySuggestions.length > 0
+            ? dictionarySuggestions.slice(0, 5).map((word) => ({
+                label: word,
+                click: () => contents.replaceMisspelling(word),
+              }))
+            : [{ label: "No suggestions", enabled: false }]),
+          {
+            label: "Add to dictionary",
+            click: () => contents.session.addWordToSpellCheckerDictionary(misspelledWord),
+          },
+          { type: "separator" },
+        ]
+      : [];
     const items = isEditable
       ? [
+          ...spelling,
           { role: "cut", enabled: editFlags.canCut },
           { role: "copy", enabled: editFlags.canCopy },
           { role: "paste", enabled: editFlags.canPaste },
