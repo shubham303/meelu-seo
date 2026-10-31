@@ -191,10 +191,10 @@ const integrationGroups: {
 ];
 
 const dataSources = [
-  { name: "DataForSEO", what: "Keyword volumes, Google results, backlinks and AI answers" },
+  { name: "Keyword data", what: "Search volumes, Google results and backlinks" },
   { name: "Web search", what: "Searches the agent makes for you" },
-  { name: "ChatGPT · Claude · AI Overview", what: "What AI search answers and cites" },
-  { name: "Claude or OpenRouter", what: "The model behind the agent. You can bring your own Anthropic key." },
+  { name: "AI answers", what: "What ChatGPT, Claude and Google's AI Overview answer and cite" },
+  { name: "AI model", what: "The model behind the agent. You can bring your own Anthropic key." },
 ];
 
 function Eyebrow({ children }: { children: ReactNode }) {
@@ -501,7 +501,7 @@ export default function Home() {
             <div className="rounded-2xl border border-edge bg-panel p-5">
               <h3 className="font-medium text-ink">Live data, no extra accounts</h3>
               <p className="mt-1 text-sm text-sub">
-                Meelu holds the vendor accounts. You pay what each call costs, from one credit balance.
+                Meelu brings the data. You pay what each call costs, from one credit balance.
               </p>
               <dl className="mt-4 divide-y divide-edge">
                 {dataSources.map((source) => (
