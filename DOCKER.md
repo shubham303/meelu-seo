@@ -104,9 +104,10 @@ VPS (Ubuntu 24.04) under Coolify, from
 | What | Production | Test |
 |---|---|---|
 | Git branch (auto-deploys on push) | `main` | `test` |
-| App (dashboard) | `https://app.meelu.tech` | `https://test-app.meelu.tech` |
-| Sign-in (Better Auth, inside the app) | `https://app.meelu.tech/auth` | `https://test-app.meelu.tech/auth` |
+| App (dashboard) | `https://ui.meelu.tech` | `https://test-ui.meelu.tech` |
+| Sign-in (Better Auth, inside the app) | `https://ui.meelu.tech/auth` | `https://test-ui.meelu.tech/auth` |
 | Website (`website/`, its own Coolify app) | `https://www.meelu.tech`; `meelu.tech` redirects to it | — |
+| Docs (the same website app) | `https://docs.meelu.tech`; `www.meelu.tech/docs` redirects to it | — |
 | Database | Coolify Postgres `meelu-db-production` | `meelu-db-test` |
 | Backups to R2 `meelu-db-backups` | every 6 h, kept 30 days | daily, kept 7 days |
 
@@ -135,10 +136,10 @@ build-time; every secret is runtime-only. Required:
 creates `meelu_app` with that password and hands it every table), `CORS_ORIGINS`, `APP_ORIGINS`, `DODO_PAYMENTS_BASE_URL`,
 `DODO_PAYMENTS_RETURN_URL`, `AUTH_DATABASE_URL`
 (`postgres://auth_app:...@<db-host>:5432/auth`), `BETTER_AUTH_SECRET`,
-`BETTER_AUTH_URL` (`https://app.meelu.tech` or `https://test-app.meelu.tech`),
+`BETTER_AUTH_URL` (`https://ui.meelu.tech` or `https://test-ui.meelu.tech`),
 `RESEND_API_KEY`, `AGENT_ALLOWED_HOSTS`, plus the vendor keys.
 `CORS_ORIGINS` and `APP_ORIGINS` are the app's own origin
-(`https://app.meelu.tech`). `DODO_PAYMENTS_RETURN_URL` is
+(`https://ui.meelu.tech`). `DODO_PAYMENTS_RETURN_URL` is
 `https://www.meelu.tech/payment-complete`, the website page Dodo sends the
 buyer back to. `CREDITS_SIGNUP_GRANT_USD` defaults to 1.
 

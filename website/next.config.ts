@@ -65,7 +65,7 @@ const nextConfig: NextConfig = {
       })),
       {
         source: "/download",
-        destination: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://app.meelu.tech"}/signup`,
+        destination: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://ui.meelu.tech"}/signup`,
         permanent: false,
       },
       {

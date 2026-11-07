@@ -25,4 +25,4 @@ Meelu runs the same kind of analysis on your site's own data, joined with what c
 
 ## What to expect here
 
-This blog is where we write about what we learn along the way: technical SEO from the perspective of someone building a crawler, what deterministic analysis looks like next to an LLM, and how to build an agent that suggests while you decide. If any of that sounds useful, [sign up](https://app.meelu.tech/signup) and the posts land here as we go.
+This blog is where we write about what we learn along the way: technical SEO from the perspective of someone building a crawler, what deterministic analysis looks like next to an LLM, and how to build an agent that suggests while you decide. If any of that sounds useful, [sign up](https://ui.meelu.tech/signup) and the posts land here as we go.
