@@ -30,7 +30,6 @@ function locsIn(xml: string): string[] {
   return out;
 }
 
-/** Some sites publish a plain-text sitemap: one absolute URL per line. */
 function plainTextUrls(body: string): string[] {
   const lines = body.split(/\r?\n/).map((l) => l.trim());
   const urls = lines.filter((l) => /^https?:\/\/\S+$/i.test(l));

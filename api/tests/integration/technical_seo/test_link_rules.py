@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 
 from tests.conftest import signup
+from tests.integration.site_pages.conftest import rebuild_graph, save_pages
 from tests.integration.technical_seo.conftest import set_site_facts
 from tests.integration.technical_seo.test_audit import CLEAN_ROBOTS, by_kind
 
@@ -49,7 +50,9 @@ def pages():
 
 async def test_link_rules_read_the_edge_table(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "links.example.com", "name": "Links"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "links.example.com", "name": "Links"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
     now = datetime.now(UTC)
@@ -63,19 +66,8 @@ async def test_link_rules_read_the_edge_table(client, email):
         sitemap_url_count=1,
         sitemap_at_root=True,
     )
-    crawled = pages()
-    r = await client.post(
-        "/api/v1/site/pages",
-        json={"pages": [{k: v for k, v in p.items() if k != "links"} for p in crawled]},
-    )
-    assert r.status_code == 200, r.text
-    r = await client.post(
-        "/api/v1/site/pages/links",
-        json={"pages": [{"url": p["url"], "links": p["links"]} for p in crawled]},
-    )
-    assert r.status_code == 200, r.text
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200, r.text
+    await save_pages(site, pages())
+    await rebuild_graph(site)
 
     r = await client.post("/api/v1/site/technical-seo/run-audit", json={})
     assert r.status_code == 201, r.text

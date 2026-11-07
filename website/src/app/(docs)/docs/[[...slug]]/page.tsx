@@ -4,6 +4,7 @@ import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layo
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { getDocsMdxComponents } from "@/components/docs-mdx";
 import { docsSource } from "@/lib/docs-source";
+import { site } from "@/lib/site";
 
 export default async function DocsRoute({ params }: PageProps<"/docs/[[...slug]]">) {
   const { slug } = await params;
@@ -35,6 +36,6 @@ export async function generateMetadata({ params }: PageProps<"/docs/[[...slug]]"
   return {
     title: slug ? `${page.data.title} — Docs` : "Docs",
     description: page.data.description,
-    alternates: { canonical: page.url },
+    alternates: { canonical: `${site.docsUrl}${page.url === "/" ? "" : page.url}` },
   };
 }

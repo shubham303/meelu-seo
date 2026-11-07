@@ -7,7 +7,7 @@ export interface Hunk {
   decision: "pending" | "keep" | "discard";
 }
 
-export interface Segment {
+interface Segment {
   kind: "same" | "hunk";
   text?: string;
   hunk?: Hunk;

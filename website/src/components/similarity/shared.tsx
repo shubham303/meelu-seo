@@ -18,19 +18,18 @@ export const BAND_LABEL: Record<Band, string> = {
   high: "Over 60% — heavily duplicated",
 };
 
-export const KIND_LABEL: Record<MatchKind, string> = {
+const KIND_LABEL: Record<MatchKind, string> = {
   exact: "Exact",
   near: "Near-exact",
   close: "Close",
 };
 
-export const KIND_CLASS: Record<MatchKind, string> = {
+const KIND_CLASS: Record<MatchKind, string> = {
   exact: "border-bad/25 bg-bad/10 text-bad",
   near: "border-warn/25 bg-warn/10 text-warn",
   close: "border-accent/25 bg-accent/10 text-accent",
 };
 
-/** How a matched sentence is tinted inside the side-by-side view. */
 export const KIND_MARK: Record<MatchKind, string> = {
   exact: "bg-bad/12 decoration-bad/40",
   near: "bg-warn/15 decoration-warn/40",
@@ -49,7 +48,6 @@ export function KindPill({ kind, score }: { kind: MatchKind; score: number }) {
 }
 
 export function download(name: string, body: string) {
-  // The byte-order mark is what makes Excel read the file as UTF-8.
   const blob = new Blob([`﻿${body}`], { type: "text/csv;charset=utf-8;" });
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");

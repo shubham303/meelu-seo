@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from tests.conftest import signup
+from tests.integration.seo.conftest import ingest_search_rows
 from tests.integration.site_structure.helpers import seed_embedded_chunk, vector
 from tests.integration.technical_seo.conftest import seed_pages, user_id_of
 
@@ -62,7 +63,9 @@ BLOG = "https://example.com/blog/beans"
 
 
 async def make_site(client):
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
@@ -100,8 +103,7 @@ async def test_queries_split_between_pages(client, email):
             day_batch(day_ago(3), [row("espresso machine", PRICING, 4, 40, 5)]),
         ]
     }
-    r = await client.post("/api/v1/site/search-data/rows", json=batch)
-    assert r.status_code == 200, r.text
+    await ingest_search_rows(site["id"], batch)
 
     r = await client.get(f"{BASE}/queries")
     assert r.status_code == 200, r.text

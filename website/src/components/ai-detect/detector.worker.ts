@@ -1,11 +1,3 @@
-/**
- * Runs the classifier off the main thread.
- *
- * Nothing here talks to a server. transformers.js pulls the model files from the
- * Hugging Face CDN and the ONNX runtime WebAssembly from jsDelivr on first use, stores
- * both in the browser's Cache API, and every run after that is offline. The text the
- * visitor pastes never leaves this worker.
- */
 import { AI_LABEL, MODEL_DTYPE, MODEL_ID } from "@/lib/ai-detect/constants";
 
 type Incoming = { type: "load" } | { type: "classify"; id: number; chunks: string[] };
@@ -37,7 +29,6 @@ type Classifier = (
 
 let pending: Promise<Classifier> | null = null;
 
-/** Per-file byte counters, so the bar reflects the whole download rather than one file. */
 const files = new Map<string, { loaded: number; total: number }>();
 
 type ProgressEvent = {

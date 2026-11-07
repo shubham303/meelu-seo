@@ -5,30 +5,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import AuthContext, require_site
 from src.core.database import get_db
+from src.core.pagination import PaginatedApiResponse
 from src.site_pages.llm_extraction.service import site_page_llm_extraction_service
 from src.site_pages.schemas import (
-    SitePageReachQuery,
-    SitePageReachResult,
     SiteChunkResponse,
-    SitePageBatchRequest,
-    SitePageBatchResult,
-    SitePageCreateRequest,
     SitePageDeleteResponse,
     SitePageDiscoveryResponse,
     SitePageExportListItemResponse,
-    SitePageGraphResult,
     SitePageLinksResponse,
     SitePageListQuery,
     SitePageListResponse,
-    SitePagePruneResult,
+    SitePageReachQuery,
+    SitePageReachResult,
     SitePageResponse,
     SitePageSlimListItemResponse,
     SitePageStatsResponse,
     SitePageTextListItemResponse,
     SitePageUpdateRequest,
-    SitePageVisitSweepResult,
 )
-from src.site_pages.schemas.links import SitePageOutlinksRequest, SitePageOutlinksResult
 from src.site_pages.schemas.llm_extraction import (
     PageLlmExtractionCreateRequest,
     PageLlmExtractionDeleteResponse,
@@ -42,6 +36,7 @@ from src.site_pages.schemas.llm_extraction import (
     PageLlmExtractionStatsResponse,
 )
 from src.site_pages.schemas.search import SitePageSearchRequest, SitePageSearchResponse
+from src.site_pages.schemas.versions import SitePageVersionListQuery, SitePageVersionResponse
 from src.site_pages.service import site_page_service
 
 router = APIRouter()
@@ -78,21 +73,6 @@ async def search_pages(
     ctx: AuthContext = Depends(require_site),
 ) -> SitePageSearchResponse:
     return await site_page_service.search(db, ctx.site_id, body)
-
-
-@router.post("/site/pages")
-async def save_pages(
-    body: SitePageBatchRequest | SitePageCreateRequest,
-    response: Response,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SitePageBatchResult | SitePageResponse:
-    if isinstance(body, SitePageBatchRequest):
-        return await site_page_service.save_many(db, ctx.user_id, ctx.site_id, body)
-    response.status_code = 201
-    return SitePageResponse.model_validate(
-        await site_page_service.save(db, ctx.user_id, ctx.site_id, body)
-    )
 
 
 @router.get("/site/pages/by-url")
@@ -133,38 +113,24 @@ async def reach_pages(
     return await site_page_service.reach_pages(db, ctx.site_id, q.list, q.paging())
 
 
-@router.post("/site/pages/sweep")
-async def start_visit_sweep(
+@router.get("/site/page-versions")
+async def list_page_versions(
+    q: Annotated[SitePageVersionListQuery, Query()],
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
-) -> SitePageVisitSweepResult:
-    return await site_page_service.start_visit_sweep(db, ctx.site_id)
+) -> PaginatedApiResponse[SitePageVersionResponse]:
+    return await site_page_service.list_versions(db, ctx.site_id, q.filters(), q.paging())
 
 
-@router.post("/site/pages/prune")
-async def prune_pages(
+@router.get("/site/page-versions/{version_id}")
+async def get_page_version(
+    version_id: str,
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
-) -> SitePagePruneResult:
-    return await site_page_service.prune(db, ctx.site_id)
-
-
-@router.post("/site/pages/links")
-async def save_outlinks(
-    body: SitePageOutlinksRequest,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SitePageOutlinksResult:
-    return await site_page_service.save_outlinks(db, ctx.user_id, ctx.site_id, body)
-
-
-@router.post("/site/pages/graph")
-async def rebuild_graph(
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SitePageGraphResult:
-    await site_page_service.rebuild_graph(db, ctx.site_id)
-    return SitePageGraphResult()
+) -> SitePageVersionResponse:
+    return SitePageVersionResponse.model_validate(
+        await site_page_service.get_version(db, ctx.site_id, version_id)
+    )
 
 
 @router.get("/site/pages/{page_id}")

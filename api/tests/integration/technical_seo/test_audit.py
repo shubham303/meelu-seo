@@ -94,7 +94,8 @@ async def prepare(client, email, robots=CLEAN_ROBOTS):
     await signup(client, email)
     user_id = await user_id_of(email)
     r = await client.post(
-        "/api/v1/sites", json={"domain": "audit.example.com", "name": "Audit Example"}
+        "/api/v1/sites",
+        json={"markets": ["US"], "domain": "audit.example.com", "name": "Audit Example"},
     )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
@@ -352,7 +353,9 @@ async def test_summary_and_groups_read_the_latest_run(client, email):
 
 async def test_summary_before_any_audit(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "fresh.example.com", "name": "Fresh"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "fresh.example.com", "name": "Fresh"}
+    )
     assert r.status_code == 201
 
     r = await client.get("/api/v1/site/technical-seo/summary")

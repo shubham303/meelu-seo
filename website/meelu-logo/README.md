@@ -12,7 +12,7 @@ The wordmark is Fraunces Light, converted to outlines, so no font needs to be lo
 | Mark only (nav, loaders, avatars) | `svg/meelu-mark.svg` / `svg/meelu-mark-dark.svg` |
 | Mark below ~32px | `svg/meelu-mark-small.svg` (thicker ring) |
 | Wordmark only | `svg/meelu-wordmark.svg` / `svg/meelu-wordmark-dark.svg` |
-| Desktop app icon | `svg/meelu-app-icon.svg`, `png/meelu-app-icon-1024.png` |
+| App icon | `svg/meelu-app-icon.svg`, `png/meelu-app-icon-1024.png` |
 | Social / OG / email | `png/meelu-logo@4x.png`, `png/meelu-mark-1024.png` |
 
 ## Favicon setup

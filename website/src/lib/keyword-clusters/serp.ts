@@ -1,6 +1,6 @@
 import type { SerpPair } from "./types";
 
-export function normalizeUrl(raw: string): string {
+function normalizeUrl(raw: string): string {
   try {
     const url = new URL(raw);
     const host = url.hostname.toLowerCase().replace(/^www\./, "");

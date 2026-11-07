@@ -5,8 +5,8 @@ description: How to run a crawl, what Meelu reads, how to follow the progress an
 
 A **crawl** is when Meelu visits your website and reads its pages, one by one, like a search engine does. Every screen on the Site desk is built from what the crawl read. If the crawl is old, the screens are old too.
 
-<Callout type="info" title="Crawling runs in the desktop app">
-The crawl runs in the Meelu desktop app, from your own computer. Keep the app open while a crawl runs. A crawl uses no credits.
+<Callout type="info" title="Crawling is free">
+A crawl uses no credits.
 </Callout>
 
 ## Run your first crawl
@@ -21,14 +21,14 @@ The crawl runs in the Meelu desktop app, from your own computer. Keep the app op
 
 <Steps>
 <Step>
-### Open the Site desk
+### Open the Health view
 
-Open the Meelu desktop app and click **Site** in the sidebar.
+Open Meelu and click **Technical SEO** in the sidebar. It opens on the **Health** view.
 </Step>
 <Step>
 ### Click Crawl website
 
-Click **Crawl website** at the top right. If the site has been crawled before, the button says **Crawl again**.
+Click **Crawl website** at the top right of the Health view. If the site has been crawled before, the button says **Crawl again**.
 </Step>
 <Step>
 ### Watch the progress bar
@@ -38,9 +38,17 @@ A progress bar shows which step the crawl is on and how many pages it has read. 
 <Step>
 ### Read the result
 
-When the crawl ends, a short note says how many pages were read. The four numbers on the Site screen and the Pages, Internal links and Technical SEO screens update.
+When the crawl ends, a short note says how many pages were read. The numbers on the Health view and the Pages, Internal links and Technical SEO screens update.
 </Step>
 </Steps>
+
+## Meelu crawls every day
+
+You do not have to start crawls yourself. Meelu reads every website once a day on its own, so the screens stay current.
+
+- **Pages read in the last 12 hours are skipped.** This is true for the daily crawl and for a crawl you start. A crawl right after another one only reads pages that are new or due.
+- **Pages that need JavaScript are rendered.** If a page shows its text only after JavaScript runs, Meelu opens it in a browser and reads what a visitor sees.
+- **Every change is kept.** When a page's title, description, headings, text, status, canonical or schema changes, Meelu keeps the earlier version too. You can see how a page changed over time, not only how it looks today.
 
 ## What the crawl reads
 
@@ -74,30 +82,24 @@ Some pages are read but marked as not worth studying. They show a grey badge in 
 
 ## If no sitemap is found
 
-If Meelu cannot find a sitemap, a box appears under the crawl button. Paste your sitemap's full address, such as `https://example.com/sitemap.xml`, and click **Use this sitemap**. Meelu crawls with it and remembers it for later crawls. You can also add sitemaps in [the website record](/docs/site/website-profile).
+If Meelu cannot find a sitemap, a box appears under the crawl button. Paste your sitemap's full address, such as `https://example.com/sitemap.xml`, and click **Use this sitemap**. Meelu crawls with it and remembers it for later crawls. You can also add sitemaps in [the website record](/site/website-profile).
 
 ## If your firewall blocks the crawl
 
-The crawl reads your site from your computer, so a firewall or bot protection may treat it as a bot and block it. To let it through, use the **Crawl access token** in [the website record](/docs/site/website-profile#crawl-access-token).
+A firewall or bot protection may treat the crawl as a bot and block it. To let it through, use the **Crawl access token** in [the website record](/site/website-profile#crawl-access-token). The crawl identifies itself as `MeeluSEO/1.0 (+https://www.meelu.tech)`.
 
 ## Stopping a crawl
 
 Click **Stop crawl** while a crawl runs. The button shows **Stopping…** for a moment. Meelu keeps every page it has already read, so a stopped crawl is not wasted.
 
-## Daily crawls
-
-While the desktop app is open, Meelu crawls each of your sites again about once a day. It only does this for a site you have crawled at least once, and it crawls one site at a time. When a crawl started this way, the progress bar says **started on its daily schedule**.
-
-If the app is closed, no daily crawl happens. The next one starts soon after you open the app.
-
 <Callout type="idea" title="When to crawl by hand">
-Click **Crawl again** after you change your site, such as after you publish a new page, fix broken links or change your menu. Then the Internal links and Technical SEO screens show the new state, and suggestions you already acted on can be cleared.
+Click **Crawl again** after you change your site and do not want to wait for the daily crawl, such as after you publish a new page, fix broken links or change your menu. Then the Internal links and Technical SEO screens show the new state, and suggestions you already acted on can be cleared.
 </Callout>
 
 ## What each button does
 
 | Button | What it does |
 | --- | --- |
-| **Crawl website** / **Crawl again** | Starts a crawl of this site. Desktop app only. |
+| **Crawl website** / **Crawl again** | Starts a crawl of this site. |
 | **Stop crawl** | Stops the running crawl and keeps what it read. |
 | **Use this sitemap** | Crawls with the sitemap address you pasted and remembers it. |

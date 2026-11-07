@@ -1,9 +1,3 @@
-/**
- * A free tool that fetches a hundred pages on demand is a free proxy and a free
- * denial-of-service amplifier unless somebody counts. This counter lives in
- * memory: it resets when the server restarts and does not cross instances, so
- * treat it as a brake rather than a lock.
- */
 
 export const LIMITS = {
   perHour: 100,
@@ -82,7 +76,6 @@ export function takeSlot(key: string): Verdict {
   };
 }
 
-/** Best available caller identity behind the usual proxies. */
 export function clientKey(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for");
   const candidate =

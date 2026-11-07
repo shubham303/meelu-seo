@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Rebuild the docker images, restart the containers (api, agent server, worker,
-# dashboard), wait for the agent server, then start the app.
-#
-# Usage:
-#   scripts/rebuild-restart.sh            # docker compose up -d --build, then app dev
-#   scripts/rebuild-restart.sh --no-cache # force a full rebuild, ignoring layer cache
-#
-# See DOCKER.md for what each docker compose command does and when to reach
-# for --no-cache instead of the default cached rebuild.
 
 set -euo pipefail
 
@@ -16,32 +7,56 @@ export BUILDX_NO_DEFAULT_ATTESTATIONS=1
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-if [[ "${1:-}" == "--no-cache" ]]; then
-  echo "==> Rebuilding all images (no cache)"
-  docker compose build --no-cache
-  echo "==> Restarting containers"
-  docker compose up -d
-else
-  echo "==> Rebuilding changed images and restarting containers"
-  docker compose up -d --build
+if [[ -f .env ]]; then
+  while IFS='=' read -r name _; do
+    unset "$name"
+  done < <(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env)
 fi
+
+BUILD_ARGS=()
+RESTART_ALL=false
+for arg in "$@"; do
+  case "$arg" in
+    --no-cache) BUILD_ARGS=(--no-cache) ;;
+    --all) RESTART_ALL=true ;;
+    *)
+      echo "Usage: scripts/rebuild-restart.sh [--all] [--no-cache]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+wait_for() {
+  local name="$1" service="$2" port="$3" path="$4"
+  local url="http://$(docker compose port "$service" "$port")${path}"
+  for _ in $(seq 1 90); do
+    if curl -fsS --max-time 2 -o /dev/null "$url" 2>/dev/null; then
+      echo "==> ${name} up at ${url}"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "!! ${name} did not come up on ${url}. Check: docker compose logs ${service}" >&2
+  return 1
+}
+
+echo "==> Building images"
+docker compose build ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
+
+if [[ "$RESTART_ALL" == true ]]; then
+  echo "==> Stopping containers"
+  docker compose down --remove-orphans
+fi
+
+echo "==> Starting containers (only changed ones restart unless --all)"
+docker compose up -d --remove-orphans
+
+wait_for "API" api 8000 /healthz
+wait_for "Agent server" agent 8484 /health
+wait_for "Agent runner" agent-runner 8585 /health
+wait_for "Dashboard" dashboard 3000 /login
 
 echo "==> Container status"
 docker compose ps
 
-AGENT_HEALTH="http://127.0.0.1:${AGENT_PORT:-8484}/health"
-for _ in $(seq 1 60); do
-  if curl -fsS --max-time 2 "$AGENT_HEALTH" >/dev/null 2>&1; then
-    break
-  fi
-  sleep 1
-done
-if ! curl -fsS --max-time 2 "$AGENT_HEALTH" >/dev/null 2>&1; then
-  echo "!! Agent server did not come up on ${AGENT_HEALTH} — docker compose logs agent" >&2
-  exit 1
-fi
-echo "==> Agent server up at ${AGENT_HEALTH}"
-
-echo "==> Starting the app (cd app && npm run dev)"
-cd "$ROOT_DIR/app"
-npm run dev
+echo "==> Meelu is running at http://$(docker compose port dashboard 3000)"

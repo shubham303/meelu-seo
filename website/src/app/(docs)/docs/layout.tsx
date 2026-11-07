@@ -1,6 +1,7 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { Logo } from "@/components/logo";
 import { docsSource } from "@/lib/docs-source";
+import { site } from "@/lib/site";
 
 export default function DocsSectionLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -9,9 +10,10 @@ export default function DocsSectionLayout({ children }: { children: React.ReactN
       nav={{ title: <Logo size={20} />, url: "/" }}
       themeSwitch={{ enabled: false }}
       links={[
-        { text: "Pricing", url: "/pricing" },
-        { text: "Blog", url: "/blog" },
-        { text: "Download", url: "/download" },
+        { text: "Meelu", url: site.url },
+        { text: "Pricing", url: `${site.url}/pricing` },
+        { text: "Blog", url: `${site.url}/blog` },
+        { text: "Sign in", url: `${site.appUrl}/login` },
       ]}
     >
       {children}

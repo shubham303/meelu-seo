@@ -2,27 +2,21 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronsUpDown, Globe, Layers, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronsUpDown, Globe, Plus, Trash2 } from "lucide-react";
 import { Button, Field, IconButton, Input, Modal } from "@/components/ui";
+import { CountrySelect, browserCountry } from "@/components/country-select";
 import { bridge } from "@/components/agent/bridge";
-import { GLOBAL_HOME, WEBSITE_HOME } from "@/components/desks";
-import { GLOBAL, setCurrentSite } from "@/lib/current-site";
+import { WEBSITE_HOME } from "@/components/desks";
+import { setCurrentSite } from "@/lib/current-site";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
 import { useCredits } from "@/lib/use-credits";
 import { cn } from "@/lib/utils";
 import type { SiteProfile } from "@/lib/types";
 
-function pausedTitle(deletesAt: string | null | undefined): string {
-  if (!deletesAt) return "Paused: the workspace ran out of credits";
-  const day = new Date(deletesAt).toLocaleDateString(undefined, { dateStyle: "medium" });
-  return `Paused: the workspace ran out of credits. Add credits before ${day} or this website is deleted.`;
-}
-
-function PausedTag({ deletesAt }: { deletesAt?: string | null }) {
+function PausedTag() {
   return (
     <span
-      title={pausedTitle(deletesAt)}
+      title="Paused: the account ran out of credits. You can still read everything. Add credits and every website turns back on. Nothing is deleted."
       className="shrink-0 rounded border border-warn/40 bg-warn/10 px-1 text-[10px] leading-4 text-warn"
     >
       paused
@@ -33,19 +27,17 @@ function PausedTag({ deletesAt }: { deletesAt?: string | null }) {
 export function SiteSwitcher() {
   const { data: sites, refresh } = useApi<SiteProfile[]>("/api/v1/sites?page_size=100");
   const router = useRouter();
-  const isApp = useIsApp();
   const currentId = useCurrentSite();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<SiteProfile | null>(null);
 
   const list = useMemo(() => sites ?? [], [sites]);
-  const global = currentId === GLOBAL;
-  const current = global ? null : (list.find((s) => s.id === currentId) ?? list[0] ?? null);
+  const current = list.find((s) => s.id === currentId) ?? list[0] ?? null;
 
   useEffect(() => {
-    if (!global && current && current.id !== currentId) setCurrentSite(current.id);
-  }, [global, current, currentId]);
+    if (current && current.id !== currentId) setCurrentSite(current.id);
+  }, [current, currentId]);
 
   const added = useCallback(
     async (site: SiteProfile) => {
@@ -61,7 +53,7 @@ export function SiteSwitcher() {
       setOpen(false);
       if (id === currentId) return;
       setCurrentSite(id);
-      router.push(id === GLOBAL ? GLOBAL_HOME : WEBSITE_HOME);
+      router.push(WEBSITE_HOME);
     },
     [currentId, router],
   );
@@ -73,7 +65,7 @@ export function SiteSwitcher() {
           <Plus size={14} /> Add a website
         </Button>
         {adding && (
-          <AddSiteModal isApp={isApp} onClose={() => setAdding(false)} onAdded={added} />
+          <AddSiteModal onClose={() => setAdding(false)} onAdded={added} />
         )}
       </div>
     );
@@ -85,20 +77,16 @@ export function SiteSwitcher() {
         onClick={() => setOpen((o) => !o)}
         className="w-full flex items-center gap-2 rounded-lg border border-edge bg-panel2 px-2.5 py-2 text-left hover:border-edge2 transition-colors cursor-pointer"
       >
-        {global ? (
-          <Layers size={14} className="text-sub shrink-0" />
-        ) : (
-          <Globe size={14} className="text-accent shrink-0" />
-        )}
+        <Globe size={14} className="text-accent shrink-0" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="block text-sm text-ink truncate">
-              {global ? "Global" : current?.name}
+              {current?.name}
             </span>
-            {current?.status === "disabled" && <PausedTag deletesAt={current.deletesAt} />}
+            {current?.status === "disabled" && <PausedTag />}
           </span>
           <span className="block text-[11px] text-faint truncate">
-            {global ? "not about one website" : current?.domain}
+            {current?.domain}
           </span>
         </span>
         <ChevronsUpDown size={13} className="text-faint shrink-0" />
@@ -109,23 +97,6 @@ export function SiteSwitcher() {
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
           <div className="absolute left-2 right-2 z-40 mt-1 rounded-lg border border-edge bg-panel shadow-lg overflow-hidden">
             <ul className="max-h-64 overflow-y-auto py-1">
-              <li className="border-b border-edge">
-                <button
-                  onClick={() => pick(GLOBAL)}
-                  className={cn(
-                    "w-full flex items-center gap-2 px-2.5 py-2 text-left hover:bg-panel2 transition-colors cursor-pointer",
-                    global && "bg-accent-soft",
-                  )}
-                >
-                  <Check size={13} className={cn("shrink-0", global ? "text-accent" : "opacity-0")} />
-                  <span className="min-w-0">
-                    <span className="block text-sm text-ink">Global</span>
-                    <span className="block text-[11px] text-faint truncate">
-                      Activity
-                    </span>
-                  </span>
-                </button>
-              </li>
               {list.map((site) => (
                 <li key={site.id} className="group flex items-center">
                   <button
@@ -145,7 +116,7 @@ export function SiteSwitcher() {
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5">
                         <span className="block text-sm text-ink truncate">{site.name}</span>
-                        {site.status === "disabled" && <PausedTag deletesAt={site.deletesAt} />}
+                        {site.status === "disabled" && <PausedTag />}
                       </span>
                       <span className="block text-[11px] text-faint truncate">{site.domain}</span>
                     </span>
@@ -177,14 +148,14 @@ export function SiteSwitcher() {
         </>
       )}
 
-      {adding && <AddSiteModal isApp={isApp} onClose={() => setAdding(false)} onAdded={added} />}
+      {adding && <AddSiteModal onClose={() => setAdding(false)} onAdded={added} />}
 
       <DeleteSiteModal
         site={deleting}
         onClose={() => setDeleting(null)}
         onDeleted={async () => {
           await refresh();
-          if (deleting && deleting.id === currentId) setCurrentSite(GLOBAL);
+          if (deleting && deleting.id === currentId) setCurrentSite(null);
         }}
       />
     </div>
@@ -243,22 +214,21 @@ function DeleteSiteModal({
 }
 
 function AddSiteModal({
-  isApp,
   onClose,
   onAdded,
 }: {
-  isApp: boolean;
   onClose: () => void;
   onAdded: (site: SiteProfile) => Promise<void> | void;
 }) {
   const [domain, setDomain] = useState("");
   const [name, setName] = useState("");
+  const [country, setCountry] = useState(browserCountry);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const { data: credits } = useCredits();
   async function save() {
-    if (!domain.trim() || !name.trim()) {
-      setErr("Both the domain and a name, please.");
+    if (!domain.trim() || !name.trim() || !country) {
+      setErr("The domain, a name and a country, please.");
       return;
     }
     setBusy(true);
@@ -266,9 +236,9 @@ function AddSiteModal({
     try {
       const site = await api<SiteProfile>("/api/v1/sites", {
         method: "POST",
-        body: { domain, name },
+        body: { domain, name, markets: [country] },
       });
-      if (isApp) void bridge()?.describeSite?.(site.id);
+      void bridge()?.describeSite(site.id);
       await onAdded(site);
       onClose();
     } catch (e) {
@@ -296,16 +266,23 @@ function AddSiteModal({
         <Field label="Business name">
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Example Co" />
         </Field>
+        <Field
+          label="Country"
+          hint="Where your customers search. Keyword volumes and search results are looked up for this country."
+        >
+          <CountrySelect value={country} onChange={setCountry} />
+        </Field>
         {credits?.billingEnabled !== false && (
           <p className="text-xs text-faint">
-            A website costs 0.5 credits a day, charged when you add it and every 24 hours after.
-            It pauses if the balance runs out and picks up again once you top up.
+            One website costs $0.50 a day; with 2–10 websites each costs $0.30 a day, and with
+            11 or more $0.20. The account is charged once a day for all of them, and adding one
+            charges the difference for the rest of today. If the balance can&apos;t cover a day,
+            every website pauses until you top up. Nothing is deleted.
           </p>
         )}
         <p className="text-xs text-faint">
-          {isApp
-            ? "That's all we need — your coworker reads the homepage and writes up what the site is about in the background, and the crawl starts from the Technical SEO desk."
-            : "Next you'll crawl it from the Technical SEO desk. In the Meelu app your coworker then writes up what the site is about."}
+          That&apos;s all we need — your coworker reads the homepage and writes up what the site is
+          about in the background.
         </p>
         {err && <p className="text-sm text-bad">{err}</p>}
         <div className="flex justify-end gap-2">

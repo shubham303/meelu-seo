@@ -15,14 +15,14 @@ faq:
   - question: "How much does Writesonic cost?"
     answer: "Starter is $99 a month, or $79 a month billed yearly, with ChatGPT, Gemini and Google AI Overviews tracking, 50 prompts a day, 15 AI articles a month and 10 site audits of 100 pages each. Basic is $249 a month and Growth $499 a month. There is a 7-day free trial with no card."
   - question: "How much does Meelu cost?"
-    answer: "0.5 credits (50 US cents) a day per website, about $15 a month, plus AI model calls and data at cost. Your first website is free for the first day."
+    answer: "0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus AI model calls and data at cost. Your first website is free for the first day."
 ---
 
 ## The short answer
 
 Writesonic calls itself an AI search growth engine. It tracks how ChatGPT, Gemini and Google's AI Overviews answer the prompts you care about, ranks fixes in an Action Center on higher plans, writes long articles, and audits your site. It connects to Search Console, Ahrefs and many content management systems. Starter is described as for solo founders and first marketing hires, and Growth for marketing teams of 3 to 10.
 
-Meelu is a desktop app for founders and marketers. It crawls your site, reads your Search Console and Analytics data, checks what ChatGPT, Claude and Google's AI Overview say for the questions you track, and tells you what to do next with the evidence. The same app writes pages for your site.
+Meelu is a web app for founders and marketers. It crawls your site, reads your Search Console and Analytics data, checks what ChatGPT, Claude and Google's AI Overview say for the questions you track, and tells you what to do next with the evidence. The same app writes pages for your site.
 
 ## Meelu vs Writesonic at a glance
 
@@ -34,8 +34,8 @@ Meelu is a desktop app for founders and marketers. It crawls your site, reads yo
 | Site crawl | Up to 10,000 pages, with JavaScript rendering checks | Site audits of 100, 1,200 or 2,500 pages, depending on plan |
 | Content | Drafts pages for your site from your own data | AI article writer and content agent |
 | Changes to your site | Never. You publish, or Meelu saves a draft in Webflow, Contentful or WordPress.com | Writes to your CMS when you approve a fix, and auto-applies some site audit fixes |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $99 a month, or $79 billed yearly |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $99 a month, or $79 billed yearly |
 
 ## Where Writesonic is better
 
@@ -47,10 +47,10 @@ Meelu is a desktop app for founders and marketers. It crawls your site, reads yo
 
 - **It checks your page, not just the answer.** For each question, Meelu marks which points your page answers, partly answers or misses, and links that to your Google ranking.
 - **A bigger crawl for the price.** Up to 10,000 pages, plus Googlebot rendering checks on desktop and mobile that you start yourself.
-- **Price.** About $15 a month per website, with AI and data at what they cost.
+- **Price.** About $15 a month for one website, with AI and data at what they cost.
 
 ## Pricing
 
 Writesonic Starter is $99 a month, or $79 a month billed yearly. Basic is $249 a month ($199 yearly) and Growth $499 a month ($399 yearly). Enterprise is priced on request. There is a 7-day free trial with no card and a 7-day refund.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.

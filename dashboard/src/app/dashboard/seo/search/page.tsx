@@ -1,22 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2, RotateCw, Search as SearchIcon } from "lucide-react";
+import { ArrowLeft, RotateCw, Search as SearchIcon } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
-import { api, useApi, useCurrentSite } from "@/lib/use-api";
+import { api, useApi } from "@/lib/use-api";
+import {
+  ConnectGoogleCard,
+  PickerShell,
+  PropertyOption,
+  SyncButton,
+  SyncProgress,
+  SyncStatus,
+  useGoogleSources,
+  useSyncJobs,
+} from "@/features/google-sync/google-sync";
 import { IndexationSection, type GooglePrefers } from "../indexation";
 import { AskButton } from "@/app/dashboard/ask-button";
 import * as chips from "@/features/prompt-chips/seo";
 import { LineChart, type ChartSeries } from "./line-chart";
-import {
-  canInspectUrls,
-  inspectPageUrl,
-  useGscConnected,
-  useSearchSync,
-  type GscProperty,
-} from "./sync";
 
 interface Totals {
   clicks: number;
@@ -154,10 +157,18 @@ interface SelectedPage {
 }
 
 export default function SearchPerformancePage() {
-  const siteId = useCurrentSite();
   const { data: overview, error: overviewError, refresh } = useApi<Overview>("/api/v1/site/search-data");
-  const sync = useSearchSync(siteId, refresh, overview?.active?.id ?? null);
-  const gsc = useGscConnected();
+  const google = useGoogleSources();
+  const gsc = google.find("search-console");
+  const refreshGoogle = google.refresh;
+  const refreshAll = useCallback(() => {
+    void refresh();
+    void refreshGoogle();
+  }, [refresh, refreshGoogle]);
+  const sync = useSyncJobs("/api/v1/site/search-data", refreshAll);
+  const [changingProperty, setChangingProperty] = useState(false);
+  const connected = gsc?.connected === true;
+  const showPicker = connected && !sync.active && (!gsc?.property || changingProperty);
 
   const [range, setRange] = useState(90);
   const [metric, setMetric] = useState<MetricKey>("clicks");
@@ -199,12 +210,7 @@ export default function SearchPerformancePage() {
         }
         actions={
           <div className="flex items-center gap-2">
-            {overview?.hasData && sync.canSync && (
-              <Button variant="outline" disabled={sync.running} onClick={() => void sync.start()}>
-                {sync.running && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {sync.running ? "Syncing…" : "Sync now"}
-              </Button>
-            )}
+            {connected && <SyncButton sync={sync} hasData={!!overview?.hasData} />}
             <AskButton
               title="Ask — Search"
               hint="Ask about the measured search data — what changed, what dropped, what is close."
@@ -217,21 +223,25 @@ export default function SearchPerformancePage() {
       />
 
       <div className="space-y-4">
-        {gsc.connected === false && (
-          <ConnectGscCard onConnect={sync.connectGsc} onConnected={gsc.markConnected} />
+        {gsc && !gsc.connected && (
+          <ConnectGoogleCard
+            source="search-console"
+            status={gsc}
+            title="Search Console is not connected"
+            reason="Syncing search data and checking index status need a Google account with access to this site. You sign in with Google in a new tab; after that Meelu syncs every day on its own."
+            onStarted={() => void google.refresh()}
+          />
         )}
-        {sync.running && <SyncProgressBar sync={sync} />}
-        {sync.error && <Card className="border-bad/40 bg-bad/5 p-3 text-sm">{sync.error}</Card>}
-        {sync.candidates && (
-          <PropertyPicker
-            candidates={sync.candidates}
-            onPicked={async (property) => {
-              await api("/api/v1/site/search-data/property", {
-                method: "POST",
-                body: { property },
-              });
-              sync.clearCandidates();
-              void sync.start();
+        <SyncProgress sync={sync} noun="search data" />
+        <SyncStatus sync={sync} />
+        {showPicker && (
+          <SearchPropertyPicker
+            current={gsc?.property ?? null}
+            onCancel={gsc?.property ? () => setChangingProperty(false) : undefined}
+            onPicked={async () => {
+              setChangingProperty(false);
+              refreshAll();
+              await sync.start();
             }}
           />
         )}
@@ -241,19 +251,17 @@ export default function SearchPerformancePage() {
           <Card className="border-bad/40 bg-bad/5 p-3 text-sm">{overviewError}</Card>
         )}
 
-        {overview && !overview.hasData && !sync.running && (
+        {overview && !overview.hasData && (
           <EmptyState
             icon={SearchIcon}
             title="No search data yet"
             hint={
-              sync.canSync
-                ? "The first sync imports 16 months of Search Console data — every query, every page, every day. It runs from this machine and costs nothing."
-                : "Syncing runs in the Meelu app, where the Search Console connection lives. Open the app to import 16 months of data."
+              connected
+                ? "The first sync imports 16 months of Search Console data — every query, every page, every day. After that Meelu syncs every day on its own."
+                : "Connect Search Console and the first sync imports 16 months of data — every query, every page, every day."
             }
             action={
-              sync.canSync ? (
-                <Button onClick={() => void sync.start()}>Import 16 months of search data</Button>
-              ) : undefined
+              connected && !sync.active ? <SyncButton sync={sync} hasData={false} /> : undefined
             }
           />
         )}
@@ -284,27 +292,41 @@ export default function SearchPerformancePage() {
 
             {overview.indexation && (
               <IndexationSection
-                siteId={siteId}
                 counts={overview.indexation}
                 neverChecked={overview.neverChecked ?? 0}
                 googlePrefers={overview.googlePrefers ?? []}
                 verdict={overview.contentQualityVerdict ?? null}
-                onChanged={refresh}
               />
             )}
             <StrikingDistance />
             <PagesTable
-              siteId={siteId}
               range={range}
               selected={selected}
               onToggle={toggleSelect}
-              onInspected={refresh}
+              canInspect={connected && !!gsc?.property}
+              onInspected={() => void refresh()}
             />
             <QueriesTable range={range} selected={selected} />
 
             <p className="text-xs text-faint">
-              Property {overview.property} — chosen by you. Positions are impression-weighted
-              averages from Search Console, not live checks.
+              Property {overview.property} — chosen by you
+              {connected && !changingProperty && (
+                <>
+                  {" "}
+                  (
+                  <button
+                    type="button"
+                    onClick={() => setChangingProperty(true)}
+                    className="cursor-pointer underline-offset-2 hover:text-ink hover:underline"
+                  >
+                    change
+                  </button>
+                  )
+                </>
+              )}
+              . Meelu syncs it every day and keeps every day it has synced, beyond Search
+              Console&apos;s own 16 months. Positions are impression-weighted averages from Search
+              Console, not live checks.
             </p>
           </>
         )}
@@ -508,16 +530,16 @@ function SortHeader({
 }
 
 function PagesTable({
-  siteId,
   range,
   selected,
   onToggle,
+  canInspect,
   onInspected,
 }: {
-  siteId: string | null;
   range: number;
   selected: SelectedPage[];
   onToggle: (url: string) => void;
+  canInspect: boolean;
   onInspected: () => void;
 }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
@@ -551,24 +573,25 @@ function PagesTable({
     setOffset(0);
   };
 
-  const inspect = async (url: string) => {
-    setInspecting(url);
-    setInspectError(null);
-    const res = await inspectPageUrl(siteId, url);
-    setInspecting(null);
-    if (res?.error) setInspectError(res.error);
-    else {
-      await refresh();
-      onInspected();
-    }
-  };
-
   const isSelected = (url: string) =>
     selected.some((s) => stripSlash(s.url) === stripSlash(url));
   const slotOf = (url: string) =>
     selected.find((s) => stripSlash(s.url) === stripSlash(url))?.slot;
   const atCap = selected.length >= MAX_COMPARE;
-  const canInspect = canInspectUrls();
+
+  const inspect = async (url: string) => {
+    setInspecting(url);
+    setInspectError(null);
+    try {
+      await api("/api/v1/site/google/search-console/inspect", { method: "POST", body: { url } });
+      await refresh();
+      onInspected();
+    } catch (e) {
+      setInspectError(e instanceof Error ? e.message : "The inspection failed");
+    } finally {
+      setInspecting(null);
+    }
+  };
 
   return (
     <Card>
@@ -802,111 +825,6 @@ function Pager({
   );
 }
 
-function ConnectGscCard({
-  onConnect,
-  onConnected,
-}: {
-  onConnect: () => Promise<Record<string, unknown> | { error: string } | undefined> | undefined;
-  onConnected: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <Card className="border-warn/40 bg-warn/5 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-ink">Search Console is not connected</p>
-          <p className="mt-0.5 text-sm text-sub">
-            Syncing search data and checking index status need a Google account with access to
-            this site. The connection stays on this device.
-          </p>
-          {error && <p className="mt-1 text-sm text-bad">{error}</p>}
-        </div>
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            const res = await onConnect();
-            setBusy(false);
-            if (!res) return;
-            if ("error" in res) setError(String(res.error));
-            else onConnected();
-          }}
-        >
-          {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {busy ? "Connecting…" : "Connect Search Console"}
-        </Button>
-      </div>
-    </Card>
-  );
-}
-
-function SyncProgressBar({ sync }: { sync: ReturnType<typeof useSearchSync> }) {
-  const p = sync.progress;
-  const done = (p?.phase === "inspect" ? p.pagesInspected : p?.daysDone) ?? 0;
-  const total = (p?.phase === "inspect" ? p.pagesTotal : p?.daysTotal) ?? 0;
-  const label =
-    p?.phase === "inspect"
-      ? `Checking index status — ${done} of ${total || "…"} pages`
-      : total
-        ? `Importing search data — day ${done} of ${total}${p?.day ? ` (${p.day})` : ""}`
-        : "Importing search data…";
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel2">
-        <div
-          className={`h-full rounded-full bg-accent transition-[width] duration-500 ${total ? "" : "animate-pulse"}`}
-          style={{ width: total ? `${Math.max(2, (done / total) * 100)}%` : "100%" }}
-        />
-      </div>
-      <span className="shrink-0 text-xs text-sub">{label}</span>
-      <button
-        className="shrink-0 cursor-pointer text-xs text-sub underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
-        onClick={() => void sync.stop()}
-        disabled={sync.stopping}
-      >
-        {sync.stopping ? "Stopping…" : "Stop"}
-      </button>
-    </div>
-  );
-}
-
-function PropertyPicker({
-  candidates,
-  onPicked,
-}: {
-  candidates: GscProperty[];
-  onPicked: (property: string) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <Card>
-      <p className="text-sm font-medium text-ink">Which property is authoritative?</p>
-      <p className="mt-1 text-sm text-sub">
-        Search Console has more than one property for this site. Domain and URL-prefix
-        properties report different numbers — pick the one to trust.
-      </p>
-      <div className="mt-3 flex flex-col gap-2">
-        {candidates.map((c) => (
-          <button
-            key={c.siteUrl}
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              onPicked(c.siteUrl);
-            }}
-            className="flex items-center justify-between rounded-lg border border-edge2 px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-panel2 disabled:opacity-50"
-          >
-            <span>{c.siteUrl}</span>
-            <Badge>{c.permissionLevel}</Badge>
-          </button>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 function StrikingDistance() {
   const { data } = useApi<{ rows: QueryRow[]; total: number }>(
     "/api/v1/site/search-data/queries?view=striking&limit=8",
@@ -956,5 +874,75 @@ function StrikingDistance() {
         different from one sitting there with forty — the Internal links desk has the link insertions.
       </p>
     </Card>
+  );
+}
+
+interface SearchConsoleProperty {
+  siteUrl: string;
+  permissionLevel: string;
+}
+
+function SearchPropertyPicker({
+  current,
+  onCancel,
+  onPicked,
+}: {
+  current: string | null;
+  onCancel?: () => void;
+  onPicked: () => Promise<void>;
+}) {
+  const { data, error } = useApi<{
+    properties: SearchConsoleProperty[];
+    matching: SearchConsoleProperty[];
+  }>("/api/v1/site/google/search-console/properties");
+  const [busy, setBusy] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const shown = data ? (data.matching.length > 0 ? data.matching : data.properties) : [];
+  const hint = !data
+    ? "Loading the properties this Google account can read…"
+    : data.matching.length > 1
+      ? "Search Console has more than one property for this site. Domain and URL-prefix properties report different numbers — pick the one to trust."
+      : data.matching.length === 1
+        ? "One property matches this site. Pick it, or start a sync and Meelu chooses it for you."
+        : "No property matches this site's domain. These are the properties this Google account can read — pick the one that reports on this site, or connect a different account.";
+  return (
+    <PickerShell
+      title="Which Search Console property is authoritative?"
+      hint={hint}
+      loading={!data && !error}
+      error={pickError ?? error}
+      onCancel={onCancel}
+    >
+      {shown.map((p) => (
+        <PropertyOption
+          key={p.siteUrl}
+          label={p.siteUrl}
+          detail={p.siteUrl === current ? "current" : undefined}
+          badge={p.permissionLevel}
+          disabled={busy}
+          onPick={async () => {
+            setBusy(true);
+            setPickError(null);
+            try {
+              await api("/api/v1/site/search-data/property", {
+                method: "POST",
+                body: { property: p.siteUrl },
+              });
+              await onPicked();
+            } catch (e) {
+              setPickError(e instanceof Error ? e.message : "Could not save the property");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      ))}
+      {data && shown.length === 0 && (
+        <p className="text-sm text-sub">
+          This Google account can read no Search Console property. Connect an account that has
+          access to this site.
+        </p>
+      )}
+    </PickerShell>
   );
 }

@@ -14,7 +14,6 @@ from src.agent_scope.registry import (
 from src.agent_scope.schemas import AgentScopeResponse, DeskOffer
 from src.connected_apps.catalog import DESKS as ACCOUNT_DESKS
 from src.core.orm import Base
-from src.settings import settings
 from src.sites.repository import sites
 
 ACCOUNTS_PROMPT = """
@@ -22,10 +21,6 @@ ACCOUNTS_PROMPT = """
 ## The user's own accounts
 
 The {desks} desks act inside accounts the user connects: draft emails and newsletters, sent email, CMS drafts and live Webflow items, new CRM contacts, Notion and Google Docs pages, posts and replies on Reddit and LinkedIn, and new issues and issue comments in GitHub, Linear or Jira. When the user asks for one of those, load that desk; if the account is not connected yet, it hands you a sign-in link for the user. Where this prompt says Meelu never sends, posts or publishes, that means never on its own: through those desks you act only when the user asks, and the user approves each write. No desk can send a LinkedIn direct message or post on X; say so plainly when asked."""
-
-
-def desk_enabled(name: str) -> bool:
-    return name != "local-seo" or settings.local_seo_enabled
 
 
 class AgentScopeService:
@@ -78,7 +73,7 @@ class AgentScopeService:
     def resolve_extra_desks(self, scope: AgentScope, desks: str) -> list[str]:
         requested = list(dict.fromkeys(part.strip() for part in desks.split(",") if part.strip()))
         for name in requested:
-            if name not in LOADABLE_DESKS or not desk_enabled(name):
+            if name not in LOADABLE_DESKS:
                 raise HTTPException(
                     400, f"Unknown desk {name!r}. Loadable: {', '.join(sorted(LOADABLE_DESKS))}."
                 )
@@ -138,7 +133,7 @@ class AgentScopeService:
             desks=[
                 DeskOffer(name=name, blurb=blurb, brief=self.desk_brief(name))
                 for name, blurb in sorted(DESK_BLURBS.items())
-                if name not in loaded and desk_enabled(name)
+                if name not in loaded
             ],
             system_prompt=scope.system_prompt(site)
             + self.render_tables(tables)

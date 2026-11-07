@@ -7,12 +7,10 @@ import { gsap, useGSAP, Reveal } from "@/components/animate";
 import { Logo } from "@/components/logo";
 import { Button, Card, Field, Input, Textarea } from "@/components/ui";
 import { api } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
 import type { UserProfile } from "@/lib/types";
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const isApp = useIsApp();
   const stepRef = useRef<HTMLDivElement>(null);
 
   const [fullName, setFullName] = useState("");
@@ -162,8 +160,7 @@ export default function OnboardingPage() {
                 <div className="flex items-start gap-3">
                   <BrainCircuit className="text-accent shrink-0 mt-0.5" size={16} />
                   <p className="text-xs text-sub leading-relaxed">
-                    Only your name is needed now — the rest you can fill in later from Settings
-                    {isApp ? ", or by asking your coworker to set it up" : ""}. Next, add the
+                    Only your name is needed now — the rest you can fill in later from Settings, or by asking your coworker to set it up. Next, add the
                     website you want worked on from the switcher at the top of the dashboard.
                   </p>
                 </div>

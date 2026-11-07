@@ -15,8 +15,6 @@ dist/
 # Next.js, in dashboard/.
 .next/
 out/
-# Electron packaging, if app/ is ever built for distribution.
-release/
 *.tsbuildinfo
 
 # ---------- api (Python + uv) ----------
@@ -49,7 +47,6 @@ images/
 .backups/
 
 build/
-app/oauth-client.json
 
 temp.txt
 

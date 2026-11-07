@@ -3,7 +3,7 @@
 import type { Crawl } from "./tracked";
 
 export function CrawlProgress({ crawl }: { crawl: Crawl }) {
-  const { status, running, stopping } = crawl;
+  const { status, running } = crawl;
   if (!running) return null;
 
   const fetched = status?.fetched ?? 0;
@@ -13,17 +13,19 @@ export function CrawlProgress({ crawl }: { crawl: Crawl }) {
   const share = total > 0 ? Math.min(99, Math.round((fetched / total) * 100)) : null;
 
   const scheduled = status?.trigger === "schedule";
-
-  const stage = stopping
-    ? "Stopping — the pages already read are kept"
-    : status?.phase === "links"
-      ? "Following links the sitemap did not list"
-      : status?.phase === "sitemap"
-        ? "Reading the pages the sitemap lists"
-        : "Reading the sitemap and robots.txt";
+  const firstCrawl = status?.trigger === "site_added";
+  const stage =
+    status?.state === "queued"
+      ? "Waiting to start"
+      : status?.state === "cancelling"
+        ? "Stopping"
+        : fetched === 0
+          ? "Reading the sitemap and robots.txt"
+          : "Reading pages";
 
   const aside = [
     scheduled && "started on its daily schedule",
+    firstCrawl && "started when the website was added",
     queued > 0 && `${queued} still queued`,
     discovered > fetched && `${discovered} found so far`,
   ].filter(Boolean) as string[];

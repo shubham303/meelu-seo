@@ -1,10 +1,3 @@
-"""Descriptive / exploratory analytics family.
-
-profile, detect_outliers, association_matrix. Foundation for everything and the
-context a future agent reads to understand a table. Libraries: pandas, numpy,
-scipy (skew/kurtosis), with association_matrix delegating to analyze_association.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -18,19 +11,10 @@ from ..shared.results import Result
 from .association import analyze_association
 from .dtypes import classify_column
 
-# Column types that participate in the pairwise association matrix.
 _ASSOCIABLE = {"continuous", "categorical_nominal", "categorical_ordinal"}
 
 
 def profile(store: Any) -> Result:
-    """Profile every column: type, missingness, cardinality, distribution, range.
-
-    Args:
-        store: The Store instance holding the table.
-
-    Returns:
-        Result whose ``values`` maps each column name to its per-column stats.
-    """
     frame = store.get_frame()
     n_rows = int(frame.shape[0])
     columns: dict[str, Any] = {}
@@ -63,8 +47,6 @@ def profile(store: Any) -> Result:
 
         columns[name] = stats_dict
 
-    # Honesty seam: a profile is a faithful summary of the data as given, so it
-    # earns high trust — the only caveat is what a summary can and can't tell you.
     caveats = [
         "This is a straight summary of the data as supplied — it describes what's "
         "there, not whether the values are correct or how they came to be.",
@@ -92,23 +74,6 @@ def profile(store: Any) -> Result:
 
 
 def detect_outliers(store: Any, column: str) -> Result:
-    """Flag outliers in a numeric column via IQR and z-score, write the flags back.
-
-    A row is flagged if either method flags it. Two columns are written back so
-    follow-ups stay ordinary queries:
-
-    - ``<column>_is_outlier`` (boolean): the union of both methods.
-    - ``<column>_outlier_method`` (text): which method(s) flagged the row —
-      ``"iqr"``, ``"zscore"``, or ``"both"``; ``None`` for non-outliers. This lets
-      an agent ask "show only the z-score-flagged rows" without re-running anything.
-
-    Args:
-        store: The Store instance holding the table.
-        column: Name of the numeric column to analyze.
-
-    Returns:
-        Result with per-method counts, the thresholds used, and the flag column names.
-    """
     kind = classify_column(column, store)
     if kind != "continuous":
         raise ValueError(f"detect_outliers needs a continuous column; {column!r} is {kind!r}.")
@@ -129,8 +94,6 @@ def detect_outliers(store: Any, column: str) -> Result:
     z_flag = z_flag.fillna(False)
     combined = iqr_flag | z_flag
 
-    # Per-row attribution: which method(s) caught each outlier (None if neither),
-    # so "which rows did only z-score flag?" is a plain query on the written column.
     both = iqr_flag & z_flag
     method = np.where(both, "both", np.where(iqr_flag, "iqr", np.where(z_flag, "zscore", None)))
 
@@ -141,7 +104,6 @@ def detect_outliers(store: Any, column: str) -> Result:
 
     n_both = int(both.sum())
 
-    # Honesty seam: trust scales with how many real values we had to judge against.
     n_usable = int(values.notna().sum())
     trust = honesty.from_sample_size(n_usable, low=30, moderate=100, label="values")
     trust = honesty.with_caveats(
@@ -173,29 +135,10 @@ def detect_outliers(store: Any, column: str) -> Result:
 
 
 def association_matrix(store: Any) -> Result:
-    """Compute pairwise association strength across all associable column pairs.
-
-    Each pair is routed through analyze_association, so every cell uses the
-    dtype-appropriate test. The matrix stores the effect size (a 0..1-ish
-    strength) for each pair; the per-pair method used is recorded in metadata.
-
-    Args:
-        store: The Store instance holding the table.
-
-    Returns:
-        Result with a symmetric strength matrix and the measure/method per pair.
-    """
-    # Skip derived annotations (outlier flags, cluster labels, predictions): they
-    # are computed columns, not real variables, so their association with the
-    # source data is an artifact rather than a finding. See write_back_column.
-    get_derived = getattr(store, "derived_columns", None)
-    derived = get_derived() if get_derived else set()
+    derived = store.derived_columns()
     cols = [
         c for c in store.columns() if c not in derived and classify_column(c, store) in _ASSOCIABLE
     ]
-    # Uncomputed/skipped cells stay None (not np.nan) so Result.values serializes
-    # to valid, lossless JSON — a bare NaN token is invalid JSON and model_dump_json
-    # would otherwise coerce it to null, erasing the not-computed distinction.
     matrix = {a: {b: (1.0 if a == b else None) for b in cols} for a in cols}
     methods: dict[str, str] = {}
 
@@ -207,11 +150,9 @@ def association_matrix(store: Any) -> Result:
                 strength = None if effect is None else float(effect)
                 matrix[a][b] = matrix[b][a] = strength
                 methods[f"{a}__{b}"] = res.method
-            except Exception as exc:  # a single bad pair shouldn't sink the matrix
+            except Exception as exc:
                 methods[f"{a}__{b}"] = f"skipped: {exc}"
 
-    # Honesty seam: trust from the table size (fewer rows → noisier cells), with
-    # the association-is-not-causation warning made mandatory for the whole matrix.
     n_rows = int(store.get_frame().shape[0])
     trust = honesty.from_sample_size(n_rows, low=30, moderate=100, label="rows")
     trust = honesty.with_caveats(

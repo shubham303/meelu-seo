@@ -138,7 +138,8 @@ async def scope_client():
 
 async def make_site(client):
     r = await client.post(
-        "/api/v1/sites", json={"domain": "acmecoffeegear.example", "name": "Acme Coffee Gear"}
+        "/api/v1/sites",
+        json={"markets": ["US"], "domain": "acmecoffeegear.example", "name": "Acme Coffee Gear"},
     )
     assert r.status_code == 201, r.text
     return r.json()["data"]

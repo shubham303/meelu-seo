@@ -1,11 +1,10 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any, Literal
 
 import pycountry
-from pydantic import Field, computed_field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
-from src.settings import settings
 from src.sites.host import read_host
 
 SiteSort = Literal["created", "name", "domain", "crawled"]
@@ -43,11 +42,13 @@ def country_codes(value: Any) -> list[str]:
     if not isinstance(value, list):
         raise ValueError("markets must be an array of two-letter country codes.")
     codes = [str(v).strip().upper() for v in value if str(v or "").strip()]
-    codes = ["GB" if c == "UK" else c for c in codes]
+    codes = list(dict.fromkeys("GB" if c == "UK" else c for c in codes))
     unknown = [c for c in codes if pycountry.countries.get(alpha_2=c) is None]
     if unknown:
         raise ValueError(f"{', '.join(unknown)} is not a two-letter country code such as US or GB.")
-    return list(dict.fromkeys(codes))
+    if len(codes) != 1:
+        raise ValueError("Choose the one country this website targets.")
+    return codes
 
 
 def language_code(value: Any) -> str | None:
@@ -78,7 +79,7 @@ class SiteFilters(RequestModel):
 class SiteCreateRequest(RequestModel):
     domain: str
     name: str
-    markets: list[str] = Field(default_factory=list)
+    markets: list[str]
     language: str | None = None
     repo_url: str | None = None
     summary: str | None = None
@@ -200,10 +201,16 @@ class SiteRecord(EntityModel):
     crawler_access: Any | None = None
     host_variants: Any | None = None
     last_crawled_at: JsDateTime | None = None
+    crawl_token: str | None = None
     gsc_property: str | None = None
     ga_property: str | None = None
     created_at: JsDateTime
     updated_at: JsDateTime
+
+
+class SiteCrawlTokenResponse(EntityModel):
+    token: str
+    header: str = "X-Meelu-Crawl"
 
 
 class SiteResponse(EntityModel):
@@ -212,13 +219,6 @@ class SiteResponse(EntityModel):
     name: str
     status: SiteStatus
     paused_at: JsDateTime | None = None
-
-    @computed_field
-    @property
-    def deletes_at(self) -> JsDateTime | None:
-        if self.paused_at is None:
-            return None
-        return self.paused_at + timedelta(days=settings.sites_paused_retention_days)
 
     markets: list[str]
     language: str | None = None
@@ -249,13 +249,6 @@ class SiteListItemResponse(EntityModel):
     name: str
     status: SiteStatus
     paused_at: JsDateTime | None = None
-
-    @computed_field
-    @property
-    def deletes_at(self) -> JsDateTime | None:
-        if self.paused_at is None:
-            return None
-        return self.paused_at + timedelta(days=settings.sites_paused_retention_days)
 
     markets: list[str]
     language: str | None = None

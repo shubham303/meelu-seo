@@ -12,7 +12,8 @@ if not any(getattr(route, "path", "").startswith("/api/v1/content") for route in
 async def workspace(client, email):
     await signup(client, email)
     r = await client.post(
-        "/api/v1/sites", json={"domain": "coffee.example.com", "name": "Coffee Gear"}
+        "/api/v1/sites",
+        json={"markets": ["US"], "domain": "coffee.example.com", "name": "Coffee Gear"},
     )
     assert r.status_code == 201, r.text
     return r.json()["data"]

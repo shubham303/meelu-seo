@@ -6,7 +6,7 @@ from tests.integration.site_pages.conftest import save_links, save_page, save_pa
 
 async def test_crawl_known_pages_and_counts(client, site):
     await save_pages(
-        client,
+        site,
         [
             {
                 "url": "https://example.com/done",
@@ -30,9 +30,7 @@ async def test_crawl_known_pages_and_counts(client, site):
     by_url = {p.url: p.model_dump(mode="json", by_alias=True) for p in known}
     done = by_url["https://example.com/done"]
     assert done["contentHash"] == "h"
-    assert done["etag"] == "W/1"
-    assert done["lastModified"] == "Mon, 01 Jan 2024 00:00:00 GMT"
-    assert done["inlinks"] == 0
+    assert done["lastCrawledAt"] == "2024-01-01T00:00:00.000Z"
 
     pending = by_url["https://example.com/pending"]
     assert "contentHash" not in pending
@@ -40,14 +38,14 @@ async def test_crawl_known_pages_and_counts(client, site):
 
 async def test_outlinks_resolve_to_pages_and_report_the_rest(client, site):
     await save_pages(
-        client,
+        site,
         [
             {"url": "https://example.com/", "status": 200},
             {"url": "https://example.com/known", "status": 200},
         ],
     )
     result = await save_links(
-        client,
+        site,
         [
             {
                 "url": "https://example.com/",
@@ -74,7 +72,7 @@ async def test_outlinks_resolve_to_pages_and_report_the_rest(client, site):
 
 async def test_external_links_live_on_the_page(client, site):
     saved = await save_page(
-        client,
+        site,
         url="https://example.com/",
         status=200,
         externalLinks=[
@@ -111,7 +109,7 @@ async def test_external_links_live_on_the_page(client, site):
 
 async def test_stamp_sitemap_presence(client, site):
     await save_pages(
-        client,
+        site,
         [
             {"url": "https://example.com/a", "status": 200, "inSitemap": True},
             {"url": "https://example.com/b", "status": 200},

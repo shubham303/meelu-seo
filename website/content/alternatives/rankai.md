@@ -15,14 +15,14 @@ faq:
   - question: "How much does RankAI cost?"
     answer: "RankAI has a free plan that does not publish. Starter is $199 a month for 10 pages a month on one website, and Growth is $499 a month. Expert is custom. Yearly billing is 20% off."
   - question: "How much does Meelu cost?"
-    answer: "0.5 credits (50 US cents) a day per website, about $15 a month, plus AI model calls and data at cost. Your first website is free for the first day."
+    answer: "0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus AI model calls and data at cost. Your first website is free for the first day."
 ---
 
 ## The short answer
 
 RankAI is a Y Combinator-backed agent that "researches, publishes, and rewrites until your pages rank on Google and AI search". It finds queries, publishes articles to your CMS, watches Search Console, and rewrites its articles that are not in Google's top 50. Its onboarding recommends Auto Publish, and a review-first mode is available. Its blog integration edits only the articles it creates. It also audits your site, and its script can apply the technical fixes you switch on, such as titles, meta descriptions and alt text, to your existing pages. It tracks ChatGPT, Gemini and Google AI Overviews about every 14 days.
 
-Meelu is a desktop app for founders and marketers. It crawls your whole site, reads your Search Console and Analytics data, finds the searches you could win, drafts the page and checks it. You publish it. The same app checks AI answers against your pages.
+Meelu is a web app for founders and marketers. It crawls your whole site, reads your Search Console and Analytics data, finds the searches you could win, drafts the page and checks it. You publish it. The same app checks AI answers against your pages.
 
 ## Meelu vs RankAI at a glance
 
@@ -33,8 +33,8 @@ Meelu is a desktop app for founders and marketers. It crawls your whole site, re
 | Content | Drafts pages with links to your existing pages | 10 pages a month on Starter, rewritten until they rank |
 | AI search | ChatGPT, Claude, Google's AI Overview, checked against your pages | ChatGPT, Gemini, Google AI Overviews, every 14 days |
 | Search Console and Analytics | Both | Search Console |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | Free plan without publishing; Starter $199 a month |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | Free plan without publishing; Starter $199 a month |
 
 ## Where RankAI is better
 
@@ -47,10 +47,10 @@ Meelu is a desktop app for founders and marketers. It crawls your whole site, re
 - **You decide what ships.** Meelu never publishes or changes your site on its own. Your brand and your judgement stay in charge.
 - **Your whole site.** Meelu crawls up to 10,000 pages and suggests changes to the pages you already have, not only new ones. RankAI rewrites only the articles it creates.
 - **Beyond SEO.** AI search checks and analytics questions are in the same app.
-- **Price.** About $15 a month per website, with AI and data at what they cost.
+- **Price.** About $15 a month for one website, with AI and data at what they cost.
 
 ## Pricing
 
 RankAI's free plan does not publish. Starter is $199 a month for one website and 10 pages a month. Growth is $499 a month. Expert is custom. Yearly billing is 20% off.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.

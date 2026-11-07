@@ -67,7 +67,9 @@ async def test_stats_without_a_site(client, email):
 
 async def test_stats_rollups(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "stats.example", "name": "Stats"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "stats.example", "name": "Stats"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
 
@@ -90,9 +92,13 @@ async def test_stats_rollups(client, email):
 
 async def test_stats_are_scoped_to_the_named_site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "one.example", "name": "One"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "one.example", "name": "One"}
+    )
     first = r.json()["data"]
-    r = await client.post("/api/v1/sites", json={"domain": "two.example", "name": "Two"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "two.example", "name": "Two"}
+    )
     second = r.json()["data"]
 
     user_id = await user_id_for(email)

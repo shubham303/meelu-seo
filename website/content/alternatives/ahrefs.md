@@ -36,8 +36,8 @@ Meelu is for a founder or a small team. It crawls your site, reads your Search C
 | Technical SEO | Crawl of up to 10,000 pages, with JavaScript rendering checks you can run | Site Audit |
 | AI search (GEO) | ChatGPT, Claude, Google's AI Overview, charged per check at cost | 150 AI prompt checks on Lite, Brand Radar AI add-on from $199 a month |
 | Content writing | Pages for your site | AI Content Helper, in the Content Kit add-on from $99 a month |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $29 Starter, $129 Lite |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $29 Starter, $129 Lite |
 
 ## Where Ahrefs is better
 
@@ -56,4 +56,4 @@ Meelu is for a founder or a small team. It crawls your site, reads your Search C
 
 Ahrefs Starter is $29 a month for keyword and competitor research. Lite is $129 a month for 1 user, 5 projects for sites you have not verified (unlimited for verified sites), 750 tracked keywords and 150 AI prompt checks. Brand Radar AI starts at $199 a month on top of a plan.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.

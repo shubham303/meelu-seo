@@ -169,6 +169,20 @@ class SiteCrawlJobRepository:
         await db.flush()
         return self._record(row)
 
+    async def next_queued(self, db: AsyncSession) -> CrawlJobRecord | None:
+        row = (
+            await db.execute(
+                self._fresh(
+                    select(SiteCrawlJob)
+                    .where(SiteCrawlJob.status == "queued")
+                    .order_by(SiteCrawlJob.seq.asc())
+                    .limit(1)
+                    .with_for_update(skip_locked=True)
+                )
+            )
+        ).scalar_one_or_none()
+        return self._record(row)
+
     async def start(self, db: AsyncSession, job_id: str) -> CrawlJobRecord | None:
         now = datetime.now(UTC)
         row = (

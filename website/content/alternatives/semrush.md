@@ -13,7 +13,7 @@ faq:
   - question: "Is Meelu a good Semrush alternative?"
     answer: "For a founder or a small team marketing their own SaaS, yes. Meelu reads your site and your Search Console data and tells you what to fix and what to write next. For agency work, deep competitor research across many domains or advertising research, Semrush is the stronger tool."
   - question: "Is there a cheaper alternative to Semrush?"
-    answer: "Meelu costs 0.5 credits (50 US cents) a day per website, about $15 a month, plus the AI model calls and keyword data it uses, at cost. Semrush's SEO plan starts at $139 a month. Crawling your site and importing Search Console data are free in Meelu."
+    answer: "Meelu costs 0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus the AI model calls and keyword data it uses, at cost. Semrush's SEO plan starts at $139 a month. Crawling your site and importing Search Console data are free in Meelu."
   - question: "Does Meelu have a keyword database like Semrush?"
     answer: "No. Meelu does not keep its own keyword or backlink database. It buys keyword data, search results and backlinks from a data provider when you need them, and charges what the call costs. Your own rankings come from your Search Console data."
   - question: "Does Meelu track AI search like Semrush's AI Visibility?"
@@ -24,7 +24,7 @@ faq:
 
 Semrush is a large toolkit for marketers and agencies. It covers keyword research, competitor and backlink data, site audits, rank tracking, content tools and AI search tracking. Social monitoring and lead generation are separate paid apps. The SEO plan, which most people compare, starts at $139 a month.
 
-Meelu is for a founder or a small team doing marketing for their own SaaS. Instead of a toolbox, it gives you an AI coworker that reads your site and your Search Console and Analytics data, points at what is worth your time, and explains why. It covers SEO, GEO, content writing and data analytics in one desktop app. It suggests, and you decide.
+Meelu is for a founder or a small team doing marketing for their own SaaS. Instead of a toolbox, it gives you an AI coworker that reads your site and your Search Console and Analytics data, points at what is worth your time, and explains why. It covers SEO, GEO, content writing and data analytics in one web app. It suggests, and you decide.
 
 Pick Semrush if you run an agency, research many competitors every day or buy ads. Pick Meelu if you want to know what to do next on your own site.
 
@@ -41,8 +41,8 @@ Pick Semrush if you run an agency, research many competitors every day or buy ad
 | AI search (GEO) | ChatGPT, Claude, Google's AI Overview, checked against your pages | AI Visibility, more prompts from the $199 plan |
 | Content writing | Pages for your site, from your own data | Content tools |
 | Analytics questions | Ask about your Search Console and GA4 data | Reports |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | SEO plan from $139 a month |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | SEO plan from $139 a month |
 
 ## Where Semrush is better
 
@@ -62,4 +62,4 @@ Pick Semrush if you run an agency, research many competitors every day or buy ad
 
 Semrush's SEO plan is $139 a month, or $117.33 a month billed yearly, for 5 websites and 500 tracked keywords. The SEO and AI Search plan, Starter, is $199 a month. There is a free plan with 10 reports a day and a 7-day trial. Brand Monitoring is a separate app.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost, with no markup. Crawling your site and importing Search Console and Analytics data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost, with no markup. Crawling your site and importing Search Console and Analytics data are free. Your first website is free for the first day.

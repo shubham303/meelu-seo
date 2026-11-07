@@ -1,11 +1,3 @@
-"""Time series family — OPTIONAL.
-
-Applicable when the table has a time axis (a datetime column that orders the
-rows). decompose splits a series into trend / seasonality / residual; forecast
-projects it forward. Library: statsmodels (seasonal_decompose, ARIMA). Prophet
-is a possible future lazy path.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -20,28 +12,13 @@ from ..shared.results import Result
 
 
 def decompose(store: Any, time_column: str, value_column: str) -> Result:
-    """Decompose a time series into trend, seasonality, and residual.
-
-    Args:
-        store: The Store instance holding the table.
-        time_column: Name of the datetime column (the time axis).
-        value_column: Name of the numeric column to decompose.
-        period is inferred from the series length (falls back to 2).
-
-    Returns:
-        Result with trend, seasonality, and residual arrays and the period used.
-    """
     series = _ordered_series(store, time_column, value_column)
     if series.size < 4:
         raise ValueError(
             f"decompose needs at least 4 valid observations; {value_column} has {series.size}."
         )
-    # seasonal_decompose requires >= 2*period points; never let the period exceed
-    # what the (possibly short) series can support.
     period = min(_infer_period(series), series.size // 2)
 
-    # Honesty seam: decomposition needs at least two full seasonal cycles to
-    # separate signal from noise; refuse rather than emit a meaningless split.
     if series.size < 2 * period:
         trust = honesty.decline(
             f"Series too short to decompose: {series.size} points is under two full "
@@ -106,22 +83,9 @@ def forecast(
     value_column: str,
     horizon: int = 10,
 ) -> Result:
-    """Forecast future values with an ARIMA model.
-
-    Args:
-        store: The Store instance holding the table.
-        time_column: Name of the datetime column.
-        value_column: Name of the numeric column to forecast.
-        horizon: Number of future periods to forecast.
-
-    Returns:
-        Result with point forecasts, 95% confidence intervals, and the ARIMA order.
-    """
     series = _ordered_series(store, time_column, value_column)
     n = int(series.size)
 
-    # Honesty seam: too little history to forecast credibly. Refuse rather than
-    # extrapolate confidently from a handful of points.
     period = _infer_period(series)
     _FORECAST_CAVEATS = [
         "Forecast uncertainty grows the further out you project.",
@@ -153,9 +117,6 @@ def forecast(
     mean = fc.predicted_mean
     ci = fc.conf_int(alpha=0.05)
 
-    # Baseline confidence from history length, then scale DOWN as the horizon
-    # grows relative to the history we have — a long horizon on short history is
-    # never "high".
     trust = honesty.from_sample_size(n, low=24, moderate=60, label="points")
     ratio = horizon / n
     if ratio > 0.5 and trust.level == honesty.TrustLevel.HIGH:
@@ -196,24 +157,9 @@ def detect_changepoints(
     value_column: str,
     penalty: float = 10.0,
 ) -> Result:
-    """Detect points in time where the series' behaviour shifts ("sales broke on X").
-
-    Library: **ruptures** (PELT with an RBF cost), imported lazily via the optional
-    ``insights`` extra. We return the change *times* plus each segment's mean so a
-    finding can read "mean dropped from A to B after <date>".
-
-    Args:
-        store: The Store/Table instance.
-        time_column: Datetime column (the time axis).
-        value_column: Numeric column to scan for shifts.
-        penalty: PELT penalty — higher = fewer, more confident changepoints.
-
-    Returns:
-        Result with ``changepoints`` (times) and ``segments`` (start/end/mean).
-    """
     try:
         import ruptures as rpt
-    except ImportError as exc:  # pragma: no cover - optional extra
+    except ImportError as exc:  # pragma: no cover
         raise ImportError(
             "detect_changepoints needs ruptures. Install it with:  pip install 'tabint[insights]'."
         ) from exc
@@ -230,7 +176,7 @@ def detect_changepoints(
         )
 
     algo = rpt.Pelt(model="rbf").fit(signal)
-    bkps = algo.predict(pen=penalty)  # indices; last is len(signal)
+    bkps = algo.predict(pen=penalty)
 
     times = frame[time_column]
     change_times = [times.iloc[i].isoformat() for i in bkps[:-1]]
@@ -251,8 +197,6 @@ def detect_changepoints(
         f"; first at {change_times[0]}" if change_times else ""
     )
 
-    # Honesty seam: more points → shifts are more reliably located. A lone
-    # changepoint on a short/noisy series is weak evidence.
     trust = honesty.from_sample_size(int(signal.size), low=30, moderate=100, label="points")
     trust = honesty.with_caveats(
         trust,
@@ -280,7 +224,6 @@ def detect_changepoints(
 
 
 def _ordered_series(store: Any, time_column: str, value_column: str) -> pd.Series:
-    """Return the value column as a numeric Series ordered by the time column."""
     frame = store.get_frame()[[time_column, value_column]].copy()
     frame[time_column] = pd.to_datetime(frame[time_column], errors="coerce")
     frame = frame.dropna().sort_values(time_column)
@@ -290,7 +233,6 @@ def _ordered_series(store: Any, time_column: str, value_column: str) -> pd.Serie
 
 
 def _infer_period(series: pd.Series) -> int:
-    """A conservative seasonal period: enough data for two full cycles, else 2."""
     n = series.size
     for candidate in (12, 7, 4):
         if n >= 2 * candidate:

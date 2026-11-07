@@ -6,13 +6,13 @@ export const LABEL_TEXT: Record<Label, string> = {
   negative: "Negative",
 };
 
-export const LABEL_CLASS: Record<Label, string> = {
+const LABEL_CLASS: Record<Label, string> = {
   positive: "border-good/25 bg-good/10 text-good",
   neutral: "border-edge2 bg-panel2 text-sub",
   negative: "border-bad/25 bg-bad/10 text-bad",
 };
 
-export const LABEL_DOT: Record<Label, string> = {
+const LABEL_DOT: Record<Label, string> = {
   positive: "bg-good",
   neutral: "bg-faint",
   negative: "bg-bad",
@@ -29,7 +29,6 @@ export function LabelPill({ label }: { label: Label }) {
   );
 }
 
-/** The three shares as one horizontal bar. */
 export function SplitBar({
   positive,
   neutral,
@@ -70,7 +69,6 @@ export function StatCard({
   );
 }
 
-/** -1..1 rendered as a needle on a track, because the number alone means little. */
 export function ScoreMeter({ compound }: { compound: number }) {
   const position = ((compound + 1) / 2) * 100;
   return (

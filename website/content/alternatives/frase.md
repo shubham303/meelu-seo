@@ -15,7 +15,7 @@ faq:
   - question: "Does Meelu auto-publish like Frase?"
     answer: "Not on its own. You copy the finished page to your site, or have Meelu save it as a draft in Webflow, Contentful or WordPress.com for you to publish. In Webflow it can also publish the page live when you ask."
   - question: "Which is cheaper?"
-    answer: "Frase Starter is $49 a month, or $39 a month billed yearly, for 1 site and 10 articles a month. Meelu costs 0.5 credits (50 US cents) a day per website, about $15 a month, plus AI model calls and keyword data at cost."
+    answer: "Frase Starter is $49 a month, or $39 a month billed yearly, for 1 site and 10 articles a month. Meelu costs 0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus AI model calls and keyword data at cost."
 ---
 
 ## The short answer
@@ -34,14 +34,13 @@ Meelu covers much of the same ground from a different starting point. It crawls 
 | Publishes for you | Never | Yes, once you switch it on |
 | Technical SEO | Crawl of up to 10,000 pages, with JavaScript rendering checks | 50 audit pages on Starter, up to 1,000 on Scale |
 | AI search visibility | ChatGPT, Claude and Google's AI Overview, checked against your pages, up to 100 questions per website | ChatGPT and Google AI on Starter, 20 prompts; up to ChatGPT, Google AI, Perplexity, Claude and Gemini on Scale |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $49 a month, or $39 billed yearly |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $49 a month, or $39 billed yearly |
 
 ## Where Frase is better
 
 - **Publishing.** Frase can publish to your CMS, or host your content on FraseCMS for free.
 - **Content decay.** Content Guard watches published pages for ranking drops and proposes fixes.
-- **A web app.** You can use it from any browser. Meelu is a desktop app.
 
 ## Where Meelu is better
 
@@ -53,4 +52,4 @@ Meelu covers much of the same ground from a different starting point. It crawls 
 
 Frase Starter is $49 a month, or $39 a month billed yearly. It includes 1 seat, 1 site, 10 articles, 50 audit pages and 20 tracked AI prompts. There is a 7-day free trial with no card.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls and keyword data are charged at what they cost, with no markup. Crawling and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls and keyword data are charged at what they cost, with no markup. Crawling and importing Search Console data are free. Your first website is free for the first day.

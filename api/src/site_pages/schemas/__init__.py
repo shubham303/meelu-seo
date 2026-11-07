@@ -36,8 +36,6 @@ PAGE_DERIVED = frozenset(
     }
 )
 
-CRAWL_MAY_NOT_WRITE = frozenset({"inlinks", "depth"})
-
 
 def _utc(value: datetime | None) -> datetime | None:
     if value is None or value.tzinfo is not None:
@@ -155,6 +153,7 @@ class SitePageWritableFields(RequestModel):
     h1: list[str] | None = None
     headings: list[Any] | None = None
     body_text: str | None = None
+    static_body_text: str | None = None
     canonical: str | None = None
     robots_directives: str | None = None
     x_robots_tag: str | None = None
@@ -224,23 +223,6 @@ def _reject_unwritable(data: Any) -> Any:
     return data
 
 
-class SitePageCreateRequest(SitePageWritableFields):
-    url: str
-
-    @model_validator(mode="before")
-    @classmethod
-    def _writable(cls, data: Any) -> Any:
-        return _reject_unwritable(data)
-
-    @field_validator("url", mode="before")
-    @classmethod
-    def _require_url(cls, v: Any) -> str:
-        url = normalise_url(v) if isinstance(v, str) else ""
-        if not url:
-            raise ValueError("A page needs a `url`.")
-        return url
-
-
 class SitePageUpdateRequest(SitePageWritableFields):
     @model_validator(mode="before")
     @classmethod
@@ -250,13 +232,6 @@ class SitePageUpdateRequest(SitePageWritableFields):
 
 class SitePageCrawlItem(SitePageWritableFields):
     url: str
-
-    @model_validator(mode="before")
-    @classmethod
-    def _drop_graph_fields(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return data
-        return {k: v for k, v in data.items() if to_camel(k) not in CRAWL_MAY_NOT_WRITE}
 
 
 class SitePageBatchRequest(RequestModel):
@@ -407,6 +382,7 @@ class SitePageRecord(SemanticMatchFields):
     h1: list[str]
     headings: list[Any]
     body_text: str | None
+    static_body_text: str | None
     canonical: str | None
     robots_directives: str | None
     x_robots_tag: str | None
@@ -445,11 +421,6 @@ class SitePageRecord(SemanticMatchFields):
     visited: bool
     out_link_count: int = 0
     external_link_count: int = 0
-
-    @computed_field
-    @property
-    def is_leaf(self) -> bool:
-        return self.out_link_count == 0
 
     index_state: str | None = None
     coverage_state: str | None = None
@@ -544,10 +515,8 @@ class PhraseHit(EntityModel):
 
 class CrawlKnownPageRecord(EntityModel):
     url: str
-    inlinks: int
     content_hash: str | None = None
-    etag: str | None = None
-    last_modified: str | None = None
+    last_crawled_at: JsDateTime | None = None
 
 
 class SitemapPresenceResult(EntityModel):
@@ -699,6 +668,7 @@ class SitePageLinksResponse(SitePageLinksResult):
 
 class SitePageBatchResult(EntityModel):
     pages: int
+    versions: int = 0
 
 
 class SitePageVisitSweepResult(EntityModel):
@@ -707,10 +677,6 @@ class SitePageVisitSweepResult(EntityModel):
 
 class SitePagePruneResult(EntityModel):
     deleted: int
-
-
-class SitePageGraphResult(EntityModel):
-    rebuilt: bool = Field(default=True)
 
 
 class SitePageSlimListItemResponse(SitePageSlimRecord):

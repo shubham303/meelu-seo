@@ -86,7 +86,7 @@ CHANGED_AT = {
 
 @pytest.fixture
 async def corpus(client, site):
-    await save_pages(client, FIXTURE)
+    await save_pages(site, FIXTURE)
     for url, page_type in PAGE_TYPES.items():
         r = await client.get("/api/v1/site/pages/by-url", params={"url": url})
         await save_extraction(client, r.json()["data"]["id"], page_type)

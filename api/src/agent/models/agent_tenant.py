@@ -11,4 +11,4 @@ class AgentTenant(Base):
     role_name: Mapped[str] = mapped_column(primary_key=True)
     schema_name: Mapped[str] = mapped_column(nullable=False, unique=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False)
-    site_id: Mapped[str] = mapped_column(ForeignKey("site.id", ondelete="CASCADE"), nullable=False)
+    site_id: Mapped[str | None] = mapped_column(ForeignKey("site.id", ondelete="CASCADE"))

@@ -13,7 +13,7 @@ faq:
   - question: "Is Meelu a Surfer SEO alternative?"
     answer: "Yes, for writing and checking pages on your own site. Meelu picks the target keyword from your Search Console data, suggests internal links to your existing pages, drafts the page and checks it. It does not give a content score against the top results the way Surfer does."
   - question: "Is Meelu cheaper than Surfer?"
-    answer: "Surfer starts at $49 a month billed yearly. Meelu costs 0.5 credits (50 US cents) a day per website, about $15 a month, plus the AI model and keyword data it uses at cost. If you use your own Anthropic key, the agent's AI model calls are not charged. Keyword data and page classification still use credits."
+    answer: "Surfer starts at $49 a month billed yearly. Meelu costs 0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus the AI model and keyword data it uses at cost. If you use your own Anthropic key, the agent's AI model calls are not charged. Keyword data and page classification still use credits."
   - question: "Does Meelu publish to WordPress?"
     answer: "Not on its own. You copy the finished page to your site, or have Meelu save it as a draft in Webflow, Contentful or WordPress.com for you to publish. In Webflow it can also publish the page live when you ask."
 ---
@@ -37,8 +37,8 @@ Pick Surfer if you write a lot of content and want a score for every draft. Pick
 | Technical SEO crawl | Yes | No |
 | AI search visibility (GEO) | Yes: ChatGPT, Claude and Google's AI Overview | Yes, from the Standard plan |
 | Publishes for you | Never | Exports to WordPress as a draft, or updates an existing post |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $49 a month billed yearly |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $49 a month billed yearly |
 
 ## Where Surfer is better
 
@@ -56,4 +56,4 @@ Pick Surfer if you write a lot of content and want a score for every draft. Pick
 
 Surfer's cheapest plan, Discovery, is $49 a month billed yearly. It includes 120 documents and tracking for 10 pages. AI search tracking starts on Standard, at $99 a month billed yearly.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls and keyword data are charged at what they cost, with no markup. Crawling your site and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls and keyword data are charged at what they cost, with no markup. Crawling your site and importing Search Console data are free. Your first website is free for the first day.

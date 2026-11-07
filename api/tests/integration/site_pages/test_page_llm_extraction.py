@@ -6,6 +6,7 @@ from src.providers.json_data_extractor.service import json_data_extractor
 from src.providers.registry import VendorResponse
 from src.site_pages.llm_extraction.classify import site_page_classifier
 from tests.conftest import signup
+from tests.integration.site_pages.conftest import save_page
 
 
 class FakeJev(JsonDataExtractorAdapter):
@@ -54,20 +55,20 @@ def jev(monkeypatch):
 @pytest.fixture
 async def site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "extract.example.com", "name": "X"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "extract.example.com", "name": "X"}
+    )
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
 
-async def add_page(client, url, **fields):
-    r = await client.post("/api/v1/site/pages", json={"url": url, **fields})
-    assert r.status_code == 201, r.text
-    return r.json()["data"]
+async def add_page(site, url, **fields):
+    return await save_page(site, url=url, **fields)
 
 
 async def test_pass_classifies_pending_pages(client, site, jev):
     a = await add_page(
-        client,
+        site,
         "https://extract.example.com/about",
         bodyText="About us",
         metaDescription="Who we are",
@@ -75,12 +76,12 @@ async def test_pass_classifies_pending_pages(client, site, jev):
         contentHash="h1",
     )
     b = await add_page(
-        client, "https://extract.example.com/pricing", bodyText="Pricing", contentHash="h2"
+        site, "https://extract.example.com/pricing", bodyText="Pricing", contentHash="h2"
     )
     broken = await add_page(
-        client, "https://extract.example.com/boom", bodyText="Broken", contentHash="h3"
+        site, "https://extract.example.com/boom", bodyText="Broken", contentHash="h3"
     )
-    await add_page(client, "https://extract.example.com/empty", contentHash="h4")
+    await add_page(site, "https://extract.example.com/empty", contentHash="h4")
 
     r = await client.get("/api/v1/site/page-llm-extractions/stats")
     assert r.json()["data"]["stats"] == {"eligible": 3, "extracted": 0, "pending": 3}
@@ -142,7 +143,7 @@ async def test_pass_with_nothing_pending_does_nothing(client, site, jev):
 
 
 async def test_manual_save_and_delete(client, site):
-    a = await add_page(client, "https://extract.example.com/a", bodyText="x", contentHash="h1")
+    a = await add_page(site, "https://extract.example.com/a", bodyText="x", contentHash="h1")
     r = await client.post(
         "/api/v1/site/page-llm-extractions",
         json={"pageId": a["id"], "pageType": "hub", "confidence": 0.5, "extractedFromHash": "h1"},
@@ -193,7 +194,7 @@ def unsure_jev(monkeypatch):
 
 
 async def test_low_confidence_leaves_the_type_unset_and_is_not_retried(client, site, unsure_jev):
-    a = await add_page(client, "https://extract.example.com/unsure", bodyText="x", contentHash="h1")
+    a = await add_page(site, "https://extract.example.com/unsure", bodyText="x", contentHash="h1")
 
     assert await site_page_classifier.run_extraction_pass(site["id"]) == 1
 
@@ -207,7 +208,7 @@ async def test_low_confidence_leaves_the_type_unset_and_is_not_retried(client, s
 
 
 async def test_set_page_type_fills_an_unset_type_only(client, site, unsure_jev):
-    a = await add_page(client, "https://extract.example.com/unsure", bodyText="x", contentHash="h1")
+    a = await add_page(site, "https://extract.example.com/unsure", bodyText="x", contentHash="h1")
     assert await site_page_classifier.run_extraction_pass(site["id"]) == 1
 
     r = await client.post(
@@ -231,7 +232,7 @@ async def test_set_page_type_fills_an_unset_type_only(client, site, unsure_jev):
 
 
 async def test_set_page_type_on_a_page_never_extracted(client, site):
-    a = await add_page(client, "https://extract.example.com/new", bodyText="x", contentHash="h9")
+    a = await add_page(site, "https://extract.example.com/new", bodyText="x", contentHash="h9")
     r = await client.post(
         f"/api/v1/site/page-llm-extractions/by-page/{a['id']}/page-type",
         json={"pageType": "legal"},
@@ -264,10 +265,10 @@ def unsure_broad_jev(monkeypatch):
 
 async def test_low_confidence_is_queued_for_large_llm_review(client, site, unsure_broad_jev):
     sure = await add_page(
-        client, "https://extract.example.com/pricing", bodyText="Pricing", contentHash="h1"
+        site, "https://extract.example.com/pricing", bodyText="Pricing", contentHash="h1"
     )
     unsure = await add_page(
-        client,
+        site,
         "https://extract.example.com/unsure",
         bodyText="Hard to tell",
         title="Unsure",
@@ -348,7 +349,7 @@ async def test_low_confidence_is_queued_for_large_llm_review(client, site, unsur
 
 async def test_review_queue_skips_pages_that_changed(client, site, unsure_broad_jev):
     unsure = await add_page(
-        client, "https://extract.example.com/unsure", bodyText="x", contentHash="h1"
+        site, "https://extract.example.com/unsure", bodyText="x", contentHash="h1"
     )
     assert await site_page_classifier.run_extraction_pass(site["id"]) == 1
     r = await client.patch(f"/api/v1/site/pages/{unsure['id']}", json={"contentHash": "h1-new"})

@@ -8,13 +8,13 @@ export const TONE_TEXT: Record<Tone, string> = {
   bad: "text-bad",
 };
 
-export const TONE_PILL: Record<Tone, string> = {
+const TONE_PILL: Record<Tone, string> = {
   good: "border-good/25 bg-good/10 text-good",
   warn: "border-warn/25 bg-warn/10 text-warn",
   bad: "border-bad/25 bg-bad/10 text-bad",
 };
 
-export const TONE_DOT: Record<Tone, string> = {
+const TONE_DOT: Record<Tone, string> = {
   good: "bg-good",
   warn: "bg-warn",
   bad: "bg-bad",
@@ -45,7 +45,6 @@ export function TonePill({ tone, children }: { tone: Tone; children: ReactNode }
   );
 }
 
-/** The eight Flesch bands drawn to scale across 0 to 100. */
 export const GAUGE_SEGMENTS: Array<{ width: number; className: string; label: string }> = [
   { width: 10, className: "bg-bad/70", label: "0-10 extremely difficult" },
   { width: 20, className: "bg-bad/45", label: "10-30 very difficult" },

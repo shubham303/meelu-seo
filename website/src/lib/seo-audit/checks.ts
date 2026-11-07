@@ -1,11 +1,10 @@
 import type { Check, Page } from "./types";
 import { pathOf, slugOf } from "./url";
 
-export type CheckContext = {
+type CheckContext = {
   origin: string;
   pages: Page[];
   byUrl: Map<string, Page>;
-  /** False when the page cap was hit, which makes link-graph checks unreliable. */
   complete: boolean;
   hasSitemap: boolean;
   titleCounts: Map<string, number>;
@@ -13,7 +12,6 @@ export type CheckContext = {
 };
 
 export type PageCheck = Check & {
-  /** Skipped unless the whole site was crawled — partial crawls fake orphans. */
   needsCompleteCrawl?: boolean;
   needsSitemap?: boolean;
   test: (page: Page, ctx: CheckContext) => string | null;
@@ -22,7 +20,7 @@ export type PageCheck = Check & {
 const STOP_WORDS =
   /(^|[/-])(a|an|and|the|for|to|of|in|on|at|is|it|by|with|from|that|are|was|be|or)([/-]|$)/gi;
 
-export const noindex = (page: Page): boolean =>
+const noindex = (page: Page): boolean =>
   /noindex/i.test(page.robotsDirectives ?? "") || /noindex/i.test(page.xRobotsTag ?? "");
 
 export const isOk = (page: Page): boolean => page.state === "ok" && page.status === 200;

@@ -6,7 +6,7 @@ import { Button, Card, Input } from "@/components/ui";
 import { api, useApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
 import type { BacklinkTarget } from "../backlinks/types";
-import type { Competitor, CompetitorsChange } from "./types";
+import type { Competitor } from "./types";
 
 const MAX_COMPETITORS = 50;
 
@@ -57,7 +57,7 @@ export function CompetitorList({
             e.preventDefault();
             if (!toAdd.length) return;
             void run("add", async () => {
-              await api<CompetitorsChange>("/api/v1/site/seo/competitors", {
+              await api("/api/v1/site/seo/competitors", {
                 method: "POST",
                 body: { domains: toAdd },
               });

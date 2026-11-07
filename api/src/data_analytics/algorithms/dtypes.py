@@ -15,17 +15,12 @@ _STRING_KINDS = {"string"}
 
 def classify_column(col_name: str, store: object, override: bool = False) -> str:
     if not override:
-        get_cached = getattr(store, "get_cached_type", None)
-        if get_cached:
-            cached = get_cached(col_name)
-            if cached:
-                return cached
+        cached = store.get_cached_type(col_name)
+        if cached:
+            return cached
 
     computed = _detect(col_name, store)
-
-    set_cached = getattr(store, "set_cached_type", None)
-    if set_cached:
-        set_cached(col_name, computed)
+    store.set_cached_type(col_name, computed)
     return computed
 
 

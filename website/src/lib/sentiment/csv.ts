@@ -3,7 +3,6 @@ import type { AnalysisResult } from "./types";
 import { DEFAULT_MAX_ROWS, parseCsv, toCsv } from "@/lib/csv/parse";
 import type { ParsedCsv } from "@/lib/csv/parse";
 
-/** Rows read from one review file. */
 export const MAX_ROWS = DEFAULT_MAX_ROWS;
 
 export { parseCsv };
@@ -48,11 +47,6 @@ function normalizeHeader(header: string): string {
   return header.toLowerCase().replace(/[\s_-]+/g, " ").trim();
 }
 
-/**
- * Work out which column holds the review. Header names first, and if they are
- * unhelpful — plenty of exports ship "Column 3" — fall back to whichever column
- * holds the most prose, measured by average word count.
- */
 export function detectTextColumn(parsed: ParsedCsv): number {
   const { headers, rows } = parsed;
 
@@ -84,7 +78,6 @@ export function detectTextColumn(parsed: ParsedCsv): number {
   return best;
 }
 
-/** Find a 1-5 or 1-10 rating column, if the export has one. */
 export function detectRatingColumn(parsed: ParsedCsv, textColumn: number): number | null {
   const { headers, rows } = parsed;
   const sample = rows.slice(0, 200);
@@ -112,7 +105,6 @@ export function detectRatingColumn(parsed: ParsedCsv, textColumn: number): numbe
   return null;
 }
 
-/** Ratings out of 10 are squashed to the 1-5 scale so the buckets line up. */
 export function normalizeRating(raw: string): number | null {
   const cleaned = raw.trim().replace(/[^\d.]/g, "");
   if (cleaned === "") return null;
@@ -123,7 +115,6 @@ export function normalizeRating(raw: string): number | null {
 }
 
 
-/** Every row with its label and score, ready to sort and filter in a spreadsheet. */
 export function rowsCsv(result: AnalysisResult): string {
   const headers = ["Row", "Sentiment", "Score", "Positive", "Neutral", "Negative"];
   if (result.ratingColumn) headers.push("Rating", "Rating mismatch");
@@ -153,7 +144,6 @@ export function rowsCsv(result: AnalysisResult): string {
   );
 }
 
-/** The counts, shares and driving terms — the thing you paste into a deck. */
 export function summaryCsv(result: AnalysisResult): string {
   const { summary } = result;
   const rows: unknown[][] = [

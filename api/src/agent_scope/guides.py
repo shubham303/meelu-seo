@@ -1,4 +1,3 @@
-from src.seo.market import ENGLISH_MARKETS
 
 GUIDES: dict[str, str] = {
     "workflow": """\
@@ -59,9 +58,7 @@ Rules that keep answers honest:
 ## SEO desk
 
 """
-    + "**Every search answer is for a market.** The website record holds it: `markets` (country codes) and `language` on the `site` table. When `markets` is empty and the language is English or unset, the market is English-speaking searchers worldwide ("
-    + ", ".join(ENGLISH_MARKETS)
-    + "). If the record has no markets, deduce them from the domain and what the site says, then save them with save_site_market. The finding and tracking tools cover every market on the record unless one location_code is passed; the history tables keep one row per market, so sum or compare across `location_code` in SQL. Vendor tools that take a single location_code cover one market per call: say which one an answer rests on."
+    + "**Every search answer is for a market.** The website record holds it: `markets` (the one country the user chose, as a two-letter code) and `language` on the `site` table. The user sets the country on the website card on Overview; never guess another one. The finding and tracking tools use that country unless one location_code is passed, and the history tables key every row by `location_code`. Vendor tools that take a single location_code cover one market per call: say which one an answer rests on."
     + """
 
 **Search Console and Analytics are measured; vendor numbers are estimates.** Say which is which whenever both appear in one answer.
@@ -99,8 +96,9 @@ fetch_backlinks fetches the backlinks of the competitor domains the user names, 
 - `issue_type` says where a finding came from: 'static' (the raw HTML the
   crawl fetched), 'desktop' (a JavaScript render at desktop width) or
   'mobile' (a JavaScript render at phone width, the version Google indexes
-  from). All three are ordinary issues with the same states; renders are a
-  separate, slower job the user starts from the app, one device at a time.
+  from). All three are ordinary issues with the same states. Every page the
+  crawl opens in a browser gets a desktop render, and after each crawl a
+  sample of pages is rendered on both devices.
 - `site_page_renders`: one row per (page_id, device) — what the page looked
   like after JavaScript (title, canonical, h1, word_count, internal_links,
   schema_types) and runtime signals (console_samples, failed_samples,
@@ -127,7 +125,9 @@ before re-recommending the same fix.
 - `site_pages`: one row per crawled URL with everything the crawl parsed.
   Columns: status, title, meta_description, h1, headings, body_text.
   Also canonical, robots directives, depth, inlinks, in_sitemap and
-  word_count.
+  word_count. Those come from the page after JavaScript runs;
+  `static_body_text` is the text in the server's HTML before any JavaScript,
+  so text in body_text but not there needs JavaScript to appear.
 - `site_page_links`: one row per internal link between two crawled pages.
   `src_page_id` is the page holding the link, `dst_page_id` the page it
   points at, `dst_url` that page's url. Also `region` (body, breadcrumb, nav,
@@ -137,8 +137,8 @@ before re-recommending the same fix.
   `site_pages.external_links`, a jsonb array of url, region, rel, anchor,
   count and followable.
 - `site_chunks`: passages with embeddings behind the site's hybrid search.
-- `site`: one row per website. Columns: domain, summary, markets (country
-  codes the site sells to), language, sitemap_urls, gsc_property,
+- `site`: one row per website. Columns: domain, summary, markets (the
+  country the user targets, one two-letter code), language, sitemap_urls, gsc_property,
   last_crawled_at.
 
 Rules:
@@ -246,36 +246,6 @@ asks.
   the advice for the owner.
 - A check costs credits (three AI answers and a few model calls) and takes a
   minute or two. Checks run on the server; read `geo_check` for the outcome.
-""",
-    "local-seo": """\
-## Local SEO
-
-- `local_location`: one row per Google Business Profile location, synced from the
-  app. Categories, services, hours, `special_hours`, attributes, `profile_state`
-  (verified, suspended, duplicate). The grid centre is `scan_center_lat/lng`
-  when set, else `lat/lng`; `scan_grid` (5, 7 or 9), `scan_spacing_m`,
-  `scan_schedule` (off, every_15_days, monthly).
-- `local_keyword`: tracked searches per location. `importance` (low, medium,
-  high) with `importance_reason`, and `probe_rank`, the location's rank at the
-  centre from a single-point probe (null when not in the top 20). Only high
-  ones are scanned on the schedule.
-- `local_scan`: one grid scan of one keyword, newest by `seq`. `status` queued,
-  running, done, error or stopped. `arp` is the average rank where the
-  location was found, `atrp` the average over every point counting a miss as
-  21, `solv` the share of points where it is in the top 3. `from_cache` is
-  true when the results came from the 15-day cache.
-- `local_scan_result`: up to 20 businesses per grid point (`row`, `col` from
-  the north-west corner, `rank`, `place_id`, `title`, `category`, `rating`,
-  `votes`, `domain`, `is_own`). Join on `scan_id`; aggregate with SQL.
-- `local_issue`: fixed profile checks, one row per kind, `state` open,
-  dismissed or resolved, with `evidence`.
-- `local_profile_change`: each field change with `before`, `after` and
-  `made_by` (owner or google). `local_metric_daily`: impressions by
-  device and Maps or Search, calls, directions, website clicks.
-  `local_search_term_monthly`: what people typed to find the location;
-  `below_threshold` holds Google's "under N" when it hides the count.
-- `local_review`: the location's reviews, `reply`, `reply_draft`, and
-  `sentiment` and `topics` labelled on the server.
 """,
 }
 

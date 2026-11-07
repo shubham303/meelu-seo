@@ -16,7 +16,6 @@ const KIND_LABEL = {
   close: "Close",
 } as const;
 
-/** One row per matched sentence pair, highest score first. */
 export function matchesCsv(result: SimilarityResult): string {
   const a = new Map(result.a.sentences.map((s) => [s.index, s]));
   const b = new Map(result.b.sentences.map((s) => [s.index, s]));

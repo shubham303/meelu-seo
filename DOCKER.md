@@ -1,7 +1,7 @@
 # Running Meelu with Docker
 
 One `docker compose up` brings up Postgres, the backend, the agent server,
-the embedding worker and the dashboard.
+the agent runner, the embedding worker and the dashboard.
 
 | Piece        | Image                            | How it runs                                       |
 | ------------ | -------------------------------- | ------------------------------------------------- |
@@ -9,6 +9,7 @@ the embedding worker and the dashboard.
 | Migrator     | `meelu-migrate:latest`           | one-shot `alembic upgrade head` on every `up`     |
 | API          | `meelu-api:latest`               | long-running FastAPI on port 8100 (loopback)      |
 | Agent server | `meelu-agent:latest`             | long-running MCP over HTTP on port 8484 (loopback)|
+| Agent runner | `meelu-agent-runner:latest`      | long-running Claude Agent SDK tasks on port 8585 (loopback), one replica |
 | Embed worker | `meelu-embed-worker:latest`      | long-running, chunks and embeds pages             |
 | Auth DB      | `paradedb/paradedb:0.25.2-pg17`  | one-shot: creates the `auth` database if missing  |
 | Dashboard    | `meelu-dashboard:latest`         | long-running Next.js on port 3000, proxies /api, runs sign-in at /auth |
@@ -76,26 +77,46 @@ It serves MCP over streamable HTTP at `http://127.0.0.1:8484/mcp/`;
 authenticate with a workspace API key from **Dashboard → Settings** in the
 `x-api-key` header (plus `x-meelu-site` to pin a website).
 
+### Run the agent runner
+
+The agent runner is the `agent-runner` compose service — the api image started
+with `src.agent_runner.app`. It runs every agent task the dashboard launches
+(one Claude Agent SDK session per task) and streams it to the browser; the
+dashboard proxies `/api/v1/agent/runner/*` to `MEELU_AGENT_RUNNER_URL`. It
+needs `ENCRYPTION_KEY` (also set on the api) and reaches the api and the agent
+server inside the network. From source:
+
+```bash
+cd api && AGENT_RUNNER_API_URL=http://localhost:8100 \
+  AGENT_RUNNER_MCP_URL=http://127.0.0.1:8484/mcp/ \
+  uv run --extra agent uvicorn src.agent_runner.app:app --port 8585
+```
+
+Sessions live in its memory, so run exactly one replica. Transcripts are kept
+in the `runnerdata` volume so a task resumes after a restart.
+
 ## Production and test (Coolify)
 
-Meelu is used only through the desktop app. The servers run on one Hostinger
+Meelu is used through the web dashboard. The servers run on one Hostinger
 VPS (Ubuntu 24.04) under Coolify, from
 `deploy/compose.yml`, behind Cloudflare.
 
 | What | Production | Test |
 |---|---|---|
 | Git branch (auto-deploys on push) | `main` | `test` |
-| UI the app loads | `https://ui.meelu.tech` | `https://test-ui.meelu.tech` |
-| Agent server (MCP) | `https://agent.meelu.tech/mcp/` | `https://test-agent.meelu.tech/mcp/` |
-| Sign-in (Better Auth, inside the UI) | `https://ui.meelu.tech/auth` | `https://test-ui.meelu.tech/auth` |
+| App (dashboard) | `https://app.meelu.tech` | `https://test-app.meelu.tech` |
+| Sign-in (Better Auth, inside the app) | `https://app.meelu.tech/auth` | `https://test-app.meelu.tech/auth` |
+| Website (`website/`, its own Coolify app) | `https://www.meelu.tech`; `meelu.tech` redirects to it | — |
 | Database | Coolify Postgres `meelu-db-production` | `meelu-db-test` |
 | Backups to R2 `meelu-db-backups` | every 6 h, kept 30 days | daily, kept 7 days |
 
-The api has no public domain; the UI proxies `/api/*` to it inside the Docker
-network. A browser that opens the UI host is sent to `meelu.tech/download`.
+The api, the agent server and the agent runner have no public domain; the app
+proxies `/api/*` to them inside the Docker network.
 
 **Services in `deploy/compose.yml`:** `migrate` (one-shot Alembic), `api`,
-`agent`, `embed-worker` and `dashboard`. Sign-in is Better Auth, running inside
+`agent`, `agent-runner`, `embed-worker`, `crawler`, `google-sync` and
+`dashboard`. `AGENT_ALLOWED_HOSTS`
+must include `agent:8484` so the runner reaches the agent server in-network. Sign-in is Better Auth, running inside
 the dashboard at `/auth/*`: email + password, a 6-digit emailed code to confirm
 the address and to reset a password, and open sign-up unless
 `AUTH_ALLOWED_EMAILS` lists who may sign up. Each environment's Postgres holds two
@@ -114,9 +135,12 @@ build-time; every secret is runtime-only. Required:
 creates `meelu_app` with that password and hands it every table), `CORS_ORIGINS`, `APP_ORIGINS`, `DODO_PAYMENTS_BASE_URL`,
 `DODO_PAYMENTS_RETURN_URL`, `AUTH_DATABASE_URL`
 (`postgres://auth_app:...@<db-host>:5432/auth`), `BETTER_AUTH_SECRET`,
-`BETTER_AUTH_URL` (`https://ui.meelu.tech` or `https://test-ui.meelu.tech`),
+`BETTER_AUTH_URL` (`https://app.meelu.tech` or `https://test-app.meelu.tech`),
 `RESEND_API_KEY`, `AGENT_ALLOWED_HOSTS`, plus the vendor keys.
-`CREDITS_SIGNUP_GRANT_USD` defaults to 1.
+`CORS_ORIGINS` and `APP_ORIGINS` are the app's own origin
+(`https://app.meelu.tech`). `DODO_PAYMENTS_RETURN_URL` is
+`https://www.meelu.tech/payment-complete`, the website page Dodo sends the
+buyer back to. `CREDITS_SIGNUP_GRANT_USD` defaults to 1.
 
 **Security layers:**
 - Cloudflare proxies every web host (SSL Full strict, HSTS, managed WAF, a
@@ -130,13 +154,6 @@ creates `meelu_app` with that password and hands it every table), `CORS_ORIGINS`
   `redirections` lines if the proxy configuration is ever reset.
 - Coolify is at `https://coolify.meelu.tech` and emails alerts (failed deploys
   and backups, disk, unreachable server) through Resend.
-
-**Desktop app releases:** run the `App build` workflow (Actions → App build →
-flavour `prod` or `test`) or push a tag `app-v*`. It builds the macOS arm64 and
-x64 dmgs and the Windows installer, and uploads them with `SHA256SUMS.txt` to
-the R2 bucket `meelu-downloads`, served at `https://downloads.meelu.tech`
-(test builds under `/test/`). The installers are unsigned until the Apple and
-Microsoft certificates arrive.
 
 **Restoring a backup:** download the `pg-dump-all-*.gz` from R2 (or
 `/data/coolify/backups/databases/...` on the server), start a scratch

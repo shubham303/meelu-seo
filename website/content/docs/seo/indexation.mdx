@@ -3,7 +3,7 @@ title: Indexation
 description: Check which of your pages Google has indexed, and spot pages Google declines or files under another address.
 ---
 
-A page can only get search traffic if Google has it in its index. The **Indexation** card on the [Search performance](/docs/seo/search-performance) screen shows Google's verdict on each page Meelu crawled on your site.
+A page can only get search traffic if Google has it in its index. The **Indexation** card on the [Search performance](/seo/search-performance) screen shows Google's verdict on each page Meelu crawled on your site.
 
 The card appears once you have synced Search Console and Meelu has crawled your site.
 
@@ -17,7 +17,6 @@ The coloured bar splits your crawled pages by their status. The legend under it 
   width={1280}
   height={900}
   caption="The Indexation card."
-  markers={[{ x: 85.8, y: 2.8, label: "Check index status asks Google about your pages" }]}
 />
 
 | Status | What it means | What to do |
@@ -29,7 +28,7 @@ The coloured bar splits your crawled pages by their status. The legend under it 
 | **Blocked** | Something stops Google reading the page. | Check robots rules and access. Raise it on the Site desk. |
 | **Unknown to Google** | Google has no record of this address. | Make sure it is in your sitemap and linked from other pages. |
 | **Unknown** | Search Console gave no clear answer. | Check again later. |
-| **Not checked yet** | Meelu has not asked Search Console about this page. | Click **Check index status**. |
+| **Not checked yet** | Meelu has not asked Search Console about this page. | Wait for the next sync, or click the circular arrow on the page's row in the Pages table. |
 
 The text next to the title says how many pages are not inspected yet.
 
@@ -51,9 +50,8 @@ If 10 or more pages are crawled but not indexed, and that is a large share compa
 
 | Button | What it does |
 | --- | --- |
-| **Check index status** | Asks Search Console about every crawled page that has never been checked. The button shows **Checking X of Y…** while it works. Desktop app only. |
-| Circular arrow on a row in the Pages table | Re-checks one page now, for example after you fixed it. Desktop app only. |
+| Circular arrow on a row in the Pages table | Re-checks one page now, for example after you fixed it. |
 
-Each sync also checks a batch of unchecked pages on its own, so the bar fills in over time.
+There is no separate button to check every page. Each Search Console sync, including the daily one, checks the index status of up to 300 pages that were never checked or not checked lately, so the bar fills in over time.
 
 To ask Meelu which pages are missing from the index and why, use the **Where am I invisible?** prompt from the **Ask Meelu** button on the Search performance screen.

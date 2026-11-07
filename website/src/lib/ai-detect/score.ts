@@ -18,16 +18,6 @@ function median(values: number[]): number {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-/**
- * Turn per-window model probabilities into one reading.
- *
- * Two things are deliberately kept apart here. The SCORE is the model's opinion, averaged
- * over the windows and weighted by how much text each one covers. The CONFIDENCE is ours,
- * and it is not the model's softmax — that number saturates at 1.0 on text the model gets
- * wrong, so repeating it would be reporting certainty we do not have. Ours is built from
- * how much text we had, how much the windows agreed with each other, and how far the
- * result sits from the fence, then capped at the measured accuracy of the classifier.
- */
 export function analyse(scored: ScoredChunk[], normalisedText: string): Analysis {
   const words = scored.reduce((acc, c) => acc + c.words, 0);
   const percents = scored.map((c) => c.ai * 100);
@@ -58,21 +48,15 @@ export function analyse(scored: ScoredChunk[], normalisedText: string): Analysis
     aiWordShare,
   });
 
-  // --- confidence, three honest ingredients -------------------------------
-  // 1. How much text we had. Nothing below the floor, full weight around 600 words.
   const lengthFactor = clamp01((words - MIN_WORDS_TO_JUDGE) / 400);
 
-  // 2. How much the windows agreed. With fewer than three there is no agreement to measure,
-  //    so this contributes nothing either way rather than a free full mark.
   let agreementFactor = 0.5;
   if (percents.length >= 3) {
     const side = score >= 50;
     const withMajority = percents.filter((p) => p >= 50 === side).length;
-    // A 50/50 split scores 0, unanimity scores 1.
     agreementFactor = clamp01((withMajority / percents.length - 0.5) * 2);
   }
 
-  // 3. How far from the fence. Within a few points of 50 the reading means very little.
   const marginFactor = clamp01(Math.abs(score - 50) / 35);
 
   const raw =
@@ -81,7 +65,6 @@ export function analyse(scored: ScoredChunk[], normalisedText: string): Analysis
   let confidence = Math.round(
     MIN_CONFIDENCE + raw * (MAX_CONFIDENCE - MIN_CONFIDENCE),
   );
-  // Too little text is too little text, whatever the model says.
   if (words < MIN_WORDS_TO_JUDGE) confidence = Math.min(confidence, 45);
   confidence = Math.max(MIN_CONFIDENCE, Math.min(MAX_CONFIDENCE, confidence));
 
@@ -120,9 +103,6 @@ function decideVerdict({
 }): Verdict {
   if (words < MIN_WORDS_TO_JUDGE) return "too-short";
 
-  // A real split is more useful to report than an average that lands in the middle and
-  // describes neither half. Weighted by words, so one stray window in a long document
-  // does not turn a clear reading into a shrug.
   if (hasHigh && hasLow && aiWordShare >= 0.2 && aiWordShare <= 0.8) return "mixed";
 
   if (score >= AI_AT) return "ai";
@@ -158,7 +138,6 @@ export const CONFIDENCE_LABEL: Record<ConfidenceBand, string> = {
   reasonable: "Reasonable confidence",
 };
 
-/** Colour band for the dial and the chunk table. */
 export function toneFor(percent: number): {
   text: string;
   bg: string;

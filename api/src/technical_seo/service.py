@@ -5,8 +5,8 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.pagination import PaginatedApiResponse, PaginationParams, PaginationService
-from src.sites.schemas import SiteRecord
 from src.site_pages.repositories.pages import site_pages
+from src.sites.schemas import SiteRecord
 from src.sites.service import site_service
 from src.technical_seo.audit_repository import audit_rules
 from src.technical_seo.repository import site_audit_runs, site_issues, site_page_issues

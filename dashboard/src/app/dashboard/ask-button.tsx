@@ -2,7 +2,6 @@
 
 import { Sparkles } from "lucide-react";
 import { IconButton } from "@/components/ui";
-import { useIsApp } from "@/lib/use-app-mode";
 import { useAgentTasks } from "./agent-tasks";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import type { UserPromptSurface } from "@/features/user-prompts/api";
@@ -24,9 +23,7 @@ export function AskButton({
   endpoint: string;
   promptSurface?: UserPromptSurface;
 }) {
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
-  if (!isApp) return null;
 
   return (
     <IconButton

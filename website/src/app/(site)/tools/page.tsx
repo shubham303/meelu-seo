@@ -34,7 +34,6 @@ type Tool = {
   name: string;
   tagline: string;
   body: string;
-  /** Shown as a small tag on the card. */
   note?: string;
 };
 

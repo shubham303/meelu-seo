@@ -1,4 +1,3 @@
-import asyncio
 from typing import Any
 
 from src.providers.errors import ProviderRequestError
@@ -26,21 +25,7 @@ ENDPOINTS = {
     "llm_mentions": "/v3/ai_optimization/llm_mentions/search/live",
     "chat_gpt_answer": "/v3/ai_optimization/chat_gpt/llm_responses/live",
     "claude_answer": "/v3/ai_optimization/claude/llm_responses/live",
-    "maps_live": "/v3/serp/google/maps/live/advanced",
-    "business_info": "/v3/business_data/google/my_business_info/live",
 }
-
-QUEUES = {
-    "maps": ("/v3/serp/google/maps/task_post", "/v3/serp/google/maps/task_get/advanced/{id}"),
-    "reviews": (
-        "/v3/business_data/google/reviews/task_post",
-        "/v3/business_data/google/reviews/task_get/{id}",
-    ),
-}
-TASKS_PER_POST = 100
-QUEUE_POLL_S = 15.0
-QUEUE_TIMEOUT_S = 30 * 60
-PENDING = frozenset({40601, 40602})
 
 LIMITS = {
     "keywords_per_request": 1000,
@@ -76,10 +61,6 @@ def query(endpoint: str, task: dict[str, Any]) -> dict[str, Any]:
     return {"endpoint": ENDPOINTS[endpoint], "task": task}
 
 
-def coordinate(point: tuple[float, float], zoom: int) -> str:
-    return f"{point[0]:.6f},{point[1]:.6f},{zoom}z"
-
-
 def llm_target(target: dict[str, Any]) -> dict[str, Any]:
     if target.get("domain"):
         return {
@@ -108,81 +89,8 @@ class DataForSeoAdapter(SeoDataAdapter):
         return {"authorization": f"Basic {settings.dataforseo_auth.strip()}"}
 
     async def send(self, query: dict) -> VendorResponse:
-        if "queue" in query:
-            return await self.run_queue(query["queue"], query["tasks"])
         envelope, cost = await self.post(query["endpoint"], query["task"])
         return VendorResponse(envelope, cost)
-
-    async def run_queue(self, queue: str, tasks: list[dict[str, Any]]) -> VendorResponse:
-        post_path, get_path = QUEUES[queue]
-        ids: list[str] = []
-        cost = 0
-        for start in range(0, len(tasks), TASKS_PER_POST):
-            body, spent = await self.post_many(post_path, tasks[start : start + TASKS_PER_POST])
-            cost += spent
-            ids.extend(str(t["id"]) for t in body.get("tasks") or [])
-        results: dict[str, dict] = {}
-        waited = 0.0
-        while len(results) < len(ids):
-            for task_id in ids:
-                if task_id in results:
-                    continue
-                task = await self.get_task(get_path.format(id=task_id))
-                if task is not None:
-                    results[task_id] = task
-            if len(results) < len(ids):
-                if waited >= QUEUE_TIMEOUT_S:
-                    raise ProviderRequestError(
-                        self.id,
-                        504,
-                        f"DataForSEO did not finish {len(ids) - len(results)} tasks in time.",
-                    )
-                await asyncio.sleep(QUEUE_POLL_S)
-                waited += QUEUE_POLL_S
-        return VendorResponse({"tasks": [results[i] for i in ids]}, cost)
-
-    async def post_many(self, path: str, tasks: list[dict[str, Any]]) -> tuple[dict, int]:
-        url = settings.dataforseo_base_url.rstrip("/") + path
-        try:
-            body = await vendor_request(
-                self.id, url, method="POST", headers=self.headers(), json_body=tasks, timeout_s=120
-            )
-        except ProviderRequestError as exc:
-            raise self.describe(path, exc) from exc
-        if not isinstance(body, dict) or body.get("status_code") not in (None, OK):
-            raise ProviderRequestError(self.id, 502, f"DataForSEO refused {path}", body)
-        failed = next(
-            (t for t in body.get("tasks") or [] if (t or {}).get("status_code") != 20100), None
-        )
-        if failed:
-            raise ProviderRequestError(
-                self.id,
-                502,
-                f"DataForSEO did not accept a task on {path} ({failed.get('status_code')}): "
-                f"{failed.get('status_message') or 'no message'}",
-                body,
-            )
-        return body, envelope_cost(body)
-
-    async def get_task(self, path: str) -> dict | None:
-        url = settings.dataforseo_base_url.rstrip("/") + path
-        try:
-            body = await vendor_request(self.id, url, headers=self.headers(), timeout_s=60)
-        except ProviderRequestError as exc:
-            raise self.describe(path, exc) from exc
-        task = ((body or {}).get("tasks") or [None])[0] or {}
-        status = task.get("status_code")
-        if status in PENDING:
-            return None
-        if status != OK:
-            raise ProviderRequestError(
-                self.id,
-                502,
-                f"DataForSEO task failed on {path} ({status}): "
-                f"{task.get('status_message') or 'no message'}",
-                body,
-            )
-        return task
 
     async def post(self, path: str, task: dict[str, Any]) -> tuple[dict, int]:
         url = settings.dataforseo_base_url.rstrip("/") + path
@@ -405,47 +313,3 @@ class DataForSeoAdapter(SeoDataAdapter):
             "serp",
             {"keyword": keyword, "depth": 10, "load_async_ai_overview": True, **locale},
         )
-
-    def maps_point(self, keyword, point, zoom, language, depth):
-        return query(
-            "maps_live",
-            {
-                "keyword": keyword,
-                "location_coordinate": coordinate(point, zoom),
-                "language_code": language,
-                "depth": depth,
-            },
-        )
-
-    def maps_grid(self, keyword, points, zoom, language, depth):
-        return {
-            "queue": "maps",
-            "tasks": [
-                {
-                    "keyword": keyword,
-                    "location_coordinate": coordinate(p, zoom),
-                    "language_code": language,
-                    "depth": depth,
-                    "tag": str(i),
-                }
-                for i, p in enumerate(points)
-            ],
-        }
-
-    def business_info(self, place_id, language):
-        return query(
-            "business_info", {"keyword": f"place_id:{place_id}", "language_code": language}
-        )
-
-    def business_reviews(self, place_id, depth, language):
-        return {
-            "queue": "reviews",
-            "tasks": [
-                {
-                    "place_id": place_id,
-                    "depth": max(10, min(int(depth), 4490)),
-                    "sort_by": "newest",
-                    "language_code": language,
-                }
-            ],
-        }

@@ -1,29 +1,17 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
-import { isAppUserAgent } from "@/lib/app-mode";
-import { activeSiteId } from "@/lib/current-site";
+import { useState } from "react";
+import { currentSiteId, siteHeader } from "@/lib/current-site";
+import { readBillingBlock, setBillingBlock } from "@/lib/billing-block";
 import { taskModel } from "@/features/llm-models/models";
 
-export interface AgentEvent {
+interface AgentEvent {
   turnId: string;
   event: string;
   data: Record<string, unknown>;
 }
 
-export interface AgentScopeInfo {
-  action: string;
-  readOnly: boolean;
-  writes: string[];
-}
-
-export interface AskLink {
-  label: string;
-  desk: string;
-  id?: string | null;
-}
-
-export interface TurnPayload {
+interface TurnPayload {
   action: string;
   siteId: string | null;
   message: string;
@@ -34,74 +22,276 @@ export interface TurnPayload {
   model?: string;
 }
 
-export interface SiteSummaryEvent {
+interface SiteSummaryEvent {
   event: "summary:start" | "summary:done";
   data: { siteId: string; ok?: boolean; skipped?: boolean; summary?: string; error?: string };
 }
 
+type PermissionDecision = "allow" | "always" | "full" | "deny";
+
+interface TurnFile {
+  name: string;
+  type: string;
+  data: string;
+}
+
 export interface AgentBridge {
-  runTurn: (payload: TurnPayload) => Promise<{ turnId?: string; error?: string }>;
+  runTurn: (
+    payload: TurnPayload & { files?: TurnFile[] },
+  ) => Promise<{ turnId?: string; error?: string }>;
   onEvent: (cb: (m: AgentEvent) => void) => () => void;
   abort: (turnId: string) => void;
-  describeSite?: (siteId: string) => Promise<{ started?: boolean; error?: string }>;
-  onSiteSummaryEvent?: (cb: (m: SiteSummaryEvent) => void) => () => void;
-  onBillingBlocked?: (cb: (m: { message: string }) => void) => () => void;
-  crawlToken?: (domain: string) => Promise<{ token?: string | null; error?: string }>;
-  respondPermission?: (
+  describeSite: (siteId: string) => Promise<{ started?: boolean; error?: string }>;
+  onSiteSummaryEvent: (cb: (m: SiteSummaryEvent) => void) => () => void;
+  onBillingBlocked: (cb: (m: { message: string }) => void) => () => void;
+  respondPermission: (
     requestId: string,
-    decision: "allow" | "always" | "full" | "deny",
+    decision: PermissionDecision,
   ) => Promise<{ ok?: boolean; error?: string }>;
 }
 
-declare global {
-  interface Window {
-    meelu?: AgentBridge;
+const RUNNER = "/api/v1/agent/runner";
+
+const turnListeners = new Set<(m: AgentEvent) => void>();
+const summaryListeners = new Set<(m: SiteSummaryEvent) => void>();
+const billingListeners = new Set<(m: { message: string }) => void>();
+const turnAborts = new Map<string, AbortController>();
+let events: EventSource | null = null;
+
+function emitTurn(m: AgentEvent) {
+  for (const l of turnListeners) l(m);
+}
+
+function blocked(message: string) {
+  setBillingBlock({ code: "insufficient_credits", message });
+  for (const l of billingListeners) l({ message });
+}
+
+function userEventsWanted(): boolean {
+  return summaryListeners.size + billingListeners.size > 0;
+}
+
+function openUserEvents() {
+  if (events || typeof window === "undefined" || typeof EventSource === "undefined") return;
+  events = new EventSource(`${RUNNER}/events`);
+  events.onmessage = (e) => {
+    let m: { event?: string; data?: Record<string, unknown> };
+    try {
+      m = JSON.parse(e.data);
+    } catch {
+      return;
+    }
+    const data = m.data ?? {};
+    if (m.event === "summary:start" || m.event === "summary:done") {
+      const event = { event: m.event, data } as SiteSummaryEvent;
+      for (const l of summaryListeners) l(event);
+    } else if (m.event === "billing:blocked") {
+      blocked(typeof data.message === "string" ? data.message : "Out of credits.");
+    }
+  };
+}
+
+function closeUserEventsIfIdle() {
+  if (userEventsWanted() || !events) return;
+  events.close();
+  events = null;
+}
+
+function subscribeUser<T>(set: Set<T>, cb: T): () => void {
+  set.add(cb);
+  openUserEvents();
+  return () => {
+    set.delete(cb);
+    closeUserEventsIfIdle();
+  };
+}
+
+async function post<T>(path: string, body?: unknown): Promise<T> {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { ...siteHeader(), "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = payload?.error?.message ?? `Request failed (${res.status})`;
+    if (res.status === 402) blocked(message);
+    throw new Error(message);
+  }
+  return payload.data as T;
+}
+
+function frames(buffer: string): { frames: string[]; rest: string } {
+  const parts = buffer.split(/\r?\n\r?\n/);
+  const rest = parts.pop() ?? "";
+  const out: string[] = [];
+  for (const part of parts) {
+    const data = part
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart())
+      .join("\n");
+    if (data) out.push(data);
+  }
+  return { frames: out, rest };
+}
+
+async function pumpTurn(
+  res: Response,
+  onTurnId: (id: string) => void,
+): Promise<void> {
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error("The agent sent no stream.");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let turnId: string | null = null;
+  let finished = false;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parsed = frames(buffer);
+      buffer = parsed.rest;
+      for (const raw of parsed.frames) {
+        let m: AgentEvent;
+        try {
+          m = JSON.parse(raw) as AgentEvent;
+        } catch {
+          continue;
+        }
+        if (m.event === "turn") {
+          turnId = m.turnId;
+          onTurnId(m.turnId);
+          continue;
+        }
+        if (m.event === "done") {
+          finished = true;
+          const error = m.data?.error;
+          if (!m.data?.ok && typeof error === "string" && /credit|billing|402/i.test(error)) {
+            blocked(error);
+          }
+        }
+        emitTurn(m);
+      }
+    }
+  } catch (e) {
+    if (turnId && !finished) {
+      const aborted = turnAborts.get(turnId)?.signal.aborted;
+      emitTurn({
+        turnId,
+        event: "done",
+        data: {
+          ok: false,
+          costUsd: 0,
+          error: aborted ? null : e instanceof Error ? e.message : "The agent stream broke.",
+        },
+      });
+      finished = true;
+    }
+  } finally {
+    if (turnId) {
+      turnAborts.delete(turnId);
+      if (!finished) {
+        emitTurn({
+          turnId,
+          event: "done",
+          data: { ok: false, costUsd: 0, error: "The agent stream ended early." },
+        });
+      }
+    }
   }
 }
 
-export function agentEnabled(): boolean {
-  if (typeof window === "undefined") return false;
-  if (!isAppUserAgent(navigator.userAgent)) return false;
-  return !!bridge();
-}
+const webBridge: AgentBridge = {
+  runTurn: (payload) =>
+    new Promise((resolve) => {
+      const controller = new AbortController();
+      let answered = false;
+      const answer = (r: { turnId?: string; error?: string }) => {
+        if (answered) return;
+        answered = true;
+        resolve(r);
+      };
+      fetch(`${RUNNER}/turns`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(payload.siteId ? { "x-meelu-site": payload.siteId } : {}),
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            const message = body?.error?.message ?? `The agent could not start (${res.status}).`;
+            if (res.status === 402) {
+              const block = readBillingBlock(body?.error);
+              if (block) setBillingBlock(block);
+              blocked(message);
+            }
+            answer({ error: message });
+            return;
+          }
+          await pumpTurn(res, (id) => {
+            turnAborts.set(id, controller);
+            answer({ turnId: id });
+          });
+          answer({ error: "The agent closed the stream before the task started." });
+        })
+        .catch((e: unknown) => {
+          answer({ error: e instanceof Error ? e.message : "The agent could not start." });
+        });
+    }),
+  onEvent: (cb) => {
+    turnListeners.add(cb);
+    return () => {
+      turnListeners.delete(cb);
+    };
+  },
+  abort: (turnId) => {
+    void post(`${RUNNER}/turns/${encodeURIComponent(turnId)}/abort`).catch(() => {});
+    turnAborts.get(turnId)?.abort();
+  },
+  describeSite: async (siteId) => {
+    try {
+      return await post<{ started: boolean }>(
+        `${RUNNER}/sites/${encodeURIComponent(siteId)}/describe`,
+      );
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Could not describe the site." };
+    }
+  },
+  onSiteSummaryEvent: (cb) => subscribeUser(summaryListeners, cb),
+  onBillingBlocked: (cb) => subscribeUser(billingListeners, cb),
+  respondPermission: async (requestId, decision) => {
+    try {
+      return await post<{ ok: boolean }>(
+        `${RUNNER}/permissions/${encodeURIComponent(requestId)}`,
+        { decision },
+      );
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Could not answer." };
+    }
+  },
+};
 
 export function bridge(): AgentBridge | null {
   if (typeof window === "undefined") return null;
-  const w = window as Window & { meeluAgent?: AgentBridge };
-  return w.meelu ?? w.meeluAgent ?? null;
+  return webBridge;
 }
 
-const noSubscribe = () => () => {};
-
-export function useAgentEnabled(): boolean {
-  return useSyncExternalStore(noSubscribe, agentEnabled, () => false);
-}
-
-export function refuseOnWeb(what: string): boolean {
-  if (agentEnabled()) return false;
-  if (process.env.NODE_ENV !== "production") {
-    console.warn(
-      `[agent] ${what} was called without the local harness. The web frontend has no ` +
-        "agent harness by design — gate the affordance that called this on useIsApp().",
-    );
-  }
-  return true;
-}
-
-export interface TurnResult {
+interface TurnResult {
   ok: boolean;
   text: string;
-  links: AskLink[];
-  scope: AgentScopeInfo | null;
   sessionId: string | null;
-  tools: string[];
   error?: string;
 }
 
 export interface StreamOptions extends Omit<TurnPayload, "siteId"> {
   siteId?: string | null;
   onText?: (chunk: string, full: string) => void;
-  onScope?: (scope: AgentScopeInfo) => void;
   onTool?: (name: string) => void;
   onEvent?: (e: AgentEvent) => void;
 }
@@ -113,28 +303,22 @@ export interface RunningTurn {
 
 export function streamTurn(opts: StreamOptions): RunningTurn {
   const b = bridge();
-  if (!agentEnabled() || !b) {
-    refuseOnWeb(`streamTurn(${opts.action})`);
+  if (!b) {
     return {
       abort: () => {},
       result: Promise.resolve({
         ok: false,
         text: "",
-        links: [],
-        scope: null,
         sessionId: null,
-        tools: [],
-        error: "Agent tasks run on your device — open this in the Meelu app.",
+        error: "The agent is not available here.",
       }),
     };
   }
 
-  const siteId = opts.siteId === undefined ? activeSiteId() : opts.siteId;
+  const siteId = opts.siteId === undefined ? currentSiteId() : opts.siteId;
   let turnId: string | null = null;
   let raw = "";
-  let scope: AgentScopeInfo | null = null;
   let sessionId: string | null = opts.sessionId ?? null;
-  const tools: string[] = [];
   let failure: string | null = null;
   let aborted = false;
   const pending: AgentEvent[] = [];
@@ -146,14 +330,10 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
 
   const settle = () => {
     off();
-    const parsed = parseLinks(raw);
     finish({
       ok: !failure,
-      text: parsed.text,
-      links: parsed.links,
-      scope,
+      text: raw.trim(),
       sessionId,
-      tools,
       error: failure ?? undefined,
     });
   };
@@ -162,14 +342,10 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
     opts.onEvent?.(m);
     if (m.event === "session" && typeof m.data.sessionId === "string") {
       sessionId = m.data.sessionId;
-    } else if (m.event === "scope") {
-      scope = readScope(m.data);
-      if (scope) opts.onScope?.(scope);
     } else if (m.event === "text" && typeof m.data.text === "string") {
       raw += m.data.text;
       opts.onText?.(m.data.text, raw);
     } else if (m.event === "tool" && typeof m.data.name === "string") {
-      tools.push(m.data.name);
       opts.onTool?.(m.data.name);
     } else if (m.event === "done") {
       if (!m.data.ok && typeof m.data.error === "string") failure = m.data.error;
@@ -201,7 +377,7 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
     .then((res) => {
       if (aborted) return;
       if (res.error || !res.turnId) {
-        failure = res.error ?? "The app could not start the task.";
+        failure = res.error ?? "The agent could not start the task.";
         settle();
         return;
       }
@@ -225,44 +401,6 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
 }
 
 export function usePinnedSite(): string | null {
-  const [siteId] = useState<string | null>(() => activeSiteId());
+  const [siteId] = useState<string | null>(() => currentSiteId());
   return siteId;
-}
-
-function readScope(data: Record<string, unknown>): AgentScopeInfo | null {
-  if (!data || typeof data !== "object") return null;
-  const strings = (v: unknown): string[] =>
-    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
-  const writes = strings(data.writes);
-  return {
-    action: typeof data.action === "string" ? data.action : "",
-    readOnly: data.readOnly === true || writes.length === 0,
-    writes,
-  };
-}
-
-export function parseFencedBlock<T>(text: string, name: string): { text: string; value: T | null } {
-  const raw = String(text ?? "");
-  const fence = new RegExp("```" + name + "\\s*([\\s\\S]*?)```");
-  const m = raw.match(fence);
-  if (!m) return { text: raw.trim(), value: null };
-  let value: T | null = null;
-  try {
-    value = JSON.parse(m[1]) as T;
-  } catch {
-  }
-  return { text: raw.replace(m[0], "").trim(), value };
-}
-
-export function parseLinks(text: string): { text: string; links: AskLink[] } {
-  const { text: rest, value } = parseFencedBlock<unknown>(text, "links");
-  const rows = Array.isArray(value) ? value : [];
-  const links: AskLink[] = [];
-  for (const row of rows) {
-    if (!row || typeof row !== "object") continue;
-    const r = row as Record<string, unknown>;
-    if (typeof r.label !== "string" || typeof r.desk !== "string") continue;
-    links.push({ label: r.label, desk: r.desk, id: typeof r.id === "string" ? r.id : null });
-  }
-  return { text: rest, links };
 }

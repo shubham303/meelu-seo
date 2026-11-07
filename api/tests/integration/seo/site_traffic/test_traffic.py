@@ -1,8 +1,17 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
 
+from src.seo.site_traffic.schemas import TrafficRowsIngestRequest
 from tests.conftest import signup
+from tests.integration.seo.site_traffic.conftest import (
+    claim_sync,
+    ingest_rows,
+    patch_sync,
+    post_rows,
+)
 
 
 def day_ago(n: int) -> str:
@@ -193,16 +202,8 @@ TECH = [
 
 
 async def make_site(client, domain="example.com", name="Example"):
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": name})
+    r = await client.post("/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": name})
     assert r.status_code == 201, r.text
-    return r.json()["data"]
-
-
-async def post_rows(client, report, rows, **kwargs):
-    r = await client.post(
-        "/api/v1/site/traffic/rows", json={"report": report, "rows": rows}, **kwargs
-    )
-    assert r.status_code == 200, r.text
     return r.json()["data"]
 
 
@@ -538,54 +539,41 @@ async def test_ingest_validation(client, email):
     await signup(client, email)
     await make_site(client)
 
-    r = await client.post("/api/v1/site/traffic/rows", json={"rows": TOTALS})
-    assert r.status_code == 400
-    assert r.json()["error"]["message"] == "Missing required field(s): report"
+    with pytest.raises(ValidationError) as missing:
+        TrafficRowsIngestRequest.model_validate({"rows": TOTALS})
+    assert missing.value.errors()[0]["loc"] == ("report",)
 
-    r = await client.post("/api/v1/site/traffic/rows", json={"report": "sessions", "rows": TOTALS})
-    assert r.status_code == 400
+    with pytest.raises(ValidationError):
+        TrafficRowsIngestRequest.model_validate({"report": "sessions", "rows": TOTALS})
 
-    r = await client.post("/api/v1/site/traffic/rows", json={"report": "totals", "rows": []})
-    assert r.status_code == 400
-    assert "a batch with no rows writes nothing" in r.json()["error"]["message"]
+    with pytest.raises(ValidationError) as empty:
+        TrafficRowsIngestRequest.model_validate({"report": "totals", "rows": []})
+    assert "a batch with no rows writes nothing" in str(empty.value)
 
-    r = await client.post(
-        "/api/v1/site/traffic/rows",
-        json={"report": "totals", "rows": [{"day": "2026/09/01", "sessions": 1}]},
+    with pytest.raises(HTTPException) as bad_day:
+        await post_rows(client, "totals", [{"day": "2026/09/01", "sessions": 1}])
+    assert bad_day.value.status_code == 400
+    assert bad_day.value.detail == '"2026/09/01" is not a YYYY-MM-DD day.'
+
+    stored = await post_rows(
+        client,
+        "channels",
+        [
+            {"day": DAY_B, "channel": "", "source": "google", "medium": "organic", "sessions": 5},
+            {
+                "day": DAY_B,
+                "channel": "Direct",
+                "source": "(direct)",
+                "medium": "(none)",
+                "sessions": 5,
+            },
+        ],
     )
-    assert r.status_code == 400
-    assert r.json()["error"]["message"] == '"2026/09/01" is not a YYYY-MM-DD day.'
+    assert stored == {"stored": 1}
 
-    r = await client.post(
-        "/api/v1/site/traffic/rows",
-        json={
-            "report": "channels",
-            "rows": [
-                {
-                    "day": DAY_B,
-                    "channel": "",
-                    "source": "google",
-                    "medium": "organic",
-                    "sessions": 5,
-                },
-                {
-                    "day": DAY_B,
-                    "channel": "Direct",
-                    "source": "(direct)",
-                    "medium": "(none)",
-                    "sessions": 5,
-                },
-            ],
-        },
+    await ingest_rows(
+        client, {"report": "totals", "rows": [{"day": DAY_B, "sessions": -20, "users": "12"}]}
     )
-    assert r.status_code == 200
-    assert r.json()["data"] == {"stored": 1}
-
-    r = await client.post(
-        "/api/v1/site/traffic/rows",
-        json={"report": "totals", "rows": [{"day": DAY_B, "sessions": -20, "users": "12"}]},
-    )
-    assert r.status_code == 200
     rows = (await client.get("/api/v1/site/traffic/rows", params={"report": "totals"})).json()[
         "data"
     ]
@@ -630,43 +618,33 @@ async def test_sync_job_lifecycle(client, email):
     assert r.status_code == 404
     assert r.json()["error"]["message"] == "No such traffic sync for this website."
 
-    r = await client.post(f"/api/v1/site/traffic/sync-jobs/{sync_id}/claim")
-    assert r.status_code == 200, r.text
-    plan = r.json()["data"]
+    plan = await claim_sync(client, sync_id)
     assert plan["sync"]["status"] == "running"
     assert plan.get("property") is None
-    assert plan["domain"] == "example.com"
-    assert plan.get("resumeFrom") is None
     assert plan["endDay"] == day_ago(2)
-    assert plan["daysTotal"] > 400
+    assert plan["sync"]["daysTotal"] > 400
     assert plan["sync"]["firstDay"] == plan["startDay"]
 
-    r = await client.post(f"/api/v1/site/traffic/sync-jobs/{sync_id}/claim")
-    assert r.status_code == 409
+    with pytest.raises(HTTPException) as reclaimed:
+        await claim_sync(client, sync_id)
+    assert reclaimed.value.status_code == 409
 
-    r = await client.patch(
-        f"/api/v1/site/traffic/sync-jobs/{sync_id}",
-        json={"daysDone": 28, "rowsStored": 400, "property": "properties/999"},
+    progressed = await patch_sync(
+        client, sync_id, daysDone=28, rowsStored=400, property="properties/999"
     )
-    assert r.status_code == 200, r.text
-    progressed = r.json()["data"]
     assert progressed["daysDone"] == 28
     assert progressed["rowsStored"] == 400
     assert progressed["property"] == "properties/999"
     assert progressed["heartbeatAt"] is not None
     assert progressed["status"] == "running"
 
-    r = await client.patch(f"/api/v1/site/traffic/sync-jobs/{sync_id}", json={"status": "done"})
-    assert r.status_code == 400
+    with pytest.raises(ValidationError):
+        await patch_sync(client, sync_id, status="done")
 
-    r = await client.patch(
-        f"/api/v1/site/traffic/sync-jobs/{sync_id}",
-        json={"status": "cancelled", "daysDone": 30, "rowsStored": 500, "error": "stopped by user"},
-    )
-    assert r.status_code == 200
-    settled = r.json()["data"]
-    assert settled["status"] == "cancelled"
-    assert settled["error"] == "stopped by user"
+    settled = await patch_sync(client, sync_id, status="completed", daysDone=30, rowsStored=500)
+    assert settled["status"] == "completed"
+    assert settled["daysDone"] == 30
+    assert settled["rowsStored"] == 500
     assert settled["finishedAt"] is not None
 
     r = await client.get("/api/v1/site/traffic/sync-jobs")
@@ -674,7 +652,45 @@ async def test_sync_job_lifecycle(client, email):
     assert listed["latest"]["id"] == sync_id
     assert listed.get("active") is None
 
-    r = await client.patch("/api/v1/site/traffic/sync-jobs/tsync_missing", json={"daysDone": 1})
+    with pytest.raises(HTTPException) as missing:
+        await patch_sync(client, "tsync_missing", daysDone=1)
+    assert missing.value.status_code == 404
+
+
+async def test_patch_route_only_cancels(client, email):
+    await signup(client, email)
+    await make_site(client)
+
+    sync_id = (await client.post("/api/v1/site/traffic/sync-jobs", json={})).json()["data"]["sync"][
+        "id"
+    ]
+    await claim_sync(client, sync_id)
+
+    for body in ({"daysDone": 5}, {"status": "completed"}, {"status": "failed"}):
+        r = await client.patch(f"/api/v1/site/traffic/sync-jobs/{sync_id}", json=body)
+        assert r.status_code == 400, body
+
+    r = await client.patch(f"/api/v1/site/traffic/sync-jobs/{sync_id}", json={"status": "done"})
+    assert r.status_code == 400
+
+    still = (await client.get(f"/api/v1/site/traffic/sync-jobs/{sync_id}")).json()["data"]
+    assert still["status"] == "running"
+    assert still.get("daysDone", 0) == 0
+
+    r = await client.patch(
+        f"/api/v1/site/traffic/sync-jobs/{sync_id}",
+        json={"status": "cancelled", "daysDone": 30, "error": "stopped by user"},
+    )
+    assert r.status_code == 200, r.text
+    cancelled = r.json()["data"]
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["error"] == "stopped by user"
+    assert cancelled["finishedAt"] is not None
+    assert cancelled.get("daysDone", 0) == 0
+
+    r = await client.patch(
+        "/api/v1/site/traffic/sync-jobs/tsync_missing", json={"status": "cancelled"}
+    )
     assert r.status_code == 404
 
 
@@ -684,14 +700,11 @@ async def test_claim_resumes_from_stored_data(client, email):
     await post_rows(client, "totals", TOTALS)
 
     opened = (await client.post("/api/v1/site/traffic/sync-jobs", json={})).json()["data"]
-    plan = (
-        await client.post(f"/api/v1/site/traffic/sync-jobs/{opened['sync']['id']}/claim")
-    ).json()["data"]
+    plan = await claim_sync(client, opened["sync"]["id"])
 
-    assert plan["resumeFrom"] == day_ago(1)
     assert plan["startDay"] == day_ago(1)
     assert plan["endDay"] == day_ago(2)
-    assert plan["daysTotal"] == 0
+    assert plan["sync"]["daysTotal"] == 0
 
 
 async def test_stalled_sync_is_reaped(client, email):

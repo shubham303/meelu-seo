@@ -1,12 +1,5 @@
 @import "tailwindcss";
 
-/*
- * Meelu theme: light, paper + blue, tuned for long reading sessions.
- * Warm cream ground (slight yellow tint reads easier than blue-white),
- * warm-white panels, slate ink (never pure black), one restrained blue
- * accent. All components consume ONLY these tokens — retheme here,
- * nowhere else.
- */
 @theme {
   --color-bg: #f8f5eb;
   --color-panel: #fffdf7;
@@ -42,13 +35,6 @@ html {
   color-scheme: light;
 }
 
-/*
- * Tailwind v4 defaults a bare `border` to `currentColor` — which on a page of
- * dark ink draws every unqualified box in near-black. That is the other half
- * of why those screens read as heavy: `rounded-lg border p-3` was a slate
- * rectangle rather than the hairline it was written to be. Default to the edge
- * token; anything that names its own border colour still wins.
- */
 @layer base {
   *,
   ::after,
@@ -70,7 +56,6 @@ body {
   color: #fff;
 }
 
-/* Thin scrollbars that match the theme */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--color-edge2) transparent;

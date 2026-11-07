@@ -228,11 +228,8 @@ class SiteTrafficService:
         return TrafficSyncClaimResult(
             sync=claimed or sync,
             property=site.ga_property,
-            domain=site.domain,
             start_day=frm,
             end_day=end,
-            resume_from=resume_from,
-            days_total=days_total,
         )
 
     async def patch_sync(
@@ -253,8 +250,6 @@ class SiteTrafficService:
             patch["finished_at"] = datetime.now(UTC)
             if body.error is not None:
                 patch["error"] = body.error
-            if body.notes is not None:
-                patch["notes"] = body.notes
 
         updated = await site_traffic_syncs.update(db, site_id, id, patch)
         if updated is None:

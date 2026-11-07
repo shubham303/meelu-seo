@@ -19,7 +19,6 @@ const STATE_LABEL: Record<CheckedLink["state"], string> = {
   unchecked: "Not checked",
 };
 
-/** One row per source page, which is the shape you fix links in. */
 function rowsFor(links: CheckedLink[]): unknown[][] {
   const rows: unknown[][] = [];
   for (const link of links) {
@@ -92,7 +91,6 @@ export function fileStem(result: LinkCheckResult): string {
   try {
     host = new URL(result.origin).hostname.replace(/^www\./, "");
   } catch {
-    // Keep the fallback.
   }
   return `broken-links-${host}-${result.startedAt.slice(0, 10)}`;
 }

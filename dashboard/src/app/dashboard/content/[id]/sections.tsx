@@ -23,7 +23,7 @@ function plain(text: string): string {
     .replace(/[*_`~]/g, "");
 }
 
-export function outline(markdown: string, issues: PieceIssue[]): Section[] {
+function outline(markdown: string, issues: PieceIssue[]): Section[] {
   const heads: Array<{ label: string; level: number; start: number }> = [];
   const lines = markdown.split("\n");
   let fenced = false;

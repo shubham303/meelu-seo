@@ -1,20 +1,19 @@
 ---
 title: Connections
-description: The Connections screen, where you connect Google, link your email, CMS, CRM, docs, community and issue tracker accounts, add your own Anthropic key and choose your default AI model.
+description: The Connections screen, where you connect Google, link your email, CMS, CRM, docs, community and issue tracker accounts, and add your own Anthropic or OpenRouter key.
 ---
 
-**Connections** is at the bottom of the sidebar. It holds the services Meelu reaches on your behalf. Your Google sign-ins and your Anthropic key are stored on this computer, encrypted, and never sent to Meelu's servers. Your other accounts are linked per website under **Your accounts**.
+**Connections** is at the bottom of the sidebar. It holds the services Meelu reaches on your behalf. Google Search Console and Google Analytics are connected per website under **Google**. Your other accounts are linked per website under **Your accounts**. Every sign-in runs through Composio, which keeps the account's login.
 
-The screen has four cards, then **Your accounts**:
+The screen has one card for your own model key, then **Google** with one card per Google service, then **Your accounts**:
 
 | Card | What it is for |
 | --- | --- |
-| **Your Anthropic key** | Run tasks on your own Anthropic account instead of your Meelu credits. |
-| **Default model** | Pick the AI model new tasks use. |
+| **Your own model key** | Run tasks on your own Anthropic or OpenRouter account instead of your Meelu credits. |
 | **Google Search Console** | Your search numbers: impressions, clicks and positions for your own site. |
 | **Google Analytics 4** | Your traffic: sessions, sources and key events for your pages. |
 
-The first two cards are covered in [AI models](/docs/concepts/ai-models). This page covers the Google cards and your accounts.
+Your own model key, and picking a model in the chat, are covered in [AI models](/concepts/ai-models). This page covers the Google cards and your accounts.
 
 ## Google Search Console
 
@@ -28,7 +27,7 @@ Search Console is the only measured search data Meelu has. It powers the SEO des
   caption="The Connections screen."
 />
 
-Each Google card shows a status badge: **Connected** or **Not connected**. A connected card also says when you connected it.
+Each Google card shows a status badge: **Connected**, **Waiting for sign-in** or **Not connected**. A connected card also shows the Google account and the property in use, once one is chosen.
 
 ## Google Analytics 4
 
@@ -41,7 +40,7 @@ Analytics shows what actually arrived on your site: sessions, channels, landing 
 
 ### Click Connect
 
-Your browser opens Google's sign-in page. In Meelu, the button says **Waiting for Google…**.
+Google's sign-in page opens in a new browser tab. In Meelu, the card says **Waiting for sign-in** until you finish, and updates on its own when you come back.
 
 </Step>
 <Step>
@@ -55,7 +54,7 @@ Use the Google account that already has access to your site's property. Meelu as
 
 ### Go to the SEO desk to import
 
-Once the card says **Connected**, open the SEO desk to pick your property and import your data. See [Connect Google Search Console and Analytics](/docs/getting-started/connect-google).
+Once the card says **Connected**, open the SEO desk to pick your property and import your data. After the first import, Meelu syncs every day on its own. See [Connect Google Search Console and Analytics](/getting-started/connect-google).
 
 </Step>
 </Steps>
@@ -66,9 +65,9 @@ If Meelu finds no properties after you connect, you signed in with a Google acco
 
 ## Disconnect
 
-Click **Disconnect** on the card, then confirm. Meelu deletes the Google sign-in from this computer. To remove Meelu's access on Google's side too, visit [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
+Click **Disconnect** on the card, then confirm. Meelu removes the Google connection for this website and stops syncing it. To remove Meelu's access on Google's side too, visit [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
-Data already imported stays with your website. Deleting the website removes it. See [Websites](/docs/settings/websites).
+Data already imported stays with your website. Deleting the website removes it. See [Websites](/settings/websites).
 
 ## Your accounts
 
@@ -85,25 +84,19 @@ Link the current website's own email, CMS, CRM, docs, community and issue tracke
 
 Click **Connect** on an app and sign in in your browser. The card shows **Waiting for sign-in** until you finish, then **Connected**. Click **Check again** if it does not update. You can connect more than one account per app with **Connect another**, and remove one with **Disconnect**.
 
-These accounts belong to the website, not to the computer, so they work wherever you sign in to Meelu.
-
-## Using another computer
-
-Google connections and your Anthropic key are stored on one computer. If you install Meelu on a second computer, connect Google there too.
+These accounts belong to the website, so they work wherever you sign in to Meelu.
 
 ## What each button does
 
 | Button | Card | What it does |
 | --- | --- | --- |
-| **Connect** | Google cards | Opens Google's sign-in to grant read-only access. |
+| **Connect** | Google cards | Opens Google's sign-in in a new tab to grant read-only access. |
+| **Open sign-in again** | Google cards | Opens the sign-in again when it has not finished. |
 | **Reconnect** | Google cards | Signs in again, for example with another Google account. |
-| **Disconnect** | Google cards | Deletes the Google sign-in from this computer, after you confirm. |
-| **Docs** | Google cards | Opens Google's own documentation for that service. |
-| **Save key** | Your Anthropic key | Checks and saves your key. |
-| **Remove key** | Your Anthropic key | Deletes your key from this computer. |
-| **Claim credits** | Your Anthropic key | Opens Anthropic's page about monthly API credits for Max and Team plans. |
+| **Disconnect** / **Cancel** | Google cards | Removes the Google connection after you confirm, or stops a sign-in that has not finished. |
+| **Save key** | Your own model key | Checks and saves the key for the provider you chose. |
+| **Remove** | Your own model key | Deletes that saved key from Meelu. Keys are stored encrypted on the server. |
+| **Claim credits** | Your own model key | Opens Anthropic's page about monthly API credits for Max and Team plans. |
 | **Connect** / **Connect another** | Your accounts | Opens the app's sign-in in your browser. |
 | **Disconnect** / **Cancel** | Your accounts | Removes that account, or stops a sign-in that has not finished. |
 | **Check again** | Your accounts | Reloads the status of every account. |
-| **Use** | Default model | Makes that model the default for new tasks. |
-| **Show all** (number) **models** / **Show fewer** | Default model | Expands or shortens the model list. |

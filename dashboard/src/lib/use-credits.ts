@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useApi } from "./use-api";
+import { bridge } from "@/components/agent/bridge";
 
 const POLL_MS = 60_000;
 
@@ -19,7 +20,7 @@ export function useCredits() {
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
     const timer = setInterval(onFocus, POLL_MS);
-    const detach = window.meeluAgent?.onEvent?.((m) => {
+    const detach = bridge()?.onEvent((m) => {
       if (m.event === "done") onFocus();
     });
     return () => {

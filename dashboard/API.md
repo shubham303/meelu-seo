@@ -1,7 +1,7 @@
 # Meelu REST API (v1)
 
-The REST endpoints of the Meelu api (`../api`, FastAPI). The dashboard and
-the desktop app call them. The agent does not: it reads the database through
+The REST endpoints of the Meelu api (`../api`, FastAPI). The dashboard calls
+them. The agent does not: it reads the database through
 the agent server and writes through each desk's MCP tools.
 
 This is a map. For request and response fields, see the OpenAPI page at
@@ -13,11 +13,6 @@ mounted in `api/src/app.py`; each feature has its own `endpoints.py`.
 `next.config.ts` rewrites `/api/auth/*` and `/api/v1/*` to `MEELU_API_URL`
 (default `http://localhost:8100`).
 
-Paths like `/api/agent/ask-seo` in the dashboard code are not HTTP routes. The
-dashboard takes the last part of the path (`ask-seo`) as an action name and
-gives it to the desktop app's agent bridge. In a plain browser, agent tasks do
-not run.
-
 ## Conventions
 
 ### Authentication
@@ -25,8 +20,9 @@ not run.
 Every `/api/v1` endpoint needs one of these:
 
 - the `meelu_session` cookie, which `POST /api/auth/session` sets, or
-- an `x-api-key` header with a workspace API key (`emcp_...`), or the same
-  key as `Authorization: Bearer emcp_...`. Keys are managed in Settings.
+- an `x-api-key` header with a workspace API key (`meelu_...`), or the same
+  key as `Authorization: Bearer meelu_...`. Keys are created with
+  `POST /keys`.
 
 If neither is valid, the answer is 401. Two endpoints are for Meelu operators
 only and answer 403 to other users: `POST /credits/grant` and
@@ -52,8 +48,8 @@ media and Unsplash.
 
 The content desk records whether a person or the agent created a piece. A
 request with a session cookie, or with `x-meelu-actor: user`, counts as `user`.
-Any other key-authenticated request counts as `agent`. The desktop app sends
-`x-meelu-actor: user` for direct clicks. The agent never sends it.
+Any other key-authenticated request counts as `agent`. The agent never sends
+`x-meelu-actor: user`.
 
 ### Response shape
 
@@ -109,7 +105,7 @@ the website the request is about.
 
 ## Pages
 
-The crawled pages of a website, their links and text chunks. The app's crawler
+The crawled pages of a website, their links and text chunks. The crawler
 writes here.
 
 | Method | Path | Purpose |
@@ -144,7 +140,7 @@ fixed questions), and the human review of those answers.
 
 ## Crawl jobs
 
-One row per crawl run. The app claims a job, runs it locally and reports back.
+One row per crawl run. A crawler worker claims a job, runs it and reports back.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -169,8 +165,8 @@ the raw HTML. The results feed technical SEO.
 ## Site structure
 
 Link and pillar page suggestions. Each one is a proposal that the user
-approves, edits or rejects. The pipeline is: propose, screen, review (in the
-app), rank.
+approves, edits or rejects. The pipeline is: propose, screen, review (by an
+LLM), rank.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -187,7 +183,7 @@ app), rank.
 | POST | `/site/structure/link-suggestions/removals` | Propose links to remove. |
 | POST | `/site/structure/link-suggestions/from-table` | Propose links from a workspace table. |
 | POST | `/site/structure/link-suggestions/screen` | Screen out weak proposals. |
-| POST | `/site/structure/link-suggestions/review-inputs` | Get the inputs for the app's LLM review. |
+| POST | `/site/structure/link-suggestions/review-inputs` | Get the inputs for the LLM review. |
 | POST | `/site/structure/link-suggestions/verdicts` | Save the review verdicts. |
 | POST | `/site/structure/link-suggestions/rank` | Rank the suggestions. |
 | GET | `/site/structure/link-suggestions/summary` | Counts by status. |
@@ -201,7 +197,7 @@ Pillar page suggestions:
 | POST | `/site/structure/pillar-suggestions/reconcile` | Bring suggestions in line with the current site. |
 | POST | `/site/structure/pillar-suggestions/propose` | Propose pillar pages. |
 | POST | `/site/structure/pillar-suggestions/screen` | Screen out weak proposals. |
-| POST | `/site/structure/pillar-suggestions/review-inputs` | Get the inputs for the app's LLM review. |
+| POST | `/site/structure/pillar-suggestions/review-inputs` | Get the inputs for the LLM review. |
 | POST | `/site/structure/pillar-suggestions/verdicts` | Save the review verdicts. |
 | POST | `/site/structure/pillar-suggestions/rank` | Rank the suggestions. |
 | GET | `/site/structure/pillar-suggestions/summary` | Counts by status. |
@@ -210,7 +206,7 @@ Pillar page suggestions:
 
 ## Search data (Google Search Console)
 
-Search Console data for the website. The app fetches it locally and sends the
+Search Console data for the website. A sync worker fetches it and sends the
 rows here.
 
 | Method | Path | Purpose |
@@ -229,7 +225,7 @@ rows here.
 
 ## Traffic (Google Analytics 4)
 
-GA4 data for the website. The app fetches it locally and sends the rows here.
+GA4 data for the website. A sync worker fetches it and sends the rows here.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -324,7 +320,7 @@ Notes about the website: standing rules and corrections the agent must follow.
 ## Social listening
 
 Finds social posts that match the website's search lines. Runs are started by
-hand. The app runs the search pipeline locally and sends results here.
+hand. A worker runs the search pipeline and sends results here.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -342,9 +338,9 @@ hand. The app runs the search pipeline locally and sends results here.
 
 ## Find leads
 
-People worth a personal message, found by the app's local pipeline. The app
-starts a run, the api collects post authors and LinkedIn people in background
-jobs, the app sends web leads and the judge's verdicts. Meelu never contacts
+People worth a personal message. A worker starts a run, the api collects post
+authors and LinkedIn people in background jobs, and the worker sends web leads
+and the judge's verdicts. Meelu never contacts
 anyone; a lead is new, contacted or discarded.
 
 | Method | Path | Purpose |
@@ -355,7 +351,7 @@ anyone; a lead is new, contacted or discarded.
 | GET, PATCH | `/find-leads/runs/{run_id}` | Get or update a run. |
 | POST | `/find-leads/runs/{run_id}/collect` | Start collecting one source (`posts` with a platform, or `linkedin`). |
 | POST | `/find-leads/runs/{run_id}/enrich` | Start reading the shortlist's recent activity. |
-| POST | `/find-leads/leads/candidates` | Ingest web leads found by the app. |
+| POST | `/find-leads/leads/candidates` | Ingest web leads. |
 | POST | `/find-leads/leads/screened` | Save the first, snippet-only verdicts. |
 | POST | `/find-leads/leads/judged` | Save the final verdicts with reason, angle and evidence. |
 | GET | `/find-leads/leads` | List leads (paged; `status`, `briefId`, `runId`, `source`, `q`). |
@@ -375,7 +371,7 @@ account per vendor and charges calls to the user's credits.
 
 ## LLM
 
-Every LLM call the app makes goes through the api to OpenRouter on the
+Every LLM call Meelu makes goes through the api to OpenRouter on the
 server's key, and is charged to the user's credits at OpenRouter's reported
 cost. The default model is `anthropic/claude-haiku-5.5`.
 
@@ -386,6 +382,10 @@ cost. The default model is `anthropic/claude-haiku-5.5`.
 | PUT | `/llm/preference` | Set the default model. Only a listed model is accepted. |
 | GET | `/llm/calls` | The user's LLM call log with tokens and cost (paged, `?model=` filter). |
 | POST | `/llm/v1/messages` | Anthropic Messages API, streamed or not. Point an Anthropic client's base URL at `/api/v1/llm`. Optional headers: `x-meelu-site`, `x-meelu-purpose` (`agent`, `social_listening`, `page_review`, `site_summary`). Responses and errors are Anthropic's shape, not the envelope. A balance under the floor answers 402. |
+| GET | `/llm/own-keys` | The user's own Anthropic and OpenRouter keys: `{anthropic, openrouter}`, each `{saved, preview, defaultModel}`. |
+| PUT | `/llm/own-keys/{provider}` | Save or replace a key (`{apiKey?, defaultModel?}`); the key is checked by listing its models and stored encrypted. Tasks on an own key are not charged credits. |
+| DELETE | `/llm/own-keys/{provider}` | Remove a key. |
+| GET | `/llm/own-keys/{provider}/models` | Models the saved key can use, `[{id, name}]`. Picked as `own:<provider>/<id>`. |
 
 ## Credits and payments
 
@@ -406,7 +406,7 @@ charged against it. Top-ups go through Dodo Payments.
 
 ## Agent scope and plans
 
-The app's agent runner reads the scope before each task: the system prompt,
+The agent runner reads the scope before each task: the system prompt,
 tables, guides, allowed writes and the desks the model may add. Plans are
 saved plans the agent can reuse, each with a slug and the question it answers.
 
@@ -416,6 +416,34 @@ saved plans the agent can reuse, each with a slug and the question it answers.
 | GET, POST | `/agent-plans` | List plans (paged); create a plan. |
 | GET | `/agent-plans/by-slug/{slug}` | Get a plan by slug. |
 | GET, PATCH, DELETE | `/agent-plans/{plan_id}` | Get, update or delete a plan. |
+
+## Agent tasks
+
+The agent runs on the server. Each task the dashboard opens is a row here,
+with its chat items, so the task list survives a reload and another browser.
+The list keeps the newest 30 tasks from the last 7 days.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/agent/tasks` | The user's tasks, newest first (paged, no `items`). |
+| POST | `/agent/tasks` | Create a task with a client id, its title, endpoint, draft, chips and `siteId`. |
+| GET | `/agent/tasks/{id}` | One task with its `items`. |
+| PATCH | `/agent/tasks/{id}` | Update `status`, `done`, `sessionId` or `items`. |
+| DELETE | `/agent/tasks/{id}` | Remove a task. |
+
+## Agent runner
+
+A separate service (`MEELU_AGENT_RUNNER_URL`) the dashboard proxies
+`/api/v1/agent/runner/*` to. It runs one SDK session per task and streams it.
+
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/agent/runner/turns` | Run one turn (`{action, siteId, message, sessionId?, form?, params?, files?, history?, model?}`). Answers `text/event-stream`: frames `{turnId, event, data}`, first `turn`, last `done`. |
+| POST | `/agent/runner/turns/{turnId}/abort` | Stop a running turn. |
+| POST | `/agent/runner/permissions/{requestId}` | Answer a write the agent asked to make: `allow`, `always`, `full` or `deny`. |
+| GET | `/agent/runner/events` | Server-sent events for the user: site description progress, billing blocks and usage. |
+| POST | `/agent/runner/sites/{siteId}/describe` | Write the website description from its homepage. |
+| GET | `/agent/runner/usage` | Tokens and cost the user's tasks used since the runner started. |
 
 ## Scratchpads
 

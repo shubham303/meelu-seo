@@ -1,12 +1,10 @@
 # Meelu
 
-Meelu is a desktop app that helps you grow the organic traffic of
+Meelu is a web app that helps you grow the organic traffic of
 your own website. It crawls your site, reads your Search Console and Google
 Analytics data, and tells you what to fix and why. Nothing changes on your site
 until you approve it.
 
-[Try the demo](https://meelu.tech/demo) ·
-[Download the app](https://meelu.tech/download) ·
 [Follow me on X](https://x.com/shubham_19hshs)
 
 ![The Meelu overview page with search data, pages that moved and suggestions waiting for review](.github/assets/overview.png)
@@ -33,9 +31,8 @@ to a thread goes out only after you approve it.
 | Folder       | What it is                                                                 |
 | ------------ | -------------------------------------------------------------------------- |
 | `api/`       | Backend (Python, FastAPI, Postgres). Also runs the agent server and the embedding worker. |
-| `dashboard/` | Web UI (Next.js) that the app renders.                                     |
-| `app/`       | Electron desktop app: crawling, Search Console and GA sync, and the agent harness. |
-| `website/`   | The marketing site at meelu.tech. Separate from the product.              |
+| `dashboard/` | Web UI (Next.js).                                                          |
+| `website/`   | The marketing site at www.meelu.tech. Separate from the product.          |
 
 [CLAUDE.md](CLAUDE.md) explains the architecture and the rules the code follows.
 [DOCKER.md](DOCKER.md) covers running everything locally for development.

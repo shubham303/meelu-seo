@@ -42,11 +42,15 @@ agent = [
     "statsmodels",
     "shap",
     "numba>=0.59",
+    "claude-agent-sdk>=0.2.178",
 ]
 dev = [
     "pytest",
     "pytest-asyncio",
     "ruff",
+]
+crawler = [
+    "crawlee[adaptive-crawler,beautifulsoup,httpx,playwright]>=1.11.1",
 ]
 
 [tool.setuptools.packages.find]

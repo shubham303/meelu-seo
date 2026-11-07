@@ -1,13 +1,13 @@
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.core.database import unit_of_work
-from src.notes.service import note_service
 from src.notes.schemas import (
     NoteCreateRequest,
     NoteDeleteResponse,
     NoteResponse,
     NoteUpdateRequest,
 )
+from src.notes.service import note_service
 
 
 @tool(writes=True)

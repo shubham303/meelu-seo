@@ -61,6 +61,12 @@ def merge_links(links: Iterable[PageLinkInput]) -> list[PageLink]:
     return list(merged.values())
 
 
+def internal_link_urls(page_url: str, links: Iterable[Any]) -> list[str]:
+    own = normalise_url(page_url)
+    parsed = [v if isinstance(v, PageLinkInput) else PageLinkInput.model_validate(v) for v in links]
+    return sorted({link.url for link in merge_links(parsed) if link.followable and link.url != own})
+
+
 def stored_links(value: Any) -> list[dict[str, Any]] | None:
     if value is None:
         return None

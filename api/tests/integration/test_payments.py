@@ -182,29 +182,26 @@ async def test_webhook_is_exempt_from_the_origin_check(client, email, dodo_confi
     assert r.status_code == 200, r.text
 
 
-async def test_paid_top_up_resumes_a_paused_site(client, email, dodo_config):
-    from datetime import UTC, datetime, timedelta
-
-    from sqlalchemy import text
-
-    from src.core.database import unit_of_work
-    from src.credits.billing import site_billing_service
+async def test_paid_top_up_resumes_a_paused_account(client, email, dodo_config):
+    from src.credits.billing import account_billing_service
+    from tests.integration.credits.test_site_billing import (
+        add_site,
+        balance_usd,
+        make_due,
+        set_balance,
+        site_day_lines,
+        statuses,
+        user_id_of,
+    )
 
     await signup(client, email)
-    site = (
-        await client.post("/api/v1/sites", json={"domain": "paid.example", "name": "Paid"})
-    ).json()["data"]
-    async with unit_of_work() as db:
-        await db.execute(
-            text("UPDATE credit_account SET balance_micros = 0 WHERE user_id = :u"),
-            {"u": (await client.get("/api/auth/me")).json()["data"]["id"]},
-        )
-        await db.execute(
-            text("UPDATE site_billing SET last_charged_at = :t WHERE site_id = :s"),
-            {"t": datetime.now(UTC) - timedelta(hours=25), "s": site["id"]},
-        )
-    await site_billing_service.sweep()
-    assert (await client.get(f"/api/v1/sites/{site['id']}")).json()["data"]["status"] == "disabled"
+    user_id = await user_id_of(client)
+    await add_site(client, "paid.example", "Paid")
+    await add_site(client, "also.example", "Also")
+    await set_balance(user_id, 0)
+    await make_due(user_id)
+    await account_billing_service.sweep()
+    assert set((await statuses(client)).values()) == {"disabled"}
 
     payment_id = (await client.post("/api/v1/payments/checkout", json={"amountUsd": 20})).json()[
         "data"
@@ -213,11 +210,15 @@ async def test_paid_top_up_resumes_a_paused_site(client, email, dodo_config):
     r = await client.post("/api/v1/payments/webhooks/dodo", content=body, headers=headers)
     assert r.status_code == 200, r.text
 
-    state = (await client.get(f"/api/v1/sites/{site['id']}")).json()["data"]
-    assert state["status"] == "active"
-    assert state.get("pausedAt") is None
-    r = await client.get("/api/v1/site/pages")
-    assert r.status_code == 200, r.text
+    assert await statuses(client) == {"paid.example": "active", "also.example": "active"}
+    sites = (await client.get("/api/v1/sites")).json()["data"]
+    assert all(s.get("pausedAt") is None for s in sites)
+    assert await balance_usd(client) == pytest.approx(20 - 0.6)
+    assert (await site_day_lines(client))[0] == ("2 websites · one day", pytest.approx(-0.6))
+    r = await client.post(
+        "/api/v1/site/crawl-jobs", json={}, headers={"x-meelu-site": sites[0]["id"]}
+    )
+    assert r.status_code != 402, r.text
 
 
 class RecordingLog:

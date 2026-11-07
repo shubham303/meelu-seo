@@ -89,8 +89,7 @@ Reference files next to this skill:
 
 4. **Find what shipped.** Run `git fetch origin` then
    `git log origin/main --since=<start> --no-merges --format='%h %ad %s' --date=short`.
-   Also check `gh release list -R shubham303/meelu` and the app version in
-   `app/package.json` on `origin/main`. For each commit that looks
+   Also check `gh release list -R shubham303/meelu`. For each commit that looks
    user-facing, read the diff enough to say what a user can now do. Group
    commits into features. Drop refactors, fixes nobody noticed, infra and
    anything only on `test` or uncommitted.

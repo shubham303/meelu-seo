@@ -1,9 +1,9 @@
-from tests.integration.site_pages.conftest import list_pages, save_pages
+from tests.integration.site_pages.conftest import list_pages, prune, save_pages, start_visit_sweep
 
 
 async def test_sweep_marks_and_prunes(client, site):
     await save_pages(
-        client,
+        site,
         [
             {"url": "https://example.com/keep", "status": 200},
             {"url": "https://example.com/also-keep", "status": 200},
@@ -11,24 +11,19 @@ async def test_sweep_marks_and_prunes(client, site):
         ],
     )
 
-    r = await client.post("/api/v1/site/pages/prune", json={})
-    assert r.status_code == 200
-    assert r.json()["data"] == {"deleted": 0}
+    assert await prune(site) == {"deleted": 0}
 
-    r = await client.post("/api/v1/site/pages/sweep")
-    assert r.status_code == 200
-    assert r.json()["data"] == {"reset": 3}
+    assert await start_visit_sweep(site) == {"reset": 3}
 
     await save_pages(
-        client,
+        site,
         [
             {"url": "https://example.com/keep", "status": 200},
             {"url": "https://example.com/also-keep", "status": 200},
         ],
     )
 
-    r = await client.post("/api/v1/site/pages/prune", json={})
-    assert r.json()["data"] == {"deleted": 1}
+    assert await prune(site) == {"deleted": 1}
 
     body = await list_pages(client)
     assert [p["url"] for p in body["data"]] == [
@@ -36,5 +31,4 @@ async def test_sweep_marks_and_prunes(client, site):
         "https://example.com/keep",
     ]
 
-    r = await client.post("/api/v1/site/pages/prune", json={})
-    assert r.json()["data"] == {"deleted": 0}
+    assert await prune(site) == {"deleted": 0}

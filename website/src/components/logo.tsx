@@ -1,11 +1,5 @@
 import { cn } from "@/lib/utils";
 
-/**
- * The Meelu mark: a solid disk overlapping an open ring. Below ~32px the ring
- * is drawn thicker so it survives at favicon-ish sizes — that is the
- * `meelu-mark-small` variant from the brand kit. Each viewBox is cropped to the
- * artwork so `size` is the mark's true rendered height, with no dead padding.
- */
 const marks = {
   regular: {
     viewBox: "5 11 38 26",
@@ -26,7 +20,7 @@ const tones = {
   dark: { disk: "#6b9bff", ring: "var(--color-bg)", text: "text-bg" },
 } as const;
 
-export function LogoMark({
+function LogoMark({
   size = 22,
   tone = "light",
   className,

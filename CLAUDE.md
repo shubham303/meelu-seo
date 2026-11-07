@@ -3,24 +3,25 @@ We have four components
 1. api : the backend (Python, FastAPI, SQLAlchemy, Alembic, uv-managed). Stores data, owns the schema, exposes the REST apis, and runs the embedding worker as its own process. The apis serve the UI; the agent does not read through them.
 2. agent server : `api/src/agent`, a second entrypoint of the same codebase (`src.agent.app`, the `agent` compose service, MCP over streamable HTTP at /mcp). It gives the agent direct SQL over Postgres (RLS-scoped, read-only on canonical tables, a per-user workspace schema for derived work), the deterministic analytics algorithms, guide prompt tools, and each desk's write tools — a desk's `tools.py` registers on the shared FastMCP instance and calls that desk's own service.
 3. dashboard : web UI (Next.js frontend only; every /api path it serves is a rewrite to api).
-4. App : electron app that renders the same dashboard.. The app also has agent harness that uses claude sdk.. the harness runs locally and connects to the agent server over HTTP; it launches no other MCP servers. Crawling, page analysis, GSC/GA fetching and the schedules run locally in the app and talk to api over HTTP. Every shared third-party data vendor (DataForSEO, and whatever comes next) lives in the api under `api/src/providers`, keyed by ONE server-side account per vendor (`DATAFORSEO_*` in settings). One facade per domain (`seo_data`, `web_search`, `json_data_extractor`) holds an ordered adapter list — primary first, fallbacks after — and the user never picks a vendor. `ProviderFacade.fetch` is the only path to a vendor: it fingerprints each adapter's exact vendor query (sha256) and looks it up in `provider_cache` first, where the vendor's raw JSON response is stored, otherwise walks the adapters in order, caches the response with a per-capability TTL (keyword data, live organic SERPs and web searches pass no TTL and are not cached; Google Maps results and other businesses' profiles and reviews for the Local SEO desk are cached 15 days, and a scan passes `skip_cache` only when the user asks for fresh data; the SEO desk keeps the search volume it tracks in `seo_volume_history`, and the site's own ranking history is its Search Console data in `site_search_daily`), logs the call in `provider_call`, and charges the user's credit balance (`api/src/credits`, USD micros; the vendor's reported cost by default, `credits/pricing.py` overrides). The seo-data facade is exposed as MCP tools tagged `meelu/provider` on the agent server, which the app runner allows only when the scope lists that domain in `providers`; the web-search facade (the Parallel Search API, `PARALLEL_API_KEY`) is the agent's `web_search` tool on the same server, which the runner allows in every task with the web (all but the Internal links desk) in place of the CLI's WebSearch, and pages are read with the app's local `read_web_page` instead of WebFetch. Meelu does not watch other people's social posts or find people to contact. GA4, GSC and the Google Business Profile stay user-specific and stay in the app (`app/src/main/integrations`). The user's own email, CMS and CRM accounts connect per website through Composio in `api/src/connected_apps` (one server key, `COMPOSIO_API_KEY`, never in the app): each category is a desk (`email`, `cms`, `crm`, `docs`, `community`, `issues`) loaded with `add_desk`, and the Connections screen connects and disconnects them; only the tool slugs `catalog.py` lists are callable. Their writes save drafts, records or new pages the user approves and never send or publish on their own: the `community` desk publishes a post or reply the user approved on Reddit or LinkedIn where they picked, the `issues` desk creates an issue, comment or issue link the user approved in a GitHub, Linear or Jira project they picked, the `email` desk sends an approved Outlook draft or email through the user's own Resend account (one email, or one approved batch), the `cms` desk publishes a live Webflow item only when the user asks for it, and the `crm` desk only adds contacts the user approved. Page classification (`api/src/site_page_llm_extraction`) runs on the server: when a crawl settles as completed, a background loop walks every page whose content hash has no fresh row and asks the `json_data_extractor` facade (a DeepSeek model through OpenRouter's chat completions endpoint, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`) a fixed set of choice questions; add a question there to extract more per page.
-dashboard and App look same. only difference is App has agentic actions.
+4. agent runner : `api/src/agent_runner`, a third entrypoint of the same codebase (`src.agent_runner.app`, the `agent-runner` compose service). It runs the agent tasks the dashboard launches on the Python Claude Agent SDK and streams them to the browser; see "Agent scoping lives in the harness" below. It also writes the site description of every website that has none.
+The Electron desktop app was removed; its code is on the branch `desktop-app-archive`. Meelu is web-only. The agent harness runs on the server (the agent runner above), and so do the Google sync and the crawler. The Google sync is `api/src/google_sync`, its own process (the `google-sync` compose service, `python -m src.google_sync`). Each website connects its own Google Search Console and Google Analytics through Composio-managed Google sign-in, stored as `connected_app` rows in the `sources` group (`connected_apps/catalog.py` `SOURCES`, which the agent's desks never list). The worker queues a `schedule` sync once every `MEELU_GOOGLE_SYNC_EVERY_HOURS` (24) for each site with an active connection (GA4 only once `ga_property` is chosen), claims every queued `site_search_syncs` / `site_traffic_syncs` row, and calls Google's own APIs through Composio's proxy (`composio.proxy`) with the queries the desktop app made, writing through the `site_search` and `site_traffic` services. The first sync backfills 16 months; later ones fetch only the days after the last stored one and never delete older days, so history keeps growing past Google's window. The crawler: `api/src/crawler_worker` is its own process (the `crawler` compose service, `python -m src.crawler_worker`, Dockerfile target `crawler` with Chromium). It queues a `schedule` crawl for every active site whose last crawl is older than `MEELU_CRAWL_EVERY_HOURS` (24), and it claims every queued `site_crawl_jobs` row, so an on-demand crawl is just `POST /api/v1/site/crawl-jobs`. It reads pages with Crawlee's `AdaptivePlaywrightCrawler` (plain HTTP first, a headless browser when a page needs JavaScript; every page field comes from what the crawl read, except `static_body_text`, which is always the text in the server's HTML before JavaScript and equals `body_text` when no browser was needed), skips any page read in the last `MEELU_CRAWL_SKIP_RECENT_HOURS` (12) on every trigger, refuses private and reserved addresses, sends the site's `crawl_token` as `X-Meelu-Crawl`, and saves through the `site_pages` and `crawl_jobs` services directly, never HTTP. Each saved page whose SEO fields, text or followable internal links (`internal_link_urls`) changed gets a row in `site_page_versions` (`changed_fields` names what moved), so a page's history is kept, not only its latest state; that table is what change-impact analysis joins with Search Console and GA4 data. A page's "before" state is its latest version, not its `site_pages` row. Versions outlive the page: removing a page (prune or delete) writes a final `removed` version and leaves `page_id` null, and when the URL comes back its first version is marked `returned` and the earlier history is re-attached to the new page. The crawler also writes the render diagnostics in `site_page_renders` (area `api/src/page_renders`); there are no render jobs. Every page the crawl opens in the browser saves its desktop diagnostics from that same load, and after each crawl the worker renders a sample (`MEELU_RENDER_SAMPLE`, 50 per device, chosen by page type, depth and inlinks, skipping pages unchanged since their last render) on mobile and desktop as Googlebot. The in-page measurement scripts are `api/src/crawler_worker/scripts/*.js`.
+
+Every shared third-party data vendor (DataForSEO, and whatever comes next) lives in the api under `api/src/providers`, keyed by ONE server-side account per vendor (`DATAFORSEO_*` in settings). One facade per domain (`seo_data`, `web_search`, `json_data_extractor`) holds an ordered adapter list — primary first, fallbacks after — and the user never picks a vendor. `ProviderFacade.fetch` is the only path to a vendor: it fingerprints each adapter's exact vendor query (sha256) and looks it up in `provider_cache` first, where the vendor's raw JSON response is stored, otherwise walks the adapters in order, caches the response with a per-capability TTL (keyword data, live organic SERPs and web searches pass no TTL and are not cached; Google Maps results and other businesses' profiles and reviews for the Local SEO desk are cached 15 days, and a scan passes `skip_cache` only when the user asks for fresh data; the SEO desk keeps the search volume it tracks in `seo_volume_history`, and the site's own ranking history is its Search Console data in `site_search_daily`), logs the call in `provider_call`, and charges the user's credit balance (`api/src/credits`, USD micros; the vendor's reported cost by default, `credits/pricing.py` overrides). The seo-data facade is exposed as MCP tools tagged `meelu/provider` on the agent server; the web-search facade (the Parallel Search API, `PARALLEL_API_KEY`) is the agent's `web_search` tool on the same server. Meelu does not watch other people's social posts or find people to contact. GA4 and GSC stay user-specific. The user's own email, CMS and CRM accounts connect per website through Composio in `api/src/connected_apps` (one server key, `COMPOSIO_API_KEY`): each category is a desk (`email`, `cms`, `crm`, `docs`, `community`, `issues`) loaded with `add_desk`, and the Connections screen connects and disconnects them; only the tool slugs `catalog.py` lists are callable. Their writes save drafts, records or new pages the user approves and never send or publish on their own: the `community` desk publishes a post or reply the user approved on Reddit or LinkedIn where they picked, the `issues` desk creates an issue, comment or issue link the user approved in a GitHub, Linear or Jira project they picked, the `email` desk sends an approved Outlook draft or email through the user's own Resend account (one email, or one approved batch), the `cms` desk publishes a live Webflow item only when the user asks for it, and the `crm` desk only adds contacts the user approved. Page classification (`api/src/site_page_llm_extraction`) runs on the server: when a crawl settles as completed, a background loop walks every page whose content hash has no fresh row and asks the `json_data_extractor` facade (a DeepSeek model through OpenRouter's chat completions endpoint, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`) a fixed set of choice questions; add a question there to extract more per page.
 The Content desk writes and checks web pages for the user's own site only: each piece carries a title, H1, meta description, slug, target keyword and body. It does not write social posts. Meelu never publishes a page on its own or tracks where a piece went; the user puts it on the site, by hand, from a draft the CMS desk saved in their CMS, or by asking the CMS desk to publish it live in Webflow. The writer loads the Internal links desk with `add_desk` to pick the keyword and the internal links from the crawled pages and their Search Console queries.
 
 ## The website is its own project
 
-`website/` is the marketing site at meelu.tech (Next.js, deployed on its own by
-Coolify from this repo with base directory `/website`). It lives in this repo
+`website/` is the marketing site at www.meelu.tech and the docs at docs.meelu.tech
+(one Next.js app, deployed on its own by Coolify from this repo with base
+directory `/website`; the docs host is rewritten to the `/docs` route). It lives in this repo
 only so its copy can change in the same PR as the product. It is not part of
 the product and shares no code with it.
 
-- Never import from `dashboard/`, `app/`, `api/` or any other folder outside
+- Never import from `dashboard/`, `api/` or any other folder outside
   `website/`, and never import from `website/` in them. No relative paths that
   climb out, no path aliases, no workspace packages, no symlinks.
 - When the website needs something the product has (a component, a type, a
-  logo, a price), copy it into `website/` and let the copies drift. The
-  `/demo` dashboard under `website/src/demo` and `website/src/app/demo` is such
-  a copy with mock data; it never renders the real dashboard.
+  logo, a price), copy it into `website/` and let the copies drift.
 - `website/` keeps its own `package.json`, lockfile, `Dockerfile` and
   `node_modules`. It must build with only `website/` as the Docker context.
 - Product copy on the site (desks, pricing, what Meelu does and does not do)
@@ -49,7 +50,7 @@ a page, merge it or leave it alone is a call for the owner.
 - Before adding a feature that acts for the user, ask whether it should only
   suggest instead. Default to suggesting.
 
-## Agent scoping lives in the app, not on the MCP server
+## Agent scoping lives in the harness, not on the MCP server
 
 The agent server is one plain MCP server. It registers every tool once and
 `tools/list` returns all of them, every time, to every caller. It does no
@@ -61,25 +62,33 @@ The scope API (`GET /api/v1/agent/scope`) is the only source of scope: the
 system prompt, the tables and guides, the authorised writes, and the desks the
 model may add. It never lists read tools and never needs the tool catalog.
 
-The app runner (`app/src/main/agent/runner.js`) is the middleware that joins
-the two. Per task it opens ONE session with the SDK (streaming input, one CLI
-process) and keeps it alive across the user's turns. Before the model runs it
-fetches the scope, reads the tool catalog once and computes the allowed set
-(shared reads, plus reads tagged with a loaded desk, plus the scope's writes).
-The CLI never connects to the agent server: it talks to an in-process MCP
-server (`app/src/main/agent/meelu-server.js`) that lists only the allowed tools
-and forwards calls over one kept-alive connection. Hiding with `deny` or
-`disallowedTools` does not work: the CLI still sends every schema to the model.
-`add_desk` and `remove_desk` are local tools that only change the session's
-desk list; the runner fetches the scope again, widens or narrows the listed
-set, fires `list_changed`, and continues the same session. Never add per-desk logic to the MCP server,
-never open a second MCP connection per desk, and never re-handshake on an
-ordinary turn.
+The agent runner (`api/src/agent_runner`, entrypoint `src.agent_runner.app`,
+the `agent-runner` compose service, routes under `/api/v1/agent/runner` that the
+dashboard proxies to `MEELU_AGENT_RUNNER_URL`) is the middleware that joins the
+two, on the Python Claude Agent SDK. Per task it opens ONE `ClaudeSDKClient`
+session (streaming input, one CLI process) and keeps it alive across the user's
+turns. Before the model runs it fetches the scope, reads the tool catalog once
+and computes the allowed set (shared reads, plus reads tagged with a loaded
+desk, plus the scope's writes). The CLI never connects to the agent server: it
+talks to an in-process MCP server (`meelu_server.py`) that lists only the
+allowed tools and forwards calls over one kept-alive connection. Hiding with
+`deny` or `disallowedTools` does not work: the CLI still sends every schema to
+the model. `add_desk` and `remove_desk` are local tools that only change the
+session's desk list; the runner fetches the scope again, widens or narrows the
+listed set, sends `tools/list_changed` for the in-process server, and
+continues the same session. Never add per-desk logic to the MCP server, never
+open a second MCP connection per desk, and never re-handshake on an ordinary
+turn.
 
-The CLI runs with `strictMcpConfig`, `ENABLE_CLAUDEAI_MCP_SERVERS=false` and
-`CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, so the user's own claude.ai
-connectors and the built-in Explore/Plan/general-purpose agents never reach
-the model's context.
+The CLI runs with `strict_mcp_config`, `ENABLE_CLAUDEAI_MCP_SERVERS=false`,
+`CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS=1`, no setting sources, no built-in
+file, shell or web tools (only the `reader` subagent, which holds the task's
+read tools), a scrubbed environment, and a per-user home and config directory
+under `AGENT_RUNNER_DATA_DIR`. Model calls go through the api's `/api/v1/llm`
+gateway with the user's runner API key, so they are charged to the user's
+credits, or straight to the user's own Anthropic or OpenRouter key
+(`llm_own_key`, sealed with `ENCRYPTION_KEY`), which is not charged. Sessions
+live in the runner's memory: run exactly one replica.
 
 ## The agent server owns all analytics
 
@@ -223,10 +232,9 @@ psql postgres://craftmate:$POSTGRES_PASSWORD@localhost:5434/craftmate
 ### Basic Implementation Architecture.
 1. Database tables for a entity. we define tables in api/src/models, one class per table, and migrate with Alembic (api/alembic).
 2. Each feature is a package under api/src (e.g. api/src/site_pages) with endpoints.py (thin, no business logic), service.py (business logic; may commit at safe checkpoints of long operations), repository.py (db access only, flush not commit) and schemas/ (pydantic). get_db owns commit/rollback.
-3. api/src/app.py mounts the feature routers under /api/v1; the app and the dashboard frontend depend on the response JSON shapes, route paths, the `x-api-key` contract and the `x-meelu-site` header.
+3. api/src/app.py mounts the feature routers under /api/v1; the dashboard frontend depends on the response JSON shapes, route paths, the `x-api-key` contract and the `x-meelu-site` header.
 4. The agent reads those tables through the agent server's direct SQL surface (`api/src/agent`, RLS-scoped, read-only on canonical tables); writes go through each desk's `tools.py`, which calls the desk's service directly — never raw SQL, never HTTP back to the api.
 5. dashboard/src/app/dashboard is a frontend UI.
-6. app folder is a electron app, which renderes the dashboard as well as it has some local processes like crawling, agent harness etc.
 
 ### Adding a new feature. Strictly follow this.
 1.Define the scope of feture with developer human.
@@ -234,7 +242,7 @@ psql postgres://craftmate:$POSTGRES_PASSWORD@localhost:5434/craftmate
 3. implement the database schema, ask user for review.
 4. implement repository and service and api for crud operations. test all apis are working by writing integration tests.
 5. decide the scope of mcp tools to expose with human and then implement them.
-6. implement the app changes, prompt chips, buttons etc.
+6. implement the dashboard changes.
 
 ### Guidelines
 repository file should simply contains the crud operation on db tables. It shoudld not have any domain logic.

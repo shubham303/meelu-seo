@@ -16,30 +16,16 @@ from src.providers.errors import (
     NoProviderError,
     NotSupportedError,
     ProviderRequestError,
-    SpendCeilingError,
 )
 from src.providers.models.provider_cache import ProviderCache
 from src.providers.repository import provider_caches, provider_calls
 from src.providers.schemas import AdapterStatus, DomainStatus
 
 
-@dataclass
-class SpendMeter:
-    ceiling_micros: int = 0
-    calls: int = 0
-    micros: int = 0
-    cache_hits: int = 0
-
-    def check(self) -> None:
-        if self.ceiling_micros and self.micros >= self.ceiling_micros:
-            raise SpendCeilingError(self.micros, self.ceiling_micros)
-
-
 @dataclass(frozen=True)
 class Caller:
     user_id: str
     site_id: str | None = None
-    spend: SpendMeter | None = None
 
 
 @dataclass(frozen=True)
@@ -122,8 +108,6 @@ class ProviderFacade:
                         started,
                     )
             if hit is not None:
-                if caller.spend is not None:
-                    caller.spend.cache_hits += 1
                 return hit.response
 
         candidates = self.adapters_for(capability)
@@ -134,8 +118,6 @@ class ProviderFacade:
         for adapter in candidates:
             query = request(adapter)
             key = cache_key(self.domain, capability, query)
-            if adapter.charges and caller.spend is not None:
-                caller.spend.check()
             async with paid_calls.slot(caller.user_id) if adapter.charges else nullcontext():
                 if adapter.charges:
                     await self._require_balance(caller, capability, adapter.id, key, started)
@@ -145,12 +127,9 @@ class ProviderFacade:
                     last = exc
                     continue
             async with unit_of_work() as ledger:
-                charged = await self._settle(
+                await self._settle(
                     ledger, caller, capability, adapter, key, query, result, ttl, started
                 )
-            if caller.spend is not None:
-                caller.spend.calls += 1
-                caller.spend.micros += charged
             return result.data
 
         assert last is not None
@@ -178,7 +157,7 @@ class ProviderFacade:
         result: VendorResponse,
         ttl: timedelta | None,
         started: float,
-    ) -> int:
+    ) -> None:
         if ttl is not None:
             await provider_caches.upsert(
                 db,
@@ -212,7 +191,6 @@ class ProviderFacade:
             else 0
         )
         await provider_calls.set_charged_micros(db, row, charged)
-        return int(charged or 0)
 
     async def _cached(
         self, db: AsyncSession, capability: str, request: Callable[[Any], dict[str, Any]]

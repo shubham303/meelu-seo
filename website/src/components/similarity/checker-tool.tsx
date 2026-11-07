@@ -126,7 +126,6 @@ export function SimilarityChecker() {
     }
 
     setPhase({ kind: "comparing" });
-    // Yield once so the button repaints before a synchronous comparison starts.
     await new Promise((resolve) => setTimeout(resolve, 0));
     setPhase({ kind: "done", result: compare(bodies.a, bodies.b), sources });
   }

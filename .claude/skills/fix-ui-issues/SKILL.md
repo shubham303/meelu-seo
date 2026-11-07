@@ -5,9 +5,10 @@ description: Fix UI feedback captured by the dev annotation overlay. Reads each 
 
 # Fix UI issues from annotations
 
-The Electron dev annotation overlay (`app/dev/annotator/`) writes UI feedback to
-`.annotations/` at the repo root: a screenshot with the markup baked in plus a
-markdown file describing each numbered badge.
+UI feedback lives in `.annotations/` at the repo root: a screenshot with the
+markup baked in plus a markdown file describing each numbered badge. The
+overlay that wrote these was part of the removed desktop app (its code is on
+the branch `desktop-app-archive`); the format below is what it produced.
 
 ## Rules
 
@@ -51,10 +52,8 @@ markdown file describing each numbered badge.
       pointer.
 
    d. Locate the real source. Start from the route and the component name, and
-      search the app/dashboard UI code for the element's text or classes.
-      Remember the split in `CLAUDE.md`: app and web share UI code, so a fix
-      usually lands in the shared dashboard component — but anything agentic
-      stays app-gated. Never add an agent affordance to the web.
+      search the dashboard UI code (`dashboard/src`) for the element's text or
+      classes.
 
    e. Apply the fix. Make the smallest change that satisfies the comment and
       matches surrounding code style. If a comment is ambiguous, implement the

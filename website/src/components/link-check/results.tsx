@@ -12,7 +12,6 @@ import {
 import { CopyButton, STATE_LABEL, StatePill, copyText, shortUrl } from "./shared";
 
 function download(name: string, body: string) {
-  // The byte-order mark is what makes Excel read the file as UTF-8.
   const blob = new Blob([`﻿${body}`], { type: "text/csv;charset=utf-8;" });
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");

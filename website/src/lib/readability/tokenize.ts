@@ -1,17 +1,7 @@
-/**
- * Sentence, paragraph and word splitting.
- *
- * Every readability formula divides by the sentence count, so a splitter that
- * breaks on "Dr." or "3.5" does not produce a slightly wrong score. It produces
- * a badly wrong one. Dots that are not full stops are masked before the split
- * and put back afterwards.
- */
 
-/** A character that cannot appear in pasted prose, used to hide non-terminal dots. */
 const MASK = "\u0001";
 
-/** Abbreviations whose full stop does not end a sentence. */
-export const ABBREVIATIONS = [
+const ABBREVIATIONS = [
   "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "mt", "rev", "hon", "gen",
   "col", "capt", "lt", "sgt", "messrs", "fig", "figs", "vs", "etc", "al", "inc",
   "ltd", "co", "corp", "dept", "est", "vol", "pp", "approx", "cf", "eg", "ie",
@@ -30,15 +20,10 @@ const TERMINATORS = ".!?";
 function maskDots(text: string): string {
   return (
     text
-      // decimals and version numbers: 3.5, 1.25, v2.0
       .replace(/(\d)\.(\d)/g, `$1${MASK}$2`)
-      // dotted acronyms: U.S.A., e.g., a.m., Ph.D.
       .replace(/\b(?:[A-Za-z]\.){2,}/g, (m) => m.replace(/\./g, MASK))
-      // titles and short forms: Dr. Smith, etc.
       .replace(ABBREVIATION_RE, (m) => m.replace(/\./g, MASK))
-      // initials: J. R. R. Tolkien
       .replace(/\b([A-Z])\.(?=\s)/g, `$1${MASK}`)
-      // ellipses
       .replace(/\.{2,}/g, (m) => MASK.repeat(m.length))
   );
 }
@@ -47,11 +32,6 @@ function unmask(text: string): string {
   return text.split(MASK).join(".");
 }
 
-/**
- * Paragraphs. Every non-empty line counts as one, which is how a CMS editor
- * treats a line break, and it stops a heading being glued to the sentence
- * underneath it.
- */
 export function splitParagraphs(text: string): string[] {
   return text
     .split(/\r?\n+/)
@@ -59,7 +39,6 @@ export function splitParagraphs(text: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-/** Sentences inside one paragraph. A paragraph with no full stop is one sentence. */
 export function splitSentences(paragraph: string): string[] {
   const masked = maskDots(paragraph);
   const out: string[] = [];
@@ -88,12 +67,10 @@ export function splitSentences(paragraph: string): string[] {
   return out;
 }
 
-/** Words. Hyphenated compounds and contractions stay whole; numbers count as words. */
 export function splitWords(text: string): string[] {
   return text.match(WORD_RE) ?? [];
 }
 
-/** Letters and digits only, no spaces and no punctuation. ARI and Coleman-Liau need this. */
 export function countLetters(text: string): number {
   return (text.match(LETTER_RE) ?? []).length;
 }

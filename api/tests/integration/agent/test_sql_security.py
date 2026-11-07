@@ -29,7 +29,9 @@ async def tenant(client, email, domain):
 
 
 async def site_tenant(client, user_id, domain):
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": "Site"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": "Site"}
+    )
     assert r.status_code == 201, r.text
     site_id = r.json()["data"]["id"]
     await seed_pages(site_id, user_id, [{"url": f"https://{domain}/", "depth": 0}])
@@ -85,6 +87,25 @@ async def test_agent_cannot_switch_back_to_the_admin_role(pair):
         await sql(a, "delete from site_pages")
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         await sql(a, "select * from agent_tenants")
+
+
+async def test_an_account_login_reads_the_profile_but_no_website(pair):
+    a, b = pair
+    role, schema = await asyncio.to_thread(ensure_tenant, a.user_id, None)
+    assert role != a.role
+    account = AgentContext(
+        user_id=a.user_id,
+        site_id=None,
+        site_domain=None,
+        site_status=None,
+        role=role,
+        schema=schema,
+        api_key="",
+    )
+    assert (await sql(account, "select user_id from profile")).rows == [[a.user_id]]
+    assert (await sql(account, "select count(*) from site")).rows == [[0]]
+    assert (await sql(account, "select count(*) from site_pages")).rows == [[0]]
+    assert (await sql(a, "select count(*) from site_pages")).rows[0][0] > 0
 
 
 async def test_one_statement_per_call(pair):

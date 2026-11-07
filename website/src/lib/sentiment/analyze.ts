@@ -10,15 +10,11 @@ import type {
   TermCount,
 } from "./types";
 
-/** Terms this common carry no signal worth reporting even when they score. */
 const BORING_TERMS = new Set(["ok", "okay", "yes", "no", "please", "thanks", "thank"]);
 
 export interface AnalyzeOptions {
-  /** Override the sniffed text column when the guess is wrong. */
   textColumn?: number;
-  /** Override the rating column, or pass null to ignore ratings entirely. */
   ratingColumn?: number | null;
-  /** Called with progress between 0 and 1 so a big file can show a bar. */
   onProgress?: (fraction: number) => void;
 }
 
@@ -50,13 +46,6 @@ function topTerms(counts: Map<string, { count: number; total: number }>, limit: 
     .slice(0, limit);
 }
 
-/**
- * Score every row of an already-parsed CSV.
- *
- * `explain` is on for every row because the terms behind a score are what make
- * the result actionable — "negative" tells you nothing, "negative, driven by
- * 'delayed' and 'refund' across 340 reviews" tells you what to go and fix.
- */
 export function analyzeParsed(
   parsed: ParsedCsv,
   options: AnalyzeOptions = {},
@@ -93,9 +82,6 @@ export function analyzeParsed(
         ? null
         : normalizeRating(dataRow[ratingColumn] ?? "");
 
-    // A five-star review that reads as a complaint is usually a mis-click, a
-    // sarcastic reviewer, or a support case someone closed too early. Either
-    // way it is the most interesting row in the file.
     const mismatch =
       rating !== null &&
       ((rating >= 4 && scored.label === "negative") || (rating <= 2 && scored.label === "positive"));
@@ -152,7 +138,6 @@ export function analyzeParsed(
     }))
     .sort((a, b) => b.rating - a.rating);
 
-  // Worst first: the point of the list is triage.
   summary.mismatches.sort((a, b) => a.scored.compound - b.scored.compound);
   summary.mismatches = summary.mismatches.slice(0, 50);
 
@@ -169,7 +154,6 @@ export function analyzeParsed(
   };
 }
 
-/** Parse and score a CSV file's contents in one go. */
 export function analyzeCsv(input: string, options: AnalyzeOptions = {}): AnalysisResult {
   const started = performance.now();
   const parsed = parseCsv(input);
@@ -181,7 +165,6 @@ export function analyzeCsv(input: string, options: AnalyzeOptions = {}): Analysi
   };
 }
 
-/** Score a single pasted review, for the try-it-without-a-file path. */
 export function analyzeText(text: string) {
   return score(text, { explain: true });
 }

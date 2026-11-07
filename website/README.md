@@ -1,6 +1,6 @@
 # website
 
-Marketing site for Meelu: landing page with the desktop app download, free SEO tools, pricing, and a markdown blog. Built with Next.js (App Router), Tailwind CSS v4, and shadcn/ui. Self-hosted with Coolify on a Hostinger VPS.
+Marketing site for Meelu: landing page, free SEO tools, pricing, and a markdown blog. Built with Next.js (App Router), Tailwind CSS v4, and shadcn/ui. Self-hosted with Coolify on a Hostinger VPS.
 
 ## Develop
 
@@ -18,7 +18,8 @@ npm run dev
 
 Set these in Coolify (Projects → Meelu website → production → meelu-website → Environment Variables):
 
-- `NEXT_PUBLIC_SITE_URL` — canonical URL, `https://meelu.tech`. Used for metadata, sitemap, and RSS. Falls back to `https://meelu.tech`.
+- `NEXT_PUBLIC_SITE_URL` — canonical URL, `https://www.meelu.tech`. Used for metadata, sitemap, and RSS. Falls back to `https://www.meelu.tech`. Requests to `meelu.tech` redirect to it (`next.config.ts`).
+- `NEXT_PUBLIC_DOCS_URL` — where the docs live, `https://docs.meelu.tech`. Falls back to that. The same app serves them: on that host every path is rewritten to the `/docs` route, and `/docs/*` on any other host redirects there permanently, so docs pages never compete with the marketing pages. In development set it to `http://docs.localhost:3000` and open that address.
 - `NEXT_PUBLIC_GA_ID` — Google Analytics measurement ID. Without it, no analytics tag is rendered.
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` — the Cloudflare R2 bucket (`meelu-website`) that holds the keyword clustering tool's daily run counter (`keyword-clusters/runs/`).
 - `DATAFORSEO_AUTH` — DataForSEO credentials, already base64 (`login:password`), sent as `Authorization: Basic`. Used by the keyword clustering tool.
@@ -42,9 +43,8 @@ Where things are:
 | Coolify dashboard | `https://coolify.meelu.tech` → Projects → Meelu website → production → meelu-website |
 | Build and deploy logs | Coolify → the app → Deployments |
 | Environment variables | Coolify → the app → Environment Variables |
-| Domains and HTTPS | Coolify → the app → Configuration → Domains (`https://meelu.tech,https://www.meelu.tech`). Coolify's proxy gets Let's Encrypt certificates on its own and redirects all http to https with a permanent 301. |
-| DNS and edge security | Cloudflare (nameservers moved from Hostinger). `@`, `www` and the app subdomains are proxied to the VPS; SSL mode Full (strict). The Hostinger firewall only accepts ports 80/443 from Cloudflare's IP ranges, so the server can't be reached directly. |
-| App downloads | R2 bucket `meelu-downloads`, served at `https://downloads.meelu.tech` and linked from `/download`. |
+| Domains and HTTPS | Coolify → the app → Configuration → Domains (`https://www.meelu.tech,https://meelu.tech,https://docs.meelu.tech`; the bare domain redirects to www, and `docs` serves the docs). Coolify's proxy gets Let's Encrypt certificates on its own and redirects all http to https with a permanent 301. |
+| DNS and edge security | Cloudflare (nameservers moved from Hostinger). `@`, `www`, `docs` and the app subdomains are proxied to the VPS; SSL mode Full (strict). The Hostinger firewall only accepts ports 80/443 from Cloudflare's IP ranges, so the server can't be reached directly. |
 | Repository access | A read-only deploy key for Coolify (GitHub → Settings → Deploy keys) |
 | Auto-deploy hook | GitHub → Settings → Webhooks → `https://coolify.meelu.tech/webhooks/source/github/events/manual`, signed with the secret stored on the Coolify app |
 
@@ -62,6 +62,6 @@ docker run --rm -p 3000:3000 --env-file .env.local meelu-website
 1. Install Coolify on an Ubuntu VPS. Give the dashboard its own domain (Settings → Instance domain), then allow only ports 22, 80 and 443 in the Hostinger firewall.
 2. In Coolify, add the deploy key under Keys & Tokens, and add its public half to this repo as a read-only deploy key.
 3. Create a project, then an application from a private repository with a deploy key: repo `git@github.com:shubham303/meelu.git`, branch `main`, base directory `/website`, watch paths `website/**`, build pack Dockerfile, port 3000.
-4. Set the environment variables above and the domains `https://meelu.tech,https://www.meelu.tech`.
+4. Set the environment variables above and the domains `https://www.meelu.tech,https://meelu.tech`.
 5. Point the `@` and `www` A records at the server and deploy.
 6. For auto-deploy, set a GitHub webhook secret on the app and add a GitHub webhook for push events with that secret.

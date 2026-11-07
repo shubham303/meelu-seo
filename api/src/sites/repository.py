@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import and_, delete, func, or_, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.ids import uid
@@ -30,6 +30,17 @@ class SiteRepository:
         if status is not None:
             query = query.where(Site.status == status)
         rows = await db.execute(query)
+        return [SiteRef(id=r.id, user_id=r.user_id, domain=r.domain, status=r.status) for r in rows]
+
+    async def due_for_crawl(self, db: AsyncSession, crawled_before: datetime) -> list[SiteRef]:
+        rows = await db.execute(
+            select(Site.id, Site.user_id, Site.domain, Site.status)
+            .where(
+                Site.status == "active",
+                or_(Site.last_crawled_at.is_(None), Site.last_crawled_at < crawled_before),
+            )
+            .order_by(Site.last_crawled_at.asc().nulls_first(), Site.seq.asc())
+        )
         return [SiteRef(id=r.id, user_id=r.user_id, domain=r.domain, status=r.status) for r in rows]
 
     async def get(self, db: AsyncSession, user_id: str, site_id: str) -> SiteRecord | None:
@@ -98,18 +109,6 @@ class SiteRepository:
             .values(status=status, paused_at=paused_at, updated_at=datetime.now(UTC))
         )
         return result.rowcount or 0
-
-    async def delete_paused_before(
-        self, db: AsyncSession, status: str, before: datetime
-    ) -> list[SiteRef]:
-        result = await db.execute(
-            delete(Site)
-            .where(Site.status == status, Site.paused_at < before)
-            .returning(Site.id, Site.user_id, Site.domain, Site.status)
-        )
-        return [
-            SiteRef(id=r.id, user_id=r.user_id, domain=r.domain, status=r.status) for r in result
-        ]
 
     async def delete(self, db: AsyncSession, user_id: str, site_id: str) -> SiteRecord | None:
         site = await self._row(db, user_id, site_id)

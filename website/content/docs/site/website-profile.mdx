@@ -7,7 +7,7 @@ description: The settings and summary Meelu keeps for your site, and how each fi
 
 ## The summary
 
-At the top of the card is a short description of what your business is. Meelu writes it from your home page, in the background, while the desktop app is open. If **Markets** is blank, Meelu may fill it in at the same time. A badge shows its state:
+At the top of the card is a short description of what your business is. Meelu writes it from your home page, in the background. A badge shows its state:
 
 | Badge | Meaning |
 | --- | --- |
@@ -19,13 +19,11 @@ Next to the badge you see when the site was last crawled and how many addresses 
 
 If there is no summary yet, click **Write it now**. If writing failed, the button says **Try again**.
 
-To get a fuller, page-backed write-up, ask the Site desk with the **Build site profile** prompt. Meelu reads your home, product, pricing and about pages and says what the site covers well, what it covers thinly and what it never mentions. It saves the summary only after you agree to it. See [Asking the Site desk](/docs/site/asking-the-site-desk).
+To get a fuller, page-backed write-up, ask the Site desk with the **Build site profile** prompt. Meelu reads your home, product, pricing and about pages and says what the site covers well, what it covers thinly and what it never mentions. It saves the summary only after you agree to it. See [Asking the Site desk](/site/asking-the-site-desk).
 
 ## Crawl access token
 
-This section shows only in the desktop app.
-
-The crawl reads your site from your computer. A firewall or bot protection service may see that as a bot and block it. The **crawl access token** is a secret code made on your computer that never leaves it. Every request the crawl sends carries it in a header named `X-Meelu-Crawl`.
+A firewall or bot protection service may see the crawl as a bot and block it. The **crawl access token** is a secret code for your site. Every request the crawl sends carries it in a header named `X-Meelu-Crawl`.
 
 To let the crawl through, tell your firewall to allow requests with that header. On Cloudflare, add a WAF custom rule that matches the header and skips the remaining custom rules and Bot Fight Mode.
 
@@ -48,7 +46,7 @@ To let the crawl through, tell your firewall to allow requests with that header.
 | --- | --- | --- |
 | **Website** | The host your site serves on, with `www` if you use it. For example `www.yourproduct.com`. | This is the site Meelu crawls. |
 | **Business name** | Your business or brand name. | Meelu uses it when it talks about your site. |
-| **Markets** | The countries you sell to, as two-letter codes, such as `US, GB, CA`. | Leave blank to mean English-speaking searchers worldwide. |
+| **Country** | Where your customers search. You chose it when you added the website. | Keyword volumes and search results are looked up for this country. A website has one country for now. |
 | **Language** | The language your searchers type in, such as `en`. | Leave blank to mean English. |
 | **Sitemaps** | One sitemap address per line. | The crawl reads the pages a sitemap lists, so it needs one. Leave blank and Meelu looks in the usual places. |
 | **Site files** | Nothing to type. | Shows whether your site serves `robots.txt` and `llms.txt`. Click either to open it. |
@@ -69,7 +67,7 @@ To let the crawl through, tell your firewall to allow requests with that header.
 
 | Button | What it does |
 | --- | --- |
-| **Write it now** | Asks Meelu to write the summary from your home page now. Desktop app only. |
+| **Write it now** | Asks Meelu to write the summary from your home page now. |
 | **Try again** | Retries the summary after it failed. |
 | **Reveal** / **Hide** | Shows or hides the crawl access token. |
 | **Copy** | Copies the crawl access token. |

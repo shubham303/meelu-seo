@@ -1,4 +1,12 @@
-from tests.integration.site_jobs.conftest import add_page, backdate_heartbeat, site_owner
+from tests.conftest import signup
+from tests.integration.site_jobs.conftest import (
+    add_page,
+    backdate_heartbeat,
+    beat,
+    claim,
+    settle,
+    site_owner,
+)
 
 
 async def open_crawl(client, **body):
@@ -16,38 +24,21 @@ async def test_crawl_lifecycle(client, site):
     assert opened["job"]["sitemapUrls"] == []
     assert opened["job"]["discovered"] == 0
     assert opened["job"]["complete"] is False
-
-    plan = opened["plan"]
-    assert plan["target"] == {
-        "siteId": site["id"],
-        "domain": "jobs.example.com",
-        "name": "Jobs",
-    }
-    assert plan["concurrency"] == 8
-    assert plan["batchSize"] == 25
-    assert plan["sitemapUrls"] == []
-    assert plan["known"] == []
-    assert plan["linkFrontier"] == []
+    assert "plan" not in opened
 
     job_id = opened["job"]["id"]
 
-    r = await client.post(f"/api/v1/site/crawl-jobs/{job_id}/claim")
-    assert r.status_code == 200, r.text
-    claimed = r.json()["data"]
+    claimed = await claim(site["id"], job_id)
     assert claimed["job"]["status"] == "running"
     assert claimed["job"]["startedAt"] is not None
-    assert claimed["target"]["domain"] == "jobs.example.com"
+    assert claimed["target"] == {"domain": "jobs.example.com"}
+    assert claimed["sitemapUrls"] == []
     assert claimed["known"] == []
     assert claimed["linkFrontier"] == []
     assert claimed["concurrency"] == 8
     assert claimed["batchSize"] == 25
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={"heartbeat": True, "fetched": 3, "queued": 5, "discovered": 9},
-    )
-    assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"stop": False}
+    assert await beat(site["id"], job_id, fetched=3, queued=5, discovered=9) is False
 
     r = await client.get(f"/api/v1/site/crawl-jobs/{job_id}")
     beaten = r.json()["data"]
@@ -56,34 +47,31 @@ async def test_crawl_lifecycle(client, site):
     assert beaten["discovered"] == 9
     assert beaten["heartbeatAt"] is not None
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={
-            "status": "completed",
-            "discovered": 12,
-            "fetched": 10,
-            "queued": 0,
-            "newPages": 4,
-            "changed": 3,
-            "unchanged": 3,
-            "failed": 0,
-            "pagesStored": 10,
-            "complete": True,
-            "notes": ["all good"],
-            "sitemapUrls": ["https://jobs.example.com/a"],
-            "sitemapsUsed": ["https://jobs.example.com/sitemap.xml"],
-            "sitemapAtRoot": True,
-            "sitemapUrlCount": 1,
-            "robotsTxt": "User-agent: *",
-            "robotsStatus": 200,
-            "robotsFetchedAt": "2026-01-01T00:00:00.000Z",
-            "llmsTxt": None,
-            "llmsStatus": 404,
-            "llmsFetchedAt": "2026-01-01T00:00:00.000Z",
-        },
+    settled = await settle(
+        site["id"],
+        job_id,
+        status="completed",
+        discovered=12,
+        fetched=10,
+        queued=0,
+        newPages=4,
+        changed=3,
+        unchanged=3,
+        failed=0,
+        pagesStored=10,
+        complete=True,
+        notes=["all good"],
+        sitemapUrls=["https://jobs.example.com/a"],
+        sitemapsUsed=["https://jobs.example.com/sitemap.xml"],
+        sitemapAtRoot=True,
+        sitemapUrlCount=1,
+        robotsTxt="User-agent: *",
+        robotsStatus=200,
+        robotsFetchedAt="2026-01-01T00:00:00.000Z",
+        llmsTxt=None,
+        llmsStatus=404,
+        llmsFetchedAt="2026-01-01T00:00:00.000Z",
     )
-    assert r.status_code == 200, r.text
-    settled = r.json()["data"]
     assert settled["status"] == "completed"
     assert settled["complete"] is True
     assert settled["discovered"] == 12
@@ -131,15 +119,36 @@ async def test_open_while_running(client, site):
     assert r.status_code == 409, r.text
     clash = r.json()["data"]
     assert clash["started"] is False
-    assert clash.get("plan") is None
     assert clash["job"]["id"] == first["id"]
     assert clash["reason"] == "A crawl of jobs.example.com is already running."
+    assert r.json()["error"]["message"] == "A crawl of jobs.example.com is already running."
+
+
+async def test_adding_a_website_starts_its_first_crawl(client, email):
+    await signup(client, email)
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "fresh.example.com", "name": "Fresh"}
+    )
+    assert r.status_code == 201, r.text
+
+    r = await client.get(
+        "/api/v1/site/crawl-jobs", headers={"x-meelu-site": r.json()["data"]["id"]}
+    )
+    assert r.status_code == 200, r.text
+    jobs = r.json()["data"]
+    assert len(jobs) == 1
+    assert jobs[0]["status"] == "queued"
+    assert jobs[0]["trigger"] == "site_added"
+
+    r = await open_crawl(client, trigger="user")
+    assert r.status_code == 409
+    assert r.json()["error"]["message"] == "A crawl of fresh.example.com is already running."
 
 
 async def test_stop_surfaces_through_heartbeat(client, site):
     r = await open_crawl(client)
     job_id = r.json()["data"]["job"]["id"]
-    await client.post(f"/api/v1/site/crawl-jobs/{job_id}/claim")
+    await claim(site["id"], job_id)
 
     r = await client.patch(
         f"/api/v1/site/crawl-jobs/{job_id}",
@@ -149,17 +158,11 @@ async def test_stop_surfaces_through_heartbeat(client, site):
     assert r.json()["data"]["status"] == "cancelling"
     assert r.json()["data"]["stopReason"] == "enough for now"
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}", json={"heartbeat": True, "fetched": 4}
-    )
-    assert r.json()["data"] == {"stop": True}
+    assert await beat(site["id"], job_id, fetched=4) is True
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={"status": "cancelled", "fetched": 4, "pagesStored": 4, "complete": False},
+    settled = await settle(
+        site["id"], job_id, status="cancelled", fetched=4, pagesStored=4, complete=False
     )
-    assert r.status_code == 200
-    settled = r.json()["data"]
     assert settled["status"] == "cancelled"
     assert settled["finishedAt"] is not None
     assert settled["fetched"] == 4
@@ -181,43 +184,25 @@ async def test_stop_on_queued_job_cancels_outright(client, site):
     assert "already finished (cancelled)" in r.json()["error"]["message"]
 
 
-async def test_reap_stalled_job(client, site):
+async def test_opening_a_crawl_reaps_a_stalled_one(client, site):
     r = await open_crawl(client)
     job_id = r.json()["data"]["job"]["id"]
-    await client.post(f"/api/v1/site/crawl-jobs/{job_id}/claim")
+    await claim(site["id"], job_id)
 
-    r = await client.post("/api/v1/site/crawl-jobs/reap", json={})
-    body = r.json()["data"]
-    assert body["reaped"] == 0
-    assert body["jobs"] == []
-    assert body["note"].startswith("Nothing was stuck.")
+    r = await open_crawl(client)
+    assert r.status_code == 409
+    assert r.json()["data"]["job"]["id"] == job_id
 
     await backdate_heartbeat(job_id, 30)
 
-    r = await client.post("/api/v1/site/crawl-jobs/reap", json={"staleMs": 60000})
-    assert r.status_code == 200, r.text
-    body = r.json()["data"]
-    assert body["reaped"] == 1
-    assert body["jobs"][0]["id"] == job_id
-    assert body["jobs"][0]["status"] == "failed"
-    assert body["jobs"][0]["error"] == "no progress reported — the process running it is gone"
-    assert body["note"].startswith("These crawls had stopped reporting")
-
     r = await open_crawl(client)
-    assert r.status_code == 202
-
-
-async def test_open_reaps_when_asked(client, site):
-    r = await open_crawl(client)
-    first = r.json()["data"]["job"]["id"]
-    await client.post(f"/api/v1/site/crawl-jobs/{first}/claim")
-
-    r = await open_crawl(client, reap=True, staleMs=1)
     assert r.status_code == 202, r.text
-    body = r.json()["data"]
-    assert body["started"] is True
-    assert [j["id"] for j in body["reaped"]] == [first]
-    assert body["reaped"][0]["error"] == "no progress reported — the process running it is gone"
+    assert r.json()["data"]["job"]["id"] != job_id
+
+    reaped = (await client.get(f"/api/v1/site/crawl-jobs/{job_id}")).json()["data"]
+    assert reaped["status"] == "failed"
+    assert reaped["error"] == "the process running it stopped reporting"
+    assert reaped["finishedAt"] is not None
 
 
 async def test_sitemap_urls_land_on_the_site_record(client, site):
@@ -225,7 +210,8 @@ async def test_sitemap_urls_land_on_the_site_record(client, site):
     assert r.status_code == 202
     job = r.json()["data"]["job"]
     assert job["sitemapUrls"] == ["https://jobs.example.com/sitemap.xml"]
-    assert r.json()["data"]["plan"]["sitemapUrls"] == ["https://jobs.example.com/sitemap.xml"]
+    plan = await claim(site["id"], job["id"])
+    assert plan["sitemapUrls"] == ["https://jobs.example.com/sitemap.xml"]
 
     r = await client.get("/api/v1/site")
     assert r.json()["data"]["sitemapUrls"] == ["https://jobs.example.com/sitemap.xml"]
@@ -239,20 +225,18 @@ async def test_settle_warns_when_the_sitemap_drops(client, site):
 
     r = await open_crawl(client)
     job_id = r.json()["data"]["job"]["id"]
-    await client.post(f"/api/v1/site/crawl-jobs/{job_id}/claim")
+    await claim(site["id"], job_id)
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={
-            "status": "completed",
-            "complete": True,
-            "sitemapComplete": True,
-            "sitemapUrls": urls[:5],
-            "notes": ["crawl finished"],
-        },
+    settled = await settle(
+        site["id"],
+        job_id,
+        status="completed",
+        complete=True,
+        sitemapComplete=True,
+        sitemapUrls=urls[:5],
+        notes=["crawl finished"],
     )
-    assert r.status_code == 200, r.text
-    notes = r.json()["data"]["notes"]
+    notes = settled["notes"]
     assert notes[0] == "crawl finished"
     assert notes[1] == (
         "The sitemap now lists 5 of the 24 pages known for this site — that is a large "
@@ -263,34 +247,32 @@ async def test_settle_warns_when_the_sitemap_drops(client, site):
 async def test_settle_merges_crawler_access_and_host_variants(client, site):
     r = await open_crawl(client)
     job_id = r.json()["data"]["job"]["id"]
-    await client.post(f"/api/v1/site/crawl-jobs/{job_id}/claim")
+    await claim(site["id"], job_id)
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={
-            "status": "completed",
-            "complete": True,
-            "crawlerAccess": {
-                "checkedAt": "2026-01-01T00:00:00.000Z",
-                "url": "https://jobs.example.com/",
-                "baseline": {"status": 200, "bytes": 1024},
-                "agents": [{"agent": "GPTBot", "status": 403, "verdict": "blocked"}],
-            },
-            "hostVariants": {
-                "checkedAt": "2026-01-01T00:00:00.000Z",
-                "preferred": "https://jobs.example.com",
-                "variants": [
-                    {
-                        "kind": "host",
-                        "url": "https://www.jobs.example.com",
-                        "verdict": "redirects",
-                        "status": 301,
-                    }
-                ],
-            },
+    await settle(
+        site["id"],
+        job_id,
+        status="completed",
+        complete=True,
+        crawlerAccess={
+            "checkedAt": "2026-01-01T00:00:00.000Z",
+            "url": "https://jobs.example.com/",
+            "baseline": {"status": 200, "bytes": 1024},
+            "agents": [{"agent": "GPTBot", "status": 403, "verdict": "blocked"}],
+        },
+        hostVariants={
+            "checkedAt": "2026-01-01T00:00:00.000Z",
+            "preferred": "https://jobs.example.com",
+            "variants": [
+                {
+                    "kind": "host",
+                    "url": "https://www.jobs.example.com",
+                    "verdict": "redirects",
+                    "status": 301,
+                }
+            ],
         },
     )
-    assert r.status_code == 200, r.text
 
     r = await client.get("/api/v1/site")
     saved = r.json()["data"]
@@ -304,14 +286,11 @@ async def test_settle_merges_crawler_access_and_host_variants(client, site):
 async def test_settle_failed_records_the_error(client, site):
     r = await open_crawl(client)
     job_id = r.json()["data"]["job"]["id"]
-    await client.post(f"/api/v1/site/crawl-jobs/{job_id}/claim")
+    await claim(site["id"], job_id)
 
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={"status": "failed", "error": "host unreachable", "pagesStored": 0},
+    settled = await settle(
+        site["id"], job_id, status="failed", error="host unreachable", pagesStored=0
     )
-    assert r.status_code == 200, r.text
-    settled = r.json()["data"]
     assert settled["status"] == "failed"
     assert settled["error"] == "host unreachable"
     assert settled["complete"] is False
@@ -328,6 +307,9 @@ async def test_unknown_status_and_missing_job(client, site):
     r = await client.patch(f"/api/v1/site/crawl-jobs/{job_id}", json={"status": "wat"})
     assert r.status_code == 400
     assert r.json()["error"]["message"].startswith('Unknown status "wat".')
+
+    r = await client.patch(f"/api/v1/site/crawl-jobs/{job_id}", json={"heartbeat": True})
+    assert r.status_code == 400
 
     r = await client.get("/api/v1/site/crawl-jobs/scj_missing0")
     assert r.status_code == 404
@@ -377,18 +359,17 @@ async def test_list_filters(client, site):
 async def test_settled_frontier_seeds_the_next_plan(client, site):
     r = await open_crawl(client)
     job_id = r.json()["data"]["job"]["id"]
-    r = await client.patch(
-        f"/api/v1/site/crawl-jobs/{job_id}",
-        json={
-            "status": "completed",
-            "frontier": ["https://jobs.example.com/b", "https://jobs.example.com/a"],
-        },
+    await settle(
+        site["id"],
+        job_id,
+        status="completed",
+        frontier=["https://jobs.example.com/b", "https://jobs.example.com/a"],
     )
-    assert r.status_code == 200, r.text
 
     r = await open_crawl(client)
     assert r.status_code == 202, r.text
-    assert r.json()["data"]["plan"]["linkFrontier"] == [
+    plan = await claim(site["id"], r.json()["data"]["job"]["id"])
+    assert plan["linkFrontier"] == [
         "https://jobs.example.com/a",
         "https://jobs.example.com/b",
     ]

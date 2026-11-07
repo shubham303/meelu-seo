@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, ClassVar, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, field_validator
 
 from src.core.pagination import PaginatedApiResponse
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
@@ -9,7 +9,6 @@ from src.site_pages.schemas import CrawlKnownPageRecord
 
 CRAWL_JOB_STATUSES = ("queued", "running", "cancelling", "cancelled", "completed", "failed")
 ACTIVE_JOB_STATUSES = ("queued", "running", "cancelling")
-SETTLED_JOB_STATUSES = ("completed", "failed", "cancelled")
 
 CrawlJobSort = Literal["created", "started", "finished", "fetched"]
 
@@ -41,6 +40,7 @@ class CrawlJobRecord(EntityModel):
     keep_null: ClassVar[frozenset[str]] = frozenset({"finishedAt", "error"})
 
     id: str
+    user_id: str
     site_id: str
     status: str
     trigger: str
@@ -75,8 +75,6 @@ class CrawlJobListItemResponse(CrawlJobRecord):
 class CrawlJobCreateRequest(RequestModel):
     trigger: str = "api"
     sitemap_urls: list[str] | None = None
-    reap: bool = False
-    stale_ms: float | None = None
 
     @field_validator("sitemap_urls", mode="before")
     @classmethod
@@ -84,14 +82,13 @@ class CrawlJobCreateRequest(RequestModel):
         return _strings(v)
 
 
-class CrawlJobReapRequest(RequestModel):
-    stale_ms: float | None = None
+class CrawlJobStopRequest(RequestModel):
+    status: str | None = None
+    reason: str | None = None
 
 
 class CrawlJobUpdateRequest(RequestModel):
     status: str | None = None
-    heartbeat: bool | None = None
-    reason: str | None = None
     discovered: int | None = None
     fetched: int | None = None
     queued: int | None = None
@@ -120,7 +117,12 @@ class CrawlJobUpdateRequest(RequestModel):
     host_variants: dict[str, Any] | None = None
 
     @field_validator(
-        "notes", "sitemap_urls", "sitemaps_used", "sitemaps_listing_sitemaps", "frontier", mode="before"
+        "notes",
+        "sitemap_urls",
+        "sitemaps_used",
+        "sitemaps_listing_sitemaps",
+        "frontier",
+        mode="before",
     )
     @classmethod
     def _validate_lists(cls, v: Any) -> list[str] | None:
@@ -139,9 +141,7 @@ class CrawlJobUpdateRequest(RequestModel):
 
 
 class CrawlTargetResponse(EntityModel):
-    site_id: str
     domain: str
-    name: str
 
 
 class CrawlPlanResponse(EntityModel):
@@ -157,15 +157,7 @@ class CrawlPlanResponse(EntityModel):
 class CrawlJobStartResponse(EntityModel):
     started: bool
     job: CrawlJobResponse | None = None
-    plan: CrawlPlanResponse | None = None
-    reaped: list[CrawlJobResponse] = Field(default_factory=list)
     reason: str | None = None
-
-
-class CrawlJobReapResponse(EntityModel):
-    reaped: int
-    jobs: list[CrawlJobResponse]
-    note: str
 
 
 class CrawlJobHeartbeatResponse(EntityModel):

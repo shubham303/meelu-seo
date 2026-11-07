@@ -6,14 +6,14 @@ import { Button, Input } from "@/components/ui";
 import type { Crawl } from "./tracked";
 
 export function CrawlButton({ crawl }: { crawl: Crawl }) {
-  const { status, running, stopping, canCrawl, start, stop } = crawl;
+  const { status, running, stopping, start, stop } = crawl;
   const everCrawled = !!status?.lastCrawledAt;
 
   return (
     <Button
       onClick={() => void (running ? stop() : start())}
-      disabled={running ? stopping : !canCrawl}
-      title={!running && !canCrawl ? "Crawling runs in the Meelu app, from your own machine." : undefined}
+      disabled={running && stopping}
+      title={running ? undefined : "Pages read in the last 12 hours are skipped."}
     >
       {running ? (
         <>
@@ -31,16 +31,16 @@ export function CrawlButton({ crawl }: { crawl: Crawl }) {
 }
 
 export function CrawlNotes({ crawl }: { crawl: Crawl }) {
-  const { note, running, canCrawl, needsSitemap, start } = crawl;
+  const { note, running, needsSitemap, start } = crawl;
   const [sitemapUrl, setSitemapUrl] = useState("");
 
-  if (running || !canCrawl || (!note && !needsSitemap)) return null;
+  if (!note && !needsSitemap) return null;
 
   return (
     <div className="space-y-2">
       {note && <p className="text-xs text-sub">{note}</p>}
 
-      {needsSitemap && (
+      {needsSitemap && !running && (
         <form
           className="flex flex-col gap-1"
           onSubmit={(e) => {

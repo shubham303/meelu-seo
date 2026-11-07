@@ -1,6 +1,6 @@
 const OPENABLE = new Set(["http:", "https:", "mailto:", "tel:"]);
 
-export function linkTarget(href: string | null, siteOrigin: string | undefined): string | null {
+function linkTarget(href: string | null, siteOrigin: string | undefined): string | null {
   const raw = href?.trim();
   if (!raw || raw.startsWith("#")) return null;
   if (raw.startsWith("/api/")) return raw;
@@ -12,7 +12,7 @@ export function linkTarget(href: string | null, siteOrigin: string | undefined):
   }
 }
 
-export function siteOriginOf(el: Element | null): string | undefined {
+function siteOriginOf(el: Element | null): string | undefined {
   return el?.closest("[data-site-origin]")?.getAttribute("data-site-origin") || undefined;
 }
 

@@ -1,13 +1,4 @@
-/**
- * A CSV reader and writer shared by every tool that takes a file upload.
- *
- * Nothing here touches the DOM or Node, so it runs in a browser, a worker or on
- * the server unchanged. Everything is synchronous: even a twenty-thousand-row
- * file parses in a few milliseconds, and a callback API would only add
- * ceremony.
- */
 
-/** Default row cap. Past this the browser tab, not the parser, is the limit. */
 export const DEFAULT_MAX_ROWS = 20000;
 
 const DELIMITERS = [",", ";", "\t", "|"] as const;
@@ -15,19 +6,11 @@ const DELIMITERS = [",", ";", "\t", "|"] as const;
 export interface ParsedCsv {
   headers: string[];
   rows: string[][];
-  /** The delimiter that was sniffed, for the "we read this as…" line. */
   delimiter: string;
-  /** True when the file had more rows than the cap allowed. */
   truncated: boolean;
-  /** Data rows in the file, before the cap and excluding the header. */
   totalRows: number;
 }
 
-/**
- * Pick the delimiter by counting candidates outside quoted fields on the first
- * few lines. Sniffing beats asking: exports from Google Sheets, Excel in a
- * European locale and most CRMs all disagree, and nobody wants a dropdown.
- */
 function sniffDelimiter(sample: string): string {
   let best = ",";
   let bestScore = -1;
@@ -58,13 +41,7 @@ function sniffDelimiter(sample: string): string {
   return best;
 }
 
-/**
- * RFC 4180 parser. Handles quoted fields, escaped quotes, newlines inside
- * fields and all three line endings — real exports contain every one of them,
- * and a naive split on commas mangles the first cell that contains a comma.
- */
 export function parseCsv(input: string, maxRows = DEFAULT_MAX_ROWS): ParsedCsv {
-  // Excel prefixes its CSV exports with a byte-order mark.
   const text = input.replace(/^﻿/, "");
   const delimiter = sniffDelimiter(text.slice(0, 8000));
 
@@ -145,12 +122,10 @@ function cell(value: unknown): string {
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-/** Build a CSV string. Always comma-delimited and CRLF, which Excel prefers. */
 export function toCsv(headers: string[], rows: unknown[][]): string {
   return [headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
 }
 
-/** A filename stem from an uploaded file's name, safe on every platform. */
 export function fileStem(prefix: string, name: string): string {
   const base = name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   return `${prefix}-${base.replace(/^-+|-+$/g, "") || "data"}`;

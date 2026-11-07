@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getComparison, listComparisons } from "@/lib/alternatives";
 import { formatDate } from "@/lib/blog";
-import { HeroDownload } from "@/components/download-buttons";
+import { GetStarted } from "@/components/get-started";
 import { site } from "@/lib/site";
 
 export function generateStaticParams() {
@@ -83,19 +83,15 @@ export default async function ComparisonPage({ params }: PageProps<"/alternative
       <section className="mt-14 rounded-2xl border border-edge bg-panel p-8 text-center">
         <h2 className="font-display text-2xl tracking-tight text-ink">See what Meelu finds on your site.</h2>
         <p className="mx-auto mt-3 max-w-md text-sm text-sub">
-          Free to download for Mac and Windows. Your first website is free for one day.
+          Your first website is free for one day.
         </p>
         <div className="mt-6">
-          <HeroDownload />
+          <GetStarted />
         </div>
         <p className="mt-4 text-xs text-faint">
-          Not ready to install?{" "}
+          Not ready to sign up?{" "}
           <Link href="/tools/seo-audit" className="text-accent hover:text-accent-hi">
             Run the free SEO audit
-          </Link>{" "}
-          or{" "}
-          <Link href="/demo" className="text-accent hover:text-accent-hi">
-            try the live demo
           </Link>
           .
         </p>

@@ -11,28 +11,17 @@ import type {
 } from "./types";
 
 export const MAX_LINKS = 750;
-/** Longer than the SEO audit: this one crawls and then probes every link. */
 const LINK_CHECK_BUDGET_MS = 110_000;
 const PROBE_CONCURRENCY = 24;
 const PROBE_TIMEOUT_MS = 12_000;
 const SOURCES_PER_LINK = 8;
 
-/** Answers that mean "we were refused", not "the page is gone". */
 const REFUSAL = new Set([401, 403, 405, 406, 429, 999]);
 
-/** Worth a second try with a browser user agent; 429 is not — it would just
- *  be refused again and cost the other server another request. */
 const WORTH_RETRYING = new Set([401, 403, 405, 406, 501]);
 
 const PER_HOST_CONCURRENCY = 3;
 
-/**
- * Keeps one busy host from swallowing the whole batch, and keeps us from
- * looking like an attack to any single server. A freed slot is handed straight
- * to the next waiter rather than released and re-contested — re-contesting
- * loses the handover when the queue is momentarily empty, and the waiter then
- * sleeps forever.
- */
 function hostGate(limit: number) {
   const active = new Map<string, number>();
   const waiting = new Map<string, Array<() => void>>();
@@ -52,7 +41,6 @@ function hostGate(limit: number) {
 
   const release = (host: string) => {
     const next = waiting.get(host)?.shift();
-    // The slot passes to the waiter, so the count does not change.
     if (next) {
       next();
       return;
@@ -79,7 +67,6 @@ function hostOf(url: string): string {
 }
 
 export type LinkCheckOptions = CrawlOptions & {
-  /** Check <img src> as well as <a href>. */
   includeImages?: boolean;
   maxLinks?: number;
 };
@@ -155,7 +142,6 @@ function collect(
   return targets;
 }
 
-/** Spreads same-host targets apart so no one server takes the whole batch. */
 function interleaveByHost(targets: Target[]): Target[] {
   const byHost = new Map<string, Target[]>();
   for (const target of targets) {
@@ -227,7 +213,6 @@ async function probe(target: Target, signal?: AbortSignal): Promise<CheckedLink>
     sourceCount: target.sourceCount,
   };
 
-  // HEAD first: it is the polite request, and most servers answer it honestly.
   let res = await fetchUrl(target.url, {
     method: "HEAD",
     timeoutMs: PROBE_TIMEOUT_MS,
@@ -241,7 +226,6 @@ async function probe(target: Target, signal?: AbortSignal): Promise<CheckedLink>
     res.status === undefined ||
     WORTH_RETRYING.has(res.status);
 
-  // A refusal is not proof of a dead link, so ask again the way a reader would.
   if (headRefused && !res.blockedReason) {
     res = await fetchUrl(target.url, {
       method: "GET",
@@ -334,7 +318,6 @@ export async function runLinkCheck(
   const targets = collect(pages, origin, includeImages);
   const linksFound = targets.size;
 
-  // Pages we already fetched need no second request — their status is known.
   const known: CheckedLink[] = [];
   const toProbe: Target[] = [];
   for (const target of targets.values()) {
@@ -388,7 +371,6 @@ export async function runLinkCheck(
 
   const checked: CheckedLink[] = [];
   const gate = hostGate(PER_HOST_CONCURRENCY);
-  // A belt-and-braces deadline: even a wedged socket cannot outlive the run.
   const remaining = Math.max(1_000, LINK_CHECK_BUDGET_MS - (Date.now() - startTime));
   const deadline = AbortSignal.timeout(remaining);
   const probeSignal = signal ? AbortSignal.any([signal, deadline]) : deadline;

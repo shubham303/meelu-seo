@@ -1,6 +1,6 @@
 export type { ContentPiece, ContentPieceSlim } from "@/lib/types";
 
-export type IssueState = "open" | "fixed" | "dismissed";
+type IssueState = "open" | "fixed" | "dismissed";
 
 export interface PieceIssue {
   id: string;
@@ -12,12 +12,11 @@ export interface PieceIssue {
   anchorText: string | null;
   suggestion: string | null;
   state: IssueState;
-  runId: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export const TOOL_LABELS: Record<string, string> = {
+const TOOL_LABELS: Record<string, string> = {
   readability: "Readability",
   similarity: "Similarity",
   seo: "SEO",

@@ -1,26 +1,5 @@
 "use client";
 
-/**
- * Scoring a review page rather than a CSV.
- *
- * A review page is not one piece of writing — it is dozens of separate
- * opinions stacked on one URL. Scoring the page as a single text would let a
- * furious review cancel a delighted one out and report "neutral", which is the
- * one answer that is always wrong. So the page is split into blocks and every
- * block is scored as its own review, exactly as a row of a CSV would be. The
- * passages are then shown back with their scores, so it is always visible which
- * text was read.
- *
- * The fetch goes through /api/tools/readability. That route already does the
- * whole job — it fetches a URL, refuses private addresses, strips the markup
- * and returns the readable blocks — and it returns exactly the shape this tool
- * needs, so a second near-identical endpoint would only be another copy of the
- * same error handling to keep in step. The scoring still happens here, in the
- * browser; the server only fetches and strips.
- *
- * Both entry points share the code below: the explicit "Review page URL" tab,
- * and the paste box when what was pasted turns out to be nothing but a URL.
- */
 
 import { useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
@@ -53,7 +32,6 @@ type Phase =
   | { kind: "done"; score: PageScore }
   | { kind: "failed"; failure: Failure };
 
-/** Headings and one-line furniture are labels, not opinions. */
 function reviewBlocks(blocks: PageBlock[]): PageBlock[] {
   return blocks.filter(
     (block) => block.kind !== "heading" && block.kind !== "cell" && block.words >= 5,
@@ -68,10 +46,6 @@ function stemFor(finalUrl: string): string {
   }
 }
 
-/**
- * Fetch a page and score every passage on it. Shared by the URL tab and by the
- * paste box, which lands here when the pasted content is only a URL.
- */
 export async function fetchPageScore(
   raw: string,
 ): Promise<{ ok: true; score: PageScore } | { ok: false; failure: Failure }> {
@@ -136,8 +110,6 @@ export async function fetchPageScore(
   };
   const analysis = analyzeParsed(parsed, { textColumn: 0, ratingColumn: null });
 
-  // analyzeParsed numbers rows as they sit in a spreadsheet, header included.
-  // On a page there is no header row, so passage one should read as one.
   for (const row of analysis.rows) row.line -= 1;
 
   return {
@@ -156,7 +128,6 @@ export async function fetchPageScore(
   };
 }
 
-/** The page that was read, then every passage on it scored. */
 export function PageReport({ score }: { score: PageScore }) {
   return (
     <>

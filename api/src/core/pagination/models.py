@@ -6,8 +6,6 @@ T = TypeVar("T")
 
 
 class PaginationMeta(BaseModel):
-    """Pagination metadata."""
-
     page: int = Field(..., ge=1, description="Current page number (1-indexed)")
     page_size: int = Field(..., ge=1, le=100, description="Items per page")
     total: int = Field(..., ge=0, description="Total number of items")
@@ -29,8 +27,6 @@ class PaginationMeta(BaseModel):
 
 
 class PaginatedApiResponse(BaseModel, Generic[T]):
-    """Generic paginated API response wrapper."""
-
     data: list[T] = Field(..., description="List of items")
     pagination: PaginationMeta = Field(..., description="Pagination metadata")
 

@@ -1,7 +1,5 @@
-from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import Field
@@ -153,11 +151,16 @@ class OptionalSiteContext:
     site_id: str | None
 
 
+READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
 async def _resolve_site(
     db: AsyncSession, request: Request, user_id: str, gated: bool = True
 ) -> str:
     header = request.headers.get("x-meelu-site")
     asked = header if header is not None else request.query_params.get("siteId")
+
+    gated = gated and request.method not in READ_METHODS
 
     if asked:
         site = await sites.get(db, user_id, asked)
@@ -231,10 +234,3 @@ async def require_superuser(request: Request, db: AsyncSession = Depends(get_db)
     if not user.is_superuser:
         raise HTTPException(403, "This endpoint is for Meelu operators only.")
     return user.id
-
-
-def require(feature: str, operation: str) -> Callable[..., Coroutine[Any, Any, str]]:
-    async def dependency(user_id: str = Depends(current_user_id)) -> str:
-        return user_id
-
-    return dependency

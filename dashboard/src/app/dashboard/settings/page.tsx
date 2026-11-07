@@ -1,17 +1,11 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Check,
-  Copy,
-  Cpu,
-  KeyRound,
   LogOut,
-  Plug,
-  Plus,
   Sparkles,
-  Trash2,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -19,29 +13,19 @@ import { PageEnter, Stagger } from "@/components/animate";
 import {
   Button,
   Card,
-  ConfirmDelete,
   Field,
   IconButton,
   Input,
   PageHeader,
   Spinner,
   Textarea,
-  Table,
-  TCell,
-  THead,
-  TRow,
 } from "@/components/ui";
-import { meeluConfigJson } from "@/lib/mcp-catalog";
-import { GLOBAL, setCurrentSite } from "@/lib/current-site";
-import { api, useApi, useCurrentSite } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
-import { formatRelative } from "@/lib/utils";
+import { setCurrentSite } from "@/lib/current-site";
+import { api, useApi } from "@/lib/use-api";
 import { signOut, useSession } from "@/lib/session";
-import { subscribeToUsage, usageServerSnapshot, usageSnapshot } from "@/lib/session-usage";
-import type { ApiKey, CreatedApiKey, UserProfile } from "@/lib/types";
+import type { UserProfile } from "@/lib/types";
 import * as chips from "@/features/prompt-chips/profile";
 import { useAgentTasks } from "../agent-tasks";
-import { AppUpdateCard } from "./app-update-card";
 
 function SectionHeader({ icon: Icon, title, hint }: { icon: LucideIcon; title: string; hint?: string }) {
   return (
@@ -55,42 +39,21 @@ function SectionHeader({ icon: Icon, title, hint }: { icon: LucideIcon; title: s
 }
 
 export default function SettingsPage() {
-  const global = useCurrentSite() === GLOBAL;
-  const isApp = useIsApp();
-  const keysApi = useApi<ApiKey[]>("/api/v1/keys?page_size=100");
-
   return (
     <PageEnter>
       <PageHeader
         title="Settings"
-        description={
-          isApp
-            ? "Websites, model and connectors."
-            : global
-              ? "Your coworker connection and workspace housekeeping. Pick a website to edit its profile."
-              : "Your site profile, coworker connection, and workspace housekeeping."
-        }
+        description="Your site profile, account and workspace housekeeping."
       />
       <Stagger className="space-y-5">
-        {!isApp && (
-          <McpSection
-            keys={keysApi.data ?? []}
-            loading={keysApi.loading}
-            error={keysApi.error}
-            refresh={keysApi.refresh}
-          />
-        )}
         <ProfileSection />
         <AccountSection />
-        {isApp && <ModelUsageSection />}
-        {isApp && <AppUpdateCard />}
       </Stagger>
     </PageEnter>
   );
 }
 
 function ProfileSection() {
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
   const { data, loading, refresh } = useApi<UserProfile | null>("/api/v1/profile");
 
@@ -184,16 +147,14 @@ function ProfileSection() {
           title="You"
           hint="Who Meelu writes as. Your voice steers what it drafts."
         />
-        {isApp && (
-          <IconButton
-            title="Set this up with Meelu"
-            aria-label="Set this up with Meelu"
-            className="border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent shrink-0"
-            onClick={openAsk}
-          >
-            <Sparkles size={16} />
-          </IconButton>
-        )}
+        <IconButton
+          title="Set this up with Meelu"
+          aria-label="Set this up with Meelu"
+          className="border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent shrink-0"
+          onClick={openAsk}
+        >
+          <Sparkles size={16} />
+        </IconButton>
       </div>
 
       {loading ? (
@@ -203,8 +164,7 @@ function ProfileSection() {
           {blank && (
             <p className="text-sm text-sub mb-4">
               Nothing here yet, so content is written in no
-              particular voice.{" "}
-              {isApp ? "Fill this in, or press ✳ and Meelu will ask." : "Fill this in below."}
+              particular voice. Fill this in, or press ✳ and Meelu will ask.
             </p>
           )}
 
@@ -311,164 +271,6 @@ function ProfileSection() {
   );
 }
 
-function McpSection({
-  keys,
-  loading,
-  error,
-  refresh,
-}: {
-  keys: ApiKey[];
-  loading: boolean;
-  error: string | null;
-  refresh: () => Promise<void>;
-}) {
-  const [fresh, setFresh] = useState<CreatedApiKey | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [revoking, setRevoking] = useState<ApiKey | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-
-  async function copyText(text: string, id: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
-    } catch {
-      setActionError("Couldn't copy to clipboard.");
-    }
-  }
-
-  async function createKey() {
-    setCreating(true);
-    setActionError(null);
-    try {
-      const created = await api<CreatedApiKey>("/api/v1/keys", { method: "POST", body: {} });
-      setFresh(created);
-      await refresh();
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setCreating(false);
-    }
-  }
-
-  const configJson = meeluConfigJson({
-    apiKey: fresh?.key ?? "emcp_your_key_here",
-  });
-
-  return (
-    <Card className="stagger-item">
-      <SectionHeader
-        icon={Plug}
-        title="Connect your coworker (MCP)"
-        hint="Meelu's agent server speaks MCP over HTTP at http://127.0.0.1:8484/mcp/, authenticating with an x-api-key header carrying one of these keys. Drop the config below into Claude Desktop (or any MCP client) and every task starts with this site's full context."
-      />
-      {loading ? (
-        <Spinner className="py-8" />
-      ) : (
-        <>
-          {error && <p className="text-sm text-bad mb-3">{error}</p>}
-          {actionError && <p className="text-sm text-bad mb-3">{actionError}</p>}
-
-          <Table className="mb-3">
-            <THead cols={["Name", "Key", "Last used", ""]} />
-            <tbody>
-              {keys.map((k) => (
-                <TRow key={k.id}>
-                  <TCell>{k.name}</TCell>
-                  <TCell>
-                    <code className="font-mono text-xs text-sub">{k.preview}</code>
-                  </TCell>
-                  <TCell className="text-sub whitespace-nowrap">{formatRelative(k.lastUsedAt)}</TCell>
-                  <TCell className="text-right">
-                    <IconButton
-                      aria-label="Revoke key"
-                      title={keys.length <= 1 ? "Keep at least one key" : "Revoke key"}
-                      disabled={keys.length <= 1}
-                      className="disabled:opacity-40 disabled:pointer-events-none hover:text-bad"
-                      onClick={() => setRevoking(k)}
-                    >
-                      <Trash2 size={13} />
-                    </IconButton>
-                  </TCell>
-                </TRow>
-              ))}
-            </tbody>
-          </Table>
-
-          <Button variant="outline" size="sm" onClick={createKey} disabled={creating}>
-            <Plus size={14} /> New key
-          </Button>
-
-          {fresh && (
-            <div className="mt-4 rounded-xl border border-accent/40 bg-accent/5 p-4">
-              <p className="text-sm font-medium flex items-center gap-2">
-                <KeyRound size={14} className="text-accent" />
-                Copy {fresh.name} now
-              </p>
-              <p className="text-xs text-faint mt-1">
-                This is the only time it is shown. The dashboard keeps a hash, not the key —
-                lose it and the fix is a new key, not a lookup.
-              </p>
-              <div className="relative mt-3">
-                <code className="block bg-panel2 rounded-lg p-3 pr-10 text-xs font-mono break-all">
-                  {fresh.key}
-                </code>
-                <IconButton
-                  aria-label="Copy key"
-                  className="absolute top-2 right-2"
-                  onClick={() => copyText(fresh.key, fresh.id)}
-                >
-                  {copiedId === fresh.id ? (
-                    <Check size={14} className="text-good" />
-                  ) : (
-                    <Copy size={14} />
-                  )}
-                </IconButton>
-              </div>
-              <button
-                className="text-xs text-faint hover:text-sub mt-3"
-                onClick={() => setFresh(null)}
-              >
-                I&apos;ve saved it — hide
-              </button>
-            </div>
-          )}
-
-          <div className="relative mt-4">
-            <pre className="bg-panel2 rounded-xl p-4 text-xs font-mono overflow-x-auto text-sub">
-              <code>{configJson}</code>
-            </pre>
-            <IconButton
-              aria-label="Copy MCP config"
-              className="absolute top-2 right-2"
-              onClick={() => copyText(configJson, "config")}
-            >
-              {copiedId === "config" ? <Check size={14} className="text-good" /> : <Copy size={14} />}
-            </IconButton>
-          </div>
-          <p className="text-xs text-faint mt-2">
-            The agent server runs alongside this dashboard — the URL above is its default, and
-            the Meelu app follows MEELU_AGENT_MCP_URL if you move it. Google Search Console and Google Analytics connect with OAuth from the
-            Connections screen in the Meelu app — the tokens stay on that device.
-          </p>
-
-          <ConfirmDelete
-            open={!!revoking}
-            onClose={() => setRevoking(null)}
-            what={revoking ? `API key "${revoking.name}"` : "API key"}
-            onConfirm={async () => {
-              if (!revoking) return;
-              await api(`/api/v1/keys/${revoking.id}`, { method: "DELETE" });
-              await refresh();
-            }}
-          />
-        </>
-      )}
-    </Card>
-  );
-}
-
 function AccountSection() {
   const { data: session } = useSession();
   const router = useRouter();
@@ -500,32 +302,6 @@ function AccountSection() {
           <LogOut size={14} /> Sign out
         </Button>
       </div>
-    </Card>
-  );
-}
-
-function ModelUsageSection() {
-  const usage = useSyncExternalStore(subscribeToUsage, usageSnapshot, usageServerSnapshot);
-
-  return (
-    <Card className="stagger-item">
-      <SectionHeader
-        icon={Cpu}
-        title="Model usage"
-        hint="Counted on this device against the key on the Connections page, not by this server."
-      />
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-xs text-sub uppercase tracking-wide">This sitting</p>
-        <p className="font-display text-lg text-ink tabular-nums">
-          {usage ? `$${usage.costUsd.toFixed(2)}` : "—"}
-        </p>
-      </div>
-      <p className="text-xs text-faint mt-2">
-        {usage
-          ? `${usage.inputTokens.toLocaleString()} in · ${usage.outputTokens.toLocaleString()} out — ` +
-            `${usage.tokens.toLocaleString()} tokens over ${usage.turns} turn${usage.turns === 1 ? "" : "s"}, counted since you opened Meelu.`
-          : "No turns run yet this sitting."}
-      </p>
     </Card>
   );
 }

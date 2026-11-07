@@ -3,8 +3,6 @@
 const COOKIE = "meelu_site";
 const MAX_AGE = 60 * 60 * 24 * 365;
 
-export const GLOBAL = "__global__";
-
 let current: string | null = null;
 let hydrated = false;
 const listeners = new Set<() => void>();
@@ -41,12 +39,7 @@ export function subscribeToSite(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function activeSiteId(): string | null {
-  const id = currentSiteId();
-  return id && id !== GLOBAL ? id : null;
-}
-
 export function siteHeader(): Record<string, string> {
   const id = currentSiteId();
-  return id && id !== GLOBAL ? { "x-meelu-site": id } : {};
+  return id ? { "x-meelu-site": id } : {};
 }

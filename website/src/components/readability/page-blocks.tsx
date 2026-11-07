@@ -6,7 +6,6 @@ import { analyse, type ReadabilityReport } from "@/lib/readability/analyse";
 import type { BlockKind, PageBlock } from "@/lib/page-text/types";
 import { TONE_TEXT, TonePill } from "./shared";
 
-/** Under this a passage is a label or a heading, not prose a formula can read. */
 const SCOREABLE_WORDS = 12;
 
 const KIND_LABEL: Record<BlockKind, string> = {
@@ -25,7 +24,6 @@ export interface ScoredBlock {
   report: ReadabilityReport | null;
 }
 
-/** Scores every block on its own, so a hard passage cannot hide inside an easy page. */
 export function scoreBlocks(blocks: PageBlock[]): ScoredBlock[] {
   return blocks.map((block) => {
     if (block.words < SCOREABLE_WORDS) return { block, report: null };
@@ -42,8 +40,6 @@ export function PageBlockResults({ scored }: { scored: ScoredBlock[] }) {
 
   const rows = useMemo(() => {
     if (order === "page") return scored;
-    // Unscoreable blocks keep their place at the end: there is nothing to rank
-    // them by, and burying them under the hard passages is the point.
     const scoreable = scored.filter((row) => row.report);
     const rest = scored.filter((row) => !row.report);
     return [

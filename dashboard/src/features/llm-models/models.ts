@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { api } from "@/lib/use-api";
-import type { OwnModel } from "@/app/dashboard/agent-tasks";
+import type { OwnKeyProvider, OwnKeysView, OwnModel } from "@/app/dashboard/agent-tasks";
 
 export type LlmTier = "featured" | "well_known" | "other";
 
@@ -48,36 +48,57 @@ export async function setDefaultModel(id: string): Promise<string> {
   return res.defaultModel;
 }
 
-const OWN_ANTHROPIC_PREFIX = "own:anthropic/";
+export const OWN_KEY_PROVIDERS: OwnKeyProvider[] = ["anthropic", "openrouter"];
 
-export function ownModelId(id: string): string {
-  return `${OWN_ANTHROPIC_PREFIX}${id}`;
+export const OWN_KEY_LABEL: Record<OwnKeyProvider, string> = {
+  anthropic: "Anthropic",
+  openrouter: "OpenRouter",
+};
+
+export function ownModelId(provider: OwnKeyProvider, id: string): string {
+  return `own:${provider}/${id}`;
 }
 
 export interface OwnModels {
+  provider: OwnKeyProvider;
   models: OwnModel[];
   defaultModel: string;
 }
 
-export async function listOwnModels(): Promise<OwnModels | null> {
-  const bridge = typeof window !== "undefined" ? window.meeluAgent : undefined;
-  if (!bridge?.getOwnKeys || !bridge.ownModels) return null;
-  const keys = await bridge.getOwnKeys();
-  if ("error" in keys || !keys.anthropic.saved) return null;
-  const listed = await bridge.ownModels();
-  if ("error" in listed) return null;
-  return { models: listed.models, defaultModel: keys.anthropic.defaultModel };
+export function getOwnKeys(): Promise<OwnKeysView> {
+  return api<OwnKeysView>("/api/v1/llm/own-keys");
+}
+
+export function saveOwnKey(
+  provider: OwnKeyProvider,
+  payload: { apiKey?: string; defaultModel?: string },
+): Promise<OwnKeysView> {
+  return api<OwnKeysView>(`/api/v1/llm/own-keys/${provider}`, { method: "PUT", body: payload });
+}
+
+export function removeOwnKey(provider: OwnKeyProvider): Promise<OwnKeysView> {
+  return api<OwnKeysView>(`/api/v1/llm/own-keys/${provider}`, { method: "DELETE" });
+}
+
+export function ownKeyModels(provider: OwnKeyProvider): Promise<OwnModel[]> {
+  return api<OwnModel[]>(`/api/v1/llm/own-keys/${provider}/models`);
+}
+
+export async function listOwnModels(): Promise<OwnModels[]> {
+  const keys = await getOwnKeys();
+  const saved = OWN_KEY_PROVIDERS.filter((p) => keys[p]?.saved);
+  const lists = await Promise.all(
+    saved.map(async (provider) => {
+      const models = await ownKeyModels(provider).catch(() => [] as OwnModel[]);
+      return { provider, models, defaultModel: keys[provider].defaultModel };
+    }),
+  );
+  return lists.filter((l) => l.models.length > 0);
 }
 
 export function price(usdPerMillion: number): string {
   if (usdPerMillion === 0) return "free";
   return `$${usdPerMillion < 1 ? usdPerMillion.toFixed(3).replace(/0$/, "") : usdPerMillion.toFixed(2)}`;
-}
-
-export function contextLabel(tokens: number): string {
-  if (tokens >= 1_000_000) return `${+(tokens / 1_000_000).toFixed(2)}M`;
-  if (tokens >= 1000) return `${Math.round(tokens / 1000)}K`;
-  return String(tokens);
 }
 
 let taskModelId: string | null = null;

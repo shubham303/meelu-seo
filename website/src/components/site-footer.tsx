@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { site } from "@/lib/site";
 import { Logo } from "@/components/logo";
 import { featuredOn } from "@/lib/featured-on";
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-edge">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-8">
         <Link href="/" aria-label="Meelu home">
           <Logo size={18} />
         </Link>
@@ -16,7 +17,7 @@ export function SiteFooter() {
           <Link href="/tools" className="transition-colors hover:text-ink">
             Free tools
           </Link>
-          <Link href="/docs" className="transition-colors hover:text-ink">
+          <Link href={site.docsUrl} className="transition-colors hover:text-ink">
             Docs
           </Link>
           <Link href="/case-studies" className="transition-colors hover:text-ink">
@@ -46,7 +47,7 @@ export function SiteFooter() {
         </nav>
       </div>
       {featuredOn.length > 0 && (
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-6 pb-8 text-xs text-sub">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-6 pb-8 text-xs text-sub">
           <span>Featured on</span>
           {featuredOn.map((entry) => (
             <a

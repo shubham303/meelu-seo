@@ -156,6 +156,30 @@ async def execute(
     )
 
 
+async def proxy(
+    account_id: str,
+    method: str,
+    endpoint: str,
+    *,
+    body: Any = None,
+    query: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    return await _call(
+        "/tools/execute/proxy",
+        method="POST",
+        json_body={
+            "connected_account_id": account_id,
+            "endpoint": endpoint,
+            "method": method,
+            "body": body,
+            "parameters": [
+                {"name": k, "value": str(v), "type": "query"} for k, v in (query or {}).items()
+            ],
+        },
+        timeout_s=EXECUTE_TIMEOUT_S,
+    )
+
+
 def _error_message(body: Any) -> str | None:
     if not isinstance(body, dict):
         return None

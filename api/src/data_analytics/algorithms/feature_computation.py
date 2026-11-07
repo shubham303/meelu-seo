@@ -1,22 +1,3 @@
-"""Generic feature-computation family — build new columns from existing ones.
-
-Unlike the rest of analytics (which *reads* the given columns), this module
-*creates* columns: the domain-agnostic feature-engineering primitives an agent
-composes to turn raw fields into model-ready features. Every function writes its
-result back with ``feature=True`` so the new columns are eligible in feature
-matrices (via feature_columns) rather than being treated as derived annotations.
-
-Scope is deliberately generic — arithmetic combinations, math transforms,
-binning, datetime expansion, group/row aggregates, and count→fraction
-normalisation. Domain features (e.g. a materials-science lattice volume) are just
-the arithmetic primitive applied with domain knowledge the *agent* supplies; we
-provide the mechanism, not the chemistry.
-
-Library note: these are column transforms, not statistical algorithms, so pandas
-/ numpy express them directly and clearly — there is no proven library to wrap
-the way association/causal primitives wrap scipy/DoWhy.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -30,8 +11,6 @@ from ..shared.results import Result
 
 
 def _deterministic_trust(*extra_caveats: str) -> honesty.Trust:
-    """Trust for a deterministic column transform — no inferential claim, so HIGH,
-    but flag that the transform must match intent (and note any coercion/drops)."""
     return honesty.Trust(
         level=honesty.TrustLevel.HIGH,
         caveats=[
@@ -43,22 +22,14 @@ def _deterministic_trust(*extra_caveats: str) -> honesty.Trust:
     )
 
 
-# --------------------------------------------------------------------------- #
-# operation vocabularies (explicit maps — never eval arbitrary expressions)
-# --------------------------------------------------------------------------- #
-
-# Binary column-to-column operations. Division guards divide-by-zero by turning
-# ±inf into NaN so a zero denominator becomes missing, not a poisoned feature.
 _BINARY_OPS: dict[str, Callable[[pd.Series, pd.Series], pd.Series]] = {
     "add": lambda a, b: a + b,
     "subtract": lambda a, b: a - b,
     "multiply": lambda a, b: a * b,
     "divide": lambda a, b: a / b,
-    "ratio": lambda a, b: a / b,  # alias of divide, reads better as a feature
+    "ratio": lambda a, b: a / b,
 }
 
-# Unary math transforms. log/sqrt are only defined on part of the domain; values
-# outside it become NaN rather than raising, so one bad row can't sink a column.
 _UNARY_FUNCS: dict[str, Callable[[pd.Series], pd.Series]] = {
     "log": lambda s: np.log(s.where(s > 0)),
     "log1p": lambda s: np.log1p(s.where(s > -1)),
@@ -69,10 +40,8 @@ _UNARY_FUNCS: dict[str, Callable[[pd.Series], pd.Series]] = {
     "zscore": lambda s: (s - s.mean()) / s.std(ddof=0),
 }
 
-# Aggregations usable both across rows-within-a-group and across columns-in-a-row.
 _AGGS = {"mean", "sum", "min", "max", "std", "median", "count"}
 
-# Standard components pulled out of a datetime column.
 _DATETIME_PARTS: dict[str, Callable[[pd.Series], pd.Series]] = {
     "year": lambda dt: dt.dt.year,
     "quarter": lambda dt: dt.dt.quarter,
@@ -88,13 +57,7 @@ _DATETIME_PARTS: dict[str, Callable[[pd.Series], pd.Series]] = {
 }
 
 
-# --------------------------------------------------------------------------- #
-# helpers
-# --------------------------------------------------------------------------- #
-
-
 def _numeric(frame: pd.DataFrame, col: str) -> pd.Series:
-    """Return a column coerced to float, or raise if it holds no numeric values."""
     if col not in frame.columns:
         raise KeyError(f"No column {col!r}. Known: {list(frame.columns)}")
     series = pd.to_numeric(frame[col], errors="coerce")
@@ -104,30 +67,17 @@ def _numeric(frame: pd.DataFrame, col: str) -> pd.Series:
 
 
 def _clean(series: pd.Series) -> pd.Series:
-    """Replace ±inf with NaN so undefined results serialize as missing, not inf."""
     return series.replace([np.inf, -np.inf], np.nan)
 
 
 def _write(store: Any, name: str, series: pd.Series) -> None:
-    """Write a computed Series back as a model-eligible feature column."""
     values = series.tolist()
     if len(values) != len(store.get_frame()):
         raise ValueError("Computed feature length does not match the table row count.")
     store.write_back_column(name, values, feature=True)
 
 
-# --------------------------------------------------------------------------- #
-# 1. arithmetic between two columns
-# --------------------------------------------------------------------------- #
-
-
 def combine_columns(store: Any, col_a: str, col_b: str, op: str, name: str | None = None) -> Result:
-    """Create a feature from a binary arithmetic op on two numeric columns.
-
-    ``op`` is one of add, subtract, multiply, divide, ratio. Division-by-zero
-    yields NaN. This is the primitive behind most domain features (e.g. density =
-    mass / volume): the agent picks the columns and op; the arithmetic is generic.
-    """
     if op not in _BINARY_OPS:
         raise ValueError(f"Unknown op {op!r}. Allowed: {sorted(_BINARY_OPS)}.")
     frame = store.get_frame()
@@ -147,17 +97,7 @@ def combine_columns(store: Any, col_a: str, col_b: str, op: str, name: str | Non
     )
 
 
-# --------------------------------------------------------------------------- #
-# 2. unary math transform of one column
-# --------------------------------------------------------------------------- #
-
-
 def transform_column(store: Any, column: str, func: str, name: str | None = None) -> Result:
-    """Create a feature by applying a math transform to one numeric column.
-
-    ``func`` is one of log, log1p, sqrt, square, reciprocal, abs, zscore. Values
-    outside a transform's domain (e.g. log of a non-positive) become NaN.
-    """
     if func not in _UNARY_FUNCS:
         raise ValueError(f"Unknown func {func!r}. Allowed: {sorted(_UNARY_FUNCS)}.")
     frame = store.get_frame()
@@ -177,11 +117,6 @@ def transform_column(store: Any, column: str, func: str, name: str | None = None
     )
 
 
-# --------------------------------------------------------------------------- #
-# 3. binning / discretisation
-# --------------------------------------------------------------------------- #
-
-
 def bin_column(
     store: Any,
     column: str,
@@ -189,13 +124,6 @@ def bin_column(
     strategy: str = "quantile",
     name: str | None = None,
 ) -> Result:
-    """Discretise a numeric column into ``n_bins`` ordinal bins.
-
-    ``strategy`` = "quantile" (equal-frequency, via qcut) or "uniform"
-    (equal-width, via cut). The new column holds integer bin indices (0-based),
-    NaN where the source is missing. Useful for turning a skewed continuous field
-    into a categorical feature or for coarse grouping.
-    """
     if n_bins < 2:
         raise ValueError("n_bins must be at least 2.")
     if strategy not in {"quantile", "uniform"}:
@@ -207,7 +135,7 @@ def bin_column(
             binned = pd.qcut(series, q=n_bins, labels=False, duplicates="drop")
         else:
             binned = pd.cut(series, bins=n_bins, labels=False)
-    except ValueError as exc:  # e.g. too few distinct values for the bin count
+    except ValueError as exc:
         raise ValueError(f"Could not bin {column!r} into {n_bins} bins: {exc}") from exc
     result = pd.Series(binned, index=series.index).astype("Int64")
     col = name or f"{column}_bin"
@@ -225,20 +153,7 @@ def bin_column(
     )
 
 
-# --------------------------------------------------------------------------- #
-# 4. datetime expansion
-# --------------------------------------------------------------------------- #
-
-
 def expand_datetime(store: Any, column: str, parts: list[str] | None = None) -> Result:
-    """Expand a datetime column into calendar-component feature columns.
-
-    ``parts`` selects which components to extract (default: year, month,
-    dayofweek, is_weekend); any subset of: year, quarter, month, week, day,
-    dayofweek, dayofyear, hour, is_weekend, is_month_start, is_month_end. Each
-    becomes ``<column>_<part>``. The source is parsed with pandas' datetime
-    inference; unparseable rows become NaT and yield NaN components.
-    """
     parts = parts or ["year", "month", "dayofweek", "is_weekend"]
     unknown = [p for p in parts if p not in _DATETIME_PARTS]
     if unknown:
@@ -267,11 +182,6 @@ def expand_datetime(store: Any, column: str, parts: list[str] | None = None) -> 
     )
 
 
-# --------------------------------------------------------------------------- #
-# 5. group aggregate (broadcast a per-group statistic back to each row)
-# --------------------------------------------------------------------------- #
-
-
 def group_aggregate(
     store: Any,
     group_by: str,
@@ -280,14 +190,6 @@ def group_aggregate(
     name: str | None = None,
     add_deviation: bool = False,
 ) -> Result:
-    """Aggregate ``value`` within each ``group_by`` category, broadcast to rows.
-
-    Every row gets its group's statistic (e.g. each order gets its customer's mean
-    spend) — a strong, generic relational feature. ``agg`` is one of mean, sum,
-    min, max, std, median, count. With ``add_deviation=True`` a second column
-    ``<value>_dev_from_<group_by>`` holds value − group-mean, capturing how far
-    each row sits from its peers.
-    """
     if agg not in _AGGS:
         raise ValueError(f"Unknown agg {agg!r}. Allowed: {sorted(_AGGS)}.")
     frame = store.get_frame()
@@ -320,20 +222,9 @@ def group_aggregate(
     )
 
 
-# --------------------------------------------------------------------------- #
-# 6. row aggregate across several columns
-# --------------------------------------------------------------------------- #
-
-
 def row_aggregate(
     store: Any, columns: list[str], agg: str = "sum", name: str | None = None
 ) -> Result:
-    """Aggregate several numeric columns across each row into one feature.
-
-    ``agg`` is one of mean, sum, min, max, std, median, count (count = number of
-    non-null among the inputs). The generic form of totals like the NOMAD "total
-    atom count" from per-element count columns.
-    """
     if agg not in _AGGS:
         raise ValueError(f"Unknown agg {agg!r}. Allowed: {sorted(_AGGS)}.")
     if len(columns) < 2:
@@ -355,18 +246,7 @@ def row_aggregate(
     )
 
 
-# --------------------------------------------------------------------------- #
-# 7. count → fraction normalisation
-# --------------------------------------------------------------------------- #
-
-
 def normalize_fractions(store: Any, columns: list[str], suffix: str = "_frac") -> Result:
-    """Turn a set of count/amount columns into per-row fractions of their total.
-
-    Each ``<col>`` becomes ``<col><suffix>`` = col / (row sum across the set), so
-    the new columns sum to 1 per row (NaN where the row total is 0). The generic
-    form of the NOMAD "fraction of each metal" composition features.
-    """
     if len(columns) < 2:
         raise ValueError("normalize_fractions needs at least 2 columns.")
     frame = store.get_frame()
@@ -390,39 +270,7 @@ def normalize_fractions(store: Any, columns: list[str], suffix: str = "_frac") -
     )
 
 
-# --------------------------------------------------------------------------- #
-# 8. custom SQL expression — the escape hatch for agent-authored features
-# --------------------------------------------------------------------------- #
-#
-# When the fixed primitives above can't express a feature, the agent supplies a
-# single SQL SCALAR EXPRESSION over the table's columns and it is materialized as
-# a new column *inside DuckDB* — the computation runs where the data lives, so it
-# scales to arbitrarily large tables without streaming rows to the app process.
-#
-# "Feature generation and nothing else" is enforced structurally: the expression
-# is spliced only into a SELECT-list position, statement-chaining (``;``) and
-# subqueries / file-and-catalog functions are rejected, and the expression must
-# bind against the real table columns. It can therefore only produce one column's
-# values, which are then registered as a model-eligible feature.
-
-
 def compute_feature(store: Any, name: str, expression: str) -> Result:
-    """Create one feature column from an agent-authored SQL scalar expression.
-
-    ``expression`` is a DuckDB scalar expression over the table's columns,
-    evaluated per row *inside the database* (no data is pulled into the app), and
-    stored as a new model-eligible column ``name``. Examples:
-      - ``mass / NULLIF(volume, 0)``
-      - ``CASE WHEN age >= 18 THEN 'adult' ELSE 'minor' END``
-      - ``avg(spend) OVER (PARTITION BY customer_id)``
-      - ``regexp_extract(email, '@(.*)$', 1)``
-
-    Only a scalar expression is accepted: statement-chaining, subqueries, and
-    file/catalog functions (read_csv, attach, install, ...) are rejected, and the
-    expression must reference existing columns. Use this only when the fixed
-    primitives (combine_columns, transform_column, group_aggregate, ...) can't
-    express the feature.
-    """
     n_non_null = store.add_computed_column(name, expression, feature=True)
     return Result(
         method="compute_feature",

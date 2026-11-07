@@ -38,9 +38,14 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   async rewrites() {
     const api = process.env.MEELU_API_URL ?? "http://localhost:8100";
+    const runner = process.env.MEELU_AGENT_RUNNER_URL ?? "http://localhost:8585";
     return {
       beforeFiles: [
         { source: "/api/auth/:path*", destination: `${api}/api/auth/:path*` },
+        {
+          source: "/api/v1/agent/runner/:path*",
+          destination: `${runner}/api/v1/agent/runner/:path*`,
+        },
         { source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` },
       ],
       afterFiles: [],

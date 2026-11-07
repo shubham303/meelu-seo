@@ -95,7 +95,9 @@ def vendor(monkeypatch):
 
 async def make_site(client, email) -> None:
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
 
 

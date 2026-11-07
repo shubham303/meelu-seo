@@ -1,15 +1,3 @@
-"""Causal effect estimation — "what actually moves the metric", not just correlation.
-
-``causal_effect`` estimates the average effect of a ``treatment`` column on an
-``outcome`` column, adjusting for confounders via the backdoor criterion, and then
-runs a refutation test so the number comes with a credibility check.
-
-Library: **DoWhy** (``CausalModel``: identify → estimate → refute), imported lazily
-via the optional ``insights`` extra. DoWhy encodes the whole identify/estimate/refute
-workflow; we only choose sensible defaults (all other usable columns as common causes)
-and format the result.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -18,8 +6,6 @@ from ..shared import honesty
 from ..shared.results import Result
 from . import _prep
 
-# Observational causal inference is the easiest thing in data science to get
-# confidently wrong, so the bar to answer at all is deliberately high.
 _MIN_ROWS = 50
 _BASE_CAVEATS = (
     "Estimated from observational data, not an experiment: this rests on the backdoor "
@@ -30,7 +16,6 @@ _BASE_CAVEATS = (
 
 
 def _declined(treatment, outcome, confounders, n_rows, reason) -> Result:
-    """A refusal — no headline effect number, a clear reason, base caveats."""
     return Result(
         method="causal_effect_declined",
         summary=f"Declined: {reason}",
@@ -51,19 +36,6 @@ def causal_effect(
     outcome: str,
     confounders: list[str] | None = None,
 ) -> Result:
-    """Estimate the average causal effect of ``treatment`` on ``outcome``.
-
-    Args:
-        store: The Store/Table instance.
-        treatment: The intervention column (binary or continuous).
-        outcome: The numeric outcome column.
-        confounders: Columns to adjust for. Defaults to every other usable feature
-            column (a backdoor-adjustment starting point — refine per domain).
-
-    Returns:
-        Result with ``effect`` (point estimate), ``refutation`` (placebo/random-cause
-        check), and the confounder set used.
-    """
     frame = store.get_frame()
     for col in (treatment, outcome):
         if col not in frame.columns:
@@ -81,8 +53,6 @@ def causal_effect(
     if data.empty:
         raise ValueError("No complete rows across treatment, outcome, and confounders.")
 
-    # Honesty seam — decline BEFORE touching DoWhy when the data can't support a
-    # causal claim. A meaningless effect number is worse than an honest refusal.
     if len(data) < _MIN_ROWS:
         return _declined(
             treatment,
@@ -104,7 +74,7 @@ def causal_effect(
 
     try:
         from dowhy import CausalModel
-    except ImportError as exc:  # pragma: no cover - optional extra
+    except ImportError as exc:  # pragma: no cover
         raise ImportError(
             "causal_effect needs DoWhy. Install it with:  pip install 'tabint[insights]'."
         ) from exc
@@ -119,7 +89,6 @@ def causal_effect(
     estimate = model.estimate_effect(identified, method_name="backdoor.linear_regression")
     effect = float(estimate.value)
 
-    # Refutation: adding a random common cause should NOT move a real effect much.
     refutation: dict[str, Any]
     try:
         ref = model.refute_estimate(identified, estimate, method_name="random_common_cause")
@@ -132,11 +101,9 @@ def causal_effect(
             if isinstance(ref.new_effect, (int, float))
             else None,
         }
-    except Exception as exc:  # refutation is best-effort, never fatal
+    except Exception as exc:
         refutation = {"method": "random_common_cause", "error": str(exc)}
 
-    # Honesty seam — a failed placebo refutation means the estimate is unreliable;
-    # withhold the number rather than present it as an answer.
     passed = refutation.get("passed")
     if passed is False:
         return Result(
@@ -146,7 +113,7 @@ def causal_effect(
                 "refutation (a random common cause shifted it substantially), so the data "
                 "cannot support a trustworthy causal claim here."
             ),
-            values={"refutation": refutation},  # diagnostics only — NOT a headline effect
+            values={"refutation": refutation},
             metadata={
                 "treatment": treatment,
                 "outcome": outcome,
@@ -162,8 +129,6 @@ def causal_effect(
             ),
         )
 
-    # Observational causal never earns 'high'. Cap at moderate, and only with a
-    # large sample and a passed refutation; otherwise low.
     level = honesty.TrustLevel.MODERATE if (len(data) >= 500 and passed) else honesty.TrustLevel.LOW
     caveats = list(_BASE_CAVEATS)
     if passed is None:

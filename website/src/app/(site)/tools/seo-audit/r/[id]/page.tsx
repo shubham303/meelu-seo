@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signUpUrl } from "@/components/get-started";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { AuditResults } from "@/components/seo-audit/results";
@@ -61,12 +62,12 @@ export default async function SharedAudit({ params }: PageProps<"/tools/seo-audi
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
-          <Link
-            href="/download"
+          <a
+            href={signUpUrl}
             className="inline-flex items-center gap-1.5 rounded-lg bg-panel px-5 py-3 text-sm font-medium text-ink"
           >
             Try Meelu <ArrowRight size={14} />
-          </Link>
+          </a>
           <Link
             href="/tools/seo-audit"
             className="inline-flex items-center gap-1.5 rounded-lg border border-panel/30 px-5 py-3 text-sm text-panel"

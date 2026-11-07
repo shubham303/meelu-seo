@@ -1,21 +1,3 @@
-"""The honesty seam — every result says how much to trust it, and can decline.
-
-Capability you can't verify is a trust product: the user pays *because* they
-can't do this themselves, so they also can't check the number. Every ``Result``
-therefore carries a ``Trust`` — a confidence level, the caveats behind it, and,
-when the data can't support the question, a *refusal to answer* instead of a
-misleading number.
-
-Two properties, by design:
-  * **Uniform.** ``AnalysisResultResponse`` always emits a ``trust`` block, so
-    all 44 tools have the shape from day one (``unassessed`` until an analytic
-    populates it) — no confident-number-by-default.
-  * **Ergonomic.** Analytics attach real confidence in a line or two via the
-    assessors here (``from_sample_size``, ``combine``, ``with_caveats``) or refuse
-    via ``decline``. Installed while stakes are low so it's habitual by the time a
-    wrong causal answer costs real money.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -28,11 +10,10 @@ class TrustLevel(str, Enum):
     HIGH = "high"
     MODERATE = "moderate"
     LOW = "low"
-    NONE = "none"  # paired with declined=True
-    UNASSESSED = "unassessed"  # explicit "not yet judged" — never a fake 'high'
+    NONE = "none"
+    UNASSESSED = "unassessed"
 
 
-# Ordering for "most cautious wins" when combining. UNASSESSED sorts as cautious.
 _ORDER = {
     TrustLevel.NONE: 0,
     TrustLevel.UNASSESSED: 1,
@@ -46,8 +27,8 @@ class Trust(BaseModel):
     """How much to trust a result, and why."""
 
     level: TrustLevel = TrustLevel.UNASSESSED
-    caveats: list[str] = Field(default_factory=list)  # plain-language "read this carefully"
-    basis: list[str] = Field(default_factory=list)  # what drove the level, e.g. "n=42"
+    caveats: list[str] = Field(default_factory=list)
+    basis: list[str] = Field(default_factory=list)
     declined: bool = False
     decline_reason: str | None = None
 
@@ -69,8 +50,6 @@ def decline(
     caveats: Iterable[str] | None = None,
     basis: Iterable[str] | None = None,
 ) -> Trust:
-    """Refuse to answer: the data can't support the question. A refusal is a
-    stronger trust signal than a meaningless number."""
     return Trust(
         level=TrustLevel.NONE,
         declined=True,
@@ -83,8 +62,6 @@ def decline(
 def from_sample_size(
     n: int, *, low: int = 30, moderate: int = 100, label: str = "observations"
 ) -> Trust:
-    """Coarse data-sufficiency signal: ``n<low`` → low, ``<moderate`` → moderate,
-    else high. A floor, not the last word — specific methods add their own caveats."""
     if n < low:
         return Trust(
             level=TrustLevel.LOW,
@@ -101,8 +78,6 @@ def from_sample_size(
 
 
 def combine(*trusts: Trust) -> Trust:
-    """Merge trusts: the most cautious level wins; caveats/basis are unioned; a
-    single decline dominates."""
     present = [t for t in trusts if t is not None]
     if not present:
         return unassessed()

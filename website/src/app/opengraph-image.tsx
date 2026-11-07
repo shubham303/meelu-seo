@@ -7,8 +7,6 @@ export const alt = `${site.name} — ${site.tagline}`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-// The @4x lockup carries the real Fraunces wordmark as outlines, so the card
-// stays on-brand without shipping a font to the image renderer.
 const lockup = await readFile(
   join(process.cwd(), "public", "meelu-logo.png"),
 ).then((file) => `data:image/png;base64,${file.toString("base64")}`);

@@ -62,7 +62,7 @@ const KIND_LABEL: Record<string, string> = {
   purchase: "Top-up",
   grant: "Free credits",
   usage: "Usage",
-  site_day: "Website",
+  site_day: "Websites",
 };
 
 export default function CreditsPage() {

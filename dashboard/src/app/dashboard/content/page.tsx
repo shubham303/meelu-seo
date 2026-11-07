@@ -9,12 +9,10 @@ import * as chips from "@/features/prompt-chips/content";
 import { PageEnter } from "@/components/animate";
 import { Badge, Button, Card, EmptyState, IconButton, Input, PageHeader, Spinner } from "@/components/ui";
 import { api, useApi } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
 import { formatRelative } from "@/lib/utils";
 import type { ContentPieceSlim } from "./types";
 
 export default function ContentPage() {
-  const isApp = useIsApp();
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [launchErr, setLaunchErr] = useState<string | null>(null);
@@ -55,28 +53,26 @@ export default function ContentPage() {
             <Button onClick={() => void createBlank()} disabled={creating}>
               <Plus size={14} /> New piece
             </Button>
-            {isApp && (
-              <IconButton
-                onClick={() =>
-                  launchTask({
-                    title: "Write a piece",
-                    endpoint: "/api/agent/content-piece",
-                    emptyHint:
-                      "Say what the page is about and who reads it. Meelu picks the target keyword from your search data and the internal links from your crawled pages, drafts the page here, and saves it to this desk only when you say so.",
-                    draft: {},
-                    suggestions: chips.newPiece,
-                    onCreated: async () => {
-                      await refresh();
-                    },
-                  })
-                }
-                aria-label="Write with the agent"
-                title="Write with the agent"
-                className="border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
-              >
-                <Sparkles size={16} />
-              </IconButton>
-            )}
+            <IconButton
+              onClick={() =>
+                launchTask({
+                  title: "Write a piece",
+                  endpoint: "/api/agent/content-piece",
+                  emptyHint:
+                    "Say what the page is about and who reads it. Meelu picks the target keyword from your search data and the internal links from your crawled pages, drafts the page here, and saves it to this desk only when you say so.",
+                  draft: {},
+                  suggestions: chips.newPiece,
+                  onCreated: async () => {
+                    await refresh();
+                  },
+                })
+              }
+              aria-label="Write with the agent"
+              title="Write with the agent"
+              className="border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
+            >
+              <Sparkles size={16} />
+            </IconButton>
           </>
         }
       />

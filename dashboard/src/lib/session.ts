@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { signOutEverywhere } from "@/lib/auth";
 
-export interface SessionUser {
+interface SessionUser {
   id: string;
   email: string;
   name: string;

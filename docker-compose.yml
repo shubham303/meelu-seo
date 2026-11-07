@@ -94,8 +94,7 @@ services:
       - meelu
 
   # The backend: owns the schema, serves every /api/v1 route and the session
-  # endpoints under /api/auth. The dashboard proxies to it; the Electron app
-  # calls it directly.
+  # endpoints under /api/auth. The dashboard proxies to it.
   api:
     build:
       context: ./api
@@ -123,14 +122,13 @@ services:
       DODO_PAYMENTS_WEBHOOK_SECRET: ${DODO_PAYMENTS_WEBHOOK_SECRET:-}
       DODO_PAYMENTS_BASE_URL: ${DODO_PAYMENTS_BASE_URL:-https://test.dodopayments.com}
       DODO_PAYMENTS_CREDITS_PRODUCT_ID: ${DODO_PAYMENTS_CREDITS_PRODUCT_ID:-}
-      DODO_PAYMENTS_RETURN_URL: ${DODO_PAYMENTS_RETURN_URL:-https://meelu.tech/payment-complete}
+      DODO_PAYMENTS_RETURN_URL: ${DODO_PAYMENTS_RETURN_URL:-https://www.meelu.tech/payment-complete}
       CREDITS_SITE_DAILY_USD: ${CREDITS_SITE_DAILY_USD:-0.5}
       CREDITS_BILLING_PERIOD_HOURS: ${CREDITS_BILLING_PERIOD_HOURS:-24}
       CREDITS_BILLING_SWEEP_SECONDS: ${CREDITS_BILLING_SWEEP_SECONDS:-900}
       CREDITS_MINIMUM_BALANCE_USD: ${CREDITS_MINIMUM_BALANCE_USD:-0.2}
       BILLING_ENABLED: ${BILLING_ENABLED:-true}
-      LOCAL_SEO_ENABLED: ${LOCAL_SEO_ENABLED:-false}
-      AGENT_PUBLIC_URL: ${AGENT_PUBLIC_URL:-http://127.0.0.1:8484/mcp/}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
       MEELU_EMBED_DISABLED: ${MEELU_EMBED_DISABLED:-}
       MEELU_EMBED_MODEL: ${MEELU_EMBED_MODEL:-}
       MEELU_RERANK_DISABLED: ${MEELU_RERANK_DISABLED:-}
@@ -145,15 +143,15 @@ services:
       migrate:
         condition: service_completed_successfully
     ports:
-      # Loopback by default. The Electron app on this machine talks to it here;
-      # a browser never does, because the dashboard proxies /api to it in-network.
+      # Loopback by default. A browser never talks to it here, because the
+      # dashboard proxies /api to it in-network.
       - "${API_BIND:-127.0.0.1}:${API_PORT:-8100}:8000"
     networks:
       - meelu
 
   # The agent server: the same image as the api, serving MCP over streamable
   # HTTP at /mcp. Direct SQL under RLS, the analytics algorithms and the desks'
-  # write tools. The Electron app's harness connects here with an API key.
+  # write tools. Only the agent runner connects to it.
   agent:
     build:
       context: ./api
@@ -172,7 +170,6 @@ services:
       PARALLEL_API_KEY: ${PARALLEL_API_KEY:-}
       CREDITS_MINIMUM_BALANCE_USD: ${CREDITS_MINIMUM_BALANCE_USD:-0.2}
       BILLING_ENABLED: ${BILLING_ENABLED:-true}
-      LOCAL_SEO_ENABLED: ${LOCAL_SEO_ENABLED:-false}
     volumes:
       - agentdata:/app/agent-data
     depends_on:
@@ -185,11 +182,48 @@ services:
     networks:
       - meelu
 
+  # The agent harness: one Claude Agent SDK session per task, kept alive across
+  # the user's turns. It lists only the task's allowed tools to the model through
+  # an in-process MCP server that forwards to the agent server, and sends every
+  # model call through the api's /api/v1/llm gateway (or the user's own key).
+  # The dashboard proxies /api/v1/agent/runner to it. Sessions live in memory,
+  # so run exactly one replica.
+  agent-runner:
+    build:
+      context: ./api
+      target: agent-runner
+    image: meelu-agent-runner:latest
+    container_name: meelu-agent-runner
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${API_DATABASE_URL:-postgresql+psycopg://meelu_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-craftmate}}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      APP_ORIGINS: ${APP_ORIGINS:-["http://localhost:3000"]}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      AGENT_RUNNER_API_URL: http://api:8000
+      AGENT_RUNNER_MCP_URL: http://agent:8484/mcp/
+      AGENT_RUNNER_DATA_DIR: /app/runner-data
+    volumes:
+      - runnerdata:/app/runner-data
+    depends_on:
+      api:
+        condition: service_started
+      agent:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "${AGENT_RUNNER_BIND:-127.0.0.1}:${AGENT_RUNNER_PORT:-8585}:8585"
+    networks:
+      - meelu
+
   dashboard:
     build:
       context: ./dashboard
       args:
         MEELU_API_URL: ${MEELU_API_URL:-http://api:8000}
+        MEELU_AGENT_RUNNER_URL: ${MEELU_AGENT_RUNNER_URL:-http://agent-runner:8585}
     image: meelu-dashboard:latest
     container_name: meelu-dashboard
     restart: unless-stopped
@@ -199,6 +233,7 @@ services:
       # every /api path it serves is a proxy to the backend, which owns both.
       # Its one database is `auth`, where Better Auth keeps sign-in accounts.
       MEELU_API_URL: ${MEELU_API_URL:-http://api:8000}
+      MEELU_AGENT_RUNNER_URL: ${MEELU_AGENT_RUNNER_URL:-http://agent-runner:8585}
       AUTH_DATABASE_URL: ${AUTH_DATABASE_URL:-postgres://${POSTGRES_USER:-craftmate}:${POSTGRES_PASSWORD}@postgres:5432/auth}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
@@ -253,6 +288,49 @@ services:
     networks:
       - meelu
 
+  google-sync:
+    build:
+      context: ./api
+      target: google-sync
+    image: meelu-google-sync:latest
+    container_name: meelu-google-sync
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${API_DATABASE_URL:-postgresql+psycopg://meelu_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-craftmate}}
+      COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
+      MEELU_GOOGLE_SYNC_DISABLED: ${MEELU_GOOGLE_SYNC_DISABLED:-0}
+      MEELU_GOOGLE_SYNC_EVERY_HOURS: ${MEELU_GOOGLE_SYNC_EVERY_HOURS:-24}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - meelu
+
+  crawler:
+    build:
+      context: ./api
+      target: crawler
+    image: meelu-crawler:latest
+    container_name: meelu-crawler
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      DATABASE_URL: ${API_DATABASE_URL:-postgresql+psycopg://meelu_app:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-craftmate}}
+      MEELU_CRAWL_DISABLED: ${MEELU_CRAWL_DISABLED:-0}
+      MEELU_CRAWL_MAX_PAGES: ${MEELU_CRAWL_MAX_PAGES:-10000}
+      MEELU_CRAWL_EVERY_HOURS: ${MEELU_CRAWL_EVERY_HOURS:-24}
+      MEELU_CRAWL_SKIP_RECENT_HOURS: ${MEELU_CRAWL_SKIP_RECENT_HOURS:-12}
+      MEELU_CRAWL_PARALLEL_SITES: ${MEELU_CRAWL_PARALLEL_SITES:-2}
+      MEELU_CRAWL_BROWSER: ${MEELU_CRAWL_BROWSER:-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - meelu
 
 networks:
   meelu:
@@ -265,5 +343,7 @@ volumes:
   pgdata:
   # Models the agent's analytics tools pickle per workspace.
   agentdata:
+  # The agent runner's per-user session transcripts, so a task resumes after a restart.
+  runnerdata:
   # The embed worker's downloaded model, so a rebuild doesn't re-fetch it.
   embed-models:

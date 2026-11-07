@@ -15,7 +15,9 @@ HTML = "<h1>Cannibalisation</h1>"
 
 async def setup_site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     user_id = (await client.get("/api/auth/me")).json()["data"]["id"]
     return user_id, r.json()["data"]["id"]
@@ -128,8 +130,8 @@ async def test_agent_saves_updates_and_deletes_suggestions(client, email):
             site_id=site_id,
             site_domain="example.com",
             site_status="active",
-            role=None,
-            schema=None,
+            role="",
+            schema="",
             api_key="test",
         )
     )

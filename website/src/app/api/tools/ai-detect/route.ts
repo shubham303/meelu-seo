@@ -1,11 +1,3 @@
-/**
- * Only the URL mode needs a server. Pasted text is scored in the browser and never
- * leaves the tab, and that stays true here: this endpoint does not run the classifier.
- * It exists because a browser cannot fetch somebody else's page without their CORS
- * headers saying so — it fetches the page, strips the markup and hands the readable
- * text back. The model still runs in the tab, on the text this returns. Nothing is
- * stored.
- */
 
 import { extractPageText } from "@/lib/page-text/extract";
 import { fetchUrl, looksLikeBotChallenge } from "@/lib/seo-audit/net";
@@ -73,8 +65,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    // fetchUrl resolves the host before every hop, so a URL pointing at a private or
-    // loopback address never gets a request sent to it.
     const result = await fetchUrl(parsed.toString(), {
       timeoutMs: TIMEOUT_MS,
       signal: request.signal,
@@ -146,8 +136,6 @@ export async function POST(request: Request) {
           text: page.text,
           words: page.words,
           blocks: page.blocks.length,
-          // True when the page ran past the block or character cap, so the UI can say
-          // the check covers the first part of a very long page.
           truncated: page.truncated,
         },
       },

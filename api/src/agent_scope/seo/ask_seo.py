@@ -32,7 +32,6 @@ from src.seo.site_traffic.models.site_traffic_pages_daily import SiteTrafficPage
 from src.seo.site_traffic.models.site_traffic_sync import SiteTrafficSync
 from src.seo.site_traffic.models.site_traffic_totals_daily import SiteTrafficTotalsDaily
 from src.sites.models.site import Site
-from src.sites.tools import save_site_market
 
 DESK = "seo"
 
@@ -58,7 +57,6 @@ GUIDES = desk_guides("workflow", "search-data", "seo")
 
 ASK = AskDesk(
     title="SEO",
-    produces="an answer about how this website performs in search and who it competes with",
     pen="""This desk writes the website's saved SEO lists, its keyword clusters, its tracked search volumes and its SEO suggestions; how each works is in the SEO desk guide below.
 
 When the user asks to keep an answer, **save it as a report** with save_report, desk "seo": self-contained HTML with inline CSS and inline SVG charts, real numbers from what you read, and where they came from and the date range. The app rejects markup that loads anything over the network. To change a saved report, use update_report with its id from the reports table.
@@ -69,7 +67,7 @@ You can also **write a note for later tasks** with save_note when the user state
 
 Everything else here is a read.""",
     extra=[
-        "**You can read any public web page.** read_web_page loads it in a browser, scripts included, and returns what a crawl records: title, meta description, headings, word count, schema, dates, link counts and its first 1000 words. Use it to see what a competitor's page covers next to this website's own; it skips pages their robots.txt disallows.",
+        "**You can read any public web page.** read_web_page reads its HTML as served, without running scripts, and returns what a crawl records: title, meta description, headings, word count, schema, dates, link counts and its first 1000 words. Use it to see what a competitor's page covers next to this website's own; it skips pages their robots.txt disallows.",
     ],
     elsewhere=[
         "Crawl health and technical checks → **Technical SEO**.",
@@ -87,7 +85,6 @@ scope = AgentScope(
         add_competitors,
         remove_competitors,
         track_keyword_volumes,
-        save_site_market,
         create_keyword_clusters_from_seeds,
         create_keyword_clusters_from_search_console,
         create_keyword_clusters_from_competitors,

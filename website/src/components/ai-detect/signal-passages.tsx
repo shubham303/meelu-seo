@@ -4,19 +4,7 @@ import { useMemo, useState } from "react";
 import { Highlighter, List } from "lucide-react";
 import type { Signal, SignalSpan } from "@/lib/ai-detect/types";
 
-/**
- * The surface signals, with the passages that made each one count.
- *
- * A count on its own ("twenty sentences start with 'the'") is not something a writer can
- * act on or argue with. The sentence is both. Two views of the same attribution: a list
- * per signal, and the whole text with one signal's passages marked in place.
- *
- * The framing matters as much as the mechanism. A highlight here means "this is what was
- * counted", never "this sentence was written by a machine" — no surface count can support
- * that claim about a single sentence, and none of these feed the score at all.
- */
 
-/** Spans shown before the card collapses the rest behind a button. */
 const PREVIEW_SPANS = 3;
 
 type View = "list" | "text";
@@ -183,7 +171,6 @@ function SignalCard({ signal }: { signal: Signal }) {
   );
 }
 
-/** Renders the whole text with one signal's spans marked, offsets straight from the analysis. */
 function HighlightedText({
   text,
   spans,

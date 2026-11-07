@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signUpUrl } from "@/components/get-started";
 import {
   CheckCircle2,
   Cpu,
@@ -411,10 +412,10 @@ export default function AiContentDetectorPage() {
           <Link href="/" className="font-medium text-accent hover:text-accent-hi">
             Meelu
           </Link>
-          , a desktop app where an AI marketing agent suggests what to do with your site and you decide.{" "}
-          <Link href="/download" className="font-medium text-accent hover:text-accent-hi">
-            Download the app
-          </Link>
+          , a web app where an AI marketing agent suggests what to do with your site and you decide.{" "}
+          <a href={signUpUrl} className="font-medium text-accent hover:text-accent-hi">
+            Get started
+          </a>
           .
         </p>
       </section>

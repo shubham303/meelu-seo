@@ -52,6 +52,7 @@ class SitePage(EntityMixin, SiteScopedMixin, Base):
         JSONB, nullable=False, server_default=EMPTY_JSON_ARRAY
     )
     body_text: Mapped[str | None]
+    static_body_text: Mapped[str | None]
     canonical: Mapped[str | None]
     robots_directives: Mapped[str | None]
     x_robots_tag: Mapped[str | None]

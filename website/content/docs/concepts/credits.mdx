@@ -3,7 +3,7 @@ title: Credits and billing
 description: How Meelu charges, what is free, the free trial, topping up and what happens when credits run out.
 ---
 
-Meelu has one plan, and it runs on **credits**. One credit is one US dollar. There is no subscription, no tier and no seat count. You pay a small daily fee for each website, plus the outside services Meelu uses for you, at the price they charge.
+Meelu has one plan, and it runs on **credits**. One credit is one US dollar. There is no subscription, no plan tier and no seat count. You pay a small daily price for your websites, about $15 a month for one, plus the outside services Meelu uses for you, at the price they charge.
 
 Your balance is always at the bottom of the sidebar, next to **Credits**.
 
@@ -11,35 +11,41 @@ Your balance is always at the bottom of the sidebar, next to **Credits**.
 
 | What | Price |
 | --- | --- |
-| **Each website**, for your first five websites | 0.5 credits a day, about 15 a month |
-| **Each website after your fifth** | 0.25 credits a day, about 7.5 a month |
-| **AI model calls**, when the agent works for you | What the model costs, with no markup. Not charged if you use [your own Anthropic key](/docs/concepts/ai-models#use-your-own-anthropic-key). |
+| **Websites**, when you have 1 | 0.5 credits a day, about 15 a month |
+| **Websites**, when you have 2 to 10 | 0.3 credits a day for each website |
+| **Websites**, when you have 11 or more | 0.2 credits a day for each website |
+| **AI model calls**, when the agent works for you | What the model costs, with no markup. Not charged if you use [your own Anthropic key](/concepts/ai-models#use-your-own-key). |
 | **Keyword and search data**, such as search volumes, rankings, backlinks and search results pages | What the data service charges for the call |
 | **Web searches** the agent makes for you | What the search service charges for each search |
 | **Page classification**, where an AI model reads and sorts each of your pages | What the model costs |
 
-The website fee covers keeping the website in Meelu: its pages, crawls, history and the agent's work on it. It is taken when you add the website and every 24 hours after that. Delete a website and its fee stops.
+The price for each website depends on how many websites you have, and every website costs the same. It covers keeping your websites in Meelu: their pages, crawls, history and the agent's work on them.
+
+Your account is charged once a day, in one charge for all your websites together. The charge is taken at the same time each day: the time you added your first website.
+
+- **Adding a website** later in the day charges only the difference for the rest of that day. If your balance cannot cover that, the website is not added.
+- **Deleting a website** lowers the next day's charge. The day already paid is not refunded.
 
 ## What is free
 
-- **Crawling your site.** It runs on your computer.
-- **Importing Search Console and Analytics data.** It also runs on your computer.
+- **Crawling your site.**
+- **Importing Search Console and Analytics data.**
 - **Results Meelu already has.** If Meelu fetched backlinks, rankings or an AI answer recently, asking again reads what it already has, at no charge. Search volumes and live Google results are fetched fresh each time.
 
 ## The free trial
 
 Your first website is free for the first day of your account. Outside services, such as AI model calls and keyword data, still need credits during the trial. You can avoid the AI model cost by using your own Anthropic key.
 
-## An example month
+## Examples
 
-Seven websites for 30 days:
+| Websites | A day | 30 days |
+| --- | --- | --- |
+| 1 | 0.5 credits | about 15 credits |
+| 3 | 3 × 0.3 = 0.9 credits | about 27 credits |
+| 10 | 10 × 0.3 = 3 credits | about 90 credits |
+| 20 | 20 × 0.2 = 4 credits | about 120 credits |
 
-| Item | Credits |
-| --- | --- |
-| First 5 websites × 0.5 credits × 30 days | 75 |
-| 2 more websites × 0.25 credits × 30 days | 15 |
-| Outside service calls that month | what you used |
-| **Total** | **$90 plus usage** |
+Outside service calls come on top, at what you used.
 
 ## The Credits screen
 
@@ -92,7 +98,7 @@ Every change to your balance, with **When**, **What**, the **Amount** and the **
 | **Top-up** | Credits you bought. |
 | **Free credits** | Credits given to you by Meelu. |
 | **Usage** | An outside service or AI model call, with what it was for. |
-| **Website** | A website's daily fee, such as "example.com · one day". |
+| **Websites** | The daily charge for all your websites, or the part of a day charged when you add one. |
 
 Use the Activity tab when you want to know where your credits went.
 
@@ -102,15 +108,17 @@ Two things can happen.
 
 **A paid step cannot run.** Paid steps, such as AI model calls or keyword lookups, need a small minimum balance. If you are below it, a yellow **Not enough credits** banner appears at the top of the screen. Add credits, and the banner clears on its own within about 10 seconds, or click **Check again**.
 
-**A website is paused.** If a website's next daily fee cannot be paid, the website is **paused**. It shows a **paused** tag in the website switcher, and a **This website is paused** banner appears when you open it.
+**Your websites are paused.** If your balance cannot cover the day's charge, or usage takes it below zero, all your websites are **paused** together. Each shows a **paused** tag in the website switcher, and a **Your websites are paused** banner appears.
 
-While a website is paused:
+While your websites are paused:
 
-- its data stays where it is
-- calls to outside services for it stop
-- once you add credits, it starts working again right away
+- you can still open and read all your data: pages, issues, Search Console data and drafts
+- crawls, Google syncs, the agent and calls to outside services stop
+- once you add credits, every website starts working again at once
 
-A website that stays paused for 30 days is deleted, with all its data. Hover over the **paused** tag to see the exact date.
+Pausing is for the whole account. You cannot pause a single website yourself. To stop paying for one, delete it.
+
+Nothing is deleted while your websites are paused, however long they stay paused.
 
 ## What each button does
 
@@ -124,4 +132,4 @@ A website that stays paused for 30 days is deleted, with all its data. Hover ove
 | **Add credits** | Billing banner | Opens the Credits screen. |
 | **Check again** | Billing banner | Checks your balance now, instead of waiting for the next automatic check. |
 
-For prices on the website, see [meelu.tech/pricing](https://meelu.tech/pricing).
+For prices on the website, see [www.meelu.tech/pricing](https://www.meelu.tech/pricing).

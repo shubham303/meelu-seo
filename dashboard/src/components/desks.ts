@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   Link,
   Link2,
-  MapPin,
   MessageCircleQuestion,
   NotebookPen,
   Search,
@@ -68,13 +67,6 @@ export const WEBSITE_DESKS: Desk[] = [
     blurb: "Questions people ask AI search — whether a page answers each one, and what ChatGPT, Claude and AI Overviews cite.",
   },
   {
-    id: "local-seo",
-    href: "/dashboard/local",
-    label: "Local SEO",
-    icon: MapPin,
-    blurb: "Where your business shows on Google Maps, who ranks above it, and what your Business Profile and reviews say.",
-  },
-  {
     id: "content",
     href: "/dashboard/content",
     label: "Content",
@@ -113,7 +105,5 @@ export const APP_DESKS: Desk[] = [
     blurb: "Websites, model and connectors.",
   },
 ];
-
-export const GLOBAL_HOME = "/dashboard/settings";
 
 export const WEBSITE_HOME = "/dashboard";

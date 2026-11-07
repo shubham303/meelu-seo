@@ -10,8 +10,8 @@ Meelu works best when it can see your real numbers. Two Google services provide 
 
 Both connections are optional and read-only. Meelu can never change anything in your Google accounts.
 
-<Callout type="info" title="Your Google sign-in stays on your computer">
-When you connect, Google's sign-in page opens in your browser. The sign-in token is stored on your computer, encrypted by your operating system. It is never sent to Meelu's servers. The app uses it to fetch your reports and saves the report data to your Meelu account so the desks can show it.
+<Callout type="info" title="How the connection works">
+When you connect, Google's sign-in page opens in a new browser tab. The sign-in runs through Composio, which keeps the login. Meelu's server uses the connection to fetch your reports every day and saves the report data to your Meelu account so the desks can show it.
 </Callout>
 
 ## Before you start
@@ -32,7 +32,7 @@ Click **Connections** near the bottom of the sidebar.
 
 ### Click Connect on the Google Search Console card
 
-Your browser opens Google's sign-in page. The button in Meelu says **Waiting for Google…** until you finish.
+Google's sign-in page opens in a new browser tab. The card in Meelu says **Waiting for sign-in** until you finish.
 
 </Step>
 <Step>
@@ -46,7 +46,7 @@ Pick the right Google account and allow read-only Search Console access. When yo
 
 ### Import your data
 
-Click **SEO** in the sidebar, then open **Search performance**. Click **Import 16 months of search data**. If your site has more than one Search Console property, Meelu asks **Which property is authoritative?** first. Pick the one you trust.
+Click **SEO** in the sidebar, then open **Search performance**. Click **Import 16 months**. If exactly one Search Console property matches your site, Meelu uses it. If none or more than one matches, Meelu asks **Which Search Console property is authoritative?** Pick the one you trust.
 
 </Step>
 </Steps>
@@ -65,14 +65,14 @@ It is on the same **Connections** screen. Sign in with the account that can read
 
 ### Pick your property
 
-Click **SEO** in the sidebar, then open **Traffic**. Meelu asks **Which Analytics property measures this site?** Analytics does not say which website a property belongs to, so you always choose this yourself.
+Click **SEO** in the sidebar, then open **Traffic**. Meelu asks **Which Analytics property measures this site?** Analytics does not say which website a property belongs to, so you always choose this yourself. Nothing syncs until you do.
 
 </Step>
 <Step>
 
 ### Import your data
 
-Click **Import 16 months of traffic data**.
+Picking the property starts the first import. If it did not start, click **Import 16 months**.
 
 </Step>
 </Steps>
@@ -81,9 +81,11 @@ You can also connect straight from the SEO desk. When a service is not connected
 
 ## How long the import takes
 
-The first import brings in 16 months of daily data. A progress bar shows the day it is on, such as "Importing search data — day 120 of 480". For Search Console, Meelu then checks the index status of your pages. You can keep working while it runs, and you can click **Stop** at any time.
+The first import brings in 16 months of daily data. It runs on Meelu's server, so you can close the tab while it works. A progress bar shows the day it is on, such as "Importing search data — day 120 of 480". For Search Console, Meelu then checks the index status of up to 300 pages. You can click **Stop sync** at any time.
 
-Importing runs from your computer and costs no credits.
+After that, Meelu syncs each connected service once a day on its own (Analytics only once you picked a property), and keeps every day it has synced, so your history grows beyond 16 months.
+
+Importing costs no credits.
 
 <Callout type="warn" title="Search Console data lags">
 Google's Search Console numbers run about three days behind. A drop in the last two or three days is usually missing data, not a real drop.
@@ -95,16 +97,15 @@ Google's Search Console numbers run about three days behind. A drop in the last 
 | --- | --- | --- |
 | **Connect** | Connections | Opens Google's sign-in so you can grant read-only access. |
 | **Reconnect** | Connections | Signs in again, for example to switch to another Google account. |
-| **Disconnect** | Connections | Deletes the Google sign-in from your computer. Meelu asks you to confirm. |
-| **Docs** | Connections | Opens Google's own documentation for that service. |
+| **Disconnect** | Connections | Removes the Google connection. Meelu asks you to confirm. |
 | **Connect Search Console** / **Connect Google Analytics** | SEO desk | The same as **Connect**, from the screen that needs it. |
-| **Import 16 months of search data** / **Import 16 months of traffic data** | SEO desk | Starts the first import. |
-| **Stop** | SEO desk | Stops the import. |
+| **Import 16 months** / **Sync now** | SEO desk | Starts the first import, or brings in the newest days after it. |
+| **Stop sync** | SEO desk | Stops the sync. Days already imported are kept. |
 
 To remove Meelu's access completely, disconnect here and also remove Meelu at [myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
-For what the imported data shows, see [Search performance](/docs/seo/search-performance) on the SEO desk.
+For what the imported data shows, see [Search performance](/seo/search-performance) on the SEO desk.
 
 ## Next step
 
-[Take a tour of the dashboard](/docs/getting-started/tour).
+[Take a tour of the dashboard](/getting-started/tour).

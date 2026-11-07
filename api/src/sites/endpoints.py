@@ -7,15 +7,18 @@ from src.auth import (
     AuthContext,
     OptionalSiteContext,
     any_site,
+    current_user_id,
     optional_site,
-    require,
     require_site,
 )
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
+from src.crawl_jobs.schemas import CrawlJobCreateRequest
+from src.crawl_jobs.service import crawl_job_service
 from src.sites.schemas import (
     SiteAgentUpdateRequest,
+    SiteCrawlTokenResponse,
     SiteCreateRequest,
     SiteDeleteResponse,
     SiteFilters,
@@ -39,7 +42,7 @@ async def list_sites(
     crawled_after: datetime | None = Query(None, alias="crawledAfter"),
     sort: SiteSort | None = Query(None),
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("sites", "read")),
+    user_id: str = Depends(current_user_id),
     paging: PaginationParams = Depends(get_pagination_params),
 ) -> PaginatedApiResponse[SiteListItemResponse]:
     filters = SiteFilters(
@@ -62,16 +65,21 @@ async def list_sites(
 async def create_site(
     body: SiteCreateRequest,
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("sites", "write")),
+    user_id: str = Depends(current_user_id),
 ) -> SiteResponse:
-    return SiteResponse.model_validate(await site_service.create(db, user_id, body))
+    site = await site_service.create(db, user_id, body)
+    if site.status == "active":
+        await crawl_job_service.start(
+            db, user_id, site.id, CrawlJobCreateRequest(trigger="site_added")
+        )
+    return SiteResponse.model_validate(site)
 
 
 @router.get("/sites/{site_id}")
 async def get_site(
     site_id: str,
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("sites", "read")),
+    user_id: str = Depends(current_user_id),
 ) -> SiteResponse:
     return SiteResponse.model_validate(await site_service.get(db, user_id, site_id))
 
@@ -81,7 +89,7 @@ async def put_site(
     site_id: str,
     body: SiteUpdateRequest,
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("sites", "write")),
+    user_id: str = Depends(current_user_id),
 ) -> SiteResponse:
     return SiteResponse.model_validate(await site_service.update(db, user_id, site_id, body))
 
@@ -91,7 +99,7 @@ async def patch_site(
     site_id: str,
     body: SiteUpdateRequest,
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("sites", "write")),
+    user_id: str = Depends(current_user_id),
 ) -> SiteResponse:
     return SiteResponse.model_validate(await site_service.update(db, user_id, site_id, body))
 
@@ -100,7 +108,7 @@ async def patch_site(
 async def delete_site(
     site_id: str,
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("sites", "write")),
+    user_id: str = Depends(current_user_id),
 ) -> SiteDeleteResponse:
     record = await site_service.delete(db, user_id, site_id)
     return SiteDeleteResponse(id=record.id)
@@ -114,6 +122,15 @@ async def get_current_site(
     if ctx.site_id is None:
         return None
     return SiteResponse.model_validate(await site_service.get(db, ctx.user_id, ctx.site_id))
+
+
+@router.get("/site/crawl-token")
+async def get_crawl_token(
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> SiteCrawlTokenResponse:
+    site = await site_service.get(db, ctx.user_id, ctx.site_id)
+    return SiteCrawlTokenResponse(token=site.crawl_token or "")
 
 
 @router.put("/site")

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import AuthContext, require_site
@@ -15,10 +15,7 @@ from src.seo.site_traffic.schemas import (
     TrafficPropertyUpdateRequest,
     TrafficPropertyUpdateResponse,
     TrafficRowsExportResponse,
-    TrafficRowsIngestRequest,
-    TrafficRowsIngestResponse,
     TrafficSeriesResponse,
-    TrafficSyncClaimResponse,
     TrafficSyncJobsResponse,
     TrafficSyncResponse,
     TrafficSyncStartRequest,
@@ -67,15 +64,6 @@ async def export_rows(
     return await site_traffic_service.export_rows(
         db, ctx.user_id, ctx.site_id, report=report, limit=limit, offset=offset
     )
-
-
-@router.post("/site/traffic/rows")
-async def ingest_rows(
-    body: TrafficRowsIngestRequest,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> TrafficRowsIngestResponse:
-    return await site_traffic_service.ingest_rows(db, ctx.user_id, ctx.site_id, body)
 
 
 @router.get("/site/traffic/series")
@@ -193,15 +181,15 @@ async def patch_sync(
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> TrafficSyncResponse:
-    record = await site_traffic_service.patch_sync(db, ctx.user_id, ctx.site_id, id, body)
+    if body.status != "cancelled":
+        raise HTTPException(
+            400, 'A sync is stopped with status "cancelled"; the worker reports the rest.'
+        )
+    record = await site_traffic_service.patch_sync(
+        db,
+        ctx.user_id,
+        ctx.site_id,
+        id,
+        TrafficSyncUpdateRequest(status="cancelled", error=body.error),
+    )
     return TrafficSyncResponse.model_validate(record)
-
-
-@router.post("/site/traffic/sync-jobs/{id}/claim")
-async def claim_sync(
-    id: str,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> TrafficSyncClaimResponse:
-    result = await site_traffic_service.claim_sync(db, ctx.user_id, ctx.site_id, id)
-    return TrafficSyncClaimResponse.model_validate(result)

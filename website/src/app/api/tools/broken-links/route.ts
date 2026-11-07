@@ -108,7 +108,6 @@ export async function POST(request: Request) {
         try {
           controller.close();
         } catch {
-          // Already closed because the visitor navigated away.
         }
       }
     },

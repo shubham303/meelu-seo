@@ -1,10 +1,3 @@
-/**
- * The comparison runs in the browser, so the only thing worth metering is the
- * optional URL fetch. That is one or two requests rather than a hundred-page
- * crawl, so this keeps the shape of the audit tool's limiter with a budget that
- * suits the job instead of borrowing one meant for crawling. In memory: it
- * resets on restart and does not cross instances, so it is a brake, not a lock.
- */
 
 export const FETCH_LIMITS = {
   perHour: 40,

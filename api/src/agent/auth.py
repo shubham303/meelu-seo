@@ -29,9 +29,7 @@ async def resolve(api_key: str, site_header: str | None) -> AgentContext:
             if site is not None:
                 site_id, site_domain, site_status = site.id, site.domain, site.status
 
-    role = schema = None
-    if site_id:
-        role, schema = await run_in_threadpool(ensure_tenant, user_id, site_id)
+    role, schema = await run_in_threadpool(ensure_tenant, user_id, site_id)
     return AgentContext(
         user_id=user_id,
         site_id=site_id,

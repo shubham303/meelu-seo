@@ -17,7 +17,6 @@ import { Card, Spinner } from "@/components/ui";
 import { Sparkline } from "@/components/charts";
 import { useApi, useCurrentSite } from "@/lib/use-api";
 import { useDraftText } from "@/lib/draft-text";
-import { useIsApp } from "@/lib/use-app-mode";
 import { cn, formatRelative } from "@/lib/utils";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import type { SiteProfile } from "@/lib/types";
@@ -115,7 +114,6 @@ function pathOf(url: string): string {
 }
 
 export default function OverviewPage() {
-  const isApp = useIsApp();
   const { data: site, loading: siteLoading } = useApi<SiteProfile | null>("/api/v1/site");
   const { data: stats, loading: statsLoading, error: statsError } = useApi<Stats>(
     site ? "/api/v1/stats" : null,
@@ -152,14 +150,7 @@ export default function OverviewPage() {
   return (
     <PageEnter>
       <div className="mx-auto flex max-w-6xl flex-col gap-8">
-        {isApp ? (
-          <AskBox siteName={site.name} />
-        ) : (
-          <header>
-            <h1 className="font-display text-3xl text-ink">{site.name}</h1>
-            <p className="mt-1 text-sm text-sub">{site.domain}</p>
-          </header>
-        )}
+        <AskBox siteName={site.name} />
 
         <WebsiteCard />
 

@@ -9,7 +9,6 @@ import { Button, Card, ConfirmDelete, Spinner } from "@/components/ui";
 import { siteHeader } from "@/lib/current-site";
 import type { SiteProfile } from "@/lib/types";
 import { api, useApi } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
 import { cn, formatRelative } from "@/lib/utils";
 import type { ContentPiece, PieceIssue } from "../types";
 import { ChecksPanel, CheckIcon } from "./checks-panel";
@@ -49,27 +48,6 @@ function issuesDraft(issues: PieceIssue[]): string | undefined {
     .join("\n");
 }
 
-interface CheckResult {
-  summary: Record<string, unknown> | null;
-  issues: Array<{ code: string; title: string; detail?: string | null; anchorText?: string | null; suggestion?: string | null }>;
-}
-
-interface ChecksBridge {
-  checkContent?: (payload: {
-    text: string;
-    siteId?: string;
-    excludePageIds?: string[];
-  }) => Promise<{
-    results?: Record<string, CheckResult>;
-    error?: string;
-  }>;
-}
-
-function checksBridge(): ChecksBridge | undefined {
-  if (typeof window === "undefined") return undefined;
-  return (window as Window & { meeluAgent?: ChecksBridge }).meeluAgent;
-}
-
 const SAVE_LABEL: Record<SaveState, string> = {
   idle: "",
   dirty: "Unsaved",
@@ -85,7 +63,6 @@ function readingTime(words: number): string {
 export default function ContentPiecePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const isApp = useIsApp();
   const { data: fetched, loading, error } = useApi<ContentPiece>(`/api/v1/content/pieces/${id}`);
   const [saved, setSaved] = useState<ContentPiece | null>(null);
   const piece = saved ?? fetched;
@@ -125,9 +102,6 @@ export default function ContentPiecePage() {
   );
   const issues = useMemo(() => issueRows ?? [], [issueRows]);
   const [activeIssue, setActiveIssue] = useState<string | null>(null);
-  const [checksRunning, setChecksRunning] = useState(false);
-  const [checksError, setChecksError] = useState<string | null>(null);
-  const canRunChecks = isApp && !!checksBridge()?.checkContent;
   const openIssues = useMemo(() => issues.filter((i) => i.state === "open"), [issues]);
   const openIssuesRef = useRef(openIssues);
   useEffect(() => {
@@ -294,33 +268,6 @@ export default function ContentPiecePage() {
     await refreshIssues();
   };
 
-  const runChecks = async () => {
-    const bridge = checksBridge();
-    if (!bridge?.checkContent || !form) return;
-    setChecksRunning(true);
-    setChecksError(null);
-    try {
-      await flush();
-      const res = await bridge.checkContent({
-        text: form.bodyMarkdown,
-        siteId: piece?.siteId,
-        excludePageIds: piece?.sourcePageId ? [piece.sourcePageId] : [],
-      });
-      if (res.error) throw new Error(res.error);
-      for (const [tool, result] of Object.entries(res.results ?? {})) {
-        await api(`/api/v1/content/pieces/${id}/issues`, {
-          method: "POST",
-          body: { tool, issues: result.issues },
-        });
-      }
-      await refreshIssues();
-    } catch (e) {
-      setChecksError(e instanceof Error ? e.message : "The checks could not run.");
-    } finally {
-      setChecksRunning(false);
-    }
-  };
-
   const copyMarkdown = async () => {
     await flush();
     const res = await fetch(`/api/v1/content/pieces/${id}/markdown`, { headers: siteHeader() });
@@ -415,11 +362,9 @@ export default function ContentPiecePage() {
               </span>
             )}
           </TopToggle>
-          {isApp && (
-            <TopToggle active={false} onClick={openAgent}>
-              <Sparkles size={14} className="text-accent" /> Agent
-            </TopToggle>
-          )}
+          <TopToggle active={false} onClick={openAgent}>
+            <Sparkles size={14} className="text-accent" /> Agent
+          </TopToggle>
         </div>
       </div>
 
@@ -448,8 +393,8 @@ export default function ContentPiecePage() {
                 markdown={form.bodyMarkdown}
                 version={docVersion}
                 onChange={(md) => setForm({ bodyMarkdown: md })}
-                onSelectionRequest={isApp ? agent.rewritePassage : undefined}
-                onReplaceSelection={isApp ? replaceSelection : undefined}
+                onSelectionRequest={agent.rewritePassage}
+                onReplaceSelection={replaceSelection}
                 anchors={activeAnchor ? [activeAnchor] : []}
                 activeAnchor={activeAnchor}
                 editorRef={editorRef}
@@ -465,15 +410,11 @@ export default function ContentPiecePage() {
           <ChecksPanel
             issues={issues}
             activeId={activeIssue}
-            running={checksRunning}
-            canRun={canRunChecks}
-            runError={checksError}
             agentBusy={agent.busy}
             onClose={() => setPanel(null)}
-            onRun={() => void runChecks()}
             onSelect={selectIssue}
             onEdit={selectIssue}
-            onFix={isApp ? (issue) => void fixIssue(issue) : () => {}}
+            onFix={(issue) => void fixIssue(issue)}
             onState={(issue, state) => void setIssueState(issue, state)}
           />
         )}

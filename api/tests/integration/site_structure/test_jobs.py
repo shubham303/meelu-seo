@@ -4,7 +4,9 @@ from tests.integration.site_structure.helpers import BASE
 
 async def test_jobs_crud(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "jobs.example.com", "name": "J"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "jobs.example.com", "name": "J"}
+    )
     assert r.status_code == 201, r.text
 
     r = await client.post(f"{BASE}/jobs", json={"prompt": "  Link the pricing page  "})
@@ -45,7 +47,9 @@ async def test_fail_stale_jobs_marks_old_running_jobs_failed(client, email):
     from tests.integration.site_structure.helpers import set_rows
 
     await signup(client, email)
-    await client.post("/api/v1/sites", json={"domain": "stale.example.com", "name": "S"})
+    await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "stale.example.com", "name": "S"}
+    )
     old = (await client.post(f"{BASE}/jobs", json={"prompt": "Old"})).json()["data"]
     fresh = (await client.post(f"{BASE}/jobs", json={"prompt": "Fresh"})).json()["data"]
     await set_rows(StructureJob, [old["id"]], created_at=datetime.now(UTC) - timedelta(hours=2))

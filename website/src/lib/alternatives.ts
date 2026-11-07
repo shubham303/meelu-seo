@@ -3,7 +3,7 @@ import path from "node:path";
 import matter from "gray-matter";
 import { renderMarkdown } from "@/lib/blog";
 
-export type ComparisonFaq = { question: string; answer: string };
+type ComparisonFaq = { question: string; answer: string };
 
 export type ComparisonMeta = {
   slug: string;

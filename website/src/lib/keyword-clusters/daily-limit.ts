@@ -4,12 +4,12 @@ import { CLUSTER_LIMITS } from "./limits";
 
 const PREFIX = "keyword-clusters/runs/";
 
-export function dailyLimit(): number {
+function dailyLimit(): number {
   const raw = Number(process.env.KEYWORD_CLUSTER_DAILY_LIMIT);
   return Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : CLUSTER_LIMITS.dailyRuns;
 }
 
-export function secondsUntilUtcMidnight(now = new Date()): number {
+function secondsUntilUtcMidnight(now = new Date()): number {
   const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
   return Math.max(1, Math.ceil((next - now.getTime()) / 1000));
 }

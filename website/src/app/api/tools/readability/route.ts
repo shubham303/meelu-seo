@@ -1,10 +1,3 @@
-/**
- * Only the URL mode needs a server. Pasted text is scored in the browser and
- * never leaves the tab. This endpoint exists because a browser cannot fetch
- * somebody else's page without their CORS headers saying so — it fetches the
- * page, strips the markup and hands back the readable blocks. The scoring still
- * happens in the browser, on the blocks this returns. Nothing is stored.
- */
 
 import { extractPageText } from "@/lib/page-text/extract";
 import { MAX_BLOCKS } from "@/lib/page-text/types";
@@ -73,8 +66,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    // fetchUrl resolves the host before every hop, so a URL pointing at a
-    // private or loopback address never gets a request sent to it.
     const result = await fetchUrl(parsed.toString(), {
       timeoutMs: TIMEOUT_MS,
       signal: request.signal,
@@ -146,11 +137,7 @@ export async function POST(request: Request) {
           blocks: page.blocks,
           text: page.text,
           words: page.words,
-          // True when the page ran past the block or character cap, so the UI
-          // can say the scores cover the first part of a very long page.
           truncated: page.truncated,
-          // True when the page had no paragraph markup and the passages were
-          // split on line breaks instead, which makes them coarser.
           usedFallback: page.usedFallback,
           maxBlocks: MAX_BLOCKS,
         },

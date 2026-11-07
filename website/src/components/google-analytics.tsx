@@ -1,7 +1,5 @@
 import Script from "next/script";
 
-// Loads gtag.js when the browser is idle rather than right after hydration,
-// so the 170 KB tag never competes with the first paint on slow phones.
 export function GoogleAnalytics({ gaId }: { gaId: string }) {
   return (
     <>

@@ -3,7 +3,6 @@ from fastapi import HTTPException
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.core.database import unit_of_work
-from src.technical_seo.service import technical_seo_service
 from src.technical_seo.constants import SITE_ISSUE_SEVERITIES as SEVERITIES
 from src.technical_seo.schemas import (
     IssueChangeResult,
@@ -13,6 +12,7 @@ from src.technical_seo.schemas import (
     SiteIssueBulkUpdateRequest,
     SiteIssueCreateRequest,
 )
+from src.technical_seo.service import technical_seo_service
 
 DERIVED_KIND_TRIES = 20
 

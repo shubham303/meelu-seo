@@ -277,7 +277,7 @@ async def test_messages_need_a_key_or_session(openrouter):
         r = await anon.post(
             "/api/v1/llm/v1/messages",
             json={"messages": []},
-            headers={"authorization": "Bearer emcp_wrong"},
+            headers={"authorization": "Bearer meelu_wrong"},
         )
         assert r.status_code == 401
 

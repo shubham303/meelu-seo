@@ -7,7 +7,6 @@ from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
-from src.notes.service import note_service
 from src.notes.schemas import (
     NoteCreateRequest,
     NoteDeleteResponse,
@@ -20,6 +19,7 @@ from src.notes.schemas import (
     NoteUpdateRequest,
     SearchMode,
 )
+from src.notes.service import note_service
 
 router = APIRouter()
 

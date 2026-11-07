@@ -10,7 +10,6 @@ function toCsv(headers: string[], rows: unknown[][]): string {
   return [headers, ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
 }
 
-/** A plain-text report, the thing the copy button puts on the clipboard. */
 export function textReport(report: ReadabilityReport): string {
   const lines: string[] = [];
   lines.push("READABILITY REPORT");
@@ -61,7 +60,6 @@ export function textReport(report: ReadabilityReport): string {
   return lines.join("\n");
 }
 
-/** One row per sentence, which is the shape you edit in. */
 export function sentencesCsv(report: ReadabilityReport): string {
   return toCsv(
     [
@@ -91,7 +89,6 @@ export function sentencesCsv(report: ReadabilityReport): string {
   );
 }
 
-/** The scores and counts, one metric per row. */
 export function scoresCsv(report: ReadabilityReport): string {
   const rows: unknown[][] = report.scores.map((score) => [
     score.name,

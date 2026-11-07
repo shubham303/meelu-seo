@@ -52,13 +52,14 @@ async def test_session_cookie_flow(client, email):
 
     r = await client.get("/api/v1/keys")
     assert r.status_code == 200
-    keys = r.json()["data"]
-    assert len(keys) == 1
-    assert keys[0]["name"] == "Default MCP key"
-    assert keys[0].get("lastUsedAt") is None
-    assert "keyHash" not in keys[0]
-    assert "userId" not in keys[0]
-    assert "seq" not in keys[0]
+    assert r.json()["data"] == []
+
+    r = await client.post("/api/v1/keys", json={})
+    key = r.json()["data"]
+    assert key.get("lastUsedAt") is None
+    assert "keyHash" not in key
+    assert "userId" not in key
+    assert "seq" not in key
 
 
 async def test_me_returns_current_user(client, email):
@@ -95,8 +96,8 @@ async def test_api_key_auth(client, email):
     assert r.status_code == 201
     created = r.json()["data"]
     raw = created["key"]
-    assert raw.startswith("emcp_")
-    assert len(raw) == 5 + 64
+    assert raw.startswith("meelu_")
+    assert len(raw) == 6 + 64
     assert created["preview"] == f"{raw[:9]}…{raw[-4:]}"
 
     from src.app import app
@@ -105,7 +106,7 @@ async def test_api_key_auth(client, email):
         r = await fresh.get("/api/v1/profile", headers={"x-api-key": raw})
         assert r.status_code == 200
 
-        r = await fresh.get("/api/v1/profile", headers={"x-api-key": "emcp_wrong"})
+        r = await fresh.get("/api/v1/profile", headers={"x-api-key": "meelu_wrong"})
         assert r.status_code == 401
         assert r.json() == {"error": {"message": "Invalid API key."}}
 
@@ -161,12 +162,15 @@ async def test_unconfirmed_email_cannot_sign_in(client, email):
     assert r.json() == {"error": {"message": "Confirm your email address before signing in."}}
 
 
-async def test_session_cookie_is_secure_and_stored_hashed(client, email):
+async def test_session_cookie_is_secure_and_stored_hashed(client, email, monkeypatch):
     from sqlalchemy import select
 
     from src.core.database import unit_of_work
     from src.keys.repository import hash_key
     from src.profile.models.user import AccessToken
+    from src.settings import settings
+
+    monkeypatch.setattr(settings, "session_cookie_secure", True)
 
     r = await signup(client, email)
     set_cookie = r.headers["set-cookie"]

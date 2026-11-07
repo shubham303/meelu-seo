@@ -116,19 +116,3 @@ class AgentPlanListItemResponse(EntityModel):
 class AgentPlanDeleteResponse(EntityModel):
     id: str
     deleted: bool = Field(default=True)
-
-
-class AgentPlanMatchResponse(EntityModel):
-    slug: str
-    question: str
-
-
-class AgentPlanPlanResponse(EntityModel):
-    slug: str
-    question: str
-    plan: str
-
-
-class AgentPlanFindResponse(EntityModel):
-    matches: list[AgentPlanMatchResponse]
-    n: int

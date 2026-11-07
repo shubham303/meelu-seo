@@ -38,7 +38,6 @@ type Mode = "paste" | "url";
 
 type Failure = { error: string; hint?: string; code: string };
 
-/** Where the scored text came from, when it was not typed into the box. */
 type Source = {
   finalUrl: string;
   title: string | null;
@@ -62,7 +61,6 @@ export function AiContentDetector() {
   const [mode, setMode] = useState<Mode>("paste");
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
-  /** Set when the visitor pasted something URL-shaped but meant it as text. */
   const [forceText, setForceText] = useState(false);
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [source, setSource] = useState<Source | null>(null);
@@ -78,9 +76,6 @@ export function AiContentDetector() {
 
   const words = useMemo(() => countWords(text), [text]);
 
-  // A pasted address is almost never something you want scored as prose: it would be
-  // one "sentence" of four words, and the classifier needs two hundred. detect() is
-  // deliberately strict, so an article that merely mentions example.com stays text.
   const detected = useMemo(() => detect(text), [text]);
   const pastedUrl =
     mode === "paste" && !forceText && detected.kind === "url" ? detected.url : null;
@@ -139,10 +134,6 @@ export function AiContentDetector() {
     [modelReady],
   );
 
-  /**
-   * The only part of this tool that touches a server. It fetches the page and strips it
-   * to readable text; the classifier still runs in this tab, on the text that comes back.
-   */
   const fetchAndScore = useCallback(
     async (target: string) => {
       setSource(null);
@@ -685,11 +676,6 @@ function Result({ analysis, source }: { analysis: Analysis; source: Source | nul
   );
 }
 
-/**
- * A score with no way to see what was scored is not showing its working. The row opens
- * to the full window, as a disclosure button rather than a click handler on the row, so
- * it works from the keyboard and announces its state.
- */
 function ChunkRow({ chunk }: { chunk: ScoredChunk }) {
   const [open, setOpen] = useState(false);
   const percent = Math.round(chunk.ai * 100);
@@ -806,10 +792,6 @@ function Dial({
   );
 }
 
-/**
- * Not collapsible, not dismissible, and shown before anyone has run anything. A detector
- * that hides this is selling certainty it does not have.
- */
 function Limitations() {
   return (
     <section className="mt-6 rounded-2xl border border-warn/30 bg-warn/5 p-5 sm:p-6">

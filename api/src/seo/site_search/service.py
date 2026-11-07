@@ -34,7 +34,7 @@ from src.seo.site_search.schemas import (
     SearchSeriesGroup,
     SearchSeriesPoint,
     SearchSeriesResponse,
-    SearchSyncClaimResponse,
+    SearchSyncClaimResult,
     SearchSyncJobsResponse,
     SearchSyncRecord,
     SearchSyncResponse,
@@ -223,7 +223,7 @@ class SiteSearchService:
 
     async def claim_sync(
         self, db: AsyncSession, user_id: str, site_id: str, id: str
-    ) -> SearchSyncClaimResponse:
+    ) -> SearchSyncClaimResult:
         site = await site_service.get(db, user_id, site_id)
         sync = await site_search_syncs.get(db, site_id, id)
         if sync is None:
@@ -254,14 +254,12 @@ class SiteSearchService:
             },
         )
 
-        return SearchSyncClaimResponse(
+        return SearchSyncClaimResult(
             sync=SearchSyncResponse.model_validate(claimed or sync),
             property=site.gsc_property,
             domain=site.domain,
             start_day=frm,
             end_day=end,
-            resume_from=resume_from,
-            days_total=days_total,
             fresh_days=_fresh_days(end),
         )
 

@@ -1,19 +1,18 @@
 from datetime import UTC, datetime
 
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.logging import get_logger
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.credits import billing, pricing
-from src.credits.billing import site_billing_service
+from src.credits.billing import account_billing_service
 from src.credits.ledger import credit_ledger_service
-from src.credits.repository import credit_accounts, site_billings
+from src.credits.repository import credit_accounts
 from src.credits.schemas import (
+    AccountBillingResponse,
     BalanceResponse,
     GrantRequest,
     LedgerEntryResponse,
-    SiteBillingResponse,
 )
 from src.settings import settings
 from src.sites.repository import sites
@@ -39,9 +38,10 @@ class SiteDisabledError(Exception):
 
     def __init__(self, site_id: str):
         super().__init__(
-            "This website is paused because the workspace ran out of credits. "
-            "Add enough credits for a day and it turns back on right away. "
-            f"A website paused for {settings.sites_paused_retention_days} days is deleted."
+            "Your websites are paused because the account ran out of credits. You can still "
+            "read everything; crawls, syncs, the agent and paid calls are stopped. Add enough "
+            "credits for a day and every website turns back on right away. Nothing is deleted "
+            "while paused."
         )
         self.site_id = site_id
 
@@ -70,31 +70,20 @@ class CreditService:
         if status != billing.ACTIVE:
             raise SiteDisabledError(site_id)
 
-    async def site_billing_state(
-        self, db: AsyncSession, user_id: str, site_id: str
-    ) -> SiteBillingResponse:
-        site = await sites.get(db, user_id, site_id)
-        if site is None:
-            raise HTTPException(404, "Not found")
-        row = await site_billings.get(db, user_id, site.domain)
-        last = row.last_charged_at if row else None
-        earlier = await site_billings.count_earlier(db, user_id, site.domain) if row else 0
-        return SiteBillingResponse(
-            site_id=site.id,
-            status=site.status,
-            last_charged_at=last,
-            next_charge_at=None if last is None else last + billing.period(),
-            charge_count=row.charge_count if row else 0,
-            charged_micros=row.charged_micros if row else 0,
-            daily_price_micros=pricing.site_day_price_micros(earlier),
+    async def billing_state(self, db: AsyncSession, user_id: str) -> AccountBillingResponse:
+        count = await sites.count(db, user_id)
+        return AccountBillingResponse(
+            status="paused" if await account_billing_service.paused(db, user_id) else "active",
+            websites=count,
+            daily_price_micros=await account_billing_service.day_price(db, user_id, count),
+            next_charge_at=await credit_accounts.next_charge_at(db, user_id),
         )
 
     async def start_site_billing(
         self, db: AsyncSession, user_id: str, site_id: str, domain: str
-    ) -> bool:
-        if not settings.billing_enabled:
-            return True
-        return await site_billing_service.start_site(db, user_id, site_id, domain)
+    ) -> None:
+        if settings.billing_enabled:
+            await account_billing_service.start_site(db, user_id, site_id, domain)
 
     async def add_credits(
         self, db: AsyncSession, user_id: str, micros: int, kind: str, note: str | None
@@ -102,12 +91,12 @@ class CreditService:
         entry = await credit_ledger_service.apply(db, user_id, micros, kind, note)
         try:
             async with db.begin_nested():
-                resumed = await site_billing_service.resume_user_sites(db, user_id)
+                resumed = await account_billing_service.resume(db, user_id)
         except Exception as exc:
-            log.error("credits.billing.sites_resume_failed", user_id=user_id, error=str(exc))
+            log.error("credits.billing.account_resume_failed", user_id=user_id, error=str(exc))
             return entry
         if resumed:
-            log.info("credits.billing.sites_resumed", user_id=user_id, resumed=resumed)
+            log.info("credits.billing.account_resumed", user_id=user_id)
         return entry
 
     async def grant(self, db: AsyncSession, user_id: str, body: GrantRequest) -> BalanceResponse:

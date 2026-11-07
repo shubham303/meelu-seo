@@ -58,9 +58,6 @@ OPEN
 - Links that were actually added no longer count against a page's budget
   (reconcile deletes their suggestion), so capacity only limits pending
   approved suggestions.
-- save_link_suggestion and save_pillar_suggestion exist but are not in the
-  site desk's writes: the desk prompt routes every suggestion through a
-  generator.
 
 
 SUGGESTION STATES (the user's words, verbatim)

@@ -11,19 +11,15 @@ from src.providers.seo_data.shape import (
     ai_overview_answer,
     brand_filters,
     bundle_items,
-    business_profile_of,
     chunk,
     first_result,
-    first_task_result,
     llm_answer,
     locale_of,
-    maps_items,
     normalize_keywords,
     own_domain,
     pick,
     prompt_of,
     ranked_row,
-    review_of,
     trend_points,
 )
 from src.settings import settings
@@ -40,9 +36,6 @@ PAGE_RANK_TTL = timedelta(days=30)
 AI_ANSWER_TTL = timedelta(days=1)
 AI_ANSWER_PLATFORMS = ("chat_gpt", "claude")
 AI_MODELS_TTL = timedelta(hours=24)
-MAPS_TTL = timedelta(days=15)
-BUSINESS_TTL = timedelta(days=15)
-MAPS_DEPTH = 20
 
 
 def now_iso() -> str:
@@ -434,81 +427,6 @@ class SeoDataProvider(ProviderFacade):
             "shown": found is not None,
             "text": (found or {}).get("text") or "",
             "citations": (found or {}).get("citations") or [],
-        }
-
-    async def maps_point(
-        self,
-        caller: Caller,
-        keyword: str,
-        lat: float,
-        lng: float,
-        zoom: int,
-        language: str,
-        refresh: bool = False,
-    ) -> list[dict]:
-        envelope = await self._fetch(
-            caller,
-            "maps.point",
-            lambda a: a.maps_point(keyword, (lat, lng), zoom, language, MAPS_DEPTH),
-            ttl=MAPS_TTL,
-            refresh=refresh,
-        )
-        return maps_items(first_result(envelope))
-
-    async def maps_grid(
-        self,
-        caller: Caller,
-        keyword: str,
-        points: list[tuple[float, float]],
-        zoom: int,
-        language: str,
-        refresh: bool = False,
-    ) -> tuple[list[list[dict]], bool]:
-        before = caller.spend.cache_hits if caller.spend is not None else 0
-        envelope = await self._fetch(
-            caller,
-            "maps.grid",
-            lambda a: a.maps_grid(keyword, points, zoom, language, MAPS_DEPTH),
-            ttl=MAPS_TTL,
-            refresh=refresh,
-        )
-        cached = caller.spend is not None and caller.spend.cache_hits > before
-        return [maps_items(first_task_result(t)) for t in envelope.get("tasks") or []], cached
-
-    async def business_profile(
-        self, caller: Caller, place_id: str, language: str = "en", refresh: bool = False
-    ) -> dict | None:
-        envelope = await self._fetch(
-            caller,
-            "business.info",
-            lambda a: a.business_info(place_id, language),
-            ttl=BUSINESS_TTL,
-            refresh=refresh,
-        )
-        items = (first_result(envelope) or {}).get("items") or []
-        return business_profile_of(items[0]) if items else None
-
-    async def business_reviews(
-        self,
-        caller: Caller,
-        place_id: str,
-        depth: int,
-        language: str = "en",
-        refresh: bool = False,
-    ) -> dict:
-        envelope = await self._fetch(
-            caller,
-            "business.reviews",
-            lambda a: a.business_reviews(place_id, depth, language),
-            ttl=BUSINESS_TTL,
-            refresh=refresh,
-        )
-        result = first_task_result((envelope.get("tasks") or [{}])[0]) or {}
-        return {
-            "title": result.get("title"),
-            "rating": pick((result.get("rating") or {}).get("value")),
-            "reviews_count": pick(result.get("reviews_count")),
-            "reviews": [review_of(i) for i in result.get("items") or [] if i],
         }
 
 

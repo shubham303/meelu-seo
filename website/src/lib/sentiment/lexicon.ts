@@ -1,13 +1,6 @@
 import { baseLexicon } from "./vader-lexicon";
 
-/**
- * Terms the general-purpose lexicon either misses or misreads in the specific
- * context of a customer review. "Refund" is neutral in ordinary English and
- * distinctly negative in a review; "responsive" is technical elsewhere and
- * praise here. Values use the same -4 to +4 scale as the base lexicon.
- */
 const REVIEW_TERMS: Record<string, number> = {
-  // Delivery and fulfilment
   undelivered: -2.4,
   misdelivered: -2.2,
   delayed: -1.8,
@@ -32,7 +25,6 @@ const REVIEW_TERMS: Record<string, number> = {
   quickly: 1.3,
   fast: 1.5,
 
-  // Money
   refund: -1.5,
   refunded: -0.6,
   refunds: -1.5,
@@ -55,7 +47,6 @@ const REVIEW_TERMS: Record<string, number> = {
   "value-for-money": 2.2,
   worthwhile: 2.0,
 
-  // Product quality
   flimsy: -2.1,
   cheaply: -1.9,
   shoddy: -2.6,
@@ -79,7 +70,6 @@ const REVIEW_TERMS: Record<string, number> = {
   authentic: 1.7,
   genuine: 1.8,
 
-  // Software and service specifics
   buggy: -2.4,
   glitchy: -2.2,
   glitch: -1.8,
@@ -107,7 +97,6 @@ const REVIEW_TERMS: Record<string, number> = {
   effortless: 2.1,
   straightforward: 1.5,
 
-  // Support and staff
   unhelpful: -2.3,
   dismissive: -2.2,
   condescending: -2.3,
@@ -124,7 +113,6 @@ const REVIEW_TERMS: Record<string, number> = {
   patient: 1.6,
   accommodating: 2.0,
 
-  // Hospitality, common in review corpora
   filthy: -3.0,
   dirty: -2.3,
   smelly: -2.3,
@@ -147,7 +135,6 @@ const REVIEW_TERMS: Record<string, number> = {
   tasty: 2.2,
   delicious: 2.7,
 
-  // Recommendation language, which is what the whole review turns on
   recommend: 2.2,
   recommended: 2.0,
   recommending: 2.0,
@@ -174,7 +161,6 @@ const REVIEW_TERMS: Record<string, number> = {
   delighted: 2.8,
 };
 
-/** Multi-word phrases whose meaning is not the sum of their parts. */
 const REVIEW_PHRASES: Record<string, number> = {
   "not worth": -2.2,
   "waste of money": -3.0,
@@ -218,10 +204,6 @@ const REVIEW_PHRASES: Record<string, number> = {
   "extra charge": -1.6,
 };
 
-/**
- * Degree modifiers. A booster immediately before a sentiment word pushes it
- * further from neutral; a dampener pulls it back.
- */
 export const BOOSTER_INCREMENT = 0.293;
 
 export const BOOSTERS: Record<string, number> = {
@@ -362,16 +344,10 @@ export const NEGATIONS = new Set([
   "despite",
 ]);
 
-/**
- * The multiplier VADER applies to a valence sitting within three words after a
- * negation. Negative rather than zero because "not great" is mildly negative,
- * not neutral, and it is weaker than +1 because negation softens.
- */
 export const NEGATION_SCALAR = -0.74;
 
 let merged: Map<string, number> | null = null;
 
-/** The base lexicon with the review-specific terms layered over the top. */
 export function reviewLexicon(): Map<string, number> {
   if (merged) return merged;
   const map = new Map(baseLexicon());

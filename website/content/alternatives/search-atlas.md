@@ -15,7 +15,7 @@ faq:
   - question: "How much does Search Atlas cost?"
     answer: "Starter is $99 a month, Growth $199, Pro $399 and Agency from $999, each billed monthly with a pool of credits. AI visibility tracking starts on Growth. There is a 7-day trial, and a card is required."
   - question: "How much does Meelu cost?"
-    answer: "0.5 credits (50 US cents) a day per website, about $15 a month, plus AI model calls and data at cost. Your first website is free for the first day."
+    answer: "0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus AI model calls and data at cost. Your first website is free for the first day."
 ---
 
 ## The short answer
@@ -33,8 +33,8 @@ Meelu takes the opposite approach. It reads your site and your Search Console an
 | Site crawl | Up to 10,000 pages, with JavaScript rendering checks | 50,000 pages on Starter, up to 10,000,000 on Pro |
 | AI search | ChatGPT, Claude, Google's AI Overview, checked against your pages | From Growth: 3 AI platforms; Pro: 6 |
 | Local SEO, link building, ads | No | Yes |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $99 a month |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $99 a month |
 
 ## Where Search Atlas is better
 
@@ -53,4 +53,4 @@ Meelu takes the opposite approach. It reads your site and your Search Console an
 
 Search Atlas Starter is $99 a month, Growth $199, Pro $399 and Agency from $999, each billed monthly with a shared pool of credits. There is a 7-day trial, and a card is required.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.

@@ -68,7 +68,6 @@ class TrafficSyncUpdateRequest(RequestModel):
     property: str | None = None
     status: str | None = None
     error: str | None = None
-    notes: list[Any] | None = None
 
     @field_validator("status", mode="before")
     @classmethod
@@ -83,21 +82,8 @@ class TrafficSyncUpdateRequest(RequestModel):
 class TrafficSyncClaimResult(EntityModel):
     sync: TrafficSyncRecord
     property: str | None
-    domain: str
     start_day: str
     end_day: str
-    resume_from: str | None
-    days_total: int
-
-
-class TrafficSyncClaimResponse(EntityModel):
-    sync: TrafficSyncResponse
-    property: str | None
-    domain: str
-    start_day: str
-    end_day: str
-    resume_from: str | None
-    days_total: int
 
 
 class TrafficPropertyResponse(EntityModel):

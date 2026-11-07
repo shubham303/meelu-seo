@@ -1,15 +1,6 @@
 import { AI_LABEL, MODEL_DTYPE, MODEL_ID } from "@/lib/ai-detect/constants";
 import type { LoadProgress } from "@/lib/ai-detect/types";
 
-/**
- * Two ways to run the same model, both entirely in the browser.
- *
- * The worker is the one we want: inference on a 150M-parameter model freezes the main
- * thread for long enough to be noticed, and a frozen page looks broken. Module workers
- * are not everywhere yet (Firefox only got them in 114), so if the worker will not start
- * we run the model on the main thread instead. Slower and jerkier, but it works, and
- * nothing about where the text goes changes either way — it stays in the tab.
- */
 
 type Progress = (progress: LoadProgress) => void;
 
@@ -17,7 +8,6 @@ export type Engine = {
   load: (onProgress: Progress) => Promise<void>;
   classify: (chunks: string[]) => Promise<number[]>;
   dispose: () => void;
-  /** Set once we know which path we took, for the diagnostics line under the result. */
   mode: () => "worker" | "main-thread" | "unknown";
 };
 
@@ -86,7 +76,6 @@ export function createEngine(): Engine {
     }
   }
 
-  // --- main-thread fallback -------------------------------------------------
   type Classifier = (
     text: string,
     options: { top_k: null },
@@ -184,7 +173,6 @@ export function createEngine(): Engine {
       for (const chunk of chunks) {
         const output = await pipe(chunk, { top_k: null });
         scores.push(output.find((row) => row.label === AI_LABEL)?.score ?? 0);
-        // Give the browser a frame back so the page keeps responding without a worker.
         await new Promise((r) => setTimeout(r, 0));
       }
       return scores;

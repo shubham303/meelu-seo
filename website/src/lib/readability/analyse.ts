@@ -1,7 +1,3 @@
-/**
- * The whole analysis. Pure functions, no I/O, no network, no model — give it a
- * string, get a report back. This runs in the browser and nothing leaves it.
- */
 
 import { FREE_WORD_LIMIT, limitWords } from "@/lib/limits";
 import { countLetters, splitParagraphs, splitSentences, splitWords } from "./tokenize";
@@ -22,13 +18,10 @@ import {
   type Tone,
 } from "./scores";
 
-/** What one free check reads. Shared with the other free tools. */
 export const MAX_WORDS = FREE_WORD_LIMIT;
 export const LONG_SENTENCE = 25;
-export const VERY_LONG_SENTENCE = 35;
-/** Silent reading speed for adult non-fiction, Brysbaert 2019 meta-analysis. */
-export const WORDS_PER_MINUTE = 238;
-/** Below this the ratios bounce around too much to mean anything. */
+const VERY_LONG_SENTENCE = 35;
+const WORDS_PER_MINUTE = 238;
 export const RELIABLE_WORD_COUNT = 100;
 
 const BE_VERBS = new Set([
@@ -36,7 +29,6 @@ const BE_VERBS = new Set([
   "wasn't", "weren't", "isnt", "arent", "wasnt", "werent",
 ]);
 
-/** Words allowed to sit between the be-verb and the participle. */
 const PASSIVE_INTERRUPTERS = new Set([
   "not", "never", "always", "already", "also", "still", "just", "only", "then",
   "now", "often", "usually", "generally", "typically", "currently", "recently",
@@ -44,7 +36,6 @@ const PASSIVE_INTERRUPTERS = new Set([
   "well", "better", "further", "quickly", "slowly", "carefully", "properly",
 ]);
 
-/** Past participles that do not end in -ed. */
 const IRREGULAR_PARTICIPLES = new Set([
   "beaten", "become", "begun", "bent", "bitten", "blown", "born", "borne",
   "bought", "bound", "broken", "brought", "built", "burnt", "caught", "chosen",
@@ -61,7 +52,6 @@ const IRREGULAR_PARTICIPLES = new Set([
   "worn", "written",
 ]);
 
-/** Words ending in -ly that are not adverbs. */
 const NOT_ADVERBS = new Set([
   "only", "family", "reply", "supply", "apply", "imply", "comply", "multiply",
   "july", "italy", "ally", "rally", "bully", "belly", "jelly", "folly", "holly",
@@ -75,7 +65,7 @@ const NOT_ADVERBS = new Set([
 
 export type SentenceFlag = "very-long" | "long" | "complex" | "passive";
 
-export interface WordHit {
+interface WordHit {
   word: string;
   sentence: number;
 }
@@ -94,7 +84,7 @@ export interface SentenceInfo {
   flags: SentenceFlag[];
 }
 
-export interface ScoreCard {
+interface ScoreCard {
   id: "flesch" | "fk" | "ari" | "fog" | "smog" | "coleman";
   name: string;
   value: number;
@@ -105,7 +95,7 @@ export interface ScoreCard {
   note: string;
 }
 
-export interface Recommendation {
+interface Recommendation {
   id: string;
   tone: Tone;
   title: string;
@@ -113,7 +103,7 @@ export interface Recommendation {
   sentences: number[];
 }
 
-export interface Counts {
+interface Counts {
   characters: number;
   charactersNoSpaces: number;
   letters: number;
@@ -129,7 +119,7 @@ export interface Counts {
   adverbs: number;
 }
 
-export interface Averages {
+interface Averages {
   wordsPerSentence: number;
   syllablesPerWord: number;
   lettersPerWord: number;
@@ -173,12 +163,6 @@ function looksLikeParticiple(lower: string): boolean {
   return lower.length > 3 && lower.endsWith("ed");
 }
 
-/**
- * Passive voice, by pattern: a form of "to be", up to two permitted words, then
- * a past participle. It is a regex approximation of a grammatical question, so
- * it over-reports ("was tired", "is interested") and misses participles it does
- * not know. Treat the list as sentences worth looking at, not a verdict.
- */
 function findPassive(words: string[]): string[] {
   const hits: string[] = [];
   const lower = words.map((w) => normaliseWord(w));
@@ -265,11 +249,6 @@ function emptyReport(): ReadabilityReport {
   };
 }
 
-/**
- * `maxWords` caps how much is read, and is the same for pasted text and for a
- * fetched page: the same article scoring differently depending on how it
- * arrived is the bug this limit exists to avoid.
- */
 export function analyse(input: string, maxWords: number = MAX_WORDS): ReadabilityReport {
   const text = limitWords(input, maxWords).text;
   const paragraphs = splitParagraphs(text);

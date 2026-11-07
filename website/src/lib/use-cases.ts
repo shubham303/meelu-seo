@@ -1,6 +1,8 @@
-export type UseCaseStep = { title: string; body: string };
+import { site } from "@/lib/site";
 
-export type FreeTool = { href: string; name: string; body: string };
+type UseCaseStep = { title: string; body: string };
+
+type FreeTool = { href: string; name: string; body: string };
 
 export type UseCase = {
   slug: string;
@@ -74,7 +76,7 @@ export const useCases: UseCase[] = [
       "Is a page of mine close to owning this cluster?",
       "Which sites link to my competitors but not to me?",
     ],
-    docsHref: "/docs/seo",
+    docsHref: `${site.docsUrl}/seo`,
     freeTools: [
       { href: "/tools/keyword-clustering-tool", name: "Keyword clustering tool", body: "Paste a list of keywords and group them by the Google results they share." },
     ],
@@ -120,7 +122,7 @@ export const useCases: UseCase[] = [
       "Which questions have no page on my site?",
       "Why does ChatGPT cite my competitor and not me?",
     ],
-    docsHref: "/docs/geo",
+    docsHref: `${site.docsUrl}/geo`,
     freeTools: [
       { href: "/tools/seo-audit", name: "SEO audit", body: "Check any page for robots.txt blocks, missing tags and other problems that keep it out of search." },
     ],
@@ -143,7 +145,7 @@ export const useCases: UseCase[] = [
     steps: [
       {
         title: "Crawl the site",
-        body: "Meelu crawls your site from your computer, up to 10,000 pages. The crawl is free, and it runs again about once a day while the app is open.",
+        body: "Meelu crawls your site, up to 10,000 pages. The crawl is free.",
       },
       {
         title: "Check the raw and rendered page",
@@ -168,7 +170,7 @@ export const useCases: UseCase[] = [
       "Which pages hide their text behind JavaScript?",
       "Why is this page not indexed?",
     ],
-    docsHref: "/docs/site/technical-seo",
+    docsHref: `${site.docsUrl}/site/technical-seo`,
     freeTools: [
       { href: "/tools/seo-audit", name: "SEO audit", body: "Check any site for common technical SEO problems, free." },
       { href: "/tools/broken-link-checker", name: "Broken link checker", body: "Find dead links and 404 pages on a site." },
@@ -216,7 +218,7 @@ export const useCases: UseCase[] = [
       "Suggest internal links to my most important pages",
       "Which topics need a pillar page?",
     ],
-    docsHref: "/docs/site/structure",
+    docsHref: `${site.docsUrl}/site/structure`,
     freeTools: [
       { href: "/tools/broken-link-checker", name: "Broken link checker", body: "Find internal links that point to dead pages." },
     ],
@@ -262,7 +264,7 @@ export const useCases: UseCase[] = [
       "Draft a page for the AI search question I have no page for",
       "Improve the intro of this draft",
     ],
-    docsHref: "/docs/content",
+    docsHref: `${site.docsUrl}/content`,
     freeTools: [
       { href: "/tools/readability-checker", name: "Readability checker", body: "See how easy your text is to read, and which sentences are hard." },
       { href: "/tools/similarity-checker", name: "Similarity checker", body: "Compare two texts or pages to see how close they are." },
@@ -310,7 +312,7 @@ export const useCases: UseCase[] = [
       "Which queries gain impressions but lose clicks?",
       "Forecast organic clicks for the next 8 weeks",
     ],
-    docsHref: "/docs/analytics",
+    docsHref: `${site.docsUrl}/analytics`,
   },
 ];
 

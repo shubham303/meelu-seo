@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from src.core.logging import get_logger
-from src.credits.billing import site_billing_service
+from src.credits.billing import account_billing_service
 from src.settings import settings
 
 log = get_logger()
@@ -13,7 +13,7 @@ SWEEP_ID = "credits_billing_sweep"
 
 async def sweep() -> None:
     try:
-        result = await site_billing_service.sweep()
+        result = await account_billing_service.sweep()
     except Exception as exc:
         log.error("credits.cron.billing_sweep_failed", error=str(exc))
         return

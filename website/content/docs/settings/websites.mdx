@@ -1,6 +1,6 @@
 ---
 title: Websites
-description: Add, switch between and delete websites, and what a paused website means.
+description: Add, switch between and delete websites, and what it means when your websites are paused.
 ---
 
 You manage websites from the **website switcher** at the top of the sidebar. Each website has its own pages, Google data, content, notes and saved prompts. Your profile is shared across all of them.
@@ -33,19 +33,19 @@ Click the switcher, then click **Add a website** at the bottom of the list.
 
 ### Fill in the form
 
-In **Website**, type the address your site serves on, including `www` if it uses it, such as `www.example.com`. In **Business name**, type the name you want to see in the switcher.
+In **Website**, type the address your site serves on, including `www` if it uses it, such as `www.example.com`. In **Business name**, type the name you want to see in the switcher. In **Country**, choose where your customers search; keyword volumes and search results are looked up for it.
 
 </Step>
 <Step>
 
 ### Click Add
 
-Meelu adds the website and opens its Site desk. It starts writing up what the site is about in the background. Next, [run a crawl](/docs/getting-started/first-crawl).
+Meelu adds the website and opens its Site desk. It starts writing up what the site is about in the background. Next, [run a crawl](/getting-started/first-crawl).
 
 </Step>
 </Steps>
 
-Each website has a daily fee: 0.5 credits a day for each of your first five websites, then 0.25 credits a day for each one after. The fee is taken when you add the website and every 24 hours after that. See [Credits and billing](/docs/concepts/credits).
+Websites are charged by how many you have: 0.5 credits a day with one website, 0.3 credits a day for each with 2 to 10, and 0.2 credits a day for each with 11 or more. Your account is charged once a day for all of them. Adding a website later in the day charges only the difference for the rest of that day, and Meelu does not add it if your balance cannot cover that. See [Credits and billing](/concepts/credits).
 
 ## Delete a website
 
@@ -74,16 +74,18 @@ Click **Delete**.
 </Steps>
 
 <Callout type="warn" title="Deleting cannot be undone">
-Everything for that website goes with it: pages, content, notes, crawls and its Google data. To work on the site again, you would add it back and crawl it from scratch. The daily fee stops when you delete the website.
+Everything for that website goes with it: pages, content, notes, crawls and its Google data. To work on the site again, you would add it back and crawl it from scratch. From the next day, your daily charge no longer includes it. The day already paid is not refunded.
 </Callout>
 
 ## Paused websites
 
-A website is **paused** when its next daily fee cannot be paid because your balance is too low. You see a yellow **paused** tag next to its name in the switcher, and a **This website is paused** banner when you open it.
+Your websites are **paused** when your balance cannot cover the day's charge, or when usage takes it below zero. All of them pause together. You see a yellow **paused** tag next to each name in the switcher, and a **Your websites are paused** banner.
 
-While it is paused, its data stays, but calls to outside services for it stop. Add credits, and it picks up again right away.
+While they are paused, you can still open and read everything: pages, issues, Search Console data and drafts. Crawls, Google syncs, the agent and calls to outside services stop. Add credits, and every website picks up again at once.
 
-A website that stays paused for 30 days is deleted with all its data. Hover over the **paused** tag to see the date.
+You cannot pause a single website yourself. To stop paying for one, delete it.
+
+Nothing is deleted while your websites are paused, however long they stay paused.
 
 ## What each button does
 
@@ -98,4 +100,4 @@ A website that stays paused for 30 days is deleted with all its data. Hover over
 | **Delete** | Deletes the website and all its data. |
 | **Cancel** | Closes the form or the delete box without changing anything. |
 
-To change a website's settings, such as its sitemap, target countries or language, use the **The website** card on the Site desk. See [Website profile](/docs/site/website-profile).
+To change a website's settings, such as its sitemap, target countries or language, use the **The website** card on the Site desk. See [Website profile](/site/website-profile).

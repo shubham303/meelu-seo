@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, select, tuple_, update
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,43 @@ class CreditAccountRepository:
             .returning(CreditAccount.balance_micros)
         )
         return result.scalar_one()
+
+    async def next_charge_at(self, db: AsyncSession, user_id: str) -> datetime | None:
+        await self.ensure(db, user_id)
+        row = await db.execute(
+            select(CreditAccount.next_charge_at)
+            .where(CreditAccount.user_id == user_id)
+            .with_for_update()
+        )
+        return row.scalar_one()
+
+    async def lock_due(self, db: AsyncSession, user_id: str, at: datetime) -> bool:
+        row = await db.execute(
+            select(CreditAccount.user_id)
+            .where(
+                CreditAccount.user_id == user_id,
+                CreditAccount.next_charge_at.is_not(None),
+                CreditAccount.next_charge_at <= at,
+            )
+            .with_for_update(skip_locked=True)
+        )
+        return row.scalars().first() is not None
+
+    async def list_due(self, db: AsyncSession, at: datetime, limit: int) -> list[str]:
+        rows = await db.execute(
+            select(CreditAccount.user_id)
+            .where(CreditAccount.next_charge_at.is_not(None), CreditAccount.next_charge_at <= at)
+            .order_by(CreditAccount.next_charge_at.asc())
+            .limit(limit)
+        )
+        return list(rows.scalars())
+
+    async def set_next_charge(self, db: AsyncSession, user_id: str, at: datetime | None) -> None:
+        await db.execute(
+            update(CreditAccount)
+            .where(CreditAccount.user_id == user_id)
+            .values(next_charge_at=at, updated_at=datetime.now(UTC))
+        )
 
 
 class CreditLedgerEntryRepository:
@@ -104,53 +141,15 @@ class SiteBillingRepository:
         row = result.scalars().first()
         return None if row is None else SiteBillingRecord.model_validate(row)
 
-    async def count_earlier(self, db: AsyncSession, user_id: str, domain: str) -> int:
-        own = (
-            select(SiteBilling.created_at)
-            .where(SiteBilling.user_id == user_id, SiteBilling.domain == domain)
-            .scalar_subquery()
-        )
-        result = await db.execute(
-            select(func.count())
-            .select_from(SiteBilling)
-            .where(
-                SiteBilling.user_id == user_id,
-                SiteBilling.site_id.is_not(None),
-                tuple_(SiteBilling.created_at, SiteBilling.domain) < tuple_(own, domain),
-            )
-        )
-        return result.scalar_one()
-
-    async def list_due(
-        self, db: AsyncSession, cutoff: datetime, limit: int
-    ) -> list[SiteBillingRecord]:
-        result = await db.execute(
-            select(SiteBilling)
-            .where(SiteBilling.site_id.is_not(None), self._due(cutoff))
-            .order_by(SiteBilling.last_charged_at.asc().nulls_first())
-            .limit(limit)
-        )
-        return [SiteBillingRecord.model_validate(r) for r in result.scalars()]
-
-    async def lock_due(self, db: AsyncSession, user_id: str, domain: str, cutoff: datetime) -> bool:
-        result = await db.execute(
-            select(SiteBilling.domain)
-            .where(
-                SiteBilling.user_id == user_id,
-                SiteBilling.domain == domain,
-                self._due(cutoff),
-            )
-            .with_for_update(skip_locked=True)
-        )
-        return result.scalars().first() is not None
-
     async def mark_charged(
-        self, db: AsyncSession, user_id: str, domain: str, charged_micros: int
+        self, db: AsyncSession, user_id: str, domains: list[str], charged_micros: int
     ) -> None:
+        if not domains:
+            return
         now = datetime.now(UTC)
         await db.execute(
             update(SiteBilling)
-            .where(SiteBilling.user_id == user_id, SiteBilling.domain == domain)
+            .where(SiteBilling.user_id == user_id, SiteBilling.domain.in_(domains))
             .values(
                 last_charged_at=now,
                 charge_count=SiteBilling.charge_count + 1,
@@ -158,9 +157,6 @@ class SiteBillingRepository:
                 updated_at=now,
             )
         )
-
-    def _due(self, cutoff: datetime):
-        return or_(SiteBilling.last_charged_at.is_(None), SiteBilling.last_charged_at <= cutoff)
 
 
 credit_accounts = CreditAccountRepository()

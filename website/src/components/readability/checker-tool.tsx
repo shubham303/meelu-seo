@@ -42,9 +42,7 @@ type UrlPhase =
 
 export function ReadabilityChecker() {
   const [mode, setMode] = useState<Mode>("paste");
-  /** A URL pasted into the text box, handed to the URL mode to fetch straight away. */
   const [handoff, setHandoff] = useState("");
-  /** Set when the visitor overrides the detection and wants the URL scored as text. */
   const [forceText, setForceText] = useState(false);
 
   return (
@@ -132,15 +130,11 @@ function PasteMode({
   const [text, setText] = useState("");
   const [settled, setSettled] = useState("");
 
-  // Debounced so a fast typist is not re-scoring on every keystroke.
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(text), 250);
     return () => window.clearTimeout(timer);
   }, [text]);
 
-  // A pasted address is almost never something you want scored as prose: it
-  // would be one "sentence" of four words. Hand it to the fetcher instead,
-  // unless the visitor has said they meant it as text.
   useEffect(() => {
     if (forceText || settled.trim().length === 0) return;
     const input = detect(settled);
@@ -284,7 +278,6 @@ function UrlMode({
     }
 
     const page = payload.page;
-    // The same word limit the paste box uses, so the two paths agree.
     const report = analyse(page.text);
     if (report.empty) {
       setPhase({

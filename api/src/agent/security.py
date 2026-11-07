@@ -18,15 +18,6 @@ READABLE_TABLES = frozenset(
         "geo_check",
         "geo_query",
         "link_suggestions",
-        "local_issue",
-        "local_keyword",
-        "local_location",
-        "local_metric_daily",
-        "local_profile_change",
-        "local_review",
-        "local_scan",
-        "local_scan_result",
-        "local_search_term_monthly",
         "notes",
         "pillar_page_suggestions",
         "post_media",
@@ -46,6 +37,7 @@ READABLE_TABLES = frozenset(
         "site_page_index_status",
         "site_page_issues",
         "site_page_links",
+        "site_page_versions",
         "site_page_llm_extraction",
         "site_page_renders",
         "site_pages",
@@ -183,7 +175,7 @@ def bootstrap() -> BootstrapResult:
     return BootstrapResult(granted=granted, rls=secured)
 
 
-def ensure_tenant(user_id: str, site_id: str) -> tuple[str, str]:
+def ensure_tenant(user_id: str, site_id: str | None) -> tuple[str, str]:
     role, schema = tenant_names(user_id, site_id)
     if role in _ensured:
         return role, schema

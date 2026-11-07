@@ -5,7 +5,6 @@ from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
-from src.technical_seo.service import technical_seo_service
 from src.technical_seo.filters import (
     audit_run_filter,
     default_open_state,
@@ -38,6 +37,7 @@ from src.technical_seo.schemas import (
     SiteIssueListItemResponse,
     SiteIssueResponse,
 )
+from src.technical_seo.service import technical_seo_service
 
 router = APIRouter(prefix="/site/technical-seo")
 

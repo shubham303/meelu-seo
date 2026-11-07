@@ -1,20 +1,7 @@
 import type { Signal, SignalSpan } from "./types";
 import { countWords, sentenceSpans, type SentenceSpan } from "./chunk";
 
-/**
- * Surface statistics about the writing. These are DESCRIPTIVE ONLY — none of them feed
- * the score, and none of them prove anything on their own. They are here because a bare
- * percentage tells you nothing about why, and a reader deserves something they can check
- * against the text in front of them.
- *
- * Every signal now carries the passages that made it count. A total on its own ("twenty
- * sentences start with 'the'") is not checkable: you cannot argue with it, and you cannot
- * edit it. The sentence itself is both. What a span says is "this is what was counted" —
- * not "this sentence was written by a machine", which is a claim no surface count can
- * support for a single sentence.
- */
 
-/** Openers that machine-written prose leans on far harder than people do. */
 const CONNECTIVES = [
   "furthermore",
   "moreover",
@@ -56,7 +43,6 @@ const CONNECTIVE_PATTERNS = CONNECTIVES.map((phrase) => ({
   re: new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"),
 }));
 
-/** Enough passages to see the pattern, few enough that the card stays readable. */
 const MAX_SPANS = 12;
 
 function toSpan(sentence: SentenceSpan, detail: string): SignalSpan {
@@ -69,7 +55,6 @@ function toSpan(sentence: SentenceSpan, detail: string): SignalSpan {
   };
 }
 
-/** Deduplicates while keeping first-seen order, so a detail reads the way the text does. */
 function unique(values: string[]): string[] {
   return [...new Set(values)];
 }
@@ -86,7 +71,6 @@ export function surfaceSignals(text: string): Signal[] {
   const words = countWords(text);
   if (words === 0 || sents.length === 0) return out;
 
-  // 1. Sentence-length variation. People write in bursts; models even out.
   const lengths = sents.map((s) => s.words);
   const mean = lengths.reduce((a, b) => a + b, 0) / lengths.length;
   const sd = Math.sqrt(
@@ -95,8 +79,6 @@ export function surfaceSignals(text: string): Signal[] {
   const burstiness = mean > 0 ? sd / mean : 0;
   const even = burstiness < 0.35;
 
-  // The measure is about the spread, so the passages that show it are the two ends of
-  // the range plus, when the text is unusually even, the sentences sitting on the mean.
   const byLength = [...sents].sort((a, b) => a.words - b.words);
   const shortest = byLength[0];
   const longest = byLength[byLength.length - 1];
@@ -132,7 +114,6 @@ export function surfaceSignals(text: string): Signal[] {
     totalSpans: lengthSpans.length + (even ? Math.max(0, nearMean.length - (MAX_SPANS - 2)) : 0),
   });
 
-  // 2. Stock connectives and the vocabulary chat models over-reach for.
   let connectiveHits = 0;
   const connectiveSpans: SignalSpan[] = [];
   let connectiveSentences = 0;
@@ -171,7 +152,6 @@ export function surfaceSignals(text: string): Signal[] {
     totalSpans: connectiveSentences,
   });
 
-  // 3. Repeated sentence openers — the give-away of a model working through a list.
   const openerOf = (sentence: SentenceSpan) =>
     sentence.text.split(/\s+/)[0]?.toLowerCase().replace(/[^\p{L}]/gu, "") ?? "";
   const openers = new Map<string, number>();
@@ -201,7 +181,6 @@ export function surfaceSignals(text: string): Signal[] {
     totalSpans: openerMatches.length,
   });
 
-  // 4. Contractions and first person — usually stripped out of generated prose.
   const contractionRe = /\b[\p{L}]+['’](?:s|t|re|ve|ll|d|m)\b/giu;
   const firstPersonRe = /\b(?:i|i['’]m|i['’]ve|my|we|our|us)\b/gi;
   let contractions = 0;

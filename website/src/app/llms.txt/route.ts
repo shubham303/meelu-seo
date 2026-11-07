@@ -26,7 +26,7 @@ export function GET() {
 
 > ${site.description}
 
-Meelu is in development. The desktop app is out for macOS and Windows and connects to the hosted Meelu server. Crawling and the agent run on the user's computer; site data and third-party data lookups live on Meelu's server. Nothing changes on the user's site without their approval.
+Meelu is in development. Meelu runs in the browser at ${site.appUrl}; nothing to install. Site data and third-party data lookups live on Meelu's server. Nothing changes on the user's site without their approval.
 
 ## Desks
 
@@ -44,7 +44,7 @@ Per website, through Composio: Gmail, Mailchimp and Kit (drafts only), Outlook (
 
 ## Pricing
 
-- [Pricing](${site.url}/pricing): one plan on credits (1 credit = 1 US dollar). Each of the first five websites costs 0.5 credits a day and every website after that 0.25; external data and AI services are charged per use. A new account's first website is free for one day; the agent can also run on the user's own LLM key.
+- [Pricing](${site.url}/pricing): one plan on credits (1 credit = 1 US dollar). Websites are priced per day by how many the account has: $0.50 a day with one website (about $15 a month), $0.30 a day for each with 2 to 10, and $0.20 a day for each with 11 or more, charged once a day for all of them together; if the balance cannot cover a day, every website pauses until credits are added, and nothing is deleted. External data and AI services are charged per use at cost. A new account's first website is free for one day; the agent can also run on the user's own LLM key.
 
 ## Open source
 

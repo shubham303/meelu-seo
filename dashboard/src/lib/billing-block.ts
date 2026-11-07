@@ -5,7 +5,6 @@ export type BillingBlockCode = "site_disabled" | "insufficient_credits";
 export interface BillingBlock {
   code: BillingBlockCode;
   message: string;
-  siteId?: string;
   balanceUsd?: number;
   minimumUsd?: number;
 }
@@ -25,13 +24,6 @@ export function billingBlock(): BillingBlock | null {
 export function setBillingBlock(block: BillingBlock): void {
   if (current?.code === block.code && current.message === block.message) return;
   current = block;
-  emit();
-}
-
-export function clearBillingBlock(code?: BillingBlockCode): void {
-  if (current === null) return;
-  if (code && current.code !== code) return;
-  current = null;
   emit();
 }
 
@@ -56,12 +48,11 @@ function micros(value: unknown): number | undefined {
 
 export function readBillingBlock(error: unknown): BillingBlock | null {
   if (typeof error !== "object" || error === null) return null;
-  const { code, message, siteId, balanceMicros, minimumMicros } = error as Record<string, unknown>;
+  const { code, message, balanceMicros, minimumMicros } = error as Record<string, unknown>;
   if (code !== "site_disabled" && code !== "insufficient_credits") return null;
   return {
     code,
     message: typeof message === "string" ? message : "This workspace is out of credits.",
-    siteId: typeof siteId === "string" ? siteId : undefined,
     balanceUsd: micros(balanceMicros),
     minimumUsd: micros(minimumMicros),
   };

@@ -289,3 +289,25 @@ ISSUES = Desk(
 )
 
 DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, COMMUNITY, ISSUES)}
+
+SEARCH_CONSOLE = "google_search_console"
+ANALYTICS = "google_analytics"
+
+SOURCES = Desk(
+    name="sources",
+    noun="data source",
+    blurb="The website's own Google Search Console and Google Analytics, synced into Meelu every day.",
+    rule="Read only. Meelu pulls the data on a schedule; no agent tool reaches these accounts.",
+    apps=(
+        App(
+            toolkit=SEARCH_CONSOLE,
+            name="Google Search Console",
+            auth="managed",
+            reads=(),
+            writes=(),
+        ),
+        App(toolkit=ANALYTICS, name="Google Analytics", auth="managed", reads=(), writes=()),
+    ),
+)
+
+CONNECTABLE: dict[str, Desk] = {**DESKS, SOURCES.name: SOURCES}

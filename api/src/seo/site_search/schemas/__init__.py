@@ -462,14 +462,12 @@ class SearchSyncStartResponse(EntityModel):
     reason: str | None = None
 
 
-class SearchSyncClaimResponse(EntityModel):
+class SearchSyncClaimResult(EntityModel):
     sync: SearchSyncResponse
     property: str | None
     domain: str
     start_day: str
     end_day: str
-    resume_from: str | None
-    days_total: int
     fresh_days: list[str] = Field(default_factory=list)
 
 

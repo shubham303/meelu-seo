@@ -16,19 +16,17 @@ export type CheckedLink = {
   url: string;
   state: LinkState;
   status: number | null;
-  /** Plain-language reason, e.g. "HTTP 404 — page not found". */
   reason: string;
   side: "internal" | "external";
   asset: "link" | "image";
   redirectTo: string | null;
   redirectHops: number;
   responseMs: number | null;
-  /** Capped at a handful; sourceCount holds the real number. */
   sources: LinkSource[];
   sourceCount: number;
 };
 
-export type LinkCheckSummary = {
+type LinkCheckSummary = {
   pagesCrawled: number;
   linksFound: number;
   linksChecked: number;
@@ -52,7 +50,6 @@ export type LinkCheckResult = {
   startedAt: string;
   summary: LinkCheckSummary;
   links: CheckedLink[];
-  /** One row per crawled page, so a visitor can see where the rot is. */
   pages: Array<{
     url: string;
     status: number | null;

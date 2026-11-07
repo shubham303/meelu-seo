@@ -1,47 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, apiPaged } from "@/lib/use-api";
-
-export interface CrawlBridge {
-  crawlSite?: (payload: {
-    siteId: string | null;
-    sitemapUrls?: string[];
-  }) => Promise<{
-    jobId?: string | null;
-    started?: boolean;
-    reason?: string;
-    error?: string;
-  }>;
-  stopCrawl?: (jobId: string) => Promise<{ stopping?: boolean; error?: string }>;
-  onCrawlEvent?: (
-    cb: (m: { event: string; data: Record<string, unknown> }) => void,
-  ) => () => void;
-}
-
-function bridge(): CrawlBridge | undefined {
-  if (typeof window === "undefined") return undefined;
-  return (window as Window & { meeluAgent?: CrawlBridge }).meeluAgent;
-}
-
-const subscribeToBridge = () => () => {};
-
-function useCanCrawl(): boolean {
-  return useSyncExternalStore(
-    subscribeToBridge,
-    () => !!bridge()?.crawlSite,
-    () => false,
-  );
-}
-
-export type CrawlPhase = "sitemap" | "links" | null;
 
 export interface CrawlView {
   jobId: string | null;
   state: string;
   active: boolean;
   trigger?: string | null;
-  phase?: CrawlPhase;
   fetched: number;
   queued: number;
   discovered: number;
@@ -52,6 +18,12 @@ export interface CrawlView {
 }
 
 export type Crawl = ReturnType<typeof useCrawl>;
+
+interface CrawlStart {
+  started: boolean;
+  reason?: string | null;
+  job?: { id: string } | null;
+}
 
 export function useCrawl(siteId: string | null, onSettled: () => void) {
   const [status, setStatus] = useState<CrawlView | null>(null);
@@ -64,7 +36,6 @@ export function useCrawl(siteId: string | null, onSettled: () => void) {
   }, [onSettled]);
 
   const running = status?.active === true;
-  const canCrawl = useCanCrawl();
 
   const poll = useCallback(async () => {
     if (!siteId) return;
@@ -96,6 +67,8 @@ export function useCrawl(siteId: string | null, onSettled: () => void) {
       void poll().then((s) => {
         if (s && !s.active) {
           setStopping(false);
+          setNeedsSitemap(s.state === "failed" && /sitemap/i.test(s.error ?? ""));
+          setNote(s.state === "failed" ? (s.error ?? "The crawl failed.") : null);
           settled.current();
         }
       });
@@ -103,95 +76,32 @@ export function useCrawl(siteId: string | null, onSettled: () => void) {
     return () => clearInterval(id);
   }, [running, poll]);
 
-  useEffect(() => {
-    if (!siteId) return;
-    const off = bridge()?.onCrawlEvent?.((m) => {
-      const d = m.data as {
-        siteId?: string;
-        jobId?: string;
-        phase?: CrawlPhase;
-        fetched?: number;
-        queued?: number;
-        seen?: number;
-        ok?: boolean;
-        error?: string;
-        pagesStored?: number;
-        needsSitemap?: boolean;
-        unreachableHost?: boolean;
-        stopped?: boolean;
-      };
-      if (d.siteId !== siteId) return;
-
-      if (m.event === "crawl:started") {
-        setStatus((s) => ({
-          ...(s ?? IDLE),
-          active: true,
-          state: "running",
-          phase: null,
-          fetched: 0,
-          queued: 0,
-          discovered: 0,
-          error: null,
-          jobId: d.jobId ?? null,
-        }));
-      }
-      if (m.event === "crawl:progress") {
-        setStatus((s) => ({
-          ...(s ?? IDLE),
-          active: true,
-          state: "running",
-          jobId: d.jobId ?? s?.jobId ?? null,
-          phase: d.phase ?? s?.phase ?? null,
-          fetched: d.fetched ?? s?.fetched ?? 0,
-          queued: d.queued ?? s?.queued ?? 0,
-          discovered: d.seen ?? s?.discovered ?? 0,
-        }));
-      }
-      if (m.event === "crawl:done") {
-        setStopping(false);
-        setNeedsSitemap(d.needsSitemap === true);
-        setNote(
-          d.ok
-            ? `${d.stopped ? "Stopped after reading" : "Read"} ${d.pagesStored ?? 0} page(s).`
-            : (d.error ?? "The crawl failed."),
-        );
-        setStatus((s) => (s ? { ...s, active: false, phase: null, state: "idle" } : s));
-        void poll();
-        settled.current();
-      }
-    });
-    return off;
-  }, [poll, siteId]);
-
   const start = useCallback(
     async (opts: { sitemapUrls?: string[] } = {}) => {
       setNote(null);
       setNeedsSitemap(false);
-      const run = bridge()?.crawlSite;
-      if (!run) {
-        setNote("Crawling happens in the Meelu app — it reads the site from your own machine.");
+      try {
+        const res = await api<CrawlStart>("/api/v1/site/crawl-jobs", {
+          method: "POST",
+          body: { trigger: "user", ...(opts.sitemapUrls?.length ? { sitemapUrls: opts.sitemapUrls } : {}) },
+        });
+        setStatus((s) => ({
+          ...IDLE,
+          lastCrawledAt: s?.lastCrawledAt ?? null,
+          pages: s?.pages ?? 0,
+          active: true,
+          jobId: res.job?.id ?? null,
+          state: "queued",
+        }));
+        void poll();
+        return true;
+      } catch (e) {
+        setNote(e instanceof Error ? e.message : "The crawl could not be started.");
+        void poll();
         return false;
       }
-      const res = await run({
-        siteId,
-        ...(opts.sitemapUrls?.length ? { sitemapUrls: opts.sitemapUrls } : {}),
-      });
-      if (res.error || res.started === false) {
-        setNote(res.error ?? res.reason ?? "A crawl is already running.");
-        return false;
-      }
-      setStatus((s) => ({
-        ...IDLE,
-        lastCrawledAt: s?.lastCrawledAt ?? null,
-        pages: s?.pages ?? 0,
-        active: true,
-        jobId: res.jobId ?? null,
-        state: "running",
-      }));
-      void poll();
-      return true;
     },
-    [siteId, poll],
+    [poll],
   );
 
   const jobId = status?.jobId ?? null;
@@ -199,19 +109,15 @@ export function useCrawl(siteId: string | null, onSettled: () => void) {
     if (!jobId) return;
     setStopping(true);
     try {
-      await bridge()?.stopCrawl?.(jobId);
-      await api(`/api/v1/site/crawl-jobs/${jobId}`, {
-        method: "PATCH",
-        body: { status: "cancelling", reason: "stopped by the user" },
-      });
-      setNote("Stopping — the pages already fetched are kept.");
+      await api(`/api/v1/site/crawl-jobs/${jobId}`, { method: "DELETE" });
+      setNote("Stopping — the pages already read are kept.");
     } catch (e) {
       setStopping(false);
       setNote(e instanceof Error ? e.message : "Could not stop the crawl.");
     }
   }, [jobId]);
 
-  return { status, note, running, stopping, canCrawl, needsSitemap, start, stop, refresh: poll };
+  return { status, note, running, stopping, needsSitemap, start, stop, refresh: poll };
 }
 
 const IDLE: CrawlView = {
@@ -219,7 +125,6 @@ const IDLE: CrawlView = {
   state: "idle",
   active: false,
   trigger: null,
-  phase: null,
   fetched: 0,
   queued: 0,
   discovered: 0,

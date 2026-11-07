@@ -6,7 +6,6 @@ import { Loader2, MessageCircleQuestion, Plus, RotateCw, Sparkles, Square, Trash
 import { PageEnter } from "@/components/animate";
 import { Badge, Button, ConfirmDelete, IconButton, Modal, PageHeader, Spinner, Textarea } from "@/components/ui";
 import { api, useApi } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
 import type { GeoQuery, GeoSummary } from "@/lib/types";
 import { cn, formatRelative } from "@/lib/utils";
 import { useAgentTasks } from "../agent-tasks";
@@ -45,7 +44,6 @@ function Tile({ label, value, className }: { label: string; value: string; class
 }
 
 export default function GeoPage() {
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
   const { data: queries, loading, refresh: refreshQueries } = useApi<GeoQuery[]>("/api/v1/geo/queries");
   const { data: summary, refresh: refreshSummary } = useApi<GeoSummary>("/api/v1/geo/summary");
@@ -159,11 +157,9 @@ export default function GeoPage() {
             <Button variant="outline" onClick={() => setAdding(true)}>
               <Plus size={14} /> Add question
             </Button>
-            {isApp && (
-              <Button variant="ghost" onClick={suggest}>
-                <MessageCircleQuestion size={14} /> Suggest questions
-              </Button>
-            )}
+            <Button variant="ghost" onClick={suggest}>
+              <MessageCircleQuestion size={14} /> Suggest questions
+            </Button>
             {anyRunning ? (
               <Button variant="outline" onClick={() => void stopChecks()} disabled={stopping}>
                 <Square size={13} /> Stop checks
@@ -173,16 +169,14 @@ export default function GeoPage() {
                 <RotateCw size={14} /> Check stale questions
               </Button>
             )}
-            {isApp && (
-              <IconButton
-                title="Ask Meelu"
-                aria-label="Ask Meelu"
-                className="h-9 w-9 border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
-                onClick={ask}
-              >
-                <Sparkles size={16} />
-              </IconButton>
-            )}
+            <IconButton
+              title="Ask Meelu"
+              aria-label="Ask Meelu"
+              className="h-9 w-9 border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
+              onClick={ask}
+            >
+              <Sparkles size={16} />
+            </IconButton>
           </div>
         }
       />

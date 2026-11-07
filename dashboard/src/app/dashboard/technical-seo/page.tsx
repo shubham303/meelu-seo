@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -15,7 +15,6 @@ import {
   Search as SearchIcon,
   ShieldCheck,
   Smartphone,
-  Square,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -35,7 +34,6 @@ import * as chips from "@/features/prompt-chips/technical-seo";
 import { CrawlButton, CrawlNotes } from "./crawl-button";
 import { CrawlProgress } from "./crawl-progress";
 import { Health } from "./health";
-import { RenderProgress } from "./render-progress";
 import { useCrawl } from "./tracked";
 import { type Render, useRender } from "./tracked-render";
 import {
@@ -90,7 +88,7 @@ const SEVERITY_HINT: Record<SiteIssueSeverity, string> = {
 
 const TECHNICAL_SEO_ASK = "/api/agent/ask-technical-seo";
 
-type Phase = "idle" | "crawling" | "rendering" | "checking";
+type Phase = "idle" | "checking";
 
 type View = "health" | SiteIssueType;
 
@@ -102,11 +100,9 @@ export default function TechnicalSeoPage() {
   const [q, setQ] = useState("");
   const [severity, setSeverity] = useState<SiteIssueSeverity | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
-  const [asking, setAsking] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const siteId = useCurrentSite();
-  const waiting = useRef(false);
   const running = phase !== "idle";
 
   const { refresh: refreshSummary } = useApi<SiteIssueSummary>("/api/v1/site/technical-seo/summary");
@@ -167,7 +163,6 @@ export default function TechnicalSeoPage() {
     setView(next);
     setTab(next);
     setSeverity(null);
-    setAsking(false);
   };
 
   const check = useCallback(
@@ -185,73 +180,16 @@ export default function TechnicalSeoPage() {
     [reload],
   );
 
-  const settle = useCallback(() => {
-    setHealthKey((k) => k + 1);
-    if (!waiting.current) return;
-    waiting.current = false;
-    void check();
-  }, [check]);
+  const settle = useCallback(() => setHealthKey((k) => k + 1), []);
 
   const crawl = useCrawl(siteId, settle);
-  const desktop = useRender(siteId, "desktop", settle);
-  const mobile = useRender(siteId, "mobile", settle);
+  const desktop = useRender(siteId, "desktop");
+  const mobile = useRender(siteId, "mobile");
   const render = tab === "mobile" ? mobile : desktop;
   const renderTab = tab !== "static";
-  const canRun = renderTab ? render.canRender : true;
 
-  const ask = () => {
-    setProblem(null);
-    if (!renderTab && !crawl.canCrawl) {
-      void check();
-      return;
-    }
-    setAsking(true);
-  };
+  const runLabel = phase === "checking" ? "Checking…" : RUN_LABEL[tab];
 
-  const checkOnly = async () => {
-    setAsking(false);
-    await check();
-  };
-
-  const crawlThenCheck = async () => {
-    setAsking(false);
-    setPhase("crawling");
-    waiting.current = true;
-    const started = await crawl.start();
-    if (!started) {
-      waiting.current = false;
-      setPhase("idle");
-    }
-  };
-
-  const renderThenCheck = async (opts: { limit?: number; url?: string } = {}) => {
-    setAsking(false);
-    setPhase("rendering");
-    waiting.current = true;
-    const started = await render.start(opts);
-    if (!started) {
-      waiting.current = false;
-      setPhase("idle");
-    }
-  };
-
-  const stopCurrent = () => {
-    if (phase === "crawling") void crawl.stop();
-    if (phase === "rendering") void render.stop();
-  };
-
-  const stopping = phase === "crawling" ? crawl.stopping : render.stopping;
-
-  const stoppable = phase === "crawling" || phase === "rendering";
-
-  const runLabel =
-    phase === "crawling"
-      ? "Re-reading the site…"
-      : phase === "rendering"
-        ? `Rendering ${(render.status?.rendered ?? 0) + (render.status?.skipped ?? 0) + (render.status?.failed ?? 0)}/${render.status?.total ?? 0}…`
-        : phase === "checking"
-          ? "Checking…"
-          : RUN_LABEL[tab];
 
   const download = async () => {
     setDownloading(true);
@@ -281,17 +219,17 @@ export default function TechnicalSeoPage() {
     state !== "open"
       ? "Change the state filter to see the checks that are open."
       : !renderTab
-        ? "Every check passed on the pages that have been read. After you change the website, run the checks again and say yes to reading it first."
+        ? "Every check passed on the pages that have been read."
         : (render.status?.renderedPages ?? 0) > 0
-          ? `The pages rendered on ${tab} behave the same with and without JavaScript. Render again after the website changes.`
-          : `No page has been rendered on ${tab} yet. Run the ${tab} checks to see what crawlers miss when JavaScript does not run.`;
+          ? `The pages rendered on ${tab} behave the same with and without JavaScript.`
+          : `No page has been rendered on ${tab} yet.`;
 
   return (
     <PageEnter>
 
       <PageHeader
         title="Technical SEO"
-        description="How healthy the site is for search engines. Health comes from the crawl; each check tab runs its own checks and asks first whether to read or render the site again. Checks you have turned down stay turned down."
+        description="How healthy the site is for search engines. Health comes from the crawl; each check tab shows its own checks. Checks you have turned down stay turned down."
         actions={
           view === "health" ? (
             <div className="flex items-center gap-2">
@@ -310,20 +248,12 @@ export default function TechnicalSeoPage() {
               <Download size={14} />
               {downloading ? "Building…" : `Download ${affected} row${affected === 1 ? "" : "s"}`}
             </Button>
-            {stoppable ? (
-              <Button onClick={stopCurrent} disabled={stopping} title="Stop">
-                <Square size={14} />
-                {stopping ? "Stopping…" : runLabel}
-              </Button>
-            ) : (
-              <Button
-                onClick={ask}
-                disabled={running || asking || !canRun}
-                title={canRun ? undefined : "Rendering runs in the Meelu app."}
-              >
-                {runLabel}
-              </Button>
-            )}
+            <Button
+              onClick={() => void check()}
+              disabled={running || (renderTab && (render.status?.renderedPages ?? 0) === 0)}
+            >
+              {runLabel}
+            </Button>
             <AskButton
               title="Ask — Technical SEO"
               endpoint={TECHNICAL_SEO_ASK}
@@ -340,10 +270,7 @@ export default function TechnicalSeoPage() {
       <div className="space-y-4">
         <div className="flex flex-wrap gap-6 border-b border-edge">
           <button
-            onClick={() => {
-              setView("health");
-              setAsking(false);
-            }}
+            onClick={() => setView("health")}
             aria-pressed={view === "health"}
             className={cn(
               "-mb-px flex cursor-pointer items-center gap-2 border-b-2 px-0.5 py-2.5 text-sm transition-colors",
@@ -393,27 +320,7 @@ export default function TechnicalSeoPage() {
           render={render}
         />
 
-        {asking && !renderTab && (
-          <RecrawlAsk
-            lastCrawledAt={crawl.status?.lastCrawledAt ?? null}
-            pages={crawl.status?.pages ?? 0}
-            onCrawl={() => void crawlThenCheck()}
-            onSkip={() => void checkOnly()}
-            onCancel={() => setAsking(false)}
-          />
-        )}
-
-        {asking && renderTab && (
-          <RerenderAsk
-            render={render}
-            onRender={(opts) => void renderThenCheck(opts)}
-            onSkip={() => void checkOnly()}
-            onCancel={() => setAsking(false)}
-          />
-        )}
-
         <CrawlProgress crawl={crawl} />
-        {renderTab && <RenderProgress render={render} />}
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {SITE_ISSUE_SEVERITIES.map((sev) => (
@@ -463,8 +370,6 @@ export default function TechnicalSeoPage() {
         </div>
 
         {(problem || error) && <p className="text-sm text-bad">{problem ?? error}</p>}
-        {crawl.note && !running && !renderTab && <p className="text-xs text-faint">{crawl.note}</p>}
-        {render.note && !running && renderTab && <p className="text-xs text-faint">{render.note}</p>}
 
         {loading ? (
           <Spinner />
@@ -529,8 +434,8 @@ function Freshness({
   } else {
     const how =
       tab === "desktop"
-        ? "Desktop rendering loads each page in a real browser as Googlebot and compares it with the raw HTML."
-        : "Mobile rendering loads each page at phone width as Googlebot smartphone and compares it with the desktop render and the raw HTML.";
+        ? "The daily crawl loads pages that need JavaScript in a real browser, plus a sample of the most important pages as Googlebot, and compares them with the raw HTML."
+        : "The daily crawl loads a sample of the most important pages at phone width as Googlebot smartphone and compares them with the desktop render and the raw HTML.";
     const count = s
       ? `${s.renderedPages} of ${s.eligiblePages} page${s.eligiblePages === 1 ? "" : "s"} rendered` +
         (s.lastRenderedAt ? `, last ${formatRelative(s.lastRenderedAt)}` : "") +
@@ -538,128 +443,11 @@ function Freshness({
         "."
       : "";
     text = `${how} ${count}`.trim();
-    if (!render.canRender) text += " Rendering runs in the Meelu app.";
   }
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <span className="text-xs text-sub">{text}</span>
       <span className="text-xs text-faint">Turn-downs stay turned down between runs.</span>
-    </div>
-  );
-}
-
-function RerenderAsk({
-  render,
-  onRender,
-  onSkip,
-  onCancel,
-}: {
-  render: Render;
-  onRender: (opts: { limit?: number; url?: string }) => void;
-  onSkip: () => void;
-  onCancel: () => void;
-}) {
-  const [limit, setLimit] = useState("");
-  const [url, setUrl] = useState("");
-  const s = render.status;
-  const device = render.device === "mobile" ? "Googlebot smartphone" : "Googlebot";
-  const onlyUrl = url.trim();
-  const cap = Number(limit);
-  const opts = {
-    ...(onlyUrl ? { url: onlyUrl } : {}),
-    ...(!onlyUrl && Number.isFinite(cap) && cap > 0 ? { limit: Math.floor(cap) } : {}),
-  };
-  const yes = onlyUrl
-    ? "Yes — render that page, then check"
-    : opts.limit
-      ? `Yes — render up to ${opts.limit} pages, then check`
-      : "Yes — render again, then check";
-  const rendered = s?.renderedPages ?? 0;
-  const meta = rendered
-    ? `${rendered} page${rendered === 1 ? "" : "s"} rendered${s?.lastRenderedAt ? ` ${formatRelative(s.lastRenderedAt)}` : ""}` +
-      (s && s.pendingPages > 0
-        ? `, ${s.pendingPages} page${s.pendingPages === 1 ? "" : "s"} changed since the last render.`
-        : ". Nothing has changed since the last render.")
-    : "Nothing has been rendered on this device yet — the checks would have nothing to run on.";
-  return (
-    <div className="space-y-2.5 rounded-xl border border-accent/30 bg-accent-soft p-3">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-accent">
-        Render the pages again?
-      </p>
-      <p className="text-sm text-ink">
-        Rendering loads each page in a real browser as {device} and takes a few seconds per page.
-        Use the last render if the website has not changed since.
-      </p>
-      <p className="text-xs text-faint">{meta}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="Only this page (paste a URL)"
-          className="min-w-64 flex-1 rounded-lg border border-edge2 bg-panel py-1.5 px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
-        />
-        <input
-          value={limit}
-          onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))}
-          inputMode="numeric"
-          placeholder="Up to N pages"
-          disabled={!!onlyUrl}
-          className="w-36 rounded-lg border border-edge2 bg-panel py-1.5 px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none disabled:opacity-50"
-        />
-      </div>
-      <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" onClick={() => onRender(opts)}>
-          {yes}
-        </Button>
-        <Button size="sm" variant="outline" onClick={onSkip} disabled={!rendered}>
-          No — check the pages already rendered
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>
-          Not now
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function RecrawlAsk({
-  lastCrawledAt,
-  pages,
-  onCrawl,
-  onSkip,
-  onCancel,
-}: {
-  lastCrawledAt: string | null;
-  pages: number;
-  onCrawl: () => void;
-  onSkip: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <div className="space-y-2.5 rounded-xl border border-accent/30 bg-accent-soft p-3">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-accent">
-        Has the website changed?
-      </p>
-      <p className="text-sm text-ink">
-        Have you changed the website since it was last read? Reading it again takes a while — it
-        fetches every page — so it is only worth doing if something has actually changed.
-      </p>
-      <p className="text-xs text-faint">
-        {lastCrawledAt
-          ? `${pages} page${pages === 1 ? "" : "s"} on record, last read ${formatRelative(lastCrawledAt)}.`
-          : "Nothing has been read from this website yet — the checks would have nothing to run on."}
-      </p>
-      <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" onClick={onCrawl}>
-          Yes — read the site again, then check
-        </Button>
-        <Button size="sm" variant="outline" onClick={onSkip} disabled={!lastCrawledAt}>
-          No — check the pages already read
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>
-          Not now
-        </Button>
-      </div>
     </div>
   );
 }

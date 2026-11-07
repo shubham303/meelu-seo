@@ -1,9 +1,3 @@
-/**
- * Works out whether a box holds a URL to fetch or text to compare, so the
- * visitor does not have to tell us. Deliberately stricter than the audit tool's
- * parser: "Ltd. Sales fell 3.4%" contains dots too, and guessing wrong there
- * would send a sentence off to be fetched.
- */
 const URL_SHAPE =
   /^(https?:\/\/)?[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(:\d{2,5})?([/?#]\S*)?$/i;
 

@@ -16,10 +16,8 @@ export type PostMeta = {
   slug: string;
   title: string;
   description: string;
-  /** Shorter forms for the <title> and meta description; fall back to title and description. */
   metaTitle: string;
   metaDescription: string;
-  /** First image in the post, as a site-relative path, if there is one. */
   image: string | null;
   date: string;
   tags: string[];
@@ -32,10 +30,6 @@ export type Post = PostMeta & {
 const postsDir = path.join(process.cwd(), "content", "blog");
 const publicDir = path.join(process.cwd(), "public");
 
-/**
- * Give every image that lives in /public its width and height so the browser can
- * reserve the space before the file arrives, and lazy-load everything below the fold.
- */
 function rehypeImageDimensions() {
   return (tree: Root) => {
     visit(tree, "element", (node: Element) => {
@@ -91,7 +85,7 @@ export function listPosts(): PostMeta[] {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-export const CASE_STUDY_TAG = "case-study";
+const CASE_STUDY_TAG = "case-study";
 
 export function listCaseStudies(): PostMeta[] {
   return listPosts().filter((post) => post.tags.includes(CASE_STUDY_TAG));
@@ -128,7 +122,6 @@ export function getAdjacentPosts(slug: string): {
   const index = posts.findIndex((p) => p.slug === slug);
   if (index === -1) return { prev: null, next: null };
   return {
-    // posts are sorted newest-first: "next" is the newer post, "prev" the older
     next: index > 0 ? posts[index - 1] : null,
     prev: index < posts.length - 1 ? posts[index + 1] : null,
   };

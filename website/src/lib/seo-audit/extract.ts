@@ -39,10 +39,6 @@ function ldProps(node: Record<string, Json>): { keys: number; props: string[] } 
   };
 }
 
-/**
- * Google measures titles in pixels, not characters, so a title of capitals is
- * cut off long before one of the same length in narrow letters.
- */
 function titlePixels(title: string | null): number | null {
   if (!title) return null;
   let px = 0;
@@ -164,7 +160,6 @@ export function extract(html: string, url: string): Facts {
         }
       }
     } catch {
-      // Malformed JSON-LD is itself reported by the structured-data checks.
     }
   });
 
@@ -204,10 +199,6 @@ export function extract(html: string, url: string): Facts {
     });
   });
 
-  // The same block splitter the content tools read a page with, so "the
-  // readable text of this page" means one thing across the site. The audit
-  // keeps its own markers on the front of each line because a person reading
-  // the extract wants to see which lines were headings.
   const bodyText = splitBlocks(html)
     .blocks.map((block) => {
       if (block.kind === "heading") return `${"#".repeat(block.level ?? 1)} ${block.text}`;

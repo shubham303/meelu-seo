@@ -58,7 +58,6 @@ export async function runAudit(
     notes,
   } = outcome.crawl;
 
-  // Two extra requests that catch the most common duplicate-content fault.
   let httpRedirects: boolean | null = null;
   let hostVariantRedirects: boolean | null = null;
   let hostVariantUrl: string | null = null;
@@ -81,7 +80,6 @@ export async function runAudit(
     }
   }
 
-  // The link graph is only worth reading when the whole crawl finished.
   const complete = !hitCap && !signal?.aborted;
   for (const page of pages) {
     if (!isOk(page)) continue;
@@ -139,7 +137,6 @@ export async function runAudit(
     hostVariantRedirects,
     hostVariantUrl,
   }).filter(
-    // A one-page audit never looked for a sitemap, so it cannot report on one.
     (finding) =>
       scope !== "page" ||
       !["sitemap-missing", "sitemap-not-at-standard-url"].includes(finding.id),
@@ -163,7 +160,6 @@ export async function runAudit(
     else sitePenalty += SEVERITY_WEIGHT[finding.severity];
   }
   const pagesCrawled = pages.length;
-  // Page faults are averaged over the pages read; site-wide ones are counted once.
   const score = Math.max(
     0,
     Math.min(
@@ -214,7 +210,6 @@ export async function runAudit(
   return { ok: true, result };
 }
 
-/** The rules carry a test function and gating flags the browser has no use for. */
 function describe(check: PageCheck): Check {
   return {
     id: check.id,
@@ -265,7 +260,6 @@ export type SlimPage = Pick<Page, (typeof PAGE_FIELDS_FOR_TABLE)[number]> & {
 
 export type SlimResult = Omit<AuditResult, "pages"> & { pages: SlimPage[] };
 
-/** Body text and full link lists are worth megabytes and no use in the browser. */
 export function slimResult(result: AuditResult): SlimResult {
   return {
     ...result,

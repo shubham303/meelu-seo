@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { refuseOnWeb, streamTurn, usePinnedSite, type RunningTurn } from "@/components/agent";
+import { streamTurn, usePinnedSite, type RunningTurn } from "@/components/agent";
 import type { PieceForm } from "./use-autosave";
 
 export interface AgentReply {
@@ -58,7 +58,6 @@ export function useAgent(
 
   const run = useCallback(
     async (message: string, options: Progress = {}): Promise<AgentReply | null> => {
-      if (refuseOnWeb("content-draft turn")) return null;
       setError(null);
       setBusy(true);
       const turn = streamTurn({

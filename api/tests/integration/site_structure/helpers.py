@@ -133,7 +133,9 @@ async def workspace_table(
 async def prepare_site(client, email, domain, pages):
     await signup(client, email)
     user_id = await user_id_of(email)
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": "Site"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": "Site"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
     made = await seed_pages(site["id"], user_id, pages)

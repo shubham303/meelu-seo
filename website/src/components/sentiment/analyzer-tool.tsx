@@ -35,7 +35,6 @@ export function ReviewSentimentAnalyzer() {
   const [dragging, setDragging] = useState(false);
   const [text, setText] = useState("");
   const [single, setSingle] = useState<Scored | null>(null);
-  /** Set when the visitor overrides the detection and wants the URL read as words. */
   const [forceText, setForceText] = useState(false);
   const [pagePhase, setPagePhase] = useState<PagePhase>({ kind: "idle" });
   const [columns, setColumns] = useState<{ headers: string[]; textIndex: number } | null>(null);
@@ -43,7 +42,6 @@ export function ReviewSentimentAnalyzer() {
 
   const run = useCallback(async (raw: string, name: string, textColumn?: number) => {
     setPhase({ kind: "scoring" });
-    // Yield once so the spinner paints before the main thread is taken.
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     try {
@@ -109,8 +107,6 @@ export function ReviewSentimentAnalyzer() {
     });
   }
 
-  // A review that happens to mention a website is still a review: detect() only
-  // calls it a URL when the box holds nothing else, whitespace included.
   const detected = detect(text);
   const pastedUrl = !forceText && detected.kind === "url" ? detected.url : null;
 

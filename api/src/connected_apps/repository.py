@@ -22,6 +22,28 @@ class ConnectedAppRepository:
         )
         return [ConnectedAppRecord.model_validate(r) for r in rows]
 
+    async def list_active(
+        self, db: AsyncSession, desk: str, toolkit: str, status: str
+    ) -> list[ConnectedAppRecord]:
+        rows = (
+            (
+                await db.execute(
+                    select(ConnectedApp)
+                    .where(
+                        ConnectedApp.desk == desk,
+                        ConnectedApp.toolkit == toolkit,
+                        ConnectedApp.status == status,
+                        ConnectedApp.site_id.is_not(None),
+                        ConnectedApp.user_id.is_not(None),
+                    )
+                    .order_by(ConnectedApp.seq)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [ConnectedAppRecord.model_validate(r) for r in rows]
+
     async def get(
         self, db: AsyncSession, user_id: str, site_id: str, connected_app_id: str
     ) -> ConnectedAppRecord | None:

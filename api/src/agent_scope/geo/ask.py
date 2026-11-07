@@ -5,7 +5,6 @@ from src.geo.tools import geo_check_queries, geo_remove_queries, geo_save_querie
 
 ASK = AskDesk(
     title="GEO",
-    produces="an answer about whether the site has a page that answers each tracked question, and why AI search may or may not cite it",
     pen="""You can **grow or trim the tracked questions**: geo_save_queries adds or edits them; geo_remove_queries only when the user asks. A variation you propose is a related question (the follow-up, the prerequisite, the comparison), never a rewording.
 
 You can **start checks** with geo_check_queries. A check spends credits. Checks run on the server and take a minute or two; read geo_check afterwards for the outcome.

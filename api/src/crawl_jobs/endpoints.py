@@ -10,22 +10,17 @@ from src.core.pagination import PaginationParams
 from src.core.pagination.utils import get_pagination_params
 from src.crawl_jobs.schemas import (
     CRAWL_JOB_STATUSES,
-    SETTLED_JOB_STATUSES,
     CrawlJobCreateRequest,
     CrawlJobDeleteResponse,
     CrawlJobFilters,
-    CrawlJobHeartbeatResponse,
     CrawlJobListItemResponse,
     CrawlJobListResponse,
-    CrawlJobReapRequest,
-    CrawlJobReapResponse,
     CrawlJobResponse,
     CrawlJobSort,
     CrawlJobStartResponse,
-    CrawlJobUpdateRequest,
-    CrawlPlanResponse,
+    CrawlJobStopRequest,
 )
-from src.crawl_jobs.service import STALE_JOB_MS, crawl_job_service
+from src.crawl_jobs.service import crawl_job_service
 
 router = APIRouter()
 
@@ -81,41 +76,14 @@ async def open_crawl_job(
     started = await crawl_job_service.start(db, ctx.user_id, ctx.site_id, body)
     if not started.started:
         return JSONResponse(
-            {"data": started.model_dump(mode="json", by_alias=True)}, status_code=409
+            {
+                "error": {"message": started.reason},
+                "data": started.model_dump(mode="json", by_alias=True),
+            },
+            status_code=409,
         )
     response.status_code = 202
     return started
-
-
-@router.post("/site/crawl-jobs/reap")
-async def reap_crawl_jobs(
-    body: CrawlJobReapRequest,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
-) -> CrawlJobReapResponse:
-    stale = body.stale_ms
-    reaped = await crawl_job_service.reap(
-        db,
-        [ctx.site_id],
-        stale if stale is not None and (stale == 0 or stale >= 60_000) else STALE_JOB_MS,
-        reason=(
-            "the process running it went away"
-            if stale == 0
-            else "no progress reported — the process running it is gone"
-        ),
-    )
-    return CrawlJobReapResponse(
-        reaped=len(reaped),
-        jobs=[CrawlJobResponse.model_validate(j) for j in reaped],
-        note=(
-            "These crawls had stopped reporting and were cleared. The website is free "
-            "to crawl again — start a new one and it resumes where the dead run left "
-            "off rather than from the first page."
-            if reaped
-            else "Nothing was stuck. Any crawl running for this website is still "
-            "reporting progress."
-        ),
-    )
 
 
 @router.get("/site/crawl-jobs/{job_id}")
@@ -130,33 +98,23 @@ async def get_crawl_job(
 @router.patch("/site/crawl-jobs/{job_id}")
 async def patch_crawl_job(
     job_id: str,
-    body: CrawlJobUpdateRequest,
+    body: CrawlJobStopRequest,
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(any_site),
-) -> CrawlJobResponse | CrawlJobHeartbeatResponse:
-    status = body.status or ""
-
-    if status == "cancelling":
-        stopped = await crawl_job_service.stop(
-            db,
-            ctx.user_id,
-            ctx.site_id,
-            job_id=job_id,
-            reason=body.reason or "stopped by the user",
+) -> CrawlJobResponse:
+    if body.status != "cancelling":
+        raise HTTPException(
+            400,
+            f'Unknown status "{body.status or ""}". A crawl is asked to stop with "cancelling".',
         )
-        return CrawlJobResponse.model_validate(stopped)
-    if status == "running" or body.heartbeat is True:
-        return await crawl_job_service.beat(db, ctx.site_id, job_id, body)
-    if status in SETTLED_JOB_STATUSES:
-        settled = await crawl_job_service.settle(db, ctx.user_id, ctx.site_id, job_id, body)
-        return CrawlJobResponse.model_validate(settled)
-
-    raise HTTPException(
-        400,
-        f'Unknown status "{status}". A crawl reports progress with {{"heartbeat":true}}, '
-        f'finishes with "completed", "cancelled" or "failed", and is asked to stop '
-        f'with "cancelling".',
+    stopped = await crawl_job_service.stop(
+        db,
+        ctx.user_id,
+        ctx.site_id,
+        job_id=job_id,
+        reason=body.reason or "stopped by the user",
     )
+    return CrawlJobResponse.model_validate(stopped)
 
 
 @router.delete("/site/crawl-jobs/{job_id}")
@@ -166,12 +124,3 @@ async def delete_crawl_job(
     ctx: AuthContext = Depends(any_site),
 ) -> CrawlJobDeleteResponse:
     return await crawl_job_service.delete(db, ctx.user_id, ctx.site_id, job_id)
-
-
-@router.post("/site/crawl-jobs/{job_id}/claim")
-async def claim_crawl_job(
-    job_id: str,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
-) -> CrawlPlanResponse:
-    return await crawl_job_service.claim(db, ctx.user_id, ctx.site_id, job_id)

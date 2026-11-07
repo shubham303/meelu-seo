@@ -6,7 +6,6 @@ import {
   TARGET_CHUNK_WORDS,
 } from "./constants";
 
-/** Collapse runs of whitespace but keep paragraph breaks, so offsets stay meaningful. */
 export function normalise(input: string): string {
   return input
     .replace(/\r\n?/g, "\n")
@@ -25,7 +24,6 @@ type Sentence = {
   start: number;
   end: number;
   words: number;
-  /** True when this is the last sentence of its paragraph — a nicer place to cut. */
   endsParagraph: boolean;
 };
 
@@ -60,19 +58,6 @@ function sentences(normalised: string): Sentence[] {
   return out;
 }
 
-/**
- * Cut the text into scoring windows.
- *
- * Window size is the single biggest lever on this classifier's false-positive rate, and
- * we measured it before picking one. Feeding it 40-word windows of hand-written prose,
- * it called 61.7% of them AI. At 100 words that fell to 11.7%, and at 170–220 words to
- * zero — while genuinely generated text scored 100% at every size. Short windows are not
- * a finer-grained reading, they are a noisier one, so we cut at roughly
- * TARGET_CHUNK_WORDS and refuse to score anything under MIN_CHUNK_WORDS on its own.
- *
- * Paragraph ends are preferred break points but not hard ones — a run of short
- * paragraphs is joined rather than scored a fragment at a time.
- */
 export function chunkText(normalised: string): Chunk[] {
   const chunks: Chunk[] = [];
   const all = sentences(normalised);
@@ -93,7 +78,6 @@ export function chunkText(normalised: string): Chunk[] {
   };
 
   for (const sentence of all) {
-    // A single sentence longer than a whole window: emit it in word-sized pieces.
     if (sentence.words > MAX_CHUNK_WORDS) {
       flush();
       const slice = normalised.slice(sentence.start, sentence.end);
@@ -134,8 +118,6 @@ export function chunkText(normalised: string): Chunk[] {
 
   flush();
 
-  // Fold undersized windows into a neighbour rather than scoring a fragment, which is
-  // where this model does most of its false flagging.
   for (let i = chunks.length - 1; i >= 0 && chunks.length > 1; i--) {
     const chunk = chunks[i];
     if (chunk.words >= MIN_CHUNK_WORDS) continue;
@@ -143,7 +125,6 @@ export function chunkText(normalised: string): Chunk[] {
     const prev = i > 0 ? chunks[i - 1] : null;
     const next = i < chunks.length - 1 ? chunks[i + 1] : null;
 
-    // Merge into whichever neighbour is smaller, so windows stay even.
     let into: Chunk | null = null;
     if (prev && next) into = prev.words <= next.words ? prev : next;
     else into = prev ?? next;
@@ -164,9 +145,7 @@ export function chunkText(normalised: string): Chunk[] {
   return chunks;
 }
 
-/** One sentence of the normalised text, with the offsets needed to highlight it. */
 export type SentenceSpan = {
-  /** Position in the document, counted from one. */
   index: number;
   start: number;
   end: number;
@@ -174,13 +153,6 @@ export type SentenceSpan = {
   words: number;
 };
 
-/**
- * The same sentence split the chunker uses, exposed with offsets.
- *
- * The surface signals need to point at the exact sentence that triggered them, and a
- * second, slightly different splitter would put the highlight in a different place from
- * the window it sits inside. One splitter, one set of offsets.
- */
 export function sentenceSpans(normalised: string): SentenceSpan[] {
   const out: SentenceSpan[] = [];
   for (const sentence of sentences(normalised)) {

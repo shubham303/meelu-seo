@@ -30,7 +30,7 @@ RENDER_DEFAULTS: dict[str, Any] = {
 async def seed_renders(site_id: str, user_id: str, renders: list[dict[str, Any]]) -> None:
     from src.core.database import SessionLocal
     from src.core.ids import uid
-    from src.render_jobs.models.site_page_render import SitePageRender
+    from src.page_renders.models.site_page_render import SitePageRender
 
     async with SessionLocal() as db:
         now = datetime.now(UTC)
@@ -193,7 +193,9 @@ def renders(pages: dict[str, str]):
 async def prepare(client, email):
     await signup(client, email)
     user_id = await user_id_of(email)
-    r = await client.post("/api/v1/sites", json={"domain": "spa.example.com", "name": "SPA"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "spa.example.com", "name": "SPA"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
     now = datetime.now(UTC)
@@ -532,7 +534,9 @@ PARITY_MOBILE_KINDS = {
 async def test_v2_measurement_rules(client, email):
     await signup(client, email)
     user_id = await user_id_of(email)
-    r = await client.post("/api/v1/sites", json={"domain": "spa.example.com", "name": "SPA"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "spa.example.com", "name": "SPA"}
+    )
     site = r.json()["data"]
     now = datetime.now(UTC)
     await set_site_facts(
@@ -735,7 +739,13 @@ async def test_thin_content_counts_the_rendered_words_when_a_render_exists(clien
     await seed_renders(
         site["id"],
         user_id,
-        [{"page_id": extra[f"{ORIGIN}/js-article"], "title": "Rendered article", "word_count": 900}],
+        [
+            {
+                "page_id": extra[f"{ORIGIN}/js-article"],
+                "title": "Rendered article",
+                "word_count": 900,
+            }
+        ],
     )
 
     r = await client.post("/api/v1/site/technical-seo/run-audit", json={})

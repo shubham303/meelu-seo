@@ -9,11 +9,15 @@ from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
 from src.llm import request as llm_request
+from src.llm.own_keys import own_key_service
 from src.llm.schemas import (
     LlmCallResponse,
     LlmModelResponse,
     LlmPreferenceResponse,
     LlmPreferenceUpdateRequest,
+    OwnKeysResponse,
+    OwnKeyUpdateRequest,
+    OwnModelResponse,
     Purpose,
 )
 from src.llm.service import anthropic_error, llm_service
@@ -45,6 +49,41 @@ async def update_preference(
     user_id: str = Depends(current_user_id),
 ) -> LlmPreferenceResponse:
     return await llm_service.set_preference(db, user_id, body)
+
+
+@router.get("/llm/own-keys")
+async def get_own_keys(
+    db: AsyncSession = Depends(get_db), user_id: str = Depends(current_user_id)
+) -> OwnKeysResponse:
+    return await own_key_service.describe(db, user_id)
+
+
+@router.put("/llm/own-keys/{provider}")
+async def put_own_key(
+    provider: str,
+    body: OwnKeyUpdateRequest,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(current_user_id),
+) -> OwnKeysResponse:
+    return await own_key_service.save(db, user_id, provider, body)
+
+
+@router.delete("/llm/own-keys/{provider}")
+async def delete_own_key(
+    provider: str,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(current_user_id),
+) -> OwnKeysResponse:
+    return await own_key_service.remove(db, user_id, provider)
+
+
+@router.get("/llm/own-keys/{provider}/models")
+async def list_own_models(
+    provider: str,
+    db: AsyncSession = Depends(get_db),
+    user_id: str = Depends(current_user_id),
+) -> list[OwnModelResponse]:
+    return await own_key_service.models(db, user_id, provider)
 
 
 @router.get("/llm/calls")

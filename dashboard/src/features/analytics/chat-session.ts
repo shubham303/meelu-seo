@@ -59,6 +59,11 @@ export function openChatSession(chatId: string | undefined, siteId: string | nul
   return session;
 }
 
+export function closeChatSession(chatId: string): void {
+  sessions.get(chatId)?.stop();
+  sessions.delete(chatId);
+}
+
 export class ChatSession {
   private state: ChatState = {
     chat: null,

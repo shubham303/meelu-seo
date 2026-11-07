@@ -1,8 +1,6 @@
 import { PAGE_CHECKS } from "./checks";
 import type { Category, Check, Severity } from "./types";
 
-/** Site-wide checks are generated from what the crawl found, so the list of
- *  them is written out here for the page that documents the tool. */
 const SITE_CHECKS: Check[] = [
   {
     id: "robots-missing",
@@ -96,7 +94,7 @@ const SITE_CHECKS: Check[] = [
 
 export type CatalogEntry = Check & { scope: "page" | "site" };
 
-export const CHECK_CATALOG: CatalogEntry[] = [
+const CHECK_CATALOG: CatalogEntry[] = [
   ...PAGE_CHECKS.map(({ id, label, severity, category, why, fix }) => ({
     id,
     label,
@@ -111,7 +109,7 @@ export const CHECK_CATALOG: CatalogEntry[] = [
 
 export const CHECK_TOTAL = CHECK_CATALOG.length;
 
-export const CATEGORY_ORDER: Category[] = [
+const CATEGORY_ORDER: Category[] = [
   "crawlability",
   "indexability",
   "metadata",

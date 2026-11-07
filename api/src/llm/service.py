@@ -19,6 +19,7 @@ from src.credits.limiter import PaidCallsBusyError, paid_calls
 from src.credits.service import InsufficientCreditsError, credit_service
 from src.llm import request as llm_request
 from src.llm.catalog import model_catalog
+from src.llm.own_keys import OWN_MODEL_PREFIX, PROVIDER_LABEL, own_key_service, parse_own_model
 from src.llm.repositories.calls import llm_calls
 from src.llm.repositories.preferences import llm_preferences
 from src.llm.schemas import (
@@ -78,15 +79,37 @@ class LlmService:
 
     async def preference(self, db: AsyncSession, user_id: str) -> LlmPreferenceResponse:
         chosen = await llm_preferences.get(db, user_id)
-        return LlmPreferenceResponse(default_model=chosen or settings.llm_default_model)
+        own = parse_own_model(chosen)
+        if chosen and (own is None or await own_key_service.key(db, user_id, own[0]) is not None):
+            return LlmPreferenceResponse(default_model=chosen)
+        first = await own_key_service.first_key(db, user_id)
+        if first is not None:
+            return LlmPreferenceResponse(
+                default_model=f"{OWN_MODEL_PREFIX}{first.provider}/{first.default_model}"
+            )
+        return LlmPreferenceResponse(default_model=settings.llm_default_model)
 
     async def set_preference(
         self, db: AsyncSession, user_id: str, body: LlmPreferenceUpdateRequest
     ) -> LlmPreferenceResponse:
-        if await model_catalog.get(body.default_model) is None:
+        own = parse_own_model(body.default_model)
+        if own is not None:
+            if await own_key_service.key(db, user_id, own[0]) is None:
+                raise HTTPException(
+                    400, f"No {PROVIDER_LABEL[own[0]]} key is saved for the model {own[1]}."
+                )
+        elif body.default_model.startswith(OWN_MODEL_PREFIX):
+            raise HTTPException(400, f"{body.default_model} is not a model on your own key.")
+        elif await model_catalog.get(body.default_model) is None:
             raise HTTPException(400, f"Meelu does not offer the model {body.default_model}.")
         await llm_preferences.upsert(db, user_id, body.default_model)
         return LlmPreferenceResponse(default_model=body.default_model)
+
+    async def _meelu_default(self, db: AsyncSession, user_id: str) -> str:
+        chosen = await llm_preferences.get(db, user_id)
+        if chosen and not chosen.startswith(OWN_MODEL_PREFIX):
+            return chosen
+        return settings.llm_default_model
 
     async def list_calls(
         self, db: AsyncSession, user_id: str, model: str | None, paging: PaginationParams
@@ -106,7 +129,7 @@ class LlmService:
         headers: dict[str, str],
         body: dict[str, Any],
     ) -> Response:
-        model_id = body.get("model") or (await self.preference(db, user_id)).default_model
+        model_id = body.get("model") or await self._meelu_default(db, user_id)
         if not isinstance(model_id, str):
             return anthropic_error(400, "invalid_request_error", "model must be a string.")
         try:

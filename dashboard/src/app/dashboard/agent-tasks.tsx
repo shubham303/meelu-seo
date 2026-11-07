@@ -22,79 +22,40 @@ import {
   X,
 } from "lucide-react";
 import { gsap, useGSAP } from "@/components/animate";
-import { IconButton } from "@/components/ui";
-import { currentSiteId, GLOBAL } from "@/lib/current-site";
+import { ConfirmDelete, IconButton } from "@/components/ui";
+import { currentSiteId } from "@/lib/current-site";
 import { useApi, useCurrentSite } from "@/lib/use-api";
-import { useIsApp } from "@/lib/use-app-mode";
 import { useSession } from "@/lib/session";
 import { formatRelative } from "@/lib/utils";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import { taskModel } from "@/features/llm-models/models";
-import { RunRail, useAgentRunsOptional } from "@/components/agent/run-rail";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
-import { ChartFrame } from "@/components/agent/chart-frame";
+import { ChartFrame } from "@/components/chart-frame";
 import { PermissionPrompt } from "@/components/agent/permission-prompt";
 import type { UserPromptSurface } from "@/features/user-prompts/api";
 import { UserPromptEditor } from "@/features/user-prompts/prompt-editor";
-import { dropChat, loadChat, loadTasks, saveChat, saveTasks, taskDraftKey } from "./agent-task-store";
+import { bridge } from "@/components/agent/bridge";
+import {
+  createTask,
+  dropTask,
+  loadChat,
+  loadTasks,
+  rememberCreate,
+  saveChat,
+  taskDraftKey,
+  updateTaskStatus,
+  type StoredChat,
+} from "./agent-task-store";
 
-declare global {
-  interface Window {
-    meeluAgent?: {
-      runTurn: (payload: {
-        action: string;
-        siteId: string | null;
-        message: string;
-        sessionId?: string;
-        form: Record<string, string | undefined>;
-        params?: Record<string, string>;
-        files?: Array<{ name: string; type: string; data: string }>;
-        model?: string;
-        history?: Array<{ role: "user" | "assistant"; text: string }>;
-      }) => Promise<{ turnId?: string; error?: string }>;
-      onEvent: (
-        cb: (m: { turnId: string; event: string; data: Record<string, unknown> }) => void,
-      ) => () => void;
-      abort: (turnId: string) => void;
-      sessionUsage?: () => Promise<{
-        tokens: number;
-        inputTokens: number;
-        outputTokens: number;
-        costUsd: number;
-        turns: number;
-        startedAt: number;
-      }>;
-      respondPermission?: (
-        requestId: string,
-        decision: "allow" | "always" | "full" | "deny",
-      ) => Promise<{ ok?: boolean; error?: string }>;
-      getConnectors?: () => Promise<ConnectorsView | { error: string }>;
-      removeConnector?: (provider: string) => Promise<ConnectorsView | { error: string }>;
-      connectGsc?: () => Promise<ConnectorsView | { error: string }>;
-      connectGa4?: () => Promise<ConnectorsView | { error: string }>;
-      connectGbp?: () => Promise<{ ok?: true; error?: string }>;
-      getOwnKeys?: () => Promise<OwnKeysView | { error: string }>;
-      saveOwnAnthropic?: (payload: {
-        apiKey?: string;
-        defaultModel?: string;
-      }) => Promise<OwnKeysView | { error: string }>;
-      ownModels?: () => Promise<{ models: OwnModel[] } | { error: string }>;
-      saveTextFile?: (params: {
-        name: string;
-        content: string;
-      }) => Promise<{ ok?: true; canceled?: true; path?: string } | { error: string }>;
-    };
-  }
+export type OwnKeyProvider = "anthropic" | "openrouter";
+
+interface OwnKeyState {
+  saved: boolean;
+  preview: string | null;
+  defaultModel: string;
 }
 
-export type ConnectorsView = Record<
-  string,
-  { fields: Record<string, string>; updatedAt: string | null }
->;
-
-export interface OwnKeysView {
-  anthropic: { saved: boolean; defaultModel: string };
-}
+export type OwnKeysView = Record<OwnKeyProvider, OwnKeyState>;
 
 export interface OwnModel {
   id: string;
@@ -149,7 +110,6 @@ export function useAgentTasks(): AgentTasksApi {
 }
 
 export function AgentTasksProvider({ children }: { children: ReactNode }) {
-  const isApp = useIsApp();
   const [tasks, setTasks] = useState<AgentTask[]>([]);
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -164,24 +124,33 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isApp || !userId || restoredFor === userId) return;
-    const restored = loadTasks<AgentTask>(userId).map((t) => ({
-      ...t,
-      status: t.status === "running" ? ("idle" as const) : t.status,
-    }));
-    setTasks((prev) => {
-      const fresh = prev.filter((t) => !restored.some((r) => r.id === t.id));
-      const next = [...restored, ...fresh];
-      tasksRef.current = next;
-      return next;
-    });
-    setRestoredFor(userId);
-  }, [isApp, userId, restoredFor]);
-
-  useEffect(() => {
-    if (!userId || restoredFor !== userId) return;
-    saveTasks(userId, tasks);
-  }, [tasks, userId, restoredFor]);
+    if (!userId || restoredFor === userId) return;
+    let cancelled = false;
+    loadTasks()
+      .then((stored) => {
+        if (cancelled) return;
+        const restored = stored.map((t) => ({
+          ...t,
+          suggestions: t.suggestions as PromptChip[] | undefined,
+          promptSurface: t.promptSurface as UserPromptSurface | undefined,
+          autoStart: undefined,
+          status: t.status === "running" ? ("idle" as const) : t.status,
+        }));
+        setTasks((prev) => {
+          const fresh = prev.filter((t) => !restored.some((r) => r.id === t.id));
+          const next = [...restored, ...fresh];
+          tasksRef.current = next;
+          return next;
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setRestoredFor(userId);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, restoredFor]);
 
   const { data: sites } = useApi<Array<{ id: string; name: string }>>("/api/v1/sites?page_size=100");
   const siteName = useCallback(
@@ -191,19 +160,12 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
 
   const launchTask = useCallback(
     (init: AgentTaskInit): string => {
-      if (!isApp) {
-        if (process.env.NODE_ENV !== "production") {
-          console.warn(
-            `launchTask("${init.title}") was called on the web. The web frontend has no ` +
-              "agent harness by design — gate the affordance that called this on useIsApp().",
-          );
-        }
-        return "";
-      }
       const id = crypto.randomUUID();
       const site = currentSiteId();
       const { onCreated, onWrote, getDraft, ...fields } = init;
       hooksRef.current.set(id, { onCreated, onWrote, getDraft });
+      const siteId = init.global || !site ? null : site;
+      rememberCreate(id, createTask({ ...fields, id, siteId }));
       setTasks((prev) => {
         const next = [
           ...prev,
@@ -211,7 +173,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
             ...fields,
             id,
             createdAt: Date.now(),
-            siteId: init.global || !site || site === GLOBAL ? null : site,
+            siteId,
             status: "idle" as const,
           },
         ];
@@ -223,7 +185,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
       setLastTaskId(id);
       return id;
     },
-    [isApp],
+    [],
   );
   const openTask = useCallback((id: string) => {
     setInstantId(null);
@@ -243,14 +205,13 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     (key: string) => tasksRef.current.findLast((t) => t.key === key)?.id ?? null,
     [],
   );
-  const setTaskStatus = useCallback(
-    (id: string, status: AgentTaskStatus) =>
-      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t))),
-    [],
-  );
+  const setTaskStatus = useCallback((id: string, status: AgentTaskStatus) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+    void updateTaskStatus(id, status).catch(() => {});
+  }, []);
   const removeTask = useCallback((id: string) => {
     hooksRef.current.delete(id);
-    if (userId) dropChat(userId, id);
+    void dropTask(id).catch(() => {});
     setTasks((prev) => {
       const next = prev.filter((t) => t.id !== id);
       tasksRef.current = next;
@@ -258,10 +219,9 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     });
     setOpenTaskId((prev) => (prev === id ? null : prev));
     setLastTaskId((prev) => (prev === id ? null : prev));
-  }, [userId]);
+  }, []);
 
-  const site = useCurrentSite();
-  const here = site === GLOBAL ? null : site;
+  const here = useCurrentSite();
   const mine = useMemo(
     () => tasks.filter((t) => t.siteId === null || t.siteId === here),
     [tasks, here],
@@ -279,13 +239,14 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     [mine],
   );
 
-  const rail = useAgentRunsOptional();
-  const liveRuns = (rail?.runs ?? []).filter(
-    (r) => r.status === "running" || r.status === "waiting",
-  ).length;
-  const needsYes = rail?.needsYes.length ?? 0;
-  const anyRunning = mine.some((t) => t.status === "running") || liveRuns > 0;
-  const dockCount = mine.length + liveRuns;
+  const anyRunning = mine.some((t) => t.status === "running");
+
+  const deleteTab = (id: string) => {
+    const at = mine.findIndex((t) => t.id === id);
+    const neighbour = mine[at + 1] ?? mine[at - 1];
+    removeTask(id);
+    if (openTaskId === id && neighbour) switchTask(neighbour.id);
+  };
 
   const api = useMemo(
     () => ({
@@ -303,8 +264,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     <AgentTasksContext.Provider value={api}>
       {children}
 
-      {isApp &&
-        tasks.map((task) => (
+      {tasks.map((task) => (
         <AgentTaskChat
           key={task.id}
           taskId={task.id}
@@ -329,6 +289,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
               tasks={mine}
               activeId={task.id}
               onPick={switchTask}
+              onDelete={deleteTab}
               onShowAll={() => {
                 setInstantId(null);
                 setOpenTaskId(null);
@@ -350,7 +311,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
         />
         ))}
 
-      {isApp && dockCount > 0 && (
+      {mine.length > 0 && (
         <button
           type="button"
           onClick={() => setListOpen(true)}
@@ -358,20 +319,13 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
         >
           <ListTodo size={15} className="text-accent" />
           <span className="text-sm font-medium text-ink">Tasks</span>
-          <span className="text-xs text-faint">{dockCount}</span>
-          {needsYes > 0 ? (
-            <span className="rounded-full bg-warn/15 px-1.5 py-px text-[10px] font-medium text-warn">
-              {needsYes} needs you
-            </span>
-          ) : (
-            anyRunning && (
-              <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden />
-            )
+          <span className="text-xs text-faint">{mine.length}</span>
+          {anyRunning && (
+            <span className="h-2 w-2 rounded-full bg-accent animate-pulse" aria-hidden />
           )}
         </button>
       )}
 
-      {isApp && (
       <TasksSheet
         open={listOpen}
         onClose={() => setListOpen(false)}
@@ -385,9 +339,8 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
         }}
         onRemoveTask={removeTask}
       />
-      )}
 
-      {isApp && lastTaskId !== null && mineIds.has(lastTaskId) && openTaskId === null && !listOpen && (
+      {lastTaskId !== null && mineIds.has(lastTaskId) && openTaskId === null && !listOpen && (
         <button
           type="button"
           onClick={() => {
@@ -429,14 +382,17 @@ function TaskTabs({
   tasks,
   activeId,
   onPick,
+  onDelete,
   onShowAll,
 }: {
   tasks: AgentTask[];
   activeId: string;
   onPick: (id: string) => void;
+  onDelete: (id: string) => void;
   onShowAll: () => void;
 }) {
-  const activeRef = useRef<HTMLButtonElement>(null);
+  const activeRef = useRef<HTMLDivElement>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [activeId]);
@@ -448,28 +404,49 @@ function TaskTabs({
         {tasks.map((task) => {
           const active = task.id === activeId;
           return (
-            <button
+            <div
               key={task.id}
               ref={active ? activeRef : undefined}
-              type="button"
-              onClick={() => !active && onPick(task.id)}
-              aria-current={active ? "true" : undefined}
-              title={`${task.title} · ${STATUS_LABEL[task.status]}`}
-              className={`flex max-w-48 shrink-0 items-center gap-2 rounded-full border px-3 py-1 text-xs transition-colors ${
+              className={`flex max-w-48 shrink-0 items-center gap-1 rounded-full border py-1 pl-3 pr-1.5 text-xs transition-colors ${
                 active
                   ? "border-accent/50 bg-accent-soft text-accent"
-                  : "border-edge bg-panel2/50 text-sub hover:border-accent/50 hover:text-ink cursor-pointer"
+                  : "border-edge bg-panel2/50 text-sub hover:border-accent/50 hover:text-ink"
               }`}
             >
-              <StatusSignal status={task.status} />
-              <span className="truncate">{task.title}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => !active && onPick(task.id)}
+                aria-current={active ? "true" : undefined}
+                title={`${task.title} · ${STATUS_LABEL[task.status]}`}
+                className={`flex min-w-0 items-center gap-2 ${active ? "" : "cursor-pointer"}`}
+              >
+                <StatusSignal status={task.status} />
+                <span className="truncate">{task.title}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDeletingId(task.id)}
+                aria-label={`Delete ${task.title}`}
+                title="Delete chat"
+                className="shrink-0 rounded-full p-0.5 text-faint transition-colors hover:text-bad cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            </div>
           );
         })}
       </div>
       <IconButton onClick={onShowAll} aria-label="All tasks" title="All tasks">
         <ListTodo size={14} />
       </IconButton>
+      <ConfirmDelete
+        open={deletingId !== null}
+        what="this chat"
+        onClose={() => setDeletingId(null)}
+        onConfirm={() => {
+          if (deletingId) onDelete(deletingId);
+        }}
+      />
     </div>
   );
 }
@@ -554,8 +531,6 @@ function TasksSheet({
             <X size={16} />
           </IconButton>
         </div>
-
-        <RunRail className="border-b border-edge" onNavigate={close} />
 
         <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
           {tasks.length === 0 && (
@@ -676,18 +651,16 @@ function AgentTaskChat({
   onCreated: () => void | Promise<void>;
   onWrote: (tool: string) => void | Promise<void>;
 }) {
-  const [restored] = useState(() => (userId ? loadChat<ChatItem>(userId, taskId) : null));
-  const [items, setItems] = useState<ChatItem[]>(() =>
-    (restored?.items ?? []).filter((it) => it.kind !== "permission" || it.answered !== undefined),
-  );
+  const [items, setItems] = useState<ChatItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [files, setFiles] = useState<PendingFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(restored?.done ?? false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savingPrompt, setSavingPrompt] = useState<string | null>(null);
-  const sessionRef = useRef<string | null>(restored?.sessionId ?? null);
-  const historyPending = useRef((restored?.items.length ?? 0) > 0);
+  const sessionRef = useRef<string | null>(null);
+  const historyPending = useRef(false);
   const abortRef = useRef<{ abort: () => void } | null>(null);
   const getDraftRef = useRef(getDraft);
   const onWroteRef = useRef(onWrote);
@@ -698,14 +671,34 @@ function AgentTaskChat({
 
   useEffect(() => {
     if (!userId) return;
-    const persist = () => saveChat(userId, taskId, { items, sessionId: sessionRef.current, done });
-    if (!busy) {
-      persist();
-      return;
-    }
-    const t = setTimeout(persist, 1000);
+    let cancelled = false;
+    loadChat<ChatItem>(taskId)
+      .then((restored: StoredChat<ChatItem> | null) => {
+        if (cancelled || !restored) return;
+        const kept = restored.items.filter(
+          (it) => it.kind !== "permission" || it.answered !== undefined,
+        );
+        setItems((prev) => (prev.length > 0 ? prev : kept));
+        setDone((prev) => prev || restored.done);
+        if (!sessionRef.current) sessionRef.current = restored.sessionId;
+        if (kept.length > 0) historyPending.current = true;
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoaded(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, taskId]);
+
+  useEffect(() => {
+    if (!userId || !loaded) return;
+    const persist = () =>
+      void saveChat(taskId, { items, sessionId: sessionRef.current, done }).catch(() => {});
+    const t = setTimeout(persist, busy ? 1000 : 300);
     return () => clearTimeout(t);
-  }, [userId, taskId, items, done, busy]);
+  }, [userId, loaded, taskId, items, done, busy]);
 
   const [closing, setClosing] = useState(false);
   const visible = open || closing;
@@ -850,7 +843,7 @@ function AgentTaskChat({
           : it,
       ),
     );
-    await window.meeluAgent?.respondPermission?.(requestId, decision);
+    await bridge()?.respondPermission(requestId, decision);
   }
 
   async function send(text: string, displayAs?: string) {
@@ -912,13 +905,13 @@ function AgentTaskChat({
     };
 
     try {
-      const bridge = window.meeluAgent;
-      if (!bridge) throw new Error("Agentic tasks run in the Meelu app.");
+      const agent = bridge();
+      if (!agent) throw new Error("The agent is not available here.");
       {
         const action = endpoint.split("/").pop() ?? "";
         await new Promise<void>((resolve, reject) => {
           let turnId: string | null = null;
-          const off = bridge.onEvent((m) => {
+          const off = agent.onEvent((m) => {
             if (turnId === null || m.turnId !== turnId) return;
             handleEvent(m.event, m.data);
             if (m.event === "done") {
@@ -929,12 +922,12 @@ function AgentTaskChat({
           abortRef.current = {
             abort: () => {
               aborted = true;
-              if (turnId) bridge.abort(turnId);
+              if (turnId) agent.abort(turnId);
               off();
               resolve();
             },
           };
-          bridge
+          agent
             .runTurn({
               action,
               siteId,
@@ -949,7 +942,7 @@ function AgentTaskChat({
             .then((res) => {
               if (res.error || !res.turnId) {
                 off();
-                reject(new Error(res.error ?? "The app could not start the task."));
+                reject(new Error(res.error ?? "The agent could not start the task."));
                 return;
               }
               turnId = res.turnId;

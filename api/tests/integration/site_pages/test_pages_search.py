@@ -39,7 +39,7 @@ async def add_chunk(site, page, text, heading_path=None, vector=None):
 
 async def test_search_without_text_is_keyword_listing(client, site):
     await save_pages(
-        client,
+        site,
         [
             {"url": "https://example.com/espresso", "status": 200, "title": "Espresso"},
             {"url": "https://example.com/tea", "status": 200, "title": "Tea"},
@@ -65,9 +65,9 @@ async def test_keyword_search_works_without_models(client, site, monkeypatch):
     monkeypatch.setenv("MEELU_EMBED_DISABLED", "1")
     monkeypatch.setenv("MEELU_RERANK_DISABLED", "1")
     grinders = await save_page(
-        client, url="https://example.com/grinders", status=200, title="Burr grinders"
+        site, url="https://example.com/grinders", status=200, title="Burr grinders"
     )
-    tea = await save_page(client, url="https://example.com/tea", status=200, title="Tea")
+    tea = await save_page(site, url="https://example.com/tea", status=200, title="Tea")
     await add_chunk(site, grinders, "Burr grinders crush beans between two burrs.", "Grinders")
     await add_chunk(site, tea, "Green tea steeps at a lower temperature.", "Tea")
 
@@ -103,7 +103,7 @@ async def test_keyword_search_works_without_models(client, site, monkeypatch):
 async def test_search_from_text_uses_any_term(client, site, monkeypatch):
     monkeypatch.setenv("MEELU_EMBED_DISABLED", "1")
     monkeypatch.setenv("MEELU_RERANK_DISABLED", "1")
-    grinders = await save_page(client, url="https://example.com/grinders", status=200)
+    grinders = await save_page(site, url="https://example.com/grinders", status=200)
     await add_chunk(site, grinders, "Burr grinders crush beans between two burrs.")
 
     passage = "A long paragraph about kettles that also mentions burrs once, nothing else."
@@ -121,7 +121,7 @@ async def test_search_from_text_uses_any_term(client, site, monkeypatch):
 async def test_listing_search_falls_back_to_keyword(client, site, monkeypatch):
     monkeypatch.setenv("MEELU_EMBED_DISABLED", "1")
     monkeypatch.setenv("MEELU_RERANK_DISABLED", "1")
-    grinders = await save_page(client, url="https://example.com/grinders", status=200)
+    grinders = await save_page(site, url="https://example.com/grinders", status=200)
     await add_chunk(site, grinders, "Burr grinders crush beans.", "Grinders")
 
     r = await client.get("/api/v1/site/pages", params={"searchText": "grinders"})
@@ -142,9 +142,9 @@ async def test_hybrid_search_with_models(client, site, monkeypatch):
     monkeypatch.setenv("MEELU_RERANK_DISABLED", "1")
 
     grinders = await save_page(
-        client, url="https://example.com/grinders", status=200, title="Burr grinders"
+        site, url="https://example.com/grinders", status=200, title="Burr grinders"
     )
-    tea = await save_page(client, url="https://example.com/tea", status=200, title="Tea")
+    tea = await save_page(site, url="https://example.com/tea", status=200, title="Tea")
 
     r = await client.post("/api/v1/site/pages/search", json={"text": "burr grinder"})
     body = r.json()["data"]
@@ -187,8 +187,8 @@ async def test_rerank_scores_hits(client, site, monkeypatch):
         pytest.skip("rerank model is not available offline")
     monkeypatch.setenv("MEELU_EMBED_DISABLED", "1")
 
-    grinders = await save_page(client, url="https://example.com/grinders", status=200)
-    kettles = await save_page(client, url="https://example.com/kettles", status=200)
+    grinders = await save_page(site, url="https://example.com/grinders", status=200)
+    kettles = await save_page(site, url="https://example.com/kettles", status=200)
     await add_chunk(site, grinders, "Burr grinders crush coffee beans evenly for espresso.")
     await add_chunk(site, kettles, "Gooseneck kettles pour slowly; grinders are sold separately.")
 

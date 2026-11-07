@@ -16,38 +16,57 @@ const retiredPosts = [
   "small-business-expense-analysis",
 ];
 
+const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.meelu.tech";
+const onDocsHost = [{ type: "host" as const, value: new URL(docsUrl).hostname }];
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.meelu.tech";
+const docsPage = "/docs/:path((?!screens/).*)";
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  allowedDevOrigins: ["docs.localhost"],
   experimental: {
-    // Tailwind keeps the stylesheet small, so ship it inside the HTML and skip
-    // the render-blocking request that was delaying the hero heading.
     inlineCss: true,
     globalNotFound: true,
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: onDocsHost, destination: "/docs/" },
+        { source: "/robots.txt", has: onDocsHost, destination: "/docs/robots.txt" },
+        { source: "/sitemap.xml", has: onDocsHost, destination: "/docs/sitemap.xml" },
+        {
+          source: "/:path((?!_next/|api/|docs/|icon|apple-icon|favicon|manifest|opengraph-image|twitter-image)[^.]*)",
+          has: onDocsHost,
+          destination: "/docs/:path",
+        },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async redirects() {
-    // The site lives on the bare host (site.url, canonicals and the sitemap all
-    // say so). Send www there path for path so the two never split links,
-    // crawls or ranking between them.
     return [
+      { source: "/docs/self-hosting", destination: `${siteUrl}/pricing`, permanent: true },
+      { source: "/self-hosting", has: onDocsHost, destination: `${siteUrl}/pricing`, permanent: true },
+      { source: "/docs", has: onDocsHost, destination: "/", permanent: true },
+      { source: docsPage, has: onDocsHost, destination: "/:path", permanent: true },
+      { source: "/docs", missing: onDocsHost, destination: docsUrl, permanent: true },
+      { source: docsPage, missing: onDocsHost, destination: `${docsUrl}/:path`, permanent: true },
       {
         source: "/:path*",
-        has: [{ type: "host", value: "www.meelu.tech" }],
-        destination: "https://meelu.tech/:path*",
+        has: [{ type: "host", value: "meelu.tech" }],
+        destination: "https://www.meelu.tech/:path*",
         permanent: true,
       },
-      // The per-dataset walkthroughs were folded into one guide. Send their
-      // links and rankings there rather than to a 404.
       ...retiredPosts.map((slug) => ({
         source: `/blog/${slug}`,
         destination: "/blog/analyze-tabular-data-with-meelu-analytics-mcp",
         permanent: true,
       })),
-      // The open source pages were folded into the same guide, which links
-      // to the repository for setup.
       {
-        source: "/docs/self-hosting",
-        destination: "/pricing",
-        permanent: true,
+        source: "/download",
+        destination: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://app.meelu.tech"}/signup`,
+        permanent: false,
       },
       {
         source: "/open-source/:path*",

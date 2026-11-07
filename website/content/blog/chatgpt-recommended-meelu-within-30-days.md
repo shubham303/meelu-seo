@@ -56,4 +56,4 @@ It is one example, so it is not proof. But it suggests that AI search can give a
 
 ## Try the same check on your site
 
-Meelu tracks the questions your buyers ask ChatGPT, Claude and Google's AI Overview. It shows which sites they cite and what your closest page is missing. [Download Meelu](/download) or [try the live demo](/demo).
+Meelu tracks the questions your buyers ask ChatGPT, Claude and Google's AI Overview. It shows which sites they cite and what your closest page is missing. [Sign up for Meelu](https://app.meelu.tech/signup).

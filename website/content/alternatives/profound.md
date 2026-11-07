@@ -15,7 +15,7 @@ faq:
   - question: "How much does Profound cost?"
     answer: "Profound does not publish a price for brands. Its Enterprise plan is sold through a demo. It offers a free 7-day trial with 50 prompts a day across ChatGPT, Gemini and Google AI Overviews."
   - question: "How much does Meelu cost?"
-    answer: "0.5 credits (50 US cents) a day per website, about $15 a month, plus the AI answers and data each check uses, at cost. Your first website is free for the first day."
+    answer: "0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus the AI answers and data each check uses, at cost. Your first website is free for the first day."
 ---
 
 ## The short answer
@@ -31,14 +31,14 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 | | Meelu | Profound |
 | --- | --- | --- |
 | Built for | Founders and small SaaS teams | Enterprise marketing, AEO and PR teams |
-| How you buy | Download and start | Free 7-day trial, then a demo for Enterprise |
+| How you buy | Sign up and start | Free 7-day trial, then a demo for Enterprise |
 | AI systems | ChatGPT, Claude, Google's AI Overview | Up to 9 answer engines |
 | Checks your own pages against the question | Yes, point by point | Not listed |
 | AI crawler traffic analytics | No | Yes |
 | Prompt volume data | No | Yes |
 | SEO and content writing | Yes | No |
 | Writes content | Yes, pages for your site, you publish | AI Marketer agents stage content for approval |
-| Starting price | About $15 a month per website, plus usage at cost | Not published |
+| Starting price | About $15 a month for one website, plus usage at cost | Not published |
 
 ## Where Profound is better
 
@@ -48,7 +48,7 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 
 ## Where Meelu is better
 
-- **You can keep going without a sales call.** Download the app, add your site, and run your first check the same day. Your price is public and you pay only for what you use.
+- **You can keep going without a sales call.** Sign up, add your site, and run your first check the same day. Your price is public and you pay only for what you use.
 - **It explains the gap.** Meelu shows which points of the question your page answers and which it misses, quoting the passage it found.
 - **It links AI search to Google rankings.** If your page answers the question but ranks below Google's first page, Meelu says so, because AI search rarely finds it.
 - **The rest of your marketing is in the same app**, from technical SEO to new pages for your site.
@@ -57,4 +57,4 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 
 Profound has no public price for brands. Its pricing page offers an Enterprise plan through a demo and a free 7-day trial with 50 prompts a day across ChatGPT, Gemini and Google AI Overviews. Agencies can buy a self-serve Agency Growth plan.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that 0.25 credits a day, plus the AI answers and search data each check uses, at cost. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. On top of that come the AI answers and search data each check uses, at cost. Your first website is free for the first day.

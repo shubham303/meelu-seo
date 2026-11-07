@@ -1,8 +1,13 @@
-from tests.integration.site_pages.conftest import save_page
+import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
+
+from src.site_pages.schemas import SitePageBatchRequest
+from tests.integration.site_pages.conftest import save_page, save_pages
 
 
 async def test_save_page_normalises_url_and_returns_stage(client, site):
-    page = await save_page(client, url="https://Example.com/Guide/", title="Guide")
+    page = await save_page(site, url="https://Example.com/Guide/", title="Guide")
     assert page["url"] == "https://example.com/Guide"
     assert page["title"] == "Guide"
     assert page["stage"] == "pending"
@@ -10,23 +15,19 @@ async def test_save_page_normalises_url_and_returns_stage(client, site):
     assert "userId" not in page
     assert "seq" not in page
 
-    again = await save_page(client, url="https://example.com/Guide", title="Guide v2")
+    again = await save_page(site, url="https://example.com/Guide", title="Guide v2")
     assert again["id"] == page["id"]
     assert again["title"] == "Guide v2"
 
 
-async def test_save_page_requires_url(client, site):
-    r = await client.post("/api/v1/site/pages", json={"title": "No url"})
-    assert r.status_code == 400
-    assert r.json() == {
-        "error": {
-            "message": "Missing required field(s): SitePageBatchRequest.pages, SitePageCreateRequest.url"
-        }
-    }
+def test_save_page_requires_url():
+    with pytest.raises(ValidationError) as caught:
+        SitePageBatchRequest.model_validate({"pages": [{"title": "No url"}]})
+    assert [e["loc"] for e in caught.value.errors()] == [("pages", 0, "url")]
 
 
 async def test_get_update_delete_page(client, site):
-    page = await save_page(client, url="https://example.com/a", status=200)
+    page = await save_page(site, url="https://example.com/a", status=200)
 
     r = await client.get(f"/api/v1/site/pages/{page['id']}")
     assert r.status_code == 200
@@ -55,7 +56,7 @@ async def test_get_update_delete_page(client, site):
 
 
 async def test_content_hash_change_stamps_content_changed_at(client, site):
-    page = await save_page(client, url="https://example.com/hash", status=200)
+    page = await save_page(site, url="https://example.com/hash", status=200)
     assert "contentChangedAt" not in page
 
     r = await client.patch(f"/api/v1/site/pages/{page['id']}", json={"contentHash": "h1"})
@@ -72,7 +73,7 @@ async def test_content_hash_change_stamps_content_changed_at(client, site):
 
 
 async def test_derived_and_unknown_fields_rejected(client, site):
-    page = await save_page(client, url="https://example.com/derived")
+    page = await save_page(site, url="https://example.com/derived")
 
     r = await client.patch(f"/api/v1/site/pages/{page['id']}", json={"inlinks": 4})
     assert r.status_code == 400
@@ -95,7 +96,7 @@ async def test_derived_and_unknown_fields_rejected(client, site):
 
 
 async def test_by_url(client, site):
-    page = await save_page(client, url="https://example.com/by-url")
+    page = await save_page(site, url="https://example.com/by-url")
 
     r = await client.get("/api/v1/site/pages/by-url", params={"url": "https://example.com/by-url/"})
     assert r.status_code == 200
@@ -113,24 +114,22 @@ async def test_by_url(client, site):
 
 
 async def test_bulk_save_pages(client, site):
-    r = await client.post("/api/v1/site/pages", json={"pages": []})
-    assert r.status_code == 400
-    assert r.json() == {
-        "error": {"message": "Send `pages: [...]` — a crawl batch with no pages writes nothing."}
-    }
-
-    r = await client.post(
-        "/api/v1/site/pages",
-        json={
-            "pages": [
-                {"url": "https://example.com/one/", "status": 200, "contentHash": "a"},
-                {"url": "https://example.com/two", "status": 404, "inlinks": 99, "depth": 7},
-                {"url": "", "status": 200},
-            ]
-        },
+    with pytest.raises(HTTPException) as caught:
+        await save_pages(site, [])
+    assert caught.value.status_code == 400
+    assert (
+        caught.value.detail == "Send `pages: [...]` — a crawl batch with no pages writes nothing."
     )
-    assert r.status_code == 200
-    assert r.json()["data"] == {"pages": 2}
+
+    saved = await save_pages(
+        site,
+        [
+            {"url": "https://example.com/one/", "status": 200, "contentHash": "a"},
+            {"url": "https://example.com/two", "status": 404, "inlinks": 99, "depth": 7},
+            {"url": "", "status": 200},
+        ],
+    )
+    assert saved == {"pages": 2, "versions": 2}
 
     r = await client.get("/api/v1/site/pages/by-url", params={"url": "https://example.com/two"})
     two = r.json()["data"]
@@ -142,18 +141,16 @@ async def test_bulk_save_pages(client, site):
     assert one["contentHash"] == "a"
     stamped = one["contentChangedAt"]
 
-    r = await client.post(
-        "/api/v1/site/pages",
-        json={"pages": [{"url": "https://example.com/one", "status": 200, "contentHash": "a"}]},
+    saved = await save_pages(
+        site, [{"url": "https://example.com/one", "status": 200, "contentHash": "a"}]
     )
-    assert r.json()["data"] == {"pages": 1}
+    assert saved == {"pages": 1, "versions": 0}
     r = await client.get("/api/v1/site/pages/by-url", params={"url": "https://example.com/one"})
     assert r.json()["data"]["contentChangedAt"] == stamped
 
-    r = await client.post(
-        "/api/v1/site/pages",
-        json={"pages": [{"url": "https://example.com/one", "status": 200, "contentHash": "b"}]},
+    saved = await save_pages(
+        site, [{"url": "https://example.com/one", "status": 200, "contentHash": "b"}]
     )
-    assert r.json()["data"] == {"pages": 1}
+    assert saved == {"pages": 1, "versions": 1}
     r = await client.get("/api/v1/site/pages/by-url", params={"url": "https://example.com/one"})
     assert r.json()["data"]["contentChangedAt"] != stamped

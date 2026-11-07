@@ -30,13 +30,6 @@ export interface Competitor {
   createdAt: string;
 }
 
-export interface CompetitorsChange {
-  added: string[];
-  removed: string[];
-  unchanged: string[];
-  competitors: string[];
-}
-
 export interface TrackedKeyword {
   keyword: string;
   position?: number;
@@ -60,7 +53,7 @@ export interface TrackedOverview {
   keywords: TrackedKeyword[];
 }
 
-export interface CompetingPage {
+interface CompetingPage {
   page: string;
   pageId?: string;
   title?: string;
@@ -120,7 +113,7 @@ export interface NearDuplicates {
 
 export type SeoSuggestionState = "open" | "approved" | "rejected" | "done";
 
-export type SeoSuggestionPriority = "p0" | "p1" | "p2" | "p3";
+type SeoSuggestionPriority = "p0" | "p1" | "p2" | "p3";
 
 export interface SeoSuggestion {
   id: string;

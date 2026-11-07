@@ -10,17 +10,17 @@ class AgentContext:
     site_id: str | None
     site_domain: str | None
     site_status: str | None
-    role: str | None
-    schema: str | None
+    role: str
+    schema: str
     api_key: str
 
 
 _current: ContextVar[AgentContext | None] = ContextVar("meelu_agent_context", default=None)
 
 
-def tenant_names(user_id: str, site_id: str) -> tuple[str, str]:
+def tenant_names(user_id: str, site_id: str | None) -> tuple[str, str]:
     base = re.sub(r"[^a-z0-9]", "", user_id.lower())[:20]
-    suffix = hashlib.sha256(f"{user_id}:{site_id}".encode()).hexdigest()[:12]
+    suffix = hashlib.sha256(f"{user_id}:{site_id or 'account'}".encode()).hexdigest()[:12]
     return f"agent_{base}_{suffix}", f"ws_{base}_{suffix}"
 
 
@@ -48,9 +48,9 @@ def require_site() -> AgentContext:
         )
     if ctx.site_status != "active":
         raise ValueError(
-            f"{ctx.site_domain} is paused because the workspace ran out of credits. "
-            "Tell the user to add credits: the website turns back on as soon as they cover "
-            "a day, and a website paused for 30 days is deleted."
+            f"{ctx.site_domain} is paused because the account ran out of credits. "
+            "Tell the user to add credits: every website turns back on as soon as they cover "
+            "a day. Nothing is deleted while paused."
         )
     return ctx
 

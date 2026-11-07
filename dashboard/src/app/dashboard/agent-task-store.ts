@@ -1,9 +1,11 @@
 import { forgetDraftText } from "@/lib/draft-text";
+import { api, apiPaged } from "@/lib/use-api";
 
-const PREFIX = "meelu-agent-tasks";
+const TASKS = "/api/v1/agent/tasks";
 const MAX_TASKS = 30;
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_ITEMS = 300;
+
+export type StoredTaskStatus = "idle" | "running" | "done" | "failed";
 
 export interface StoredChat<Item> {
   items: Item[];
@@ -11,71 +13,129 @@ export interface StoredChat<Item> {
   done: boolean;
 }
 
-function listKey(userId: string): string {
-  return `${PREFIX}:${userId}`;
+export interface StoredTaskFields {
+  id: string;
+  key?: string;
+  title: string;
+  endpoint: string;
+  emptyHint: string;
+  draft: Record<string, string | undefined>;
+  params?: Record<string, string>;
+  suggestions?: unknown[];
+  global?: boolean;
+  autoStart?: string;
+  promptSurface?: string;
+  siteId: string | null;
 }
 
-function chatKey(userId: string, taskId: string): string {
-  return `${PREFIX}:${userId}:${taskId}`;
+interface ServerTask<Item> {
+  id: string;
+  key: string | null;
+  title: string;
+  endpoint: string;
+  emptyHint: string;
+  draft: Record<string, string | undefined> | null;
+  params: Record<string, string> | null;
+  suggestions: unknown[] | null;
+  global: boolean;
+  autoStart: string | null;
+  promptSurface: string | null;
+  siteId: string | null;
+  status: StoredTaskStatus;
+  done: boolean;
+  sessionId: string | null;
+  items?: Item[] | null;
+  createdAt: string;
 }
 
-function read<T>(key: string): T | null {
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
+export interface StoredTask extends StoredTaskFields {
+  createdAt: number;
+  status: StoredTaskStatus;
 }
 
-function write(key: string, value: unknown): void {
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    return;
-  }
+function fromServer(t: ServerTask<unknown>): StoredTask {
+  return {
+    id: t.id,
+    key: t.key ?? undefined,
+    title: t.title,
+    endpoint: t.endpoint,
+    emptyHint: t.emptyHint,
+    draft: t.draft ?? {},
+    params: t.params ?? undefined,
+    suggestions: t.suggestions ?? undefined,
+    global: t.global,
+    autoStart: t.autoStart ?? undefined,
+    promptSurface: t.promptSurface ?? undefined,
+    siteId: t.siteId,
+    status: t.status,
+    createdAt: new Date(t.createdAt).getTime(),
+  };
 }
 
-function remove(key: string): void {
-  try {
-    window.localStorage.removeItem(key);
-  } catch {
-    return;
-  }
+export async function loadTasks(): Promise<StoredTask[]> {
+  const page = await apiPaged<ServerTask<unknown>>(`${TASKS}?page_size=${MAX_TASKS}`);
+  return page.data.map(fromServer).sort((a, b) => a.createdAt - b.createdAt);
 }
 
-export function loadTasks<Task extends { id: string; createdAt: number }>(userId: string): Task[] {
-  const stored = read<Task[]>(listKey(userId));
-  if (!Array.isArray(stored)) return [];
-  const cutoff = Date.now() - MAX_AGE_MS;
-  const kept = stored
-    .filter((t) => typeof t?.id === "string" && t.createdAt >= cutoff)
-    .sort((a, b) => b.createdAt - a.createdAt)
-    .slice(0, MAX_TASKS);
-  const keptIds = new Set(kept.map((t) => t.id));
-  for (const t of stored) if (!keptIds.has(t?.id)) dropChat(userId, t?.id);
-  return kept.reverse();
+export async function createTask(task: StoredTaskFields): Promise<void> {
+  await api(TASKS, {
+    method: "POST",
+    body: {
+      id: task.id,
+      key: task.key ?? null,
+      title: task.title,
+      endpoint: task.endpoint,
+      emptyHint: task.emptyHint,
+      draft: task.draft,
+      params: task.params ?? null,
+      suggestions: task.suggestions ?? null,
+      global: task.global ?? false,
+      autoStart: task.autoStart ?? null,
+      promptSurface: task.promptSurface ?? null,
+      siteId: task.siteId,
+    },
+  });
 }
 
-export function saveTasks<Task extends { createdAt: number }>(userId: string, tasks: Task[]): void {
-  write(listKey(userId), tasks.slice(-MAX_TASKS));
+const pendingCreates = new Map<string, Promise<void>>();
+
+export function rememberCreate(id: string, created: Promise<void>): void {
+  pendingCreates.set(id, created);
+  void created.finally(() => {
+    if (pendingCreates.get(id) === created) pendingCreates.delete(id);
+  });
 }
 
-export function loadChat<Item>(userId: string, taskId: string): StoredChat<Item> | null {
-  const stored = read<StoredChat<Item>>(chatKey(userId, taskId));
-  if (!stored || !Array.isArray(stored.items)) return null;
-  return stored;
+async function afterCreate(id: string): Promise<void> {
+  await pendingCreates.get(id)?.catch(() => {});
 }
 
-export function saveChat<Item>(userId: string, taskId: string, chat: StoredChat<Item>): void {
-  write(chatKey(userId, taskId), { ...chat, items: chat.items.slice(-MAX_ITEMS) });
+export async function updateTaskStatus(id: string, status: StoredTaskStatus): Promise<void> {
+  await afterCreate(id);
+  await api(`${TASKS}/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } });
+}
+
+export async function loadChat<Item>(taskId: string): Promise<StoredChat<Item> | null> {
+  await afterCreate(taskId);
+  const task = await api<ServerTask<Item>>(`${TASKS}/${encodeURIComponent(taskId)}`);
+  if (!Array.isArray(task.items)) return null;
+  return { items: task.items, sessionId: task.sessionId, done: task.done };
+}
+
+export async function saveChat<Item>(taskId: string, chat: StoredChat<Item>): Promise<void> {
+  await afterCreate(taskId);
+  await api(`${TASKS}/${encodeURIComponent(taskId)}`, {
+    method: "PATCH",
+    body: { items: chat.items.slice(-MAX_ITEMS), sessionId: chat.sessionId, done: chat.done },
+  });
 }
 
 export function taskDraftKey(taskId: string): string {
   return `task:${taskId}`;
 }
 
-export function dropChat(userId: string, taskId: string): void {
-  remove(chatKey(userId, taskId));
+export async function dropTask(taskId: string): Promise<void> {
   forgetDraftText(taskDraftKey(taskId));
+  await afterCreate(taskId);
+  await api(`${TASKS}/${encodeURIComponent(taskId)}`, { method: "DELETE" });
 }

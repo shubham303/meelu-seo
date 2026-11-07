@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Sparkles } from "lucide-react";
-import { useIsApp } from "@/lib/use-app-mode";
 import { useAgentTasks } from "../agent-tasks";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 
@@ -14,9 +13,7 @@ export function LinkStrategies({
   title: string;
   strategies: PromptChip[];
 }) {
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
-  if (!isApp) return null;
 
   return (
     <div className="mb-6">

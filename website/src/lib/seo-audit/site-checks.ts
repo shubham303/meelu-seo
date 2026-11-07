@@ -12,7 +12,6 @@ export type SiteInput = {
   sitemapUrlCount: number;
   sitemapAtRoot: boolean;
   aiCrawlers: AiCrawlerVerdict[];
-  /** Null when the variant was not probed. */
   httpRedirects: boolean | null;
   hostVariantRedirects: boolean | null;
   hostVariantUrl: string | null;

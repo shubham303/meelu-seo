@@ -131,7 +131,7 @@ function NoDescription() {
   );
 }
 
-export function SerpDesktopPreview({ page }: { page: SitePage }) {
+function SerpDesktopPreview({ page }: { page: SitePage }) {
   const { trail } = breadcrumb(page.url);
   const title = page.title || page.url;
   const desc = page.metaDescription;
@@ -184,7 +184,7 @@ function MobileDummyResult({ r }: { r: (typeof DUMMY_RESULTS)[number] }) {
   );
 }
 
-export function SerpMobilePreview({ page }: { page: SitePage }) {
+function SerpMobilePreview({ page }: { page: SitePage }) {
   const { host } = breadcrumb(page.url);
   const title = page.title || page.url;
   const desc = page.metaDescription;
@@ -221,7 +221,7 @@ export function SerpMobilePreview({ page }: { page: SitePage }) {
   );
 }
 
-export function WhatsAppPreview({ page }: { page: SitePage }) {
+function WhatsAppPreview({ page }: { page: SitePage }) {
   const [imageFailed, setImageFailed] = useState(false);
   const meta = page.socialMeta ?? {};
   const title = meta["og:title"] ?? meta["twitter:title"] ?? page.title;
@@ -337,7 +337,7 @@ export function LinkPreviews({ page }: { page: SitePage }) {
   );
 }
 
-export function previewIssues(page: SitePage): string[] {
+function previewIssues(page: SitePage): string[] {
   const meta = page.socialMeta ?? {};
   const issues: string[] = [];
   if (!page.title) issues.push("The page has no <title>, so search results fall back to the URL.");

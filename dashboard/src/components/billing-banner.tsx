@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { CreditCard, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui";
-import { api, useCurrentSite } from "@/lib/use-api";
+import { api } from "@/lib/use-api";
 import { formatUsd } from "@/lib/utils";
 import { bridge } from "@/components/agent/bridge";
 import {
   billingBlock,
-  clearBillingBlock,
   resolveBillingBlock,
   setBillingBlock,
   subscribeToBillingBlock,
@@ -22,8 +21,8 @@ interface Balance {
   balanceUsd: number;
 }
 
-interface SiteBilling {
-  status: string;
+interface AccountBilling {
+  status: "active" | "paused";
 }
 
 function usd(value: number | undefined): string | null {
@@ -31,8 +30,8 @@ function usd(value: number | undefined): string | null {
 }
 
 async function resolved(block: BillingBlock): Promise<boolean> {
-  if (block.code === "site_disabled" && block.siteId) {
-    const state = await api<SiteBilling>(`/api/v1/credits/sites/${block.siteId}`);
+  if (block.code === "site_disabled") {
+    const state = await api<AccountBilling>("/api/v1/credits/billing");
     return state.status === "active";
   }
   const balance = await api<Balance>("/api/v1/credits");
@@ -49,7 +48,6 @@ export function BillingBanner() {
     try {
       if (await resolved(block)) resolveBillingBlock();
     } catch {
-      // leave the banner up; the next check decides
     } finally {
       setChecking(false);
     }
@@ -57,18 +55,11 @@ export function BillingBanner() {
 
   useEffect(
     () =>
-      bridge()?.onBillingBlocked?.(({ message }) =>
+      bridge()?.onBillingBlocked(({ message }) =>
         setBillingBlock({ code: "insufficient_credits", message }),
       ),
     [],
   );
-
-  const siteId = useCurrentSite();
-  useEffect(() => {
-    if (block?.code === "site_disabled" && block.siteId && block.siteId !== siteId) {
-      clearBillingBlock("site_disabled");
-    }
-  }, [block, siteId]);
 
   useEffect(() => {
     if (!block) return;
@@ -90,7 +81,7 @@ export function BillingBanner() {
         <div className="min-w-0 flex-1">
           <span className="font-medium">
             {block.code === "site_disabled"
-              ? "This website is paused"
+              ? "Your websites are paused"
               : "Not enough credits"}
           </span>
           <span className="text-sub"> · {block.message}</span>

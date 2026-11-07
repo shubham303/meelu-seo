@@ -15,7 +15,7 @@ faq:
   - question: "How much does Moz Pro cost?"
     answer: "Moz Pro has an entry plan at $49 a month for one website. Standard is $99 a month, or $79 billed yearly, with 3 sites, 300 tracked keywords and 150 AI prompts tracked weekly."
   - question: "How much does Meelu cost?"
-    answer: "0.5 credits (50 US cents) a day per website, about $15 a month, plus AI model calls and data at cost. Your first website is free for the first day."
+    answer: "0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus AI model calls and data at cost. Your first website is free for the first day."
 ---
 
 ## The short answer
@@ -35,8 +35,8 @@ Meelu is for a founder or a small team marketing their own SaaS. It reads your s
 | Technical SEO | Crawl of up to 10,000 pages, with JavaScript rendering checks you can run | Site crawl |
 | AI search (GEO) | ChatGPT, Claude, Google's AI Overview, checked against your pages | 150 prompts weekly on Standard |
 | Content writing | Pages for your site | 2 AI content briefs a month on Standard |
-| Runs as | Desktop app for Mac and Windows | Web app and MozBar extension |
-| Starting price | About $15 a month per website, plus usage at cost | $49 a month |
+| Runs as | Web app, nothing to install | Web app and MozBar extension |
+| Starting price | About $15 a month for one website, plus usage at cost | $49 a month |
 
 ## Where Moz is better
 
@@ -54,4 +54,4 @@ Meelu is for a founder or a small team marketing their own SaaS. It reads your s
 
 Moz Pro has an entry plan at $49 a month for one website. Standard is $99 a month, or $79 a month billed yearly. Extra AI prompts cost $50 per 100.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Your first website is free for the first day.

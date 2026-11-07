@@ -7,10 +7,21 @@ def minimum_balance_micros() -> int:
     return round(settings.credits_minimum_balance_usd * 1_000_000)
 
 
-def site_day_price_micros(earlier_sites: int) -> int:
-    if earlier_sites < settings.credits_full_price_sites:
-        return round(settings.credits_site_daily_usd * 1_000_000)
-    return round(settings.credits_site_daily_discounted_usd * 1_000_000)
+def per_site_day_micros(sites: int) -> int:
+    if sites <= 1:
+        usd = settings.credits_site_daily_usd
+    elif sites <= settings.credits_small_account_max_sites:
+        usd = settings.credits_site_daily_small_account_usd
+    else:
+        usd = settings.credits_site_daily_large_account_usd
+    return round(usd * 1_000_000)
+
+
+def account_day_micros(sites: int, in_trial: bool) -> int:
+    billed = sites - 1 if in_trial else sites
+    if billed <= 0:
+        return 0
+    return per_site_day_micros(sites) * billed
 
 
 def vendor_call_price(domain: str, capability: str, vendor_cost_micros: int) -> int:

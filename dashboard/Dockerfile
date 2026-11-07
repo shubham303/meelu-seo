@@ -17,6 +17,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 ARG MEELU_API_URL=http://api:8000
 ENV MEELU_API_URL=$MEELU_API_URL
+ARG MEELU_AGENT_RUNNER_URL=http://agent-runner:8585
+ENV MEELU_AGENT_RUNNER_URL=$MEELU_AGENT_RUNNER_URL
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN --mount=type=cache,target=/app/.next/cache npm run build

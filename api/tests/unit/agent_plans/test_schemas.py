@@ -7,8 +7,6 @@ from src.agent_plans.schemas import (
     AgentPlanCreateRequest,
     AgentPlanDeleteResponse,
     AgentPlanListItemResponse,
-    AgentPlanMatchResponse,
-    AgentPlanPlanResponse,
     AgentPlanResponse,
     AgentPlanUpdateRequest,
 )
@@ -168,16 +166,3 @@ class TestResponseModels:
     def test_agent_plan_delete_response_deleted_default(self):
         response = AgentPlanDeleteResponse(id="plan_123")
         assert response.deleted is True
-
-    def test_agent_plan_match_response(self):
-        response = AgentPlanMatchResponse(slug="test-plan", question="What is this?")
-        assert response.slug == "test-plan"
-        assert response.question == "What is this?"
-
-    def test_agent_plan_plan_response(self):
-        response = AgentPlanPlanResponse(
-            slug="test-plan", question="What is this?", plan="Do this step by step"
-        )
-        assert response.slug == "test-plan"
-        assert response.question == "What is this?"
-        assert response.plan == "Do this step by step"

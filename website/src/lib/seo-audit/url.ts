@@ -10,11 +10,6 @@ const TRACKING = new Set([
   "_hsmi",
 ]);
 
-/**
- * Strips the parts of a URL that make the same page look like two. The trailing
- * slash is deliberately left alone: rewriting /about/ to /about would make the
- * tool report a redirect the site's own links never asked for.
- */
 export function normalise(url: string): string {
   try {
     const u = new URL(url);
@@ -81,7 +76,6 @@ export function slugOf(url: string): string {
   }
 }
 
-/** Turns whatever the visitor typed into a URL, or null if it cannot be one. */
 export function parseInput(raw: string): URL | null {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 2000) return null;
@@ -111,7 +105,6 @@ export function looksLikeSitemap(url: URL): boolean {
 export const BINARY_PATH =
   /\.(pdf|jpe?g|png|gif|webp|avif|svg|ico|zip|gz|tar|mp4|mp3|wav|mov|css|js|xml|json|txt|rss|atom|woff2?|ttf|eot|dmg|exe)$/i;
 
-/** Guards against link traps like /a/b/a/b/a/b. */
 export function repeatsSegments(url: string): boolean {
   try {
     const counts = new Map<string, number>();

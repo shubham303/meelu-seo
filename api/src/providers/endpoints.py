@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import require
+from src.auth import current_user_id
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
@@ -18,7 +18,7 @@ FACADES = (seo_data, json_data_extractor, web_search)
 
 @router.get("/providers/status")
 async def providers_status(
-    user_id: str = Depends(require("providers", "read")),
+    user_id: str = Depends(current_user_id),
 ) -> list[DomainStatus]:
     return [f.status() for f in FACADES]
 
@@ -26,7 +26,7 @@ async def providers_status(
 @router.get("/providers/calls")
 async def list_calls(
     db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(require("providers", "read")),
+    user_id: str = Depends(current_user_id),
     paging: PaginationParams = Depends(get_pagination_params),
     domain: str | None = Query(default=None),
 ) -> PaginatedApiResponse[ProviderCallResponse]:

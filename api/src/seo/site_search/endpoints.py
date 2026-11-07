@@ -1,25 +1,19 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.seo.site_search.schemas import (
     SearchChangesResponse,
-    SearchInspectionsIngestRequest,
-    SearchInspectionsIngestResponse,
-    SearchInspectionTargetsResponse,
     SearchOverviewResponse,
     SearchPageDetailResponse,
     SearchPagesResponse,
     SearchPropertyRequest,
     SearchPropertyResponse,
     SearchQueriesResponse,
-    SearchRowsIngestRequest,
-    SearchRowsIngestResponse,
     SearchSeriesResponse,
-    SearchSyncClaimResponse,
     SearchSyncJobsResponse,
     SearchSyncResponse,
     SearchSyncStartRequest,
@@ -58,15 +52,6 @@ async def set_property(
     ctx: AuthContext = Depends(require_site),
 ) -> SearchPropertyResponse:
     return await site_search_service.set_property(db, ctx.user_id, ctx.site_id, body)
-
-
-@router.post("/site/search-data/rows")
-async def ingest_rows(
-    body: SearchRowsIngestRequest,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SearchRowsIngestResponse:
-    return await site_search_service.ingest_days(db, ctx.user_id, ctx.site_id, body)
 
 
 @router.get("/site/search-data/queries")
@@ -141,24 +126,6 @@ async def changes(
     return await site_search_service.changes(db, ctx.user_id, ctx.site_id, _positive(days))
 
 
-@router.get("/site/search-data/inspections")
-async def inspection_targets(
-    limit: int | None = Query(None),
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SearchInspectionTargetsResponse:
-    return await site_search_service.inspection_targets(db, ctx.user_id, ctx.site_id, limit)
-
-
-@router.post("/site/search-data/inspections")
-async def ingest_inspections(
-    body: SearchInspectionsIngestRequest,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SearchInspectionsIngestResponse:
-    return await site_search_service.ingest_inspections(db, ctx.user_id, ctx.site_id, body)
-
-
 @router.get("/site/search-data/sync-jobs")
 async def sync_jobs(
     db: AsyncSession = Depends(get_db),
@@ -197,14 +164,15 @@ async def patch_sync(
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> SearchSyncResponse:
-    record = await site_search_service.patch_sync(db, ctx.user_id, ctx.site_id, id, body)
+    if body.status != "cancelled":
+        raise HTTPException(
+            400, 'A sync is stopped with status "cancelled"; the worker reports the rest.'
+        )
+    record = await site_search_service.patch_sync(
+        db,
+        ctx.user_id,
+        ctx.site_id,
+        id,
+        SearchSyncUpdateRequest(status="cancelled", error=body.error),
+    )
     return SearchSyncResponse.model_validate(record)
-
-
-@router.post("/site/search-data/sync-jobs/{id}/claim")
-async def claim_sync(
-    id: str,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SearchSyncClaimResponse:
-    return await site_search_service.claim_sync(db, ctx.user_id, ctx.site_id, id)

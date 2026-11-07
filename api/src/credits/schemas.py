@@ -1,16 +1,6 @@
-from dataclasses import dataclass
-
 from pydantic import Field, computed_field
 
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
-
-
-@dataclass(frozen=True)
-class DueSite:
-    site_id: str
-    user_id: str
-    status: str
-    domain: str
 
 
 def usd(micros: int) -> float:
@@ -57,14 +47,11 @@ class SiteBillingRecord(EntityModel):
     charged_micros: int
 
 
-class SiteBillingResponse(EntityModel):
-    site_id: str
+class AccountBillingResponse(EntityModel):
     status: str
-    last_charged_at: JsDateTime | None
-    next_charge_at: JsDateTime | None
-    charge_count: int
-    charged_micros: int
+    websites: int
     daily_price_micros: int
+    next_charge_at: JsDateTime | None
 
 
 class SweepResult(EntityModel):

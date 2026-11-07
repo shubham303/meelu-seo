@@ -4,7 +4,9 @@ PROMPT_FIELDS = {"id", "siteId", "surface", "label", "prompt", "createdAt", "upd
 
 
 async def make_site(client, email, domain="prompts.example"):
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": "Prompts"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": "Prompts"}
+    )
     assert r.status_code == 201, r.text
     return r.json()["data"]
 

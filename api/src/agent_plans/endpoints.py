@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agent_plans.service import agent_plan_service
 from src.agent_plans.schemas import (
     AgentPlanCreateRequest,
     AgentPlanDeleteResponse,
@@ -9,6 +8,7 @@ from src.agent_plans.schemas import (
     AgentPlanResponse,
     AgentPlanUpdateRequest,
 )
+from src.agent_plans.service import agent_plan_service
 from src.auth import current_user_id
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams

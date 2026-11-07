@@ -15,7 +15,7 @@ faq:
   - question: "Which AI systems does Meelu check?"
     answer: "ChatGPT and Claude, both with web search on, and Google's AI Overview. Peec AI lets you choose from more models."
   - question: "How much does Meelu cost compared with Peec AI?"
-    answer: "Peec AI's Starter plan costs $95 a month, or $80 a month billed yearly, for 50 prompts and 3 models. Meelu costs 0.5 credits (50 US cents) a day per website, about $15 a month, plus each check at what the AI systems and data services cost."
+    answer: "Peec AI's Starter plan costs $95 a month, or $80 a month billed yearly, for 50 prompts and 3 models. Meelu costs 0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus each check at what the AI systems and data services cost."
 ---
 
 ## The short answer
@@ -37,7 +37,7 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 | Suggests what to do | Yes: write a page, extend one or work on its rank | Yes: recommended actions, ranked by impact |
 | Writes the missing page | Yes, on the Content desk | Not listed |
 | SEO and content writing | Yes | No |
-| Starting price | About $15 a month per website, plus usage at cost | $95 a month, or $80 a month billed yearly |
+| Starting price | About $15 a month for one website, plus usage at cost | $95 a month, or $80 a month billed yearly |
 
 ## Where Peec AI is better
 
@@ -56,4 +56,4 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 
 Peec AI's Starter plan costs $95 a month, or $80 a month billed yearly. It has 50 prompts, 3 models of your choice, unlimited users and daily tracking. Pro costs $245 a month and Advanced $495 a month. Enterprise is priced on request. An extra model on Starter costs $35 a month.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. Each GEO check uses credits for the AI answers and search data, at what they cost. A website can track up to 100 questions. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. Each GEO check uses credits for the AI answers and search data, at what they cost. A website can track up to 100 questions. Your first website is free for the first day.

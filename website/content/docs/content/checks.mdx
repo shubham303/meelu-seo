@@ -1,12 +1,12 @@
 ---
 title: Checks
-description: What Meelu checks on every save, what the deeper checks in the app look for, and how to act on each result.
+description: What Meelu checks on every save, what the deeper checks look for, and how to act on each result.
 ---
 
 Meelu checks your pieces in two ways.
 
-- **Page warnings** run every time a piece is saved, on the web and in the app. They look at the page fields.
-- **The Checks panel** runs deeper checks on the text when you ask. These run on your own computer, in the Meelu desktop app.
+- **Page warnings** run every time a piece is saved. They look at the page fields.
+- **The Checks panel** runs deeper checks on the text when you ask.
 
 Both only point things out. Nothing is changed until you or the agent change it, and you review every change the agent makes.
 
@@ -36,12 +36,6 @@ Click **Checks** in the editor's top bar to open the panel. The first time, clic
   height={1000}
   caption="The Checks panel next to the piece."
 />
-
-<Callout type="info" title="Desktop app only">
-  The checks run on your computer. On the web, the panel says to open the piece in the Meelu app to run them. Results from an earlier run in the app still show on the web.
-</Callout>
-
-The first time you run the checks, the AI detector downloads a model of about 150 MB to your computer. Later runs use the copy you already have.
 
 ### The four checks
 
@@ -74,11 +68,11 @@ When there are results from more than one check, chips at the top filter the lis
 | **Run checks** / **Run again** | Saves the piece and runs all four checks. Each new run replaces the earlier results of the same check. |
 | **Close** (the X) | Closes the panel. |
 | **Edit** | Jumps to the passage and selects it, so you can fix it yourself. Shows when the result points at a passage. |
-| **Fix with agent** | Asks the agent to fix this one passage. The fix arrives as a proposed change you keep or discard. Desktop app only. |
+| **Fix with agent** | Asks the agent to fix this one passage. The fix arrives as a proposed change you keep or discard. |
 | **Dismiss** | Marks the result as not worth fixing. It stays in the list, faded, marked **Dismissed**. |
 | **Done** | Shows instead of **Dismiss** when the result is about the whole piece, not one passage. Click it once you have dealt with it. It is then marked **Fixed**. |
 
-To fix every open result in one go, open **Agent** and click **Fix all N flagged issues**. See [The editor](/docs/content/the-editor).
+To fix every open result in one go, open **Agent** and click **Fix all N flagged issues**. See [The editor](/content/the-editor).
 
 ## Meelu suggests, you decide
 

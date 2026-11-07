@@ -31,13 +31,9 @@ Hairlines everywhere: `border border-edge`. Shadows: avoid; use borders + subtle
 `Card`, `PageHeader` (title, description, actions), `StatCard` (label, value, change?, spark?),
 `Badge` (tone: neutral | accent | good | warn | bad), `Input`, `Textarea`, `Select`, `Field`
 (label + control wrapper), `Modal` (right-side sheet, GSAP slide-in from the right — ALL popups
-use this), `Drawer` (right-side detail panel: ~half viewport, drag-resize on the left edge,
-drag past minimum to dismiss), `EmptyState` (icon, title, hint, action), `Tabs`,
+use this), `EmptyState` (icon, title, hint, action), `Tabs`,
 `Table`/`THead`/`TRow`/`TCell`, `Spinner`, `ConfirmDelete`.
 
-House interaction pattern: clicking a list item opens a `Drawer` with the full detail
-(keep the selected item in state while the drawer animates closed; stopPropagation on
-inline action buttons inside clickable cards; sync the selected item after `refresh()`).
 Create/edit forms open in `Modal`, which slides in from the right by design.
 
 Charts — `src/components/charts.tsx`: `Sparkline`, `Bars`, `Donut` (pure SVG, token colors).
@@ -66,7 +62,7 @@ Animation — `src/components/animate.tsx` (GSAP + @gsap/react):
     ...content (Stagger of Cards, Tables, etc.)
   </PageEnter>
   ```
-- Loading: centered `<Spinner />`. Empty: `<EmptyState />` explaining that the MCP coworker
+- Loading: centered `<Spinner />`. Empty: `<EmptyState />` explaining that the agent
   fills this screen, with a manual-create action too.
 - Every entity list supports create (Modal form), edit (Modal), delete (ConfirmDelete).
 - Dates: `formatRelative()` / `formatDate()` from `src/lib/utils.ts`.

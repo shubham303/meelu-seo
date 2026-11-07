@@ -1,9 +1,3 @@
-/**
- * Only the URL mode needs a server. When both boxes hold pasted text nothing is
- * sent here at all — the comparison runs in the browser. This endpoint exists to
- * fetch a page and hand back the readable text, because a browser cannot fetch
- * somebody else's site without their CORS headers saying so.
- */
 
 import { extractPageText } from "@/lib/page-text/extract";
 import { fetchUrl, looksLikeBotChallenge } from "@/lib/seo-audit/net";
@@ -92,11 +86,6 @@ async function readPage(raw: string, signal: AbortSignal): Promise<Document | Fa
     };
   }
 
-  // extractBlocks, not the audit's extract(): the audit keeps navigation,
-  // headers and footers because it is checking them, and it counts a <li>
-  // wrapping a <p> twice. Comparing a fetched page against pasted prose has to
-  // see the same thing a reader copies, or the shared navigation on two pages
-  // from one site reads as similarity between the articles.
   const page = extractPageText(result.html);
   const full = page.text.trim();
   if (full.length < 40) {
@@ -113,8 +102,6 @@ async function readPage(raw: string, signal: AbortSignal): Promise<Document | Fa
     finalUrl: result.finalUrl ?? parsed.toString(),
     title: page.title,
     text: capped.text,
-    // The words actually being compared, not the page's total: the card says
-    // "N words" next to a result built from exactly those words.
     words: countWords(capped.text),
     truncated: capped.truncated,
   };

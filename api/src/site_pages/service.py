@@ -15,20 +15,20 @@ from src.site_pages.pagerank import page_rank
 from src.site_pages.repositories.chunks import site_chunks
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
+from src.site_pages.repositories.versions import LatestPageVersion, site_page_versions
 from src.site_pages.schemas import (
     PageTypeCount,
     SiteChunkRecord,
     SitePageBatchRequest,
     SitePageBatchResult,
-    SitePageCreateRequest,
     SitePageDiscoveryRecord,
-    SitePageReachResult,
     SitePageExportRecord,
     SitePageFilters,
     SitePageLinksResult,
     SitePageListResult,
     SitePageMatch,
     SitePagePruneResult,
+    SitePageReachResult,
     SitePageRecord,
     SitePageRef,
     SitePageSlimRecord,
@@ -44,6 +44,16 @@ from src.site_pages.schemas.links import (
     merge_links,
 )
 from src.site_pages.schemas.search import SitePageSearchRequest, SitePageSearchResponse
+from src.site_pages.schemas.versions import (
+    CHANGE_NAMES,
+    FIRST_SEEN,
+    LIST_FIELDS,
+    REMOVED,
+    RETURNED,
+    VERSIONED_FIELDS,
+    SitePageVersionFilters,
+    SitePageVersionRecord,
+)
 from src.site_pages.url import landing_path, normalise_url
 from src.sites.repository import sites
 
@@ -167,32 +177,106 @@ class SitePageService:
         removed = await site_pages.delete(db, site_id, existing.id)
         if removed is None:
             raise HTTPException(404, f"No page {existing.id} for this website.")
+        await self._record_removed(db, user_id, site_id, [removed.url])
         return removed
 
-    async def save(
-        self, db: AsyncSession, user_id: str, site_id: str, body: SitePageCreateRequest
-    ) -> SitePageRecord:
-        values = body.changes()
-        existing = await site_pages.get_by_url(db, site_id, body.url)
-
-        saved = (
-            await site_pages.update(db, site_id, existing.id, values)
-            if existing
-            else await site_pages.insert(db, user_id, site_id, values)
-        )
-        if saved is None:
-            raise HTTPException(500, "The page was not written.")
-        return saved
-
     async def save_many(
-        self, db: AsyncSession, user_id: str, site_id: str, body: SitePageBatchRequest
+        self,
+        db: AsyncSession,
+        user_id: str,
+        site_id: str,
+        body: SitePageBatchRequest,
+        crawl_job_id: str | None = None,
+        links_by_url: dict[str, list[str]] | None = None,
     ) -> SitePageBatchResult:
         if not body.pages:
             raise HTTPException(
                 400, "Send `pages: [...]` — a crawl batch with no pages writes nothing."
             )
+        latest = await site_page_versions.latest_by_url(
+            db, site_id, [item.url for item in body.pages]
+        )
         written = await site_pages.upsert_many(db, user_id, site_id, body.pages)
-        return SitePageBatchResult(pages=len(written))
+        ids = {ref.url: ref.id for ref in written}
+        await site_page_versions.attach_to_page(
+            db,
+            site_id,
+            {url: ids[url] for url, found in latest.items() if found.removed and url in ids},
+        )
+        captured_at = datetime.now(UTC)
+        versions = []
+        for item in body.pages:
+            page_id = ids.get(item.url)
+            if page_id is None:
+                continue
+            sent = {k: v for k, v in item.changes().items() if k in VERSIONED_FIELDS}
+            if links_by_url is not None and item.url in links_by_url:
+                sent["internal_link_urls"] = links_by_url[item.url]
+            found = latest.get(item.url)
+            changed = page_changes(found, sent)
+            if not changed:
+                continue
+            prior = found.state if found else {}
+            state = {**{name: None for name in VERSIONED_FIELDS}, **prior, **sent}
+            for name in LIST_FIELDS:
+                state[name] = state[name] or []
+            versions.append(
+                {
+                    **state,
+                    "page_id": page_id,
+                    "url": item.url,
+                    "crawl_job_id": crawl_job_id,
+                    "captured_at": captured_at,
+                    "changed_fields": changed,
+                }
+            )
+        stored = await site_page_versions.insert_many(db, user_id, site_id, versions)
+        return SitePageBatchResult(pages=len(written), versions=stored)
+
+    async def _record_removed(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        site_id: str,
+        urls: list[str],
+        crawl_job_id: str | None = None,
+    ) -> None:
+        latest = await site_page_versions.latest_by_url(db, site_id, urls)
+        captured_at = datetime.now(UTC)
+        await site_page_versions.insert_many(
+            db,
+            user_id,
+            site_id,
+            [
+                {
+                    **found.state,
+                    "page_id": None,
+                    "url": url,
+                    "crawl_job_id": crawl_job_id,
+                    "captured_at": captured_at,
+                    "changed_fields": [REMOVED],
+                }
+                for url, found in latest.items()
+                if not found.removed
+            ],
+        )
+
+    async def list_versions(
+        self,
+        db: AsyncSession,
+        site_id: str,
+        filters: SitePageVersionFilters,
+        paging: PaginationParams,
+    ):
+        return await site_page_versions.list_filtered(db, site_id, filters, paging)
+
+    async def get_version(
+        self, db: AsyncSession, site_id: str, version_id: str
+    ) -> SitePageVersionRecord:
+        found = await site_page_versions.get(db, site_id, version_id)
+        if found is None:
+            raise HTTPException(404, f"No page version {version_id} for this website.")
+        return found
 
     async def save_outlinks(
         self, db: AsyncSession, user_id: str, site_id: str, body: SitePageOutlinksRequest
@@ -236,11 +320,19 @@ class SitePageService:
             pages=len(links_by_page), links=stored, unresolved=sorted(unresolved)
         )
 
-    async def start_visit_sweep(self, db: AsyncSession, site_id: str) -> SitePageVisitSweepResult:
-        return SitePageVisitSweepResult(reset=await site_pages.mark_all_unvisited(db, site_id))
+    async def start_visit_sweep(
+        self, db: AsyncSession, site_id: str, crawled_before: datetime | None = None
+    ) -> SitePageVisitSweepResult:
+        return SitePageVisitSweepResult(
+            reset=await site_pages.mark_all_unvisited(db, site_id, crawled_before)
+        )
 
-    async def prune(self, db: AsyncSession, site_id: str) -> SitePagePruneResult:
-        return SitePagePruneResult(deleted=await site_pages.delete_unvisited(db, site_id))
+    async def prune(
+        self, db: AsyncSession, user_id: str, site_id: str, crawl_job_id: str | None = None
+    ) -> SitePagePruneResult:
+        urls = await site_pages.delete_unvisited(db, site_id)
+        await self._record_removed(db, user_id, site_id, urls, crawl_job_id)
+        return SitePagePruneResult(deleted=len(urls))
 
     async def restamp_graph(self, db: AsyncSession, site_id: str) -> None:
         sources: dict[str, set[str]] = defaultdict(set)
@@ -445,6 +537,17 @@ class SitePageService:
             weights[ref.id] = SEED_FLOOR + sessions
             matched += 1
         return weights if matched > 0 else None
+
+
+def page_changes(found: LatestPageVersion | None, sent: dict) -> list[str]:
+    if found is None:
+        return [FIRST_SEEN]
+    changed = [
+        CHANGE_NAMES[name]
+        for name in VERSIONED_FIELDS
+        if name in CHANGE_NAMES and name in sent and sent[name] != found.state.get(name)
+    ]
+    return [RETURNED, *changed] if found.removed else changed
 
 
 site_page_service = SitePageService()

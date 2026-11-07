@@ -3,17 +3,13 @@ import net from "node:net";
 import { Agent, fetch, type Response } from "undici";
 import { normalise } from "./url";
 
-export const USER_AGENT =
+const USER_AGENT =
   "MeeluSEOAudit/1.0 (+https://meelu.dev/tools/seo-audit; free technical SEO audit tool)";
 
-/**
- * Some servers answer a plain crawler with 403 and a real browser with 200.
- * Used only as a second opinion before calling somebody's link dead.
- */
 export const BROWSER_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-export const MAX_HTML_BYTES = 3_000_000;
+const MAX_HTML_BYTES = 3_000_000;
 const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
 const MAX_HOPS = 5;
 
@@ -23,8 +19,6 @@ function isPrivateIpv4(ip: string): boolean {
   if (a === 169 && b === 254) return true;
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
-  // Only the /24s RFC 6890 reserves, not the whole of 192.0.0.0/16 —
-  // 192.0.78.0/24 is WordPress.com and very much on the public internet.
   if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
   if (a === 198 && (b === 18 || b === 19)) return true;
   if (a === 198 && b === 51 && c === 100) return true;
@@ -71,7 +65,6 @@ function isPrivateIpv6(ip: string): boolean {
   return false;
 }
 
-/** Ranges no public website lives on, and that a server must never be talked into fetching. */
 export function isPrivateAddress(ip: string): boolean {
   const version = net.isIP(ip);
   if (version === 4) return isPrivateIpv4(ip);
@@ -114,13 +107,9 @@ function blockedByLookup(error: unknown): boolean {
 
 const BLOCKED_HOSTS = /(^|\.)(localhost|local|internal|intranet|lan|home|test|invalid|example)$/i;
 
-export type UrlVerdict = { ok: true } | { ok: false; reason: string };
+type UrlVerdict = { ok: true } | { ok: false; reason: string };
 
-/**
- * Resolves the host before any request goes out. A public tool that fetches a
- * URL on demand is one careless hop from reading the machine it runs on.
- */
-export async function checkPublicUrl(raw: string): Promise<UrlVerdict> {
+async function checkPublicUrl(raw: string): Promise<UrlVerdict> {
   let url: URL;
   try {
     url = new URL(raw);
@@ -175,7 +164,6 @@ async function readCapped(res: Response, cap: number): Promise<string> {
       }
     }
   } catch {
-    // A truncated body still tells us most of what the checks need.
   }
   return out + decoder.decode();
 }
@@ -209,12 +197,10 @@ export type FetchOptions = {
   timeoutMs?: number;
   userAgent?: string;
   accept?: string;
-  /** Set false for robots.txt and sitemaps, where a non-HTML body is the point. */
   htmlOnly?: boolean;
   signal?: AbortSignal;
 };
 
-/** Follows redirects by hand so every hop is recorded and re-checked. */
 export async function fetchUrl(
   url: string,
   options: FetchOptions = {},
@@ -298,7 +284,6 @@ export async function fetchUrl(
   return { url, chain, ...EMPTY, tooManyHops: true };
 }
 
-/** Runs `work` over `items` with at most `limit` in flight. */
 export async function pool<T, R>(
   items: T[],
   limit: number,

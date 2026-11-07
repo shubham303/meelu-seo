@@ -12,7 +12,7 @@ export type Category =
   | "urls"
   | "ai-crawlers";
 
-export type PageState = "ok" | "redirect" | "error" | "blocked" | "not-html";
+type PageState = "ok" | "redirect" | "error" | "blocked" | "not-html";
 
 export type LinkRef = { url: string; anchor: string; rel: string | null };
 
@@ -28,23 +28,19 @@ export type SchemaNode = { type: string; keys: number; props: string[] };
 
 export type Heading = { level: number; text: string };
 
-/** Everything the checks need about one URL, read straight from the response. */
 export type Page = {
   url: string;
   status: number | null;
   state: PageState;
   fetchError: string | null;
   contentType: string | null;
-  /** Milliseconds to first byte of the final response. */
   responseMs: number | null;
   bytes: number | null;
-  /** Number of redirect hops taken before the final response. */
   redirectHops: number;
   redirectTo: string | null;
   redirectChain: Array<{ from: string; status: number; to: string }>;
   inSitemap: boolean;
   blockedByRobots: boolean;
-  /** Clicks from the start URL, when the crawl followed links to get here. */
   depth: number | null;
   inlinks: number;
   kind: PageKind;
@@ -94,16 +90,12 @@ export type Check = {
   label: string;
   severity: Severity;
   category: Category;
-  /** Why it matters, in one or two sentences. */
   why: string;
-  /** What to do about it. */
   fix: string;
 };
 
 export type Finding = Check & {
-  /** Absent for site-wide findings. */
   url?: string;
-  /** The evidence read off this page — the title that was too long, and so on. */
   detail: string;
 };
 
@@ -122,10 +114,8 @@ export type AiCrawlerVerdict = {
   allowed: boolean;
 };
 
-export type AuditSummary = {
-  /** Rows in the report, including URLs recorded without being fetched. */
+type AuditSummary = {
   pagesCrawled: number;
-  /** Disallowed to Googlebot, so recorded but never requested. */
   pagesBlocked: number;
   pagesOk: number;
   urlsFound: number;
@@ -153,7 +143,7 @@ export type AuditResult = {
   notes: string[];
 };
 
-export type BlockedCode =
+type BlockedCode =
   | "robots-disallow"
   | "bot-protection"
   | "http-refused"

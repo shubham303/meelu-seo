@@ -33,10 +33,10 @@ from src.site_pages.schemas import (
     SitePageCountsRecord,
     SitePageCrawlItem,
     SitePageDiscoveryRecord,
-    SitePageReachResult,
     SitePageExportRecord,
     SitePageFilters,
     SitePageListResult,
+    SitePageReachResult,
     SitePageRecord,
     SitePageRef,
     SitePageSlimRecord,
@@ -204,6 +204,7 @@ CRAWL_COLUMNS = (
     "h1",
     "headings",
     "body_text",
+    "static_body_text",
     "canonical",
     "robots_directives",
     "x_robots_tag",
@@ -588,7 +589,7 @@ class SitePageRepository:
             await db.execute(
                 text(
                     """
-    select url, content_hash, etag, last_modified, inlinks
+    select url, content_hash, last_crawled_at
       from site_pages
      where site_id = :site_id
      limit 20000
@@ -600,47 +601,32 @@ class SitePageRepository:
         return [
             CrawlKnownPageRecord(
                 url=str(r["url"]),
-                inlinks=int(r["inlinks"] or 0),
                 content_hash=r["content_hash"],
-                etag=r["etag"],
-                last_modified=r["last_modified"],
+                last_crawled_at=r["last_crawled_at"],
             )
             for r in rows
         ]
 
-    async def mark_all_unvisited(self, db: AsyncSession, site_id: str) -> int:
+    async def mark_all_unvisited(
+        self, db: AsyncSession, site_id: str, crawled_before: datetime | None = None
+    ) -> int:
+        conds = [SitePage.site_id == site_id]
+        if crawled_before is not None:
+            conds.append(
+                or_(SitePage.last_crawled_at.is_(None), SitePage.last_crawled_at < crawled_before)
+            )
         result = await db.execute(
-            update(SitePage)
-            .where(SitePage.site_id == site_id)
-            .values(visited=False)
-            .returning(SitePage.id)
+            update(SitePage).where(*conds).values(visited=False).returning(SitePage.id)
         )
         return len(result.scalars().all())
 
-    async def delete_unvisited(self, db: AsyncSession, site_id: str) -> int:
+    async def delete_unvisited(self, db: AsyncSession, site_id: str) -> list[str]:
         result = await db.execute(
             delete(SitePage)
             .where(SitePage.site_id == site_id, SitePage.visited.is_(False))
-            .returning(SitePage.id)
+            .returning(SitePage.url)
         )
-        return len(result.scalars().all())
-
-    async def insert(
-        self, db: AsyncSession, user_id: str, site_id: str, values: dict[str, Any]
-    ) -> SitePageRecord:
-        now = datetime.now(UTC)
-        page = SitePage(
-            **values,
-            id=uid(self.ID_PREFIX),
-            user_id=user_id,
-            site_id=site_id,
-            created_at=now,
-            updated_at=now,
-        )
-        db.add(page)
-        await db.flush()
-        await db.refresh(page)
-        return SitePageRecord.model_validate(page)
+        return list(result.scalars().all())
 
     async def update(
         self, db: AsyncSession, site_id: str, page_id: str, values: dict[str, Any]

@@ -15,6 +15,18 @@ ACTIVE_STATUSES = ("queued", "running")
 class SiteTrafficSyncRepository:
     ID_PREFIX = "tsync"
 
+    async def next_queued(self, db: AsyncSession) -> tuple[TrafficSyncRecord, str] | None:
+        row = (
+            await db.execute(
+                select(SiteTrafficSync)
+                .where(SiteTrafficSync.status == "queued")
+                .order_by(SiteTrafficSync.seq.asc())
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+        ).scalar_one_or_none()
+        return None if row is None else (TrafficSyncRecord.model_validate(row), row.user_id)
+
     async def create(
         self, db: AsyncSession, user_id: str, site_id: str, trigger: str
     ) -> TrafficSyncRecord | None:

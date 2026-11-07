@@ -3,9 +3,7 @@ import { redirect } from "next/navigation";
 import { sessionUserId } from "@/lib/server-session";
 import { Sidebar } from "@/components/sidebar";
 import { BillingBanner } from "@/components/billing-banner";
-import { UpdateBanner } from "@/components/update-banner";
 import { AgentTasksProvider } from "./agent-tasks";
-import { AgentRunsProvider } from "@/components/agent/run-rail";
 import { MainFrame } from "./main-frame";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -13,17 +11,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if (!(await sessionUserId(token))) redirect("/login");
 
   return (
-    <AgentRunsProvider>
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <AgentTasksProvider>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <UpdateBanner />
-            <BillingBanner />
-            <MainFrame>{children}</MainFrame>
-          </div>
-        </AgentTasksProvider>
-      </div>
-    </AgentRunsProvider>
+    <div className="flex min-h-screen">
+      <Sidebar />
+      <AgentTasksProvider>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <BillingBanner />
+          <MainFrame>{children}</MainFrame>
+        </div>
+      </AgentTasksProvider>
+    </div>
   );
 }

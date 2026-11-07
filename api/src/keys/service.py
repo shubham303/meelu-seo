@@ -21,8 +21,6 @@ class ApiKeyService:
         record = await api_keys.get(db, user_id, key_id)
         if record is None:
             raise HTTPException(404, "Not found")
-        if await api_keys.count(db, user_id) <= 1:
-            raise HTTPException(400, "Cannot revoke the last remaining API key.")
         await api_keys.delete(db, user_id, key_id)
         return record
 

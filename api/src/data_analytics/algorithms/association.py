@@ -1,28 +1,3 @@
-"""Association / hypothesis testing family — the flagship function.
-
-analyze_association routes to the correct test purely from the dtype pair:
-
-    continuous × continuous:
-        → Pearson correlation   (both columns pass is_normal)
-        → Spearman correlation  (otherwise)
-
-    categorical × continuous:
-        → Welch's t-test        (2 groups, normal + enough samples; no equal-variance assumption)
-        → One-way ANOVA         (3+ groups, normal + equal variance)
-        → Mann-Whitney U        (2 groups, assumptions fail)
-        → Kruskal-Wallis        (3+ groups, assumptions fail)
-        → effect size: eta² (parametric) or epsilon² (non-parametric)
-
-    categorical × categorical:
-        → Chi-square            (expected cell counts OK)
-        → Fisher's exact        (2×2 with small expected counts)
-        → effect size: Cramér's V
-
-The selection logic is the point; the computation is delegated to scipy.stats.
-Every choice — and the assumption checks that drove it — is recorded in the
-Result's metadata.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -35,30 +10,18 @@ from ..shared import honesty
 from ..shared.results import Result
 from . import assumptions, dtypes
 
-# Below this many usable (non-null) rows, an association test is not worth
-# reporting a number for — too few points to distinguish signal from noise.
 _MIN_USABLE_ROWS = 10
 
-# Every association result carries this: the single most important thing a
-# business owner must not forget when reading a correlation or a p-value.
 _NOT_CAUSATION = (
     "Association is not causation — a strong link here does not mean one column "
     "causes the other; a third factor or reverse direction could explain it."
 )
 
-# validation.dtypes vocabulary collapsed to the two kinds association cares about.
 _CATEGORICAL = {"categorical_nominal", "categorical_ordinal"}
 _CONTINUOUS = {"continuous"}
 
 
 def _kind(col_name: str, store: Any) -> str:
-    """Collapse the fine dtype into 'continuous' or 'categorical' for routing.
-
-    Raises ValueError if the column is still at the unrefined ``categorical``
-    label — association (like all modeling) requires the column to be refined to
-    nominal or ordinal first, via set_column_type. datetime / identifier are not
-    testable for association at all.
-    """
     t = dtypes.classify_column(col_name, store)
     if t in _CONTINUOUS:
         return "continuous"
@@ -70,7 +33,6 @@ def _kind(col_name: str, store: Any) -> str:
         )
     if t in _CATEGORICAL:
         return "categorical"
-    # datetime / identifier are not meaningfully testable for association.
     raise ValueError(
         f"Column {col_name!r} classified as {t!r}; association is only defined "
         "for continuous and categorical columns."
@@ -78,17 +40,6 @@ def _kind(col_name: str, store: Any) -> str:
 
 
 def analyze_association(store: Any, col_a: str, col_b: str) -> Result:
-    """Analyze the statistical association between two columns.
-
-    Args:
-        store: The Store instance holding the table.
-        col_a: Name of the first column.
-        col_b: Name of the second column.
-
-    Returns:
-        Result with the chosen test, statistic, p-value, effect size, and the
-        assumption checks that drove the selection.
-    """
     if col_a == col_b:
         raise ValueError("Cannot compute the association of a column with itself.")
 
@@ -99,19 +50,12 @@ def analyze_association(store: Any, col_a: str, col_b: str) -> Result:
         return _continuous_continuous(frame, col_a, col_b)
     if kind_a == "categorical" and kind_b == "categorical":
         return _categorical_categorical(frame, col_a, col_b)
-    # Exactly one of each — orient as (categorical group, continuous value).
     if kind_a == "categorical":
         return _categorical_continuous(frame, col_a, col_b)
     return _categorical_continuous(frame, col_b, col_a)
 
 
-# --------------------------------------------------------------------------- #
-# continuous × continuous
-# --------------------------------------------------------------------------- #
-
-
 def _declined(reason: str, dtype_a: str, dtype_b: str, n: int) -> Result:
-    """A refusal — no effect number, a clear reason, the causation caveat."""
     return Result(
         method="analyze_association_declined",
         summary=f"Declined: {reason}",
@@ -177,11 +121,6 @@ def _continuous_continuous(frame: pd.DataFrame, col_a: str, col_b: str) -> Resul
     )
 
 
-# --------------------------------------------------------------------------- #
-# categorical × continuous
-# --------------------------------------------------------------------------- #
-
-
 def _categorical_continuous(frame: pd.DataFrame, cat_col: str, num_col: str) -> Result:
     pair = frame[[cat_col, num_col]].dropna()
     n = int(pair.shape[0])
@@ -193,9 +132,6 @@ def _categorical_continuous(frame: pd.DataFrame, cat_col: str, num_col: str) -> 
             f"Need at least 2 non-empty groups in {cat_col!r} to test association; got {k}."
         )
 
-    # A fully-constant value column has no variance to explain — every test
-    # (mann-whitney, kruskal, and the effect-size helpers) errors or is undefined
-    # on identical data, so return a degenerate "no association" result instead.
     if np.ptp(np.concatenate(groups)) == 0:
         return Result(
             method="degenerate",
@@ -218,8 +154,6 @@ def _categorical_continuous(frame: pd.DataFrame, cat_col: str, num_col: str) -> 
             ),
         )
 
-    # Small-sample decline comes AFTER the degenerate check: a constant column has
-    # a definitive answer at any n, but a real group test needs enough rows.
     if n < _MIN_USABLE_ROWS:
         return _declined(
             f"Only {n} rows have both {cat_col!r} and {num_col!r} present — too few to "
@@ -234,14 +168,10 @@ def _categorical_continuous(frame: pd.DataFrame, cat_col: str, num_col: str) -> 
     sized = assumptions.enough_samples(*groups)
 
     if k == 2 and normal and sized:
-        # Welch's t-test: does NOT assume equal variance, so it's the robust
-        # default — nearly as powerful as Student's when variances are equal and
-        # correct when they aren't. Equal variance is therefore not a gate here.
         method = "welch_t_test"
         stat, p = stats.ttest_ind(groups[0], groups[1], equal_var=False)
         parametric = True
     elif k > 2 and normal and equal_var and sized:
-        # Standard one-way ANOVA does assume equal variance, so keep that gate.
         method = "anova"
         stat, p = stats.f_oneway(*groups)
         parametric = True
@@ -258,7 +188,6 @@ def _categorical_continuous(frame: pd.DataFrame, cat_col: str, num_col: str) -> 
     if parametric:
         effect = _eta_squared(groups)
         measure = "eta_squared"
-        # omega² is the less-biased companion to eta² on the parametric path.
         omega = _omega_squared(groups)
         values["omega_squared"] = omega
         effect_note = f"eta_squared={effect:.3f}, omega_squared={omega:.3f}"
@@ -305,17 +234,9 @@ def _categorical_continuous(frame: pd.DataFrame, cat_col: str, num_col: str) -> 
     )
 
 
-# --------------------------------------------------------------------------- #
-# categorical × categorical
-# --------------------------------------------------------------------------- #
-
-
 def _categorical_categorical(frame: pd.DataFrame, col_a: str, col_b: str) -> Result:
     pair = frame[[col_a, col_b]].dropna()
     n = int(pair.shape[0])
-    # A constant column has no variation to relate — definitively "no association",
-    # answerable at any n. Handle before the small-sample decline so we give the
-    # real reason (no variance), not a misleading "too few rows".
     if pair[col_a].nunique() < 2 or pair[col_b].nunique() < 2:
         return Result(
             method="degenerate",
@@ -353,7 +274,7 @@ def _categorical_categorical(frame: pd.DataFrame, col_a: str, col_b: str) -> Res
 
     if not counts_ok and is_2x2:
         method = "fisher_exact"
-        stat, p = stats.fisher_exact(counts)  # stat is the odds ratio
+        stat, p = stats.fisher_exact(counts)
     else:
         method = "chi_square"
         stat, p, _, _ = stats.chi2_contingency(counts)
@@ -398,13 +319,7 @@ def _categorical_categorical(frame: pd.DataFrame, col_a: str, col_b: str) -> Res
     )
 
 
-# --------------------------------------------------------------------------- #
-# effect-size helpers (definitions computed from the same data scipy tested)
-# --------------------------------------------------------------------------- #
-
-
 def _eta_squared(groups: list[np.ndarray]) -> float:
-    """eta² = SS_between / SS_total — proportion of variance explained by group."""
     all_vals = np.concatenate(groups)
     grand = all_vals.mean()
     ss_total = np.sum((all_vals - grand) ** 2)
@@ -413,14 +328,6 @@ def _eta_squared(groups: list[np.ndarray]) -> float:
 
 
 def _omega_squared(groups: list[np.ndarray]) -> float:
-    """omega² — a less-biased estimator of variance explained than eta².
-
-    ω² = (SS_between - df_between·MS_within) / (SS_total + MS_within), the standard
-    one-way (fixed-effects) form. eta² overstates the effect (it's the sample
-    proportion); ω² subtracts the variance the grouping would explain by chance, so
-    it's the better population estimate — notably at small n. It can come out
-    slightly negative when the true effect is ~0; clamp to 0 by convention.
-    """
     all_vals = np.concatenate(groups)
     n, k = all_vals.size, len(groups)
     df_between, df_within = k - 1, n - k
@@ -437,11 +344,6 @@ def _omega_squared(groups: list[np.ndarray]) -> float:
 
 
 def _epsilon_squared(groups: list[np.ndarray]) -> float:
-    """epsilon² for Kruskal/Mann-Whitney: H / (n - 1), rank-based (Tomczak 2014).
-
-    This is the standard epsilon-squared effect size, bounded in [0, 1]; not to be
-    confused with the H-based eta² = (H - k + 1) / (n - k).
-    """
     n = sum(g.size for g in groups)
     if n <= 1:
         return 0.0
@@ -450,7 +352,6 @@ def _epsilon_squared(groups: list[np.ndarray]) -> float:
 
 
 def _cramers_v(counts: np.ndarray) -> float:
-    """Cramér's V = sqrt(chi² / (n * (min(r, c) - 1))) — association strength 0..1."""
     chi2, _, _, _ = stats.chi2_contingency(counts)
     n = counts.sum()
     min_dim = min(counts.shape) - 1

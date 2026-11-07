@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signUpUrl } from "@/components/get-started";
 import { notFound } from "next/navigation";
 import {
   getPost,
@@ -22,8 +23,6 @@ export async function generateMetadata({
   if (!post) return {};
   const url = `${site.url}/blog/${post.slug}`;
   return {
-    // Articles carry their own name; the " · Meelu" suffix only pushes the title past
-    // what a result shows.
     title: { absolute: post.metaTitle },
     description: post.metaDescription,
     alternates: { canonical: url },
@@ -79,12 +78,12 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
           </Link>{" "}
           — site audits, keyword clusters, web page drafts and data analysis,
           with you approving every change.{" "}
-          <Link
-            href="/download"
+          <a
+            href={signUpUrl}
             className="font-medium text-accent transition-colors hover:text-accent-hi"
           >
-            Download the app
-          </Link>{" "}
+            Get started
+          </a>{" "}
           to run it on your own site.
         </p>
       </div>

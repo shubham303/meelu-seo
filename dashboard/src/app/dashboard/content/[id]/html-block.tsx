@@ -20,14 +20,14 @@ function readsAsBlock(html: string): boolean {
   return tokens.length === 1 && tokens[0].type === "html" && Boolean(tokens[0].block);
 }
 
-export function htmlToMarkdown(html: string): string {
+function htmlToMarkdown(html: string): string {
   const trimmed = html.trim();
   if (!trimmed || readsAsBlock(trimmed)) return trimmed;
   const compact = trimmed.replace(/\n\s*\n/g, "\n");
   return readsAsBlock(compact) ? compact : `${WRAP_OPEN}\n${compact}\n${WRAP_CLOSE}`;
 }
 
-export function htmlFromMarkdown(raw: string): string {
+function htmlFromMarkdown(raw: string): string {
   const trimmed = raw.trim();
   const open = `${WRAP_OPEN}\n`;
   const close = `\n${WRAP_CLOSE}`;

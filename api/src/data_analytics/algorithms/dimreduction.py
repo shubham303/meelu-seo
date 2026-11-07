@@ -1,10 +1,3 @@
-"""Dimensionality reduction family.
-
-reduce_dimensions projects the feature matrix to a few components and writes them
-back as columns (so clustering on the reduced space becomes an ordinary query).
-PCA and t-SNE are scikit-learn native; UMAP is an optional lazy import.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -25,21 +18,7 @@ def reduce_dimensions(
     method: str = "pca",
     n_components: int = 2,
 ) -> Result:
-    """Reduce table dimensionality and write the components back as columns.
-
-    Components are written back as ``<method>_0 .. <method>_{n-1}`` so downstream
-    analysis on the reduced space is just another query.
-
-    Args:
-        store: The Store instance holding the table.
-        method: One of "pca", "tsne", "umap".
-        n_components: Number of output dimensions (typically 2 for visualization).
-
-    Returns:
-        Result with explained variance (PCA) and the column names written back.
-    """
     method = method.lower()
-    # Exclude columns we previously wrote back so reduction runs on real features.
     exclude = tuple(
         c for c in store.columns() if c == "cluster" or c.startswith(("pca_", "tsne_", "umap_"))
     )
@@ -55,7 +34,7 @@ def reduce_dimensions(
         coords = reducer.fit_transform(X)
         explained = None
     elif method == "umap":
-        umap = _lazy_import("umap")  # optional dependency
+        umap = _lazy_import("umap")
         reducer = umap.UMAP(n_components=n_components, random_state=_RANDOM_STATE)
         coords = reducer.fit_transform(X)
         explained = None
@@ -65,14 +44,9 @@ def reduce_dimensions(
     written = []
     for i in range(n_components):
         col = f"{method}_{i}"
-        # Components are usable features (e.g. reduce_dimensions → cluster), so
-        # they stay eligible in feature matrices rather than being marked derived.
         store.write_back_column(col, [float(v) for v in coords[:, i]], feature=True)
         written.append(col)
 
-    # Honesty seam: confidence from sample size, plus the mandatory distortion caveat.
-    # When variance-explained is available (PCA), fold it in — a low-variance
-    # projection keeps little of the original signal.
     trust = honesty.from_sample_size(int(X.shape[0]), low=30, moderate=200, label="rows")
     trust = honesty.with_caveats(
         trust,

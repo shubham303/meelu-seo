@@ -13,16 +13,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { useIsApp } from "@/lib/use-app-mode";
-import { GLOBAL } from "@/lib/current-site";
-import { useCurrentSite } from "@/lib/use-api";
 import { signOut, useSession } from "@/lib/session";
 import { Logo } from "./logo";
 import { useCredits } from "@/lib/use-credits";
 import { SiteSwitcher } from "./site-switcher";
-import { AnalyticsTree } from "./analytics-tree";
-import { APP_DESKS, GLOBAL_HOME, WEBSITE_DESKS, type Desk } from "./desks";
-import { useLocalSeoEnabled } from "@/lib/use-server-features";
+import { APP_DESKS, WEBSITE_DESKS, type Desk } from "./desks";
 
 const COLLAPSED_KEY = "meelu.sidebar.collapsed";
 
@@ -38,9 +33,6 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
-  const selection = useCurrentSite();
-  const global = selection === GLOBAL;
-  const isApp = useIsApp();
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -56,19 +48,8 @@ export function Sidebar() {
     } catch {}
   };
 
-  const localSeo = useLocalSeoEnabled();
-  const website = global
-    ? []
-    : WEBSITE_DESKS.filter((d) => d.id !== "local-seo" || localSeo === true);
+  const website = WEBSITE_DESKS;
   const appGroup = APP_DESKS;
-
-  useEffect(() => {
-    if (!global) return;
-    const onDesk = WEBSITE_DESKS.some((d) =>
-      d.exact ? pathname === d.href : pathname.startsWith(d.href),
-    );
-    if (onDesk) router.replace(GLOBAL_HOME);
-  }, [global, pathname, router]);
 
   const isActive = (item: Desk) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href);
@@ -82,18 +63,11 @@ export function Sidebar() {
 
   const navLink = (item: Desk) => {
     const Icon: LucideIcon = item.icon;
-    const link = (
+    return (
       <Link key={item.href} href={item.href} title={collapsed ? item.label : undefined} className={linkClass(isActive(item))}>
         <Icon size={16} className="shrink-0" />
         {!collapsed && item.label}
       </Link>
-    );
-    if (item.id !== "analytics" || collapsed || !isActive(item)) return link;
-    return (
-      <div key={item.href}>
-        {link}
-        <AnalyticsTree canChat={isApp} />
-      </div>
     );
   };
 
@@ -146,11 +120,11 @@ export function Sidebar() {
           <button
             type="button"
             onClick={toggleCollapsed}
-            title={global ? "Global" : "Switch website"}
+            title="Switch website"
             aria-label="Switch website"
             className="rounded-lg p-2 text-sub hover:text-ink hover:bg-panel2 transition-colors cursor-pointer"
           >
-            <Globe size={16} className={cn(!global && "text-accent")} />
+            <Globe size={16} className="text-accent" />
           </button>
         </div>
       ) : (
@@ -174,16 +148,14 @@ export function Sidebar() {
       </nav>
 
       <div className={cn("border-t border-edge space-y-0.5", collapsed ? "p-2" : "p-3")}>
-        {isApp && (
-          <Link
-            href="/dashboard/connections"
-            title={collapsed ? "Connections" : undefined}
-            className={linkClass(pathname.startsWith("/dashboard/connections"))}
-          >
-            <Cable size={16} className="shrink-0" />
-            {!collapsed && "Connections"}
-          </Link>
-        )}
+        <Link
+          href="/dashboard/connections"
+          title={collapsed ? "Connections" : undefined}
+          className={linkClass(pathname.startsWith("/dashboard/connections"))}
+        >
+          <Cable size={16} className="shrink-0" />
+          {!collapsed && "Connections"}
+        </Link>
         <button
           onClick={async () => {
             await signOut();

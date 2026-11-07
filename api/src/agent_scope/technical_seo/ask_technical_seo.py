@@ -1,7 +1,7 @@
 from src.agent_scope.ask import AskDesk, ask_prompt
 from src.agent_scope.lib import AgentScope, desk_guides, desk_tables
 from src.crawl_jobs.models.site_crawl_job import SiteCrawlJob
-from src.render_jobs.models.site_page_render import SitePageRender
+from src.page_renders.models.site_page_render import SitePageRender
 from src.reports.models.report import Report
 from src.reports.tools import save_report, update_report
 from src.seo.site_search.models.site_page_index_status import SitePageIndexStatus
@@ -35,7 +35,6 @@ GUIDES = desk_guides("workflow", "technical-seo", "pages")
 
 ASK = AskDesk(
     title="Technical SEO",
-    produces="an answer about what the technical checks found on this website and what a fix looks like",
     pen="""You can **record a site-level technical issue** with create_site_issue when the user confirms one the audit missed. You can **turn an issue down** with reject_issue, site-wide by kind or for one page. Always pass the user's reason. You can bring one back with restore_issue. Rejections are the user's standing decisions. Never reject on your own judgement. Show an existing rejection reason before you recommend the same fix again. When an issue is real but its severity or wording is wrong for this site, correct it with update_issue instead of turning it down.
 
 A fix brief is written in your reply for the user to copy into their own coding agent: what is wrong with real counts and example URLs, why it matters to this site, the shared template or config behind it and the smallest change that fixes it everywhere. It ends by telling that agent to explain its reading and plan first and change nothing until the user agrees. You fix nothing yourself and never claim a fix.
@@ -44,7 +43,7 @@ Nothing is saved as a report unless the user asks. Then save it with save_report
 
 You can **set a page's type** with set_page_type when the classifier left it unset and you have read the page. Judge from what the page is for, not how it is worded. Never touch a page that already has a type.
 
-**You do not crawl or run the checks.** The crawl runs on the user's own machine from the Crawl button on this desk's Health tab, and spends no model or vendor credit. Each check tab runs its own checks. If the crawl never ran or the checks are stale, say so and point there.""",
+**You do not crawl or run the checks.** Meelu's server crawls the site once a day, and the Crawl button on this desk's Health tab starts one sooner; a crawl spends no model or vendor credit. Each check tab runs its own checks. If the crawl never ran or the checks are stale, say so and point there.""",
     extra=[
         "**Read the turn-downs before you recommend.** `site_issues` and `site_page_issues` rows with state 'rejected' on the latest run hold the user's reasons. A reason that rules out one check often rules out its neighbours.",
         "**Search before you fetch.** A question about what the site covers is a search with search_page and `search_text`. Crawl facts (404s, thin, orphan, missing from the sitemap) are filters on the same tool. An empty result is a real answer.",

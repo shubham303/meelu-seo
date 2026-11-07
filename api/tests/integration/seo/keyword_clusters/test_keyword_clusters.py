@@ -22,6 +22,7 @@ from src.seo.keyword_clusters.service import keyword_cluster_service, rows_per_c
 from src.seo.site_seo.competitor_repository import site_competitors
 from src.sites.service import site_service
 from tests.conftest import signup
+from tests.integration.seo.conftest import ingest_search_rows
 
 FACTS = {
     "espresso machine": (10000, 5000, "espresso machine"),
@@ -146,7 +147,7 @@ async def make_site(client, email):
     return user_id, site, Caller(user_id=user_id, site_id=site_id)
 
 
-async def search_console(client, queries):
+async def search_console(site_id, queries):
     day = (datetime.now(UTC).date() - timedelta(days=4)).isoformat()
     rows = [
         {
@@ -160,10 +161,7 @@ async def search_console(client, queries):
         }
         for q in queries
     ]
-    r = await client.post(
-        "/api/v1/site/search-data/rows", json={"days": [{"day": day, "rows": rows}]}
-    )
-    assert r.status_code == 200, r.text
+    await ingest_search_rows(site_id, {"days": [{"day": day, "rows": rows}]})
 
 
 async def cluster_ids(client) -> list[str]:
@@ -183,7 +181,7 @@ async def create(user_id, site, caller, **body):
 
 async def test_relevance_then_noise_then_same_results_split(client, email, vendor):
     user_id, site, caller = await make_site(client, email)
-    await search_console(client, ["best espresso machine"])
+    await search_console(site.id, ["best espresso machine"])
 
     created = await create(user_id, site, caller)
 
@@ -225,7 +223,7 @@ async def clusters_by_main(client) -> dict[str, dict]:
 
 async def test_search_console_queries_become_clusters_we_rank_for(client, email, vendor):
     user_id, site, caller = await make_site(client, email)
-    await search_console(client, ["espresso machine for home", "espresso machine repair jobs"])
+    await search_console(site.id, ["espresso machine for home", "espresso machine repair jobs"])
 
     async with unit_of_work() as db:
         created = await keyword_cluster_service.from_search_console(
@@ -277,7 +275,7 @@ async def test_a_keyword_joins_the_cluster_of_its_core(client, email, vendor):
 
 async def test_a_keyword_on_an_empty_list_clusters_its_core_too(client, email, vendor):
     user_id, site, caller = await make_site(client, email)
-    await search_console(client, ["cheap espresso machines"])
+    await search_console(site.id, ["cheap espresso machines"])
 
     placed = await add(user_id, site, caller, "cheap espresso machines")
 
@@ -350,7 +348,7 @@ async def test_competitor_keywords_we_get_no_impressions_for_become_single_clust
     client, email, vendor
 ):
     user_id, site, caller = await make_site(client, email)
-    await search_console(client, ["best espresso machine"])
+    await search_console(site.id, ["best espresso machine"])
     vendor.competitor_keywords = [
         "Espresso Machine For Home",
         "best espresso machine",

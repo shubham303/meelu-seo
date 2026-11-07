@@ -23,7 +23,9 @@ FIXTURE_NOTES = [
 
 async def seed(client, email, *, disabled: bool):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "search.example", "name": "Search"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "search.example", "name": "Search"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
     for note, kind in FIXTURE_NOTES:
@@ -81,7 +83,9 @@ async def test_keyword_search_ranking(client, email, monkeypatch):
 async def test_search_without_notes_reports_empty_coverage(client, email, monkeypatch):
     monkeypatch.setenv("MEELU_EMBED_DISABLED", "1")
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "empty.example", "name": "Empty"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "empty.example", "name": "Empty"}
+    )
     assert r.status_code == 201
 
     r = await client.get("/api/v1/notes", params={"q": "anything"})

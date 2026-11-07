@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.connected_apps import composio
-from src.connected_apps.catalog import DESKS, ActionKind, App, Desk
+from src.connected_apps.catalog import CONNECTABLE, DESKS, SOURCES, ActionKind, App, Desk
 from src.connected_apps.repository import connected_apps
 from src.connected_apps.schemas import (
     ActionResult,
@@ -58,7 +58,7 @@ class ConnectedAppService:
         self._schemas: dict[str, tuple[float, dict[str, Any]]] = {}
 
     def desk(self, name: str) -> Desk:
-        desk = DESKS.get(name)
+        desk = CONNECTABLE.get(name)
         if desk is None:
             raise ValueError(f"Unknown desk {name!r}.")
         return desk
@@ -211,6 +211,41 @@ class ConnectedAppService:
                 "Narrow it: fewer results, a tighter query, or fetch one item by id."
             )
         return ActionResult(action=action, connection_id=row.id, data=data)
+
+    async def sources(
+        self, db: AsyncSession, user_id: str, site_id: str
+    ) -> list[ConnectedAppRecord]:
+        return await self._refreshed(db, user_id, site_id, SOURCES.name)
+
+    async def source_account(
+        self, db: AsyncSession, user_id: str, site_id: str, toolkit: str
+    ) -> ConnectedAppRecord:
+        app = SOURCES.app(toolkit)
+        if app is None:
+            raise ValueError(f"{toolkit!r} is not a data source Meelu connects.")
+        return await self._connection(db, user_id, site_id, SOURCES, app, None)
+
+    async def sources_connected(self, db: AsyncSession, toolkit: str) -> list[ConnectedAppRecord]:
+        return await connected_apps.list_active(db, SOURCES.name, toolkit, ACTIVE)
+
+    async def activate_pending_sources(self, db: AsyncSession) -> int:
+        pending = [
+            row
+            for app in SOURCES.apps
+            for row in await connected_apps.list_active(db, SOURCES.name, app.toolkit, INITIATED)
+        ]
+        if not pending:
+            return 0
+        remote = {
+            a["id"]: a for a in await composio.connected_accounts([r.account_id for r in pending])
+        }
+        activated = 0
+        for row in pending:
+            account = remote.get(row.account_id)
+            if account is not None and account.get("status") == ACTIVE:
+                await connected_apps.update_state(db, row.id, ACTIVE, self._label(account, row))
+                activated += 1
+        return activated
 
     async def disconnect(
         self,

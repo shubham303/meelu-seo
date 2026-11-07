@@ -1,13 +1,13 @@
 from src.agent.context import current
 from src.agent.server import tool
 from src.core.database import unit_of_work
-from src.profile.service import profile_service
 from src.profile.schemas import (
     ProfileCreateRequest,
     ProfileDeleteResponse,
     ProfileResponse,
     ProfileUpdateRequest,
 )
+from src.profile.service import profile_service
 
 CLEARABLE = (
     "role",

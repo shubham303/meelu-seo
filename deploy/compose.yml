@@ -14,6 +14,7 @@ x-backend-env: &backend-env
   MEELU_ONNX_THREADS: ${MEELU_ONNX_THREADS:-}
   SENTRY_DSN: ${SENTRY_DSN:-}
   SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY}
 
 services:
   migrate:
@@ -34,7 +35,6 @@ services:
       <<: *backend-env
       CORS_ORIGINS: ${CORS_ORIGINS}
       APP_ORIGINS: ${APP_ORIGINS}
-      AGENT_PUBLIC_URL: ${AGENT_PUBLIC_URL:-}
       AUTH_JWKS_URL: ${AUTH_JWKS_URL}
       AUTH_ISSUER: ${BETTER_AUTH_URL}
       AUTH_AUDIENCE: ${BETTER_AUTH_URL}
@@ -97,15 +97,68 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  crawler:
+    build:
+      context: ../api
+      target: crawler
+    restart: unless-stopped
+    shm_size: 1gb
+    environment:
+      <<: *backend-env
+      MEELU_CRAWL_MAX_PAGES: ${MEELU_CRAWL_MAX_PAGES:-10000}
+      MEELU_CRAWL_PARALLEL_SITES: ${MEELU_CRAWL_PARALLEL_SITES:-2}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  google-sync:
+    build:
+      context: ../api
+      target: google-sync
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  agent-runner:
+    build:
+      context: ../api
+      target: agent-runner
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      APP_ORIGINS: ${APP_ORIGINS}
+      AGENT_RUNNER_API_URL: http://api:8000
+      AGENT_RUNNER_MCP_URL: http://agent:8484/mcp/
+      AGENT_RUNNER_DATA_DIR: /app/runner-data
+    volumes:
+      - runnerdata:/app/runner-data
+    depends_on:
+      api:
+        condition: service_healthy
+      agent:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8585/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
   dashboard:
     build:
       context: ../dashboard
       args:
         MEELU_API_URL: ${MEELU_API_URL}
+        MEELU_AGENT_RUNNER_URL: ${MEELU_AGENT_RUNNER_URL:-http://agent-runner:8585}
     restart: unless-stopped
     environment:
       NODE_ENV: production
       MEELU_API_URL: ${MEELU_API_URL}
+      MEELU_AGENT_RUNNER_URL: ${MEELU_AGENT_RUNNER_URL:-http://agent-runner:8585}
       AUTH_DATABASE_URL: ${AUTH_DATABASE_URL}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
@@ -116,4 +169,5 @@ services:
 
 volumes:
   agentdata:
+  runnerdata:
   embed-models:

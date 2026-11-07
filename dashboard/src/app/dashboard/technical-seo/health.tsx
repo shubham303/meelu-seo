@@ -34,7 +34,7 @@ export function Health({ crawl }: { crawl: Crawl }) {
         title="This website has not been read yet"
         hint={
           "Crawling reads every page your sitemap lists and makes the site searchable. " +
-          "It runs in the Meelu app, from your own machine — no agent and no model spend."
+          "Meelu reads every website once a day on its own; you can also start a crawl now."
         }
         action={<CrawlButton crawl={crawl} />}
       />
@@ -50,7 +50,7 @@ export function Health({ crawl }: { crawl: Crawl }) {
     <div className="space-y-4">
       <p className="text-xs text-faint">
         {stats.lastCrawledAt
-          ? `From the crawl ${formatRelative(stats.lastCrawledAt)} · ${live} pages read. The crawl runs in the Meelu app, from your own machine.`
+          ? `From the crawl ${formatRelative(stats.lastCrawledAt)} · ${live} pages read. Meelu reads the site again every day.`
           : "Nothing has been read yet."}
       </p>
 

@@ -2,7 +2,7 @@ import pytest
 
 from src.site_pages.pagerank import page_rank
 from src.site_pages.schemas import SitePageEdge
-from tests.integration.site_pages.conftest import list_pages, save_pages
+from tests.integration.site_pages.conftest import list_pages, rebuild_graph, save_pages
 
 GRAPH = [
     {
@@ -25,10 +25,8 @@ GRAPH = [
 
 @pytest.fixture
 async def graph(client, site):
-    await save_pages(client, GRAPH)
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
-    assert r.json()["data"] == {"rebuilt": True}
+    await save_pages(site, GRAPH)
+    await rebuild_graph(site)
     body = await list_pages(client, view="full", page_size=100)
     return {p["url"]: p for p in body["data"]}
 
@@ -72,16 +70,14 @@ async def test_graph_writes_link_scores(client, graph):
 
 
 async def test_graph_rebuild_clears_stale_scores(client, site):
-    await save_pages(client, GRAPH)
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
+    await save_pages(site, GRAPH)
+    await rebuild_graph(site)
 
     await save_pages(
-        client,
+        site,
         [{"url": "https://example.com/", "status": 200, "links": []}],
     )
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
+    await rebuild_graph(site)
 
     body = await list_pages(client, view="full", page_size=100)
     pages = {p["url"]: p for p in body["data"]}
@@ -92,9 +88,8 @@ async def test_graph_rebuild_clears_stale_scores(client, site):
 
 
 async def test_graph_on_empty_site(client, site):
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
-    assert r.json()["data"] == {"rebuilt": True}
+    await rebuild_graph(site)
+    assert (await list_pages(client))["data"] == []
 
 
 def test_page_rank_matches_reference():
@@ -138,7 +133,7 @@ async def test_link_scores_use_traffic_teleport(client, site):
     from src.seo.site_traffic.models.site_traffic_landing_daily import SiteTrafficLandingDaily
     from src.sites.models.site import Site
 
-    await save_pages(client, GRAPH)
+    await save_pages(site, GRAPH)
 
     async with unit_of_work() as db:
         row = (await db.execute(select(Site).where(Site.id == site["id"]))).scalar_one()
@@ -154,8 +149,7 @@ async def test_link_scores_use_traffic_teleport(client, site):
             )
         )
 
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
+    await rebuild_graph(site)
 
     body = await list_pages(client, view="full", page_size=100)
     pages = {p["url"]: p for p in body["data"]}
@@ -212,9 +206,8 @@ async def test_graph_stores_regions_and_edge_facts(client, site):
     from src.core.database import unit_of_work
     from src.site_pages.models.site_page_link import SitePageLink
 
-    await save_pages(client, REGIONS)
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
+    await save_pages(site, REGIONS)
+    await rebuild_graph(site)
     pages = {p["url"]: p for p in (await list_pages(client, view="full", page_size=100))["data"]}
 
     hub = pages["https://example.com/hub"]

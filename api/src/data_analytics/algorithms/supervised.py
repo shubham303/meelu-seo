@@ -1,22 +1,3 @@
-"""Supervised learning family — two selectable backends.
-
-train_classifier / train_regressor build a scikit-learn Pipeline (shared
-preprocessing + an estimator), fit it on a proper train/test split, and return a
-TrainedModel that bundles the fitted preprocessing so new rows are transformed
-identically at predict time (no train/serve skew).
-
-Backends (``backend=``):
-
-* ``"gbt"`` (default) — sklearn-native HistGradientBoosting. No fragile system
-  deps, strong default on tabular data, works on CPU at any size.
-* ``"tabicl"`` — TabICL v2, a tabular *foundation model*. One forward pass through
-  a pre-trained transformer (in-context learning, no per-task gradient training);
-  often beats tuned trees out of the box on small/medium tables. Fully open,
-  commercial use permitted. Requires the optional ``tabicl`` dependency and is
-  GPU-recommended. This is the opt-in "power" lane — see
-  ``.claude-artifacts/integrate_foundational_model.md``.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -48,9 +29,6 @@ from . import _prep
 _TEST_SIZE = 0.25
 _RANDOM_STATE = 0
 
-# Supervised learning on a handful of rows overfits instantly and reports
-# meaningless scores; below this we refuse to train rather than hand back a model
-# whose metrics can't be trusted.
 _MIN_TRAIN_ROWS = 30
 
 _TRAIN_CAVEATS = (
@@ -62,16 +40,11 @@ _TRAIN_CAVEATS = (
 _DEFAULT_BACKEND = "gbt"
 _BACKENDS = ("gbt", "tabicl")
 
-# TabICL v2 operating envelope. Beyond these it degrades / errors; we refuse early
-# with a clear message rather than let the foundation model fail deep in a forward
-# pass. Sourced from the model's stated ceilings (~500k rows; wide feature counts
-# trade off against rows).
 _TABICL_MAX_ROWS = 500_000
 _TABICL_MAX_FEATURES = 2_000
 
 
 def _make_estimator(task: str, backend: str) -> Any:
-    """Return an unfitted sklearn-compatible estimator for (task, backend)."""
     if backend == "gbt":
         return (
             HistGradientBoostingClassifier(random_state=_RANDOM_STATE)
@@ -81,7 +54,7 @@ def _make_estimator(task: str, backend: str) -> Any:
     if backend == "tabicl":
         try:
             from tabicl import TabICLClassifier, TabICLRegressor
-        except ImportError as exc:  # pragma: no cover - depends on optional extra
+        except ImportError as exc:  # pragma: no cover
             raise ImportError(
                 "backend='tabicl' needs the optional TabICL dependency. "
                 "Install it with:  pip install 'tabint[tabicl]'  (or  pip install tabicl)."
@@ -91,7 +64,6 @@ def _make_estimator(task: str, backend: str) -> Any:
 
 
 def _check_backend_limits(backend: str, n_rows: int, n_features: int) -> None:
-    """Refuse early when a table exceeds a backend's operating envelope."""
     if backend != "tabicl":
         return
     if n_rows > _TABICL_MAX_ROWS:
@@ -107,13 +79,6 @@ def _check_backend_limits(backend: str, n_rows: int, n_features: int) -> None:
 
 
 class TrainedModel:
-    """A callable artifact bundling fitted preprocessing + a fitted estimator.
-
-    Unlike Result, this is a live object with behaviour. It also retains the
-    held-out test split so evaluate() and permutation importance run on data the
-    model never saw during training.
-    """
-
     def __init__(
         self,
         pipeline: Pipeline,
@@ -124,7 +89,6 @@ class TrainedModel:
         y_test: pd.Series,
         nominal_features: list[str] | None = None,
         ordinal_features: list[str] | None = None,
-        categorical_features: list[str] | None = None,  # legacy pickled models
         backend: str = _DEFAULT_BACKEND,
         trust: honesty.Trust | None = None,
     ) -> None:
@@ -132,34 +96,19 @@ class TrainedModel:
         self._numeric_features = numeric_features
         self._nominal_features = nominal_features or []
         self._ordinal_features = ordinal_features or []
-        # Legacy models pickled before the nominal/ordinal split carried a single
-        # categorical_features list; reconstruct nominal from it so old models
-        # still unpickle and explain. New models pass nominal/ordinal instead.
-        if categorical_features is not None and not self._nominal_features:
-            self._nominal_features = categorical_features
         self._categorical_features = self._nominal_features + self._ordinal_features
         self._feature_names = numeric_features + self._categorical_features
         self._target = target
-        self._task = task  # "classification" | "regression"
-        self._backend = backend  # "gbt" | "tabicl"
+        self._task = task
+        self._backend = backend
         self._X_test = X_test
         self._y_test = y_test
-        # Honesty seam — the model's own trust, carried onto the metrics it produces.
         self._trust = trust or honesty.unassessed()
 
     def predict(self, X: Any) -> np.ndarray:
-        """Predict values / class labels for new rows.
-
-        Args:
-            X: A pandas DataFrame, or a dict / list of dicts of feature values.
-
-        Returns:
-            Array of predictions.
-        """
         return self._pipeline.predict(self._as_frame(X))
 
     def predict_proba(self, X: Any) -> np.ndarray:
-        """Predict class probabilities (classifiers only)."""
         if self._task != "classification":
             raise ValueError("predict_proba is only available for classifiers.")
         return self._pipeline.predict_proba(self._as_frame(X))
@@ -171,7 +120,6 @@ class TrainedModel:
             frame = pd.DataFrame([X])
         else:
             frame = pd.DataFrame(list(X))
-        # Keep only known features; the ColumnTransformer selects by name.
         missing = [c for c in self._feature_names if c not in frame.columns]
         if missing:
             raise ValueError(f"Missing feature columns at predict time: {missing}")
@@ -179,31 +127,14 @@ class TrainedModel:
 
 
 def train_classifier(store: Any, target: str, backend: str = _DEFAULT_BACKEND) -> TrainedModel:
-    """Train a classifier on the table.
-
-    Args:
-        store: The Store instance.
-        target: Target column name.
-        backend: ``"gbt"`` (default, gradient-boosted trees) or ``"tabicl"``
-            (TabICL v2 foundation model — opt-in power lane).
-    """
     return _train(store, target, task="classification", backend=backend)
 
 
 def train_regressor(store: Any, target: str, backend: str = _DEFAULT_BACKEND) -> TrainedModel:
-    """Train a regressor on the table.
-
-    Args:
-        store: The Store instance.
-        target: Target column name.
-        backend: ``"gbt"`` (default, gradient-boosted trees) or ``"tabicl"``
-            (TabICL v2 foundation model — opt-in power lane).
-    """
     return _train(store, target, task="regression", backend=backend)
 
 
 def _train_declined(target: str, task: str, backend: str, n_rows: int, reason: str) -> Result:
-    """A refusal — the data can't support supervised learning, so no model."""
     return Result(
         method="train_declined",
         summary=f"Declined: {reason}",
@@ -228,8 +159,6 @@ def _train(store: Any, target: str, task: str, backend: str = _DEFAULT_BACKEND):
 
     X = frame[numeric + categorical]
     y = frame[target]
-    # Drop rows with a missing target for BOTH tasks: neither classifier nor
-    # regressor can learn from (or, for the regressor, even accept) a NaN label.
     rows = y.notna()
     X, y = X[rows], y[rows]
     if y.empty:
@@ -237,8 +166,6 @@ def _train(store: Any, target: str, task: str, backend: str = _DEFAULT_BACKEND):
     if task == "regression" and not pd.api.types.is_numeric_dtype(y):
         raise ValueError(f"train_regressor needs a numeric target; {target!r} is not numeric.")
 
-    # Honesty seam — refuse to train when the data can't support supervised
-    # learning. A model with meaningless metrics is worse than an honest refusal.
     n_rows = len(X)
     if n_rows < _MIN_TRAIN_ROWS:
         return _train_declined(
@@ -271,12 +198,8 @@ def _train(store: Any, target: str, task: str, backend: str = _DEFAULT_BACKEND):
                 "hold out, so the model can't learn or be evaluated for that class.",
             )
 
-    # Enforce the backend's operating envelope BEFORE importing/instantiating it,
-    # so an oversized table fails fast rather than deep in the optional dependency.
     _check_backend_limits(backend, n_rows=len(X), n_features=len(numeric + categorical))
 
-    # Neither trees nor TabICL need scaling; still impute + one-hot for uniform
-    # handling and a fully numeric matrix the foundation model can consume.
     pre = _prep.build_preprocessor(numeric, nominal, ordinal, scale=False)
     estimator = _make_estimator(task, backend)
     pipeline = Pipeline([("pre", pre), ("model", estimator)])
@@ -287,7 +210,6 @@ def _train(store: Any, target: str, task: str, backend: str = _DEFAULT_BACKEND):
     )
     pipeline.fit(X_train, y_train)
 
-    # Row count drives the floor; a small n can never earn 'high' here (overfit risk).
     trust = honesty.with_caveats(
         honesty.from_sample_size(n_rows, low=_MIN_TRAIN_ROWS, moderate=200, label="rows"),
         *_TRAIN_CAVEATS,
@@ -308,19 +230,6 @@ def _train(store: Any, target: str, task: str, backend: str = _DEFAULT_BACKEND):
 
 
 def evaluate(store: Any, model: TrainedModel) -> Result:
-    """Evaluate a trained model on its held-out test split.
-
-    Classifiers: accuracy, precision, recall, F1, ROC-AUC, confusion matrix.
-    Regressors: MAE, RMSE, R².
-
-    Args:
-        store: The Store instance (kept for signature symmetry; the held-out
-            split lives on the model).
-        model: A TrainedModel from train_classifier / train_regressor.
-
-    Returns:
-        Result with the metric set and evaluation parameters.
-    """
     X_test, y_test = model._X_test, model._y_test
     y_pred = model.predict(X_test)
 
@@ -346,15 +255,13 @@ def evaluate(store: Any, model: TrainedModel) -> Result:
         summary = f"R²={values['r2']:.3f}, RMSE={values['rmse']:.3g}"
         method = "regression_metrics"
 
-    # Honesty seam — trust from the held-out sample size, folded together with the
-    # model's own training trust; the metric set only reflects THIS test split.
     n_test = len(y_test)
     eval_trust = honesty.with_caveats(
         honesty.from_sample_size(n_test, low=30, moderate=100, label="test rows"),
         "These scores come from one held-out split — a different split or fresh data "
         "can score differently.",
     )
-    trust = honesty.combine(getattr(model, "_trust", None), eval_trust)
+    trust = honesty.combine(model._trust, eval_trust)
 
     return Result(
         method=method,
@@ -363,7 +270,7 @@ def evaluate(store: Any, model: TrainedModel) -> Result:
         metadata={
             "target": model._target,
             "task": model._task,
-            "backend": getattr(model, "_backend", _DEFAULT_BACKEND),
+            "backend": model._backend,
             "n_test": n_test,
         },
         trust=trust,
@@ -371,7 +278,6 @@ def evaluate(store: Any, model: TrainedModel) -> Result:
 
 
 def _safe_roc_auc(model: TrainedModel, X_test: pd.DataFrame, y_test: pd.Series) -> float | None:
-    """ROC-AUC, handling binary vs multiclass; None if it can't be computed."""
     try:
         proba = model.predict_proba(X_test)
         classes = model._pipeline.named_steps["model"].classes_

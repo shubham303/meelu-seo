@@ -22,20 +22,20 @@ faq:
 
 aiseo.ai brings writing tools, AI visibility reports, Reddit tools and an SEO agent into one platform, sold as separate plans. Its Reddit Agent finds threads that rank on Google and new threads that are rising, and drafts a reply that you post yourself. Its AI Visibility scans check ChatGPT, Perplexity, Gemini and Claude.
 
-Meelu is a desktop app for founders and marketers that covers SEO, AI search and writing in one plan. It crawls your site, reads your Search Console and Analytics data, checks AI answers against your own pages, and writes pages for your site.
+Meelu is a web app for founders and marketers that covers SEO, AI search and writing in one plan. It crawls your site, reads your Search Console and Analytics data, checks AI answers against your own pages, and writes pages for your site.
 
 ## Meelu vs aiseo.ai at a glance
 
 | | Meelu | aiseo.ai |
 | --- | --- | --- |
-| How you buy | One plan, a daily fee per website plus usage | Separate plans for AI Visibility, writing and the SEO Agent |
+| How you buy | One plan, a daily price per website that drops as you add websites, plus usage | Separate plans for AI Visibility, writing and the SEO Agent |
 | AI search | ChatGPT, Claude, Google's AI Overview, checked against your pages | ChatGPT, Perplexity, Gemini, Claude; 1 or 3 scans a month |
 | SEO fixes | Site crawl of up to 10,000 pages, with JavaScript rendering checks | Daily fix list from the SEO Agent |
 | Reddit threads | No | Finds threads and drafts replies |
 | Writing | Pages for your site | Article writer, humanizer and other writing tools |
 | Changes to your site | Never | Its pages say both that it gives you fixes to apply and that it can deploy them, with an optional review-first mode |
-| Runs as | Desktop app for Mac and Windows | Web app and Chrome extension |
-| Starting price | About $15 a month per website, plus usage at cost | $49 a month for AI Visibility; writing from $24; SEO Agent from $49 |
+| Runs as | Web app, nothing to install | Web app and Chrome extension |
+| Starting price | About $15 a month for one website, plus usage at cost | $49 a month for AI Visibility; writing from $24; SEO Agent from $49 |
 
 ## Where aiseo.ai is better
 
@@ -54,4 +54,4 @@ Meelu is a desktop app for founders and marketers that covers SEO, AI search and
 
 aiseo.ai AI Visibility is $49 a month (Entry) or $149 a month (Pro), with 1 or 3 scans and Reddit credits a month. Writer plans are $24, $44 and $99 a month. The SEO Agent is a usage add-on from $49 a month. Every plan starts with a one-day trial for $1.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Your first website is free for the first day.

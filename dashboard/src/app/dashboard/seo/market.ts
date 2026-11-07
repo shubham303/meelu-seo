@@ -8,10 +8,9 @@ export function marketLabel(
   markets: string[] | undefined,
   language: string | null | undefined,
 ): string {
-  if (!markets?.length) {
-    return language && language !== "en"
-      ? "Market not set"
-      : "English-speaking, worldwide";
-  }
-  return markets.map(countryName).join(", ");
+  const country = markets?.[0];
+  if (!country) return "Country not set";
+  return language && language !== "en"
+    ? `${countryName(country)} · ${language}`
+    : countryName(country);
 }

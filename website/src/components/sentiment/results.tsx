@@ -384,7 +384,6 @@ function TermList({
   );
 }
 
-/** The single-review panel, for people who want to try it without a file. */
 export function SingleResult({
   compound,
   label,

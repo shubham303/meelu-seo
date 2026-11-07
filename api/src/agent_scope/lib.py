@@ -4,7 +4,6 @@ from typing import Any
 
 from src.core.orm import Base
 
-Tables = tuple[type[Base], ...]
 Tool = Callable[..., Any]
 
 

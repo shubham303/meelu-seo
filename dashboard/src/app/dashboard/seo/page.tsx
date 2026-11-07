@@ -17,7 +17,6 @@ import {
   Spinner,
   StatCard,
 } from "@/components/ui";
-import { useIsApp } from "@/lib/use-app-mode";
 import { api, useApi, usePagedApi, type Pagination } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import type { SiteProfile } from "@/lib/types";
@@ -383,7 +382,6 @@ function ClusterTable({
   onRan: () => void;
 }) {
   const router = useRouter();
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
   const [deleting, setDeleting] = useState<KeywordCluster | null>(null);
 
@@ -464,27 +462,25 @@ function ClusterTable({
               </td>
               <td className="px-4 py-3">
                 <span className="flex items-center justify-end gap-1.5">
-                  {isApp && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        const plan = chips.cluster(c.mainKeyword)[0];
-                        launchTask({
-                          title: `SEO — ${plan.label}`,
-                          endpoint: SEO_ASK,
-                          emptyHint: plan.blurb ?? plan.label,
-                          suggestions: chips.cluster(c.mainKeyword),
-                          draft: {},
-                          autoStart: plan.prompt,
-                          onCreated: onRan,
-                        });
-                      }}
-                    >
-                      Plan a page
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const plan = chips.cluster(c.mainKeyword)[0];
+                      launchTask({
+                        title: `SEO — ${plan.label}`,
+                        endpoint: SEO_ASK,
+                        emptyHint: plan.blurb ?? plan.label,
+                        suggestions: chips.cluster(c.mainKeyword),
+                        draft: {},
+                        autoStart: plan.prompt,
+                        onCreated: onRan,
+                      });
+                    }}
+                  >
+                    Plan a page
+                  </Button>
                   <IconButton
                     aria-label="Delete cluster"
                     title="Delete cluster"

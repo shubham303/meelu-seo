@@ -26,7 +26,7 @@ export function formFrom(piece: ContentPiece): PieceForm {
   };
 }
 
-export function slugPath(value: string): string | null {
+function slugPath(value: string): string | null {
   const path = value
     .toLowerCase()
     .replace(/[^a-z0-9/\s-]/g, "")

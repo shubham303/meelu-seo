@@ -1,14 +1,3 @@
-"""Market-basket / association-rule mining — the cross-sell insight primitive.
-
-``market_basket`` answers "customers who buy X also buy Y". Given a transaction id
-column and an item column (the long/tidy shape of an order-lines table), it mines
-frequent itemsets and association rules.
-
-Library: **mlxtend** (``apriori`` + ``association_rules``), imported lazily via the
-optional ``insights`` extra. We only write the thin glue that turns the tidy table
-into the one-hot basket matrix mlxtend expects and formats the rules as plain dicts.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -25,24 +14,10 @@ def market_basket(
     min_confidence: float = 0.2,
     max_rules: int = 50,
 ) -> Result:
-    """Mine association rules from an order-lines table.
-
-    Args:
-        store: The Store/Table instance.
-        transaction_column: Column identifying a basket/order (rows grouped by it).
-        item_column: Column naming the item in each row.
-        min_support: Minimum itemset support for apriori (fraction of baskets).
-        min_confidence: Minimum rule confidence to keep.
-        max_rules: Cap on returned rules (ranked by lift).
-
-    Returns:
-        Result with ``rules`` (antecedents → consequents with support/confidence/lift),
-        ordered by lift descending.
-    """
     try:
         from mlxtend.frequent_patterns import apriori, association_rules
         from mlxtend.preprocessing import TransactionEncoder
-    except ImportError as exc:  # pragma: no cover - optional extra
+    except ImportError as exc:  # pragma: no cover
         raise ImportError(
             "market_basket needs mlxtend. Install it with:  pip install 'tabint[insights]'."
         ) from exc

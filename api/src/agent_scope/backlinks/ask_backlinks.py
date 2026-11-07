@@ -21,7 +21,6 @@ GUIDES = desk_guides("workflow", "backlinks")
 
 ASK = AskDesk(
     title="Backlinks",
-    produces="an answer about who links to this website and its competitors, why, and which page deserves the link",
     pen="""You can **fetch backlinks** with fetch_backlinks for saved competitors only: read `site_competitors` first, fetch just the ones the user names from it, and say how many before you start, since each domain spends vendor credit. A domain that is not saved is saved on the SEO desk first; never fetch one you guessed.
 
 When a competitor is no longer in `site_competitors` but its backlinks are still in `site_backlinks`, its links keep showing as opportunities. Offer to clear them with remove_backlink_domain.

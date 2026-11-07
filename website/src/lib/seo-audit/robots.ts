@@ -3,7 +3,7 @@ import type { AiCrawlerVerdict } from "./types";
 type Rule = { allow: boolean; pattern: string };
 type Group = { agents: string[]; rules: Rule[] };
 
-export function parseRobots(text: string): Group[] {
+function parseRobots(text: string): Group[] {
   const groups: Group[] = [];
   let current: Group | null = null;
 
@@ -30,7 +30,6 @@ export function parseRobots(text: string): Group[] {
   return groups;
 }
 
-/** The most specific user-agent group wins, exactly as the crawlers read it. */
 function rulesFor(groups: Group[], agent: string): Rule[] {
   const needle = agent.toLowerCase();
   let best = 0;
@@ -59,7 +58,6 @@ function pathMatcher(pattern: string): RegExp {
   return new RegExp(`^${escaped}${anchored ? "$" : ""}`);
 }
 
-/** Longest matching pattern wins; a tie goes to Allow, as Google documents. */
 export function robotsAllows(robotsTxt: string, agent: string, path = "/"): boolean {
   const rules = rulesFor(parseRobots(robotsTxt), agent);
   let strongest = -1;
@@ -100,7 +98,7 @@ export function disallowsAssets(robotsTxt: string): boolean {
   return false;
 }
 
-export const AI_CRAWLERS: Array<Omit<AiCrawlerVerdict, "allowed">> = [
+const AI_CRAWLERS: Array<Omit<AiCrawlerVerdict, "allowed">> = [
   { operator: "OpenAI", agent: "OAI-SearchBot", job: "search" },
   { operator: "OpenAI", agent: "ChatGPT-User", job: "fetch" },
   { operator: "OpenAI", agent: "GPTBot", job: "training" },

@@ -4,9 +4,9 @@ The web frontend for **Meelu — an AI marketing assistant for your website**.
 It is a Next.js app and nothing else: every `/api/auth/*` and `/api/v1/*`
 path it serves is a rewrite to the Python backend in `../api`, and it holds
 no database credentials and no vendor keys. The intelligence lives in the
-agent server (`../api/src/agent`), a streamable-HTTP MCP service that the Meelu
-app's harness — or any MCP client — connects to with a workspace API key;
-this UI is where its output lands and gets reviewed, edited and sent.
+agent server (`../api/src/agent`), which the agent runner drives for the tasks
+this UI launches; this UI is where its output lands and gets reviewed, edited
+and sent.
 
 - REST contract (what the UI calls): [`API.md`](./API.md)
 - The backend that serves it: `../api`
@@ -48,21 +48,19 @@ for day-to-day development — Docker is for deployment.
 Every `/api/v1/*` endpoint behind the rewrite accepts either:
 
 1. the browser **session cookie**, or
-2. an **`x-api-key`** header — a workspace API key, managed in
-   Settings → Connect your coworker. The same keys authenticate against the
-   agent server (`../api/src/agent`).
+2. an **`x-api-key`** header — a workspace API key, created with
+   `POST /api/v1/keys`.
 
 ```bash
-curl -H "x-api-key: emcp_..." http://localhost:3000/api/v1/site
+curl -H "x-api-key: meelu_..." http://localhost:3000/api/v1/site
 ```
 
 ## Layout
 
 ```
-src/lib/        session forwarding, API hooks, app-mode detection, shared types and helpers
-src/features/   prompt chips
+src/lib/        session forwarding, API hooks, shared types and helpers
+src/features/   feature modules (analytics chats, connected apps, LLM models, reports)
 src/components/ ui kit, GSAP primitives, charts, sidebar, logo
 src/app/        landing, login/signup, onboarding, dashboard/*
-src/proxy.ts    redirects the desktop app's user agent straight to /dashboard
 next.config.ts  the /api rewrites to MEELU_API_URL and the CSP
 ```

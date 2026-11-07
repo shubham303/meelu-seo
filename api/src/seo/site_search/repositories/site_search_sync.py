@@ -15,6 +15,18 @@ ACTIVE_STATUSES = ("queued", "running")
 class SiteSearchSyncRepository:
     ID_PREFIX = "ssync"
 
+    async def next_queued(self, db: AsyncSession) -> tuple[SearchSyncRecord, str] | None:
+        row = (
+            await db.execute(
+                select(SiteSearchSync)
+                .where(SiteSearchSync.status == "queued")
+                .order_by(SiteSearchSync.seq.asc())
+                .limit(1)
+                .with_for_update(skip_locked=True)
+            )
+        ).scalar_one_or_none()
+        return None if row is None else (SearchSyncRecord.model_validate(row), row.user_id)
+
     async def create(
         self, db: AsyncSession, user_id: str, site_id: str, trigger: str
     ) -> SearchSyncRecord | None:

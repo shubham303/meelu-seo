@@ -1,17 +1,3 @@
-"""Cohort family — RFM segmentation and retention curves for transaction tables.
-
-These are the standard e-commerce / SaaS insight primitives:
-
-* ``rfm`` — score every customer on Recency, Frequency, Monetary (quintiles) and
-  bucket them into the canonical named segments (Champions, At Risk, …).
-* ``retention_cohorts`` — a first-purchase-month × months-since retention matrix.
-
-Both are textbook pandas aggregations (groupby + qcut + pivot), so we use pandas
-directly rather than a heavier library — there is no dominant third-party package
-for these that does more than orchestrate the same pandas calls. (CLV modelling,
-which *does* warrant a library, is a separate future primitive.)
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -21,8 +7,6 @@ import pandas as pd
 from ..shared import honesty
 from ..shared.results import Result
 
-# Canonical RFM segment map, keyed by (R-score-high?, FM-score-high?). Kept small and
-# transparent — the industry-standard buckets, not a bespoke scheme.
 _SEGMENTS = [
     ("Champions", lambda r, fm: r >= 4 and fm >= 4),
     ("Loyal", lambda r, fm: r >= 3 and fm >= 3),
@@ -40,12 +24,10 @@ def _segment(r: int, fm: int) -> str:
 
 
 def _score(series: pd.Series, reverse: bool = False) -> pd.Series:
-    """Quintile score 1–5; ``reverse`` gives high scores to low values (recency)."""
     labels = [5, 4, 3, 2, 1] if reverse else [1, 2, 3, 4, 5]
     try:
         return pd.qcut(series.rank(method="first"), 5, labels=labels).astype(int)
     except ValueError:
-        # Too few distinct values for 5 bins — fall back to a coarse rank.
         return (
             pd.Series(
                 pd.qcut(
@@ -63,18 +45,6 @@ def _score(series: pd.Series, reverse: bool = False) -> pd.Series:
 
 
 def rfm(store: Any, customer_column: str, date_column: str, monetary_column: str) -> Result:
-    """Score customers on Recency/Frequency/Monetary and assign named segments.
-
-    Args:
-        store: The Store/Table instance.
-        customer_column: Column identifying a customer.
-        date_column: Datetime column of each transaction.
-        monetary_column: Numeric spend column.
-
-    Returns:
-        Result with ``segments`` (segment → customer count), ``segment_value``
-        (segment → total monetary), and overall RFM ranges.
-    """
     frame = store.get_frame()
     for col in (customer_column, date_column, monetary_column):
         if col not in frame.columns:
@@ -159,17 +129,6 @@ def rfm(store: Any, customer_column: str, date_column: str, monetary_column: str
 
 
 def retention_cohorts(store: Any, customer_column: str, date_column: str) -> Result:
-    """Monthly retention matrix: first-purchase cohort × months-since-first.
-
-    Args:
-        store: The Store/Table instance.
-        customer_column: Column identifying a customer.
-        date_column: Datetime column of each activity/transaction.
-
-    Returns:
-        Result with ``cohorts`` (cohort month → {months_since: retained_customers})
-        and ``retention_rates`` (same, as fractions of the cohort size).
-    """
     frame = store.get_frame()
     for col in (customer_column, date_column):
         if col not in frame.columns:
@@ -201,7 +160,6 @@ def retention_cohorts(store: Any, customer_column: str, date_column: str) -> Res
         }
 
     n_customers = int(df[customer_column].nunique())
-    # Retention beyond month 0 is the whole point — without it there's nothing to report.
     repeat_columns = [c for c in matrix.columns if int(c) > 0]
     has_repeat = bool(repeat_columns) and bool(matrix[repeat_columns].notna().any().any())
     if not has_repeat:

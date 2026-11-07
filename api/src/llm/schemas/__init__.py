@@ -45,6 +45,38 @@ class LlmCallRecord(EntityModel):
     created_at: JsDateTime
 
 
+OWN_KEY_PROVIDERS: tuple[str, ...] = ("anthropic", "openrouter")
+
+
+class OwnKeyRecord(EntityModel):
+    user_id: str
+    provider: str
+    key_sealed: str
+    preview: str
+    default_model: str
+
+
+class OwnKeyView(EntityModel):
+    saved: bool
+    preview: str | None = None
+    default_model: str = ""
+
+
+class OwnKeysResponse(EntityModel):
+    anthropic: OwnKeyView
+    openrouter: OwnKeyView
+
+
+class OwnKeyUpdateRequest(RequestModel):
+    api_key: str | None = Field(default=None, max_length=500)
+    default_model: str | None = Field(default=None, max_length=200)
+
+
+class OwnModelResponse(EntityModel):
+    id: str
+    name: str
+
+
 class LlmCallResponse(EntityModel):
     id: str
     site_id: str | None

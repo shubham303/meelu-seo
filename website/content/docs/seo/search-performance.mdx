@@ -9,32 +9,30 @@ Open it from the **Search performance** card on the SEO home screen, or the **Se
 
 ## Before you start: connect and sync
 
-Search Console data comes into Meelu through the desktop app. Your Google connection stays on your computer.
-
 <Steps>
   <Step>
     ### Connect Search Console
-    If Search Console is not connected, the screen shows **Search Console is not connected**. Click **Connect Search Console** and sign in with a Google account that can see this site in Search Console. See [Connect Google](/docs/getting-started/connect-google).
+    If Search Console is not connected, the screen shows **Search Console is not connected**. Click **Connect Search Console**. Google's sign-in opens in a new browser tab. Sign in with a Google account that can see this site in Search Console. The box updates on its own when you come back. See [Connect Google](/getting-started/connect-google).
   </Step>
   <Step>
     ### Import your history
-    Click **Import 16 months of search data**. The first sync brings in up to 16 months, which is as far back as Search Console keeps. A progress bar shows **Importing search data — day X of Y**. You can click **Stop** at any time.
+    Click **Import 16 months**. The sync runs on Meelu's server, so you can close the tab while it works. The first sync brings in up to 16 months, which is as far back as Search Console keeps. A progress bar shows **Importing search data — day X of Y** and the number of rows stored. You can click **Stop sync** at any time.
   </Step>
   <Step>
     ### Pick a property, if asked
-    If your site has more than one Search Console property (for example a domain property and a URL-prefix property), Meelu asks **Which property is authoritative?** They can report different numbers, so pick the one you trust. The sync then continues.
+    If exactly one Search Console property matches your site, the sync picks it. If none or more than one matches (for example a domain property and a URL-prefix property), the sync stops with a message and Meelu asks **Which Search Console property is authoritative?** They can report different numbers, so pick the one you trust. A new sync then starts. To switch later, click **change** in the note at the bottom of the screen.
   </Step>
   <Step>
     ### Keep it up to date
-    Later, click **Sync now** to bring in the newest days. A sync picks up from the last day it already has, so it is much faster than the first one.
+    Meelu syncs every connected site once a day on its own. You can also click **Sync now** to bring in the newest days at once. A sync picks up from the last day it already has, so it is much faster than the first one. Meelu keeps every day it has synced, so your history grows beyond the 16 months Search Console keeps.
   </Step>
 </Steps>
 
-<Callout type="info" title="Syncing is free and runs on your computer">
-Syncing does not use credits. It runs inside the desktop app, so the app must be open while it works.
+<Callout type="info" title="Syncing is free">
+Syncing does not use credits.
 </Callout>
 
-While a sync runs, it also checks the index status of some of your pages. The bar then reads **Checking index status — X of Y pages**. See [Indexation](/docs/seo/indexation).
+Every sync also checks the index status of up to 300 of your pages, starting with pages never checked or not checked lately. The bar then reads **Checking index status — X pages inspected**. See [Indexation](/seo/indexation).
 
 ## Reading the screen
 
@@ -103,25 +101,26 @@ The inlink count tells you what kind of push the page needs. A page with almost 
 
 **Top queries** lists the searches that bring you clicks, with the page that ranks for each, **Clicks**, **Impr.** and **Pos.** When you tick pages in the Pages table, this list shows only the queries for those pages.
 
-At the bottom of the screen, a note names the Search Console property in use.
+At the bottom of the screen, a note names the Search Console property in use. Click **change** in it to pick another property.
 
 ## What each button does
 
 | Button | What it does |
 | --- | --- |
-| **Connect Search Console** | Connects your Google account in the desktop app. |
-| **Import 16 months of search data** | Runs the first sync. Shown only when there is no data yet. |
-| **Sync now** | Brings in the newest days since the last sync. |
-| **Stop** | Stops a running sync. Days already imported are kept. |
+| **Connect Search Console** | Opens Google's sign-in in a new tab to connect your Google account. |
+| **Import 16 months** | Runs the first sync. Shown when there is no data yet. |
+| **Sync now** | Brings in the newest days since the last sync. Meelu also does this once a day on its own. |
+| **Stop sync** | Stops a running sync. Days already imported are kept. |
+| A property in **Which Search Console property is authoritative?** | Saves that property and starts a sync. |
+| **change** (in the note at the bottom) | Shows the property list again so you can switch. |
 | **28 days** / **90 days** / **180 days** | Sets the time range for everything on the screen. |
 | **Clicks** / **Impressions** / **CTR** / **Avg position** tiles | Choose which metric the chart shows. |
 | Checkbox on a page row | Adds the page to the chart and filters Top queries to it. Up to five pages. |
 | **×** on a page chip | Removes that page from the comparison. |
 | Column names in the Pages table | Sort by that column. Click again to reverse. |
-| Circular arrow on a page row | Re-checks that one page's index status now. Desktop app only. |
-| **Check index status** | Checks pages that have never been checked. See [Indexation](/docs/seo/indexation). |
+| Circular arrow on a page row | Re-checks that one page's index status now. |
 | **‹ Prev** / **Next ›** | Page through a table. |
-| **Ask Meelu** (sparkle icon) | Opens a task about your search data. See [Asking the SEO desk](/docs/seo/asking-the-seo-desk). |
+| **Ask Meelu** (sparkle icon) | Opens a task about your search data. See [Asking the SEO desk](/seo/asking-the-seo-desk). |
 
 ## What to do with it
 

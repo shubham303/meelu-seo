@@ -5,7 +5,9 @@ HTML = "<h1>Report</h1><p>All local, no network.</p>"
 
 async def setup_site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
@@ -136,7 +138,9 @@ async def test_reports_are_scoped_to_user_and_site(client, email):
     await setup_site(client, email)
     report = await create_report(client, "On the first site")
 
-    r = await client.post("/api/v1/sites", json={"domain": "other.com", "name": "Other"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "other.com", "name": "Other"}
+    )
     other = r.json()["data"]
 
     r = await client.get(f"/api/v1/reports/{report['id']}", headers={"x-meelu-site": other["id"]})

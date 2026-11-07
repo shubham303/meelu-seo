@@ -29,7 +29,7 @@ import { openDocLink } from "./links";
 import { findText, highlightKey, IssueHighlights } from "./issue-highlights";
 import { TabKey } from "./tab-key";
 
-export interface SelectionRequest {
+interface SelectionRequest {
   instruction: string;
   passage: string;
 }

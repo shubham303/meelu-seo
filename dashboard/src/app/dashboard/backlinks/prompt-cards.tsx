@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Sparkles } from "lucide-react";
-import { useIsApp } from "@/lib/use-app-mode";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import { useAgentTasks } from "../agent-tasks";
 
@@ -18,9 +17,7 @@ export function PromptCards({
   prompts: PromptChip[];
   onRan?: () => void;
 }) {
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
-  if (!isApp) return null;
 
   return (
     <section className="mb-6">

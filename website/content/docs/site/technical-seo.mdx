@@ -27,8 +27,8 @@ Each tab looks at your site in a different way. The number on each tab is how ma
 | Tab | What it checks |
 | --- | --- |
 | **Static checks** | The raw HTML your server sends, as the crawl read it. This is what a crawler sees if it does not run JavaScript. |
-| **Desktop rendering** | Meelu loads each page in a real browser as Googlebot, Google's crawler, and compares it with the raw HTML. |
-| **Mobile rendering** | Meelu loads each page at phone width as Googlebot smartphone, and compares it with the desktop render and the raw HTML. |
+| **Desktop rendering** | The daily crawl loads every page that needs JavaScript in a real browser, plus a sample of your most important pages as Googlebot, Google's crawler, and compares them with the raw HTML. |
+| **Mobile rendering** | The daily crawl loads a sample of your most important pages at phone width as Googlebot smartphone, and compares them with the desktop render and the raw HTML. |
 
 **Rendering** means loading a page in a real browser so its JavaScript runs, the way a visitor sees it. Many AI crawlers never run JavaScript. So if your text, links or tags only appear after rendering, those crawlers miss them.
 
@@ -36,37 +36,19 @@ Under the tabs, a line tells you how fresh the data is. For example, how many pa
 
 ## Running the checks
 
-The main button changes with the tab: **Run the static checks**, **Run the desktop checks** or **Run the mobile checks**. Checks do not run on their own. Click the button after a crawl or after you change your site.
+The main button changes with the tab: **Run the static checks**, **Run the desktop checks** or **Run the mobile checks**. Checks do not run on their own. Click the button to check what the latest crawl read.
 
 ### Static checks
 
-When you click **Run the static checks** in the desktop app, Meelu asks **Has the website changed?** Reading the whole site again takes a while, so only do it if something changed.
-
-| Button | What it does |
-| --- | --- |
-| **Yes — read the site again, then check** | Crawls the site again, then runs the checks on the fresh pages. |
-| **No — check the pages already read** | Runs the checks on the pages from the last crawl. Quick. |
-| **Not now** | Closes the question without running anything. |
-
+Click **Run the static checks** to check the pages from the latest crawl. The site is read again every day on its own; click **Crawl again** on the Health view first if you changed something and do not want to wait.
 
 ### Desktop and mobile checks
 
-Rendering works only in the desktop app. When you click **Run the desktop checks** or **Run the mobile checks**, Meelu asks **Render the pages again?** Rendering takes a few seconds per page.
+You do not render pages yourself. Each daily crawl renders the pages that need JavaScript on desktop, and a sample of up to 50 of your most important pages on desktop and on mobile: the home page first, then the best-linked pages of each kind. Pages that have not changed since their last render are left alone.
 
-You can narrow the render first:
+Click **Run the desktop checks** or **Run the mobile checks** to check the latest renders. The button is greyed out until the first crawl has rendered something.
 
-- **Only this page (paste a URL)**: render just one page. Useful after you fix one page.
-- **Up to N pages**: render no more than this many pages. Useful for a quick sample of a big site.
-
-| Button | What it does |
-| --- | --- |
-| **Yes — render again, then check** | Renders the pages, then runs the checks. The label changes to match your choice, such as "render that page" or "render up to 50 pages". |
-| **No — check the pages already rendered** | Runs the checks on the last render. Greyed out if nothing has been rendered yet. |
-| **Not now** | Closes the question. |
-
-Pages that have not changed since the last render are left alone, so a second render is faster.
-
-While a crawl or render runs, a progress bar shows how far it has got. The main button changes to show the progress. Click it to stop. Meelu keeps the pages already read or rendered.
+While a crawl runs, a progress bar shows how far it has got. Click **Stop crawl** to stop it. Meelu keeps the pages already read.
 
 ## Reading the results
 
@@ -133,9 +115,9 @@ To bring a check or a page back, switch to **Turned down** and click **Restore**
 | Button | What it does |
 | --- | --- |
 | **Static checks** / **Desktop rendering** / **Mobile rendering** | Switch between the three ways of checking your site. |
-| **Run the static checks** (and desktop, mobile) | Runs the checks for the tab you are on. Asks first whether to read or render the site again. |
+| **Run the static checks** (and desktop, mobile) | Runs the checks for the tab you are on, on what the latest crawl read and rendered. Greyed out on a rendering tab until a crawl has rendered a page. |
 | **Download N rows** | Downloads the checks you are looking at as a CSV file, for the current tab, state, severity and search. Useful to share with a developer. |
-| **Ask Meelu** (sparkle icon) | Opens a chat about these checks. Desktop app only. See [Asking the Site desk](/docs/site/asking-the-site-desk). |
+| **Ask Meelu** (sparkle icon) | Opens a chat about these checks. See [Asking the Site desk](/site/asking-the-site-desk). |
 | **Export issues to your issue tracker** (task card) | Meelu plans one issue per kind of check for the GitHub, Linear or Jira project you pick, skips titles already in the tracker, and files only the issues you approve. Connect the tracker under **Connections** first. |
 | Severity tiles | Show only checks of that severity. Click again to show all. |
 | **Open** / **Turned down** | Switch between checks still open and checks you turned down. |

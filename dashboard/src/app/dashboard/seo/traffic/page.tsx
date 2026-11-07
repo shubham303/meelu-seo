@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, BarChart3, Loader2 } from "lucide-react";
+import { ArrowLeft, BarChart3 } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import { Badge, Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
-import { api, useApi, useCurrentSite } from "@/lib/use-api";
+import { Button, Card, EmptyState, PageHeader, Spinner } from "@/components/ui";
+import { api, useApi } from "@/lib/use-api";
+import {
+  ConnectGoogleCard,
+  PickerShell,
+  PropertyOption,
+  SyncButton,
+  SyncProgress,
+  SyncStatus,
+  useGoogleSources,
+  useSyncJobs,
+} from "@/features/google-sync/google-sync";
 import { AskButton } from "@/app/dashboard/ask-button";
 import * as chips from "@/features/prompt-chips/seo";
 import { LineChart, type ChartSeries } from "../search/line-chart";
-import { useGaConnected, useTrafficSync, type GaAccount } from "./sync";
 
 interface Totals {
   users: number;
@@ -132,15 +141,24 @@ function delta(cur: number, prev: number): { text: string; good: boolean } | nul
 }
 
 export default function TrafficPage() {
-  const siteId = useCurrentSite();
   const [range, setRange] = useState(90);
   const {
     data: overview,
     error: overviewError,
     refresh,
   } = useApi<Overview>(`/api/v1/site/traffic?days=${range}`);
-  const sync = useTrafficSync(siteId, refresh, overview?.active?.id ?? null);
-  const ga = useGaConnected();
+  const google = useGoogleSources();
+  const ga = google.find("analytics");
+  const refreshGoogle = google.refresh;
+  const refreshAll = useCallback(() => {
+    void refresh();
+    void refreshGoogle();
+  }, [refresh, refreshGoogle]);
+  const sync = useSyncJobs("/api/v1/site/traffic", refreshAll);
+  const [changingProperty, setChangingProperty] = useState(false);
+  const connected = ga?.connected === true;
+  const hasProperty = !!ga?.property;
+  const showPicker = connected && !sync.active && (!hasProperty || changingProperty);
 
   const [metric, setMetric] = useState<MetricKey>("sessions");
 
@@ -165,11 +183,8 @@ export default function TrafficPage() {
         }
         actions={
           <div className="flex items-center gap-2">
-            {overview?.hasData && sync.canSync && (
-              <Button variant="outline" disabled={sync.running} onClick={() => void sync.start()}>
-                {sync.running && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {sync.running ? "Syncing…" : "Sync now"}
-              </Button>
+            {connected && hasProperty && (
+              <SyncButton sync={sync} hasData={!!overview?.hasData} />
             )}
             <AskButton
               title="Ask — Traffic"
@@ -183,23 +198,25 @@ export default function TrafficPage() {
       />
 
       <div className="space-y-4">
-        {ga.connected === false && (
-          <ConnectGaCard onConnect={sync.connectGa4} onConnected={ga.markConnected} />
+        {ga && !ga.connected && (
+          <ConnectGoogleCard
+            source="analytics"
+            status={ga}
+            title="Google Analytics is not connected"
+            reason="Syncing traffic data needs a Google account with access to this site's Analytics property. You sign in with Google in a new tab, then pick the property; after that Meelu syncs every day on its own."
+            onStarted={() => void google.refresh()}
+          />
         )}
-        {sync.running && <SyncProgressBar sync={sync} />}
-        {sync.error && !sync.candidates && (
-          <Card className="border-bad/40 bg-bad/5 p-3 text-sm">{sync.error}</Card>
-        )}
-        {sync.candidates && (
-          <PropertyPicker
-            candidates={sync.candidates}
-            onPicked={async (property) => {
-              await api("/api/v1/site/traffic/property", {
-                method: "PUT",
-                body: { property },
-              });
-              sync.clearCandidates();
-              void sync.start();
+        <SyncProgress sync={sync} noun="traffic data" />
+        <SyncStatus sync={sync} />
+        {showPicker && (
+          <TrafficPropertyPicker
+            current={ga?.property ?? null}
+            onCancel={hasProperty ? () => setChangingProperty(false) : undefined}
+            onPicked={async () => {
+              setChangingProperty(false);
+              refreshAll();
+              await sync.start();
             }}
           />
         )}
@@ -209,18 +226,18 @@ export default function TrafficPage() {
           <Card className="border-bad/40 bg-bad/5 p-3 text-sm">{overviewError}</Card>
         )}
 
-        {overview && !overview.hasData && !sync.running && (
+        {overview && !overview.hasData && (
           <EmptyState
             icon={BarChart3}
             title="No traffic data yet"
             hint={
-              sync.canSync
-                ? "The first sync imports 16 months of Analytics data — sessions, channels, landing pages, events, countries and devices, day by day. It runs from this machine and costs nothing."
-                : "Syncing runs in the Meelu app, where the Analytics connection lives. Open the app to import 16 months of data."
+              connected && hasProperty
+                ? "The first sync imports 16 months of Analytics data — sessions, channels, landing pages, events, countries and devices, day by day. After that Meelu syncs every day on its own."
+                : "Connect Google Analytics and pick the property, and the first sync imports 16 months of data — sessions, channels, landing pages, events, countries and devices, day by day."
             }
             action={
-              sync.canSync ? (
-                <Button onClick={() => void sync.start()}>Import 16 months of traffic data</Button>
+              connected && hasProperty && !sync.active ? (
+                <SyncButton sync={sync} hasData={false} />
               ) : undefined
             }
           />
@@ -261,8 +278,24 @@ export default function TrafficPage() {
             <BreakdownCard range={range} />
 
             <p className="text-xs text-faint">
-              Property {overview.property} — chosen by you. Numbers are Google Analytics daily
-              rollups; key events are what GA4 used to call conversions.
+              Property {overview.property} — chosen by you
+              {connected && !changingProperty && (
+                <>
+                  {" "}
+                  (
+                  <button
+                    type="button"
+                    onClick={() => setChangingProperty(true)}
+                    className="cursor-pointer underline-offset-2 hover:text-ink hover:underline"
+                  >
+                    change
+                  </button>
+                  )
+                </>
+              )}
+              . Meelu syncs it every day and keeps every day it has synced, beyond the 16 months
+              the first sync imports. Numbers are Google Analytics daily rollups; key events are
+              what GA4 used to call conversions.
             </p>
           </>
         )}
@@ -784,115 +817,75 @@ function Pager({
   );
 }
 
-function ConnectGaCard({
-  onConnect,
-  onConnected,
-}: {
-  onConnect: () => Promise<Record<string, unknown> | { error: string } | undefined> | undefined;
-  onConnected: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <Card className="border-warn/40 bg-warn/5 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-ink">Google Analytics is not connected</p>
-          <p className="mt-0.5 text-sm text-sub">
-            Syncing traffic data needs a Google account with access to this site&apos;s Analytics
-            property. The connection stays on this device.
-          </p>
-          {error && <p className="mt-1 text-sm text-bad">{error}</p>}
-        </div>
-        <Button
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            const res = await onConnect();
-            setBusy(false);
-            if (!res) return;
-            if ("error" in res) setError(String(res.error));
-            else onConnected();
-          }}
-        >
-          {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {busy ? "Connecting…" : "Connect Google Analytics"}
-        </Button>
-      </div>
-    </Card>
-  );
+
+interface AnalyticsProperty {
+  property: string;
+  propertyId: string;
+  name: string;
+  kind: string | null;
 }
 
-function SyncProgressBar({ sync }: { sync: ReturnType<typeof useTrafficSync> }) {
-  const p = sync.progress;
-  const done = p?.daysDone ?? 0;
-  const total = p?.daysTotal ?? 0;
-  const label = total
-    ? `Importing traffic data — day ${done} of ${total}${p?.day ? ` (${p.day})` : ""}`
-    : "Importing traffic data…";
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-panel2">
-        <div
-          className={`h-full rounded-full bg-accent transition-[width] duration-500 ${total ? "" : "animate-pulse"}`}
-          style={{ width: total ? `${Math.max(2, (done / total) * 100)}%` : "100%" }}
-        />
-      </div>
-      <span className="shrink-0 text-xs text-sub">{label}</span>
-      <button
-        className="shrink-0 cursor-pointer text-xs text-sub underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
-        onClick={() => void sync.stop()}
-        disabled={sync.stopping}
-      >
-        {sync.stopping ? "Stopping…" : "Stop"}
-      </button>
-    </div>
-  );
+interface AnalyticsAccount {
+  account: string;
+  name: string;
+  properties: AnalyticsProperty[];
 }
 
-function PropertyPicker({
-  candidates,
+function TrafficPropertyPicker({
+  current,
+  onCancel,
   onPicked,
 }: {
-  candidates: GaAccount[];
-  onPicked: (property: string) => void;
+  current: string | null;
+  onCancel?: () => void;
+  onPicked: () => Promise<void>;
 }) {
+  const { data, error } = useApi<{ accounts: AnalyticsAccount[] }>(
+    "/api/v1/site/google/analytics/properties",
+  );
   const [busy, setBusy] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const accounts = data?.accounts ?? [];
   return (
-    <Card>
-      <p className="text-sm font-medium text-ink">Which Analytics property measures this site?</p>
-      <p className="mt-1 text-sm text-sub">
-        Analytics does not say which website a property reports on, so it cannot be matched
-        automatically — pick the one to trust.
-      </p>
-      <div className="mt-3 flex flex-col gap-2">
-        {candidates.flatMap((account) =>
-          account.properties.map((p) => (
-            <button
-              key={p.property}
-              disabled={busy}
-              onClick={() => {
-                setBusy(true);
-                onPicked(p.property);
-              }}
-              className="flex items-center justify-between rounded-lg border border-edge2 px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-panel2 disabled:opacity-50"
-            >
-              <span>
-                {p.name || p.property}
-                <span className="ml-2 text-xs text-faint">{account.name}</span>
-              </span>
-              <Badge>{p.propertyId}</Badge>
-            </button>
-          )),
-        )}
-        {candidates.every((a) => a.properties.length === 0) && (
-          <p className="text-sm text-sub">
-            This Google account has no Analytics properties. Connect an account that can read the
-            site&apos;s property.
-          </p>
-        )}
-      </div>
-    </Card>
+    <PickerShell
+      title="Which Analytics property measures this site?"
+      hint="Analytics does not say which website a property reports on, so it cannot be matched automatically — pick the one to trust. Nothing syncs until you do."
+      loading={!data && !error}
+      error={pickError ?? error}
+      onCancel={onCancel}
+    >
+      {accounts.flatMap((account) =>
+        account.properties.map((p) => (
+          <PropertyOption
+            key={p.property}
+            label={p.name || p.property}
+            detail={p.property === current ? `${account.name} · current` : account.name}
+            badge={p.propertyId}
+            disabled={busy}
+            onPick={async () => {
+              setBusy(true);
+              setPickError(null);
+              try {
+                await api("/api/v1/site/traffic/property", {
+                  method: "PUT",
+                  body: { property: p.property },
+                });
+                await onPicked();
+              } catch (e) {
+                setPickError(e instanceof Error ? e.message : "Could not save the property");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+        )),
+      )}
+      {data && accounts.every((a) => a.properties.length === 0) && (
+        <p className="text-sm text-sub">
+          This Google account has no Analytics properties. Connect an account that can read the
+          site&apos;s property.
+        </p>
+      )}
+    </PickerShell>
   );
 }

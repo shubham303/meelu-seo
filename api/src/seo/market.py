@@ -6,8 +6,6 @@ from src.sites.service import site_service
 
 DEFAULT_LANGUAGE = "en"
 
-ENGLISH_MARKETS = ("US", "GB", "CA", "AU", "IE", "NZ")
-
 COUNTRY_LOCATION_BASE = 2000
 
 
@@ -26,13 +24,12 @@ def markets(
     language = site_language or DEFAULT_LANGUAGE
     if location:
         return [locale_of(location, language)]
-    countries = site_markets or (ENGLISH_MARKETS if language == DEFAULT_LANGUAGE else [])
-    if not countries:
+    if not site_markets:
         raise ValueError(
-            "This website's market is not set. Ask the user which countries it sells to "
-            "and save them on the website record."
+            "This website's country is not set. Ask the user to choose it on the website card "
+            "on Overview."
         )
-    return [locale_of(location_code(c), language) for c in countries]
+    return [locale_of(location_code(c), language) for c in site_markets]
 
 
 async def site_markets(

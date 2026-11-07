@@ -5,7 +5,7 @@ import { ArrowUp, Bookmark, Paperclip, Sparkles, Square } from "lucide-react";
 import { IconButton } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { TaskModelPicker } from "@/features/llm-models/task-model-picker";
-import { ChatMarkdown } from "./chat-markdown";
+import { ChatMarkdown } from "@/components/chat-markdown";
 import { useDraftText } from "@/lib/draft-text";
 
 function Said({ children }: { children: ReactNode }) {

@@ -15,7 +15,6 @@ import { fileStem, scoresCsv, sentencesCsv, textReport } from "@/lib/readability
 import { FLAG_LABEL, FLAG_TONE, GAUGE_SEGMENTS, Stat, TONE_TEXT, TonePill } from "./shared";
 
 function download(name: string, body: string, mime: string) {
-  // The byte-order mark is what makes Excel read the file as UTF-8.
   const blob = new Blob([`﻿${body}`], { type: `${mime};charset=utf-8;` });
   const href = URL.createObjectURL(blob);
   const link = document.createElement("a");

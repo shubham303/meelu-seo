@@ -15,7 +15,7 @@ import type { AuditError, Page, Robots, StreamEvent } from "./types";
 export const MAX_PAGES = 100;
 const CONCURRENCY = 5;
 const DELAY_MS = 120;
-export const TOTAL_BUDGET_MS = 100_000;
+const TOTAL_BUDGET_MS = 100_000;
 const CRAWL_SHARE = 0.55;
 const GOOGLEBOT = "Googlebot";
 const OUR_AGENT = "MeeluSEOAudit";
@@ -69,14 +69,12 @@ const blankPage = (url: string, inSitemap: boolean): Page => ({
 export type CrawlOptions = {
   scope?: "auto" | "page";
   maxPages?: number;
-  /** Wall clock for the whole run, crawl and whatever follows it. */
   budgetMs?: number;
   onEvent?: (event: StreamEvent) => void;
   signal?: AbortSignal;
 };
 
-/** Everything both tools need from one pass over a site. */
-export type Crawl = {
+type Crawl = {
   input: string;
   origin: string;
   scope: "site" | "sitemap" | "page";
@@ -104,11 +102,6 @@ export type CrawlOutcome =
   | { ok: true; crawl: Crawl }
   | { ok: false; error: AuditError };
 
-/**
- * One pass over a site: resolve the host, read robots.txt, find the sitemap and
- * fetch up to `maxPages` URLs. Both the SEO audit and the link checker run on
- * top of this — they differ only in what they do with the pages afterwards.
- */
 export async function crawlSite(
   rawInput: string,
   options: CrawlOptions = {},
@@ -123,7 +116,6 @@ export async function crawlSite(
   const startedAt = new Date().toISOString();
   const startTime = Date.now();
   const outOfTime = () => Date.now() - startTime > budgetMs;
-  // The crawl gives up early so the step after it is not left with nothing.
   const crawlOutOfTime = () => Date.now() - startTime > budgetMs * CRAWL_SHARE;
   const emit = (event: StreamEvent) => onEvent?.(event);
   const notes: string[] = [];
@@ -146,8 +138,6 @@ export async function crawlSite(
 
   emit({ type: "phase", message: `Fetching ${parsed.hostname}` });
 
-  // The first request settles three things at once: whether the site answers,
-  // which host form it settles on, and whether anything is standing in the way.
   const probeUrl =
     scope === "sitemap" ? `${parsed.protocol}//${parsed.host}/` : startUrl;
   const probe = await fetchUrl(probeUrl, { timeoutMs: 20_000, signal });
@@ -268,7 +258,6 @@ export async function crawlSite(
     };
   }
 
-  // Build the list of URLs to read.
   let worklist: string[] = [];
   let sitemapUrls: string[] = [];
   let sitemapsUsed: string[] = [];
@@ -398,8 +387,6 @@ export async function crawlSite(
       return;
     }
 
-    // A URL that redirects is recorded at the address that was asked for, and
-    // the page itself is read at the address it landed on.
     const landed = res.finalUrl ?? url;
     const facts = extract(res.html, landed);
     Object.assign(page, facts);

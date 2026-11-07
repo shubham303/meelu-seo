@@ -42,7 +42,7 @@ async def add_chunk(site_id, page_id, **kwargs):
 
 
 async def test_stats_shape(client, site):
-    await save_pages(client, STATS_FIXTURE)
+    await save_pages(site, STATS_FIXTURE)
 
     r = await client.get("/api/v1/site/pages/stats")
     assert r.status_code == 200
@@ -87,7 +87,7 @@ async def test_stats_carries_site_fields(client, site):
 
 
 async def test_chunks_route(client, site):
-    page = await save_page(client, url="https://example.com/chunked", status=200)
+    page = await save_page(site, url="https://example.com/chunked", status=200)
 
     r = await client.get("/api/v1/site/chunks")
     assert r.status_code == 400

@@ -2,14 +2,13 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { BookmarkPlus } from "lucide-react";
-import { Card } from "@/components/ui";
 import { usePinnedSite } from "@/components/agent";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
 import { PermissionPrompt } from "@/components/agent/permission-prompt";
 import { ask as askChips, SAVE_REPORT_PROMPT } from "@/features/prompt-chips/analytics";
 import { openChatSession, type Decision } from "./chat-session";
 
-export function AnalyticsChatView({ chatId, canChat }: { chatId?: string; canChat: boolean }) {
+export function AnalyticsChatView({ chatId }: { chatId?: string }) {
   const siteId = usePinnedSite();
   const [session] = useState(() => openChatSession(chatId, siteId));
   const { chat, items, hasEarlier, loading, busy, error } = useSyncExternalStore(
@@ -49,7 +48,7 @@ export function AnalyticsChatView({ chatId, canChat }: { chatId?: string; canCha
     } else {
       chatItems.push({ kind: item.kind, key: item.id, text: item.text });
     }
-    if (index === lastAnswer && canChat && !busy) {
+    if (index === lastAnswer && !busy) {
       chatItems.push({
         kind: "custom",
         key: `${item.id}-save`,
@@ -67,12 +66,12 @@ export function AnalyticsChatView({ chatId, canChat }: { chatId?: string; canCha
   });
 
   return (
-    <Card className="flex h-[calc(100vh-4rem)] min-h-[28rem] flex-col p-0">
-      <div className="border-b border-edge px-5 py-3">
+    <div className="flex h-full min-w-0 flex-col">
+      <div className="flex h-14 shrink-0 items-center border-b border-edge bg-panel px-8">
         <h1 className="truncate font-display text-lg text-ink">{chat?.title ?? "New analysis"}</h1>
       </div>
       <AgentChat
-        className="flex-1 min-h-0 px-5 py-4"
+        className="mx-auto min-h-0 w-full max-w-4xl flex-1 px-8 pt-6 pb-20"
         items={chatItems}
         busy={busy}
         thinkingLabel="Meelu is analysing"
@@ -84,20 +83,17 @@ export function AnalyticsChatView({ chatId, canChat }: { chatId?: string; canCha
             </p>
           )
         }
-        chips={chatId || !canChat ? [] : askChips}
+        chips={chatId ? [] : askChips}
         chipsRoomy
         onPickChip={(chip) => void send(chip.prompt, chip.label)}
         onSend={(text) => void send(text)}
         onStop={() => session.stop()}
         error={error}
-        disabled={!canChat || loading}
-        footer={canChat ? undefined : (
-          <p className="text-xs text-faint">Open Meelu on your computer to continue this chat.</p>
-        )}
+        disabled={loading}
         placeholder="Ask about this website's data…"
         busyPlaceholder="Meelu is working…"
         autoFocus
       />
-    </Card>
+    </div>
   );
 }

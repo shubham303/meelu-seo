@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { HeroDownload } from "@/components/download-buttons";
+import { GetStarted } from "@/components/get-started";
 import { getUseCase, useCases } from "@/lib/use-cases";
 import { site } from "@/lib/site";
 
@@ -42,14 +42,7 @@ export default async function UseCasePage({ params }: PageProps<"/use-cases/[slu
           </h1>
           <p className="mt-6 max-w-2xl text-base text-sub text-pretty sm:text-lg">{useCase.description}</p>
           <div className="mt-9">
-            <HeroDownload align="start">
-              <Link
-                href="/demo"
-                className="inline-flex h-12 items-center gap-1.5 rounded-lg border border-edge2 bg-panel px-5 text-sm text-ink transition-colors hover:bg-panel2"
-              >
-                Try the live demo <ArrowRight size={14} />
-              </Link>
-            </HeroDownload>
+            <GetStarted align="start" />
           </div>
         </div>
       </section>
@@ -151,7 +144,7 @@ export default async function UseCasePage({ params }: PageProps<"/use-cases/[slu
       {useCase.freeTools && (
         <section className="border-b border-edge bg-panel2/60">
           <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-            <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">Try it free, no download</h2>
+            <h2 className="font-display text-3xl tracking-tight text-ink sm:text-4xl">Try it free, no sign-up</h2>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {useCase.freeTools.map((tool) => (
                 <Link

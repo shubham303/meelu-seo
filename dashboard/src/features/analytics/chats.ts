@@ -1,6 +1,6 @@
 const listeners = new Set<() => void>();
 
-export const CHATS_PAGE_SIZE = 5;
+export const CHATS_PAGE_SIZE = 30;
 export const MESSAGES_PAGE_SIZE = 20;
 
 export function chatHref(id: string): string {

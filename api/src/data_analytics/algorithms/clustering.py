@@ -1,11 +1,3 @@
-"""Clustering family — k-means with automatic k selection.
-
-cluster scales features, fits k-means, and (when k is not given) picks k by the
-silhouette method. Labels are written back as a column so follow-up questions
-become ordinary queries. profile_clusters then characterises each cluster.
-Library: scikit-learn.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -29,22 +21,9 @@ _CLUSTER_CAVEATS = (
 
 
 def cluster(store: Any, n_clusters: int | None = None) -> Result:
-    """Cluster rows with k-means and write the labels back as a column.
-
-    Features are standard-scaled and one-hot encoded first. If ``n_clusters`` is
-    None, k in [2, 10] is chosen by maximising the silhouette score.
-
-    Args:
-        store: The Store instance holding the table.
-        n_clusters: Number of clusters, or None to select automatically.
-
-    Returns:
-        Result with the chosen k, silhouette score, cluster sizes, and label column.
-    """
     X, frame, features = _prep.numeric_matrix(store, exclude=(_LABEL_COLUMN,), scale=True)
     n_samples = X.shape[0]
 
-    # Degenerate: fewer than 2 rows can't be partitioned — one trivial cluster.
     if n_samples < 2:
         store.write_back_column(_LABEL_COLUMN, [0] * n_samples)
         reason = f"Only {n_samples} row(s) — too few to partition into clusters."
@@ -72,8 +51,6 @@ def cluster(store: Any, n_clusters: int | None = None) -> Result:
     store.write_back_column(_LABEL_COLUMN, [int(v) for v in best_labels])
     sizes = pd.Series(best_labels).value_counts().sort_index()
 
-    # Honesty seam: base confidence from sample size, then modulate by how well the
-    # clusters actually separate (silhouette). Weak separation caps trust at LOW.
     trust = honesty.from_sample_size(n_samples, low=30, moderate=200, label="rows")
     trust = honesty.with_caveats(trust, *_CLUSTER_CAVEATS)
     if best_sil is not None and best_sil < 0.25:
@@ -108,17 +85,6 @@ def cluster(store: Any, n_clusters: int | None = None) -> Result:
 
 
 def profile_clusters(store: Any) -> Result:
-    """Characterise each cluster: size, numeric means, dominant categorical values.
-
-    Requires cluster() to have been run first (the ``cluster`` label column must
-    exist in the store).
-
-    Args:
-        store: The Store instance holding the table (with a cluster label column).
-
-    Returns:
-        Result mapping each cluster id to its distinguishing characteristics.
-    """
     frame = store.get_frame()
     if _LABEL_COLUMN not in frame.columns:
         raise ValueError("No cluster labels found — call cluster() first.")
@@ -159,7 +125,6 @@ def _fit(X: Any, k: int) -> np.ndarray:
 
 
 def _safe_silhouette(X: Any, labels: np.ndarray) -> float | None:
-    # silhouette needs 2 <= n_labels <= n_samples - 1.
     n_labels = len(set(labels))
     if 2 <= n_labels <= X.shape[0] - 1:
         return float(silhouette_score(X, labels))
@@ -167,11 +132,6 @@ def _safe_silhouette(X: Any, labels: np.ndarray) -> float | None:
 
 
 def _choose_k(X: Any, n_samples: int) -> tuple[int, np.ndarray, float | None]:
-    """Pick k in [2, min(_K_MAX, n_samples-1)] by best silhouette.
-
-    Returns silhouette=None when no valid k could be scored (e.g. n_samples == 2),
-    rather than fabricating a placeholder value.
-    """
     k_max = min(_K_MAX, n_samples - 1)
     best_k, best_labels, best_sil = 2, _fit(X, 2), None
     for k in range(_K_MIN, k_max + 1):

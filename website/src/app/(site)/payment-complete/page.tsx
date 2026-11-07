@@ -26,8 +26,8 @@ export default async function PaymentCompletePage({
       </h1>
       <p className="mt-4 text-base text-sub text-pretty">
         {failed
-          ? "Nothing was charged. Go back to the Meelu app and try again from the Credits page."
-          : "You can close this tab and go back to the Meelu app. Your credits appear on the Credits page within a few seconds."}
+          ? "Nothing was charged. Go back to Meelu and try again from the Credits page."
+          : "You can close this tab and go back to Meelu. Your credits appear on the Credits page within a few seconds."}
       </p>
     </section>
   );

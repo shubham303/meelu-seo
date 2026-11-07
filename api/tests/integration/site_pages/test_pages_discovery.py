@@ -1,4 +1,4 @@
-from tests.integration.site_pages.conftest import save_pages
+from tests.integration.site_pages.conftest import rebuild_graph, save_pages
 
 
 def chain(n: int) -> list[dict]:
@@ -31,9 +31,8 @@ async def test_discovery_counts_orphans_unreachable_and_deep(client, site):
         {"url": "https://example.com/island", "status": 200, "links": []},
         {"url": "https://example.com/gone", "status": 404, "links": []},
     ]
-    await save_pages(client, pages)
-    r = await client.post("/api/v1/site/pages/graph", json={})
-    assert r.status_code == 200
+    await save_pages(site, pages)
+    await rebuild_graph(site)
 
     r = await client.get("/api/v1/site/pages/discovery")
     assert r.status_code == 200, r.text

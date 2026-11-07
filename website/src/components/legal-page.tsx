@@ -3,7 +3,7 @@ import { site } from "@/lib/site";
 export const legalLinkClass =
   "text-ink underline decoration-edge underline-offset-4 transition-colors hover:decoration-accent";
 
-export function formatEffective(date: string) {
+function formatEffective(date: string) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",

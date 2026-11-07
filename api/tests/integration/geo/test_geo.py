@@ -5,6 +5,7 @@ import psycopg
 import pytest
 
 from tests.conftest import TEST_URL, signup
+from tests.integration.site_pages.conftest import save_page, site_owner
 
 PG_URL = TEST_URL.replace("postgresql+psycopg://", "postgresql://")
 DOMAIN = "geo.example.com"
@@ -141,25 +142,23 @@ def search(monkeypatch):
 
 async def prepare(client, email):
     await signup(client, email, credits=10.0)
-    r = await client.post("/api/v1/sites", json={"domain": DOMAIN, "name": "Geo"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": DOMAIN, "name": "Geo"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
     client.headers["x-meelu-site"] = site["id"]
     return site
 
 
-async def add_page(client, path, body, title=None):
-    r = await client.post(
-        "/api/v1/site/pages",
-        json={
-            "url": f"https://{DOMAIN}{path}",
-            "bodyText": body,
-            "title": title,
-            "contentHash": path,
-        },
+async def add_page(site, path, body, title=None):
+    return await save_page(
+        site,
+        url=f"https://{DOMAIN}{path}",
+        bodyText=body,
+        title=title,
+        contentHash=path,
     )
-    assert r.status_code == 201, r.text
-    return r.json()["data"]
 
 
 async def add_question(client, text):
@@ -169,11 +168,14 @@ async def add_question(client, text):
     return next(q for q in r.json()["data"] if q["text"] == text)
 
 
-async def gsc_position(client, path, position, impressions=100):
+async def gsc_position(site, path, position, impressions=100):
+    from src.core.database import unit_of_work
+    from src.seo.site_search.schemas import SearchRowsIngestRequest
+    from src.seo.site_search.service import site_search_service
+
     day = (datetime.now(UTC).date() - timedelta(days=3)).isoformat()
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json={
+    body = SearchRowsIngestRequest.model_validate(
+        {
             "days": [
                 {
                     "day": day,
@@ -198,9 +200,11 @@ async def gsc_position(client, path, position, impressions=100):
                     ],
                 }
             ]
-        },
+        }
     )
-    assert r.status_code == 200, r.text
+    async with unit_of_work() as db:
+        owner = await site_owner(db, site["id"])
+        await site_search_service.ingest_days(db, owner, site["id"], body)
 
 
 async def run_check(client, query_id):
@@ -260,11 +264,11 @@ async def test_questions_are_saved_cleaned_and_edited(client, email):
 
 
 async def test_a_full_page_ranked_on_page_one_is_covered(client, email, llm, ai, search):
-    await prepare(client, email)
-    page = await add_page(client, "/blog/cannibalization", STEPS_BODY, "Cannibalization")
-    other = await add_page(client, "/pricing", OTHER_BODY)
+    site = await prepare(client, email)
+    page = await add_page(site, "/blog/cannibalization", STEPS_BODY, "Cannibalization")
+    other = await add_page(site, "/pricing", OTHER_BODY)
     search["pages"] = [other, page]
-    await gsc_position(client, "/blog/cannibalization", 4.0)
+    await gsc_position(site, "/blog/cannibalization", 4.0)
     question = await add_question(client, "how do I find keyword cannibalization")
 
     check = await run_check(client, question["id"])
@@ -305,10 +309,10 @@ async def test_a_full_page_ranked_on_page_one_is_covered(client, email, llm, ai,
 
 
 async def test_a_full_page_without_rank_is_low_rank(client, email, llm, ai, search):
-    await prepare(client, email)
-    page = await add_page(client, "/blog/cannibalization", STEPS_BODY)
+    site = await prepare(client, email)
+    page = await add_page(site, "/blog/cannibalization", STEPS_BODY)
     search["pages"] = [page]
-    await gsc_position(client, "/blog/cannibalization", 18.5)
+    await gsc_position(site, "/blog/cannibalization", 18.5)
     question = await add_question(client, "how do I find keyword cannibalization")
 
     check = await run_check(client, question["id"])
@@ -318,10 +322,10 @@ async def test_a_full_page_without_rank_is_low_rank(client, email, llm, ai, sear
 
 
 async def test_a_page_missing_a_point_is_partial(client, email, llm, ai, search):
-    await prepare(client, email)
-    page = await add_page(client, "/blog/what-is-it", DEFINITION_BODY)
+    site = await prepare(client, email)
+    page = await add_page(site, "/blog/what-is-it", DEFINITION_BODY)
     search["pages"] = [page]
-    await gsc_position(client, "/blog/what-is-it", 2.0)
+    await gsc_position(site, "/blog/what-is-it", 2.0)
     question = await add_question(client, "how do I find keyword cannibalization")
 
     check = await run_check(client, question["id"])
@@ -332,8 +336,8 @@ async def test_a_page_missing_a_point_is_partial(client, email, llm, ai, search)
 
 
 async def test_no_matching_page_and_a_failed_platform(client, email, llm, ai, search):
-    await prepare(client, email)
-    search["pages"] = [await add_page(client, "/pricing", OTHER_BODY)]
+    site = await prepare(client, email)
+    search["pages"] = [await add_page(site, "/pricing", OTHER_BODY)]
     ai["fail"] = {"claude"}
     question = await add_question(client, "how do I find keyword cannibalization")
 

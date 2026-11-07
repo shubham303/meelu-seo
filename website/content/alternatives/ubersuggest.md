@@ -20,19 +20,19 @@ faq:
 
 Ubersuggest, from Neil Patel, is a low-cost SEO suite. It has keyword suggestions, a site audit, rank tracking, backlinks, competitor analysis and AI search visibility. On the lowest plan, rankings and audits update weekly and AI prompts update monthly.
 
-Meelu is for a founder or a small team doing their own marketing. It crawls your site, up to 10,000 pages, from your computer, and the crawl uses no credits beyond the website's daily fee, reads your Search Console and Analytics data, and tells you what to fix and what to write next, with the evidence. The same app checks AI answers and writes pages.
+Meelu is for a founder or a small team doing their own marketing. It crawls your site, up to 10,000 pages, and the crawl uses no credits beyond the website's daily price, reads your Search Console and Analytics data, and tells you what to fix and what to write next, with the evidence. The same app checks AI answers and writes pages.
 
 ## Meelu vs Ubersuggest at a glance
 
 | | Meelu | Ubersuggest |
 | --- | --- | --- |
 | How you use it | Ask in plain English, get a suggestion with evidence | Reports, plus an AI chat |
-| Site audit | Crawl of up to 10,000 pages, about once a day while the app is open | Up to 1,000 pages a week on the lowest plan |
+| Site audit | Crawl of up to 10,000 pages, once a day on its own | Up to 1,000 pages a week on the lowest plan |
 | Your rankings | From your Search Console data | 125 keywords tracked weekly on the lowest plan |
 | AI search (GEO) | ChatGPT, Claude, Google's AI Overview, checked against your pages | 10 prompts per brand, updated monthly on the lowest plan |
 | Content writing | Pages for your site | Content ideas, no page writer listed |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $29 a month |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $29 a month |
 
 ## Where Ubersuggest is better
 
@@ -42,7 +42,7 @@ Meelu is for a founder or a small team doing their own marketing. It crawls your
 
 ## Where Meelu is better
 
-- **Fresh data from your own site.** Meelu crawls about once a day while the app is open, and imports your Search Console and Analytics data.
+- **Fresh data from your own site.** Meelu crawls your site once a day on its own, and imports your Search Console and Analytics data.
 - **It explains and suggests**, with the evidence for each suggestion, and you can ask follow-up questions.
 - **More than SEO.** Content writing and AI search checks are part of the same app.
 
@@ -50,4 +50,4 @@ Meelu is for a founder or a small team doing their own marketing. It crawls your
 
 Ubersuggest lists plans from $29 to $99 a month, with a 7-day trial for monthly plans.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Crawling and importing Search Console data are free. Your first website is free for the first day.

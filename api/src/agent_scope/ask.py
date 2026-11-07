@@ -7,7 +7,6 @@ from src.agent_scope.lib import SiteRef
 @dataclass(frozen=True)
 class AskDesk:
     title: str
-    produces: str
     pen: str
     elsewhere: list[str]
     extra: list[str] = field(default_factory=list)

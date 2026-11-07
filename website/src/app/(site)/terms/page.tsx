@@ -13,7 +13,7 @@ import {
 const title = "Terms of Service";
 const path = "/terms";
 const description =
-  "The terms for using the Meelu desktop app, your Meelu account and credits, the meelu.tech website and its free tools.";
+  "The terms for using the Meelu web app, your Meelu account and credits, the meelu.tech website and its free tools.";
 
 const EFFECTIVE = "2026-10-12";
 
@@ -46,7 +46,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title={title}
-      intro="These terms cover the Meelu desktop app, your Meelu account and credits, and the meelu.tech website with its free tools. They are short and in plain English."
+      intro="These terms cover the Meelu web app, your Meelu account and credits, and the meelu.tech website with its free tools. They are short and in plain English."
       effective={EFFECTIVE}
       sections={sections}
       jsonLd={legalJsonLd({ title, path, description, effective: EFFECTIVE })}
@@ -66,7 +66,7 @@ export default function TermsPage() {
 
       <LegalSection id="service" heading="2. The service">
         <p>
-          Meelu is a desktop app with an AI assistant for digital marketing. It crawls your
+          Meelu is a web app with an AI assistant for digital marketing. It crawls your
           website, reads the Google Search Console and Google Analytics data you connect, tracks
           keywords, drafts web pages and suggests improvements. This website also offers free
           marketing tools that need no account.
@@ -97,16 +97,19 @@ export default function TermsPage() {
             .
           </li>
           <li>
-            Each website uses credits every day, and paid data and AI services use credits when
-            they run. Every charge is shown in your credit history in the app.
+            Your websites use credits every day, in one charge for all of them, and paid data and
+            AI services use credits when they run. Every charge is shown in your credit history in
+            the app.
           </li>
           <li>
             Payments are processed by Dodo Payments, which acts as the merchant of record and
             handles tax on your purchase.
           </li>
           <li>
-            When your balance cannot cover a website&rsquo;s next day, that website is paused.
-            Adding credits resumes it. A website paused for 30 days is deleted with its data.
+            When your balance cannot cover the next day for your websites, or usage takes it below
+            zero, all your websites are paused together. You can still read their data, but
+            crawls, Google syncs, the agent and paid services stop. Adding credits resumes them
+            all. Nothing is deleted while they are paused.
           </li>
           <li>
             Credits have no cash value and cannot be transferred. Purchased credits are not

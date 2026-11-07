@@ -32,8 +32,8 @@ Meelu is for a founder or a small team marketing their own SaaS. It reads your s
 | Technical SEO | Crawl of up to 10,000 pages, with JavaScript rendering checks on desktop and mobile | Website audit, 250K pages a month on Core |
 | AI search (GEO) | ChatGPT, Claude, Google's AI Overview, checked against your pages | 100 prompts a day, more in an $89 add-on |
 | Content writing | Pages for your site | Content editor and AI writer |
-| Runs as | Desktop app for Mac and Windows | Web app |
-| Starting price | About $15 a month per website, plus usage at cost | $129 a month |
+| Runs as | Web app, nothing to install | Web app |
+| Starting price | About $15 a month for one website, plus usage at cost | $129 a month |
 
 ## Where SE Ranking is better
 
@@ -50,4 +50,4 @@ Meelu is for a founder or a small team marketing their own SaaS. It reads your s
 
 SE Ranking Core is $129 a month, with a 14-day free trial and no free plan. The AI Search toolkit add-on is $89 a month.
 
-Meelu has no subscription and no tiers. Each of your first five websites costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month, and each website after that costs 0.25 credits a day. AI model calls, keyword data and web searches are charged at what they cost. Your first website is free for the first day.
+Meelu has no subscription and no plan tiers. One website costs 0.5 credits a day (1 credit is 1 US dollar), so about $15 a month. With 2 to 10 websites, each costs 0.3 credits a day, and with 11 or more, 0.2 credits a day each. AI model calls, keyword data and web searches are charged at what they cost. Your first website is free for the first day.

@@ -107,7 +107,9 @@ def fake(monkeypatch):
 
 async def setup_site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     site = r.json()["data"]
     async with unit_of_work() as db:
@@ -299,7 +301,9 @@ async def test_an_active_connection_composio_no_longer_lists_is_removed(
 
 async def test_another_site_cannot_use_a_connection(client, email, fake, as_agent):
     user_id, site = await setup_site(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "other.com", "name": "Other"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "other.com", "name": "Other"}
+    )
     other = r.json()["data"]
     as_agent(user_id, site["id"])
     link = await DESK_TOOLS["crm"]["connect"]("hubspot")
@@ -388,7 +392,9 @@ async def test_disconnect_and_rest_routes(client, email, fake, as_agent):
 
 async def test_sweep_removes_deleted_sites_and_abandoned_links(client, email, fake, as_agent):
     user_id, site = await setup_site(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "other.com", "name": "Other"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "other.com", "name": "Other"}
+    )
     other = r.json()["data"]
     as_agent(user_id, site["id"])
     kept = await DESK_TOOLS["email"]["connect"]("gmail")

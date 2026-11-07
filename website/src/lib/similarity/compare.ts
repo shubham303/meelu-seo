@@ -1,20 +1,3 @@
-/**
- * Near-duplicate detection without a model.
- *
- * Three measurements, because no single number answers the question people
- * actually ask:
- *
- *  1. Five-word shingles with Jaccard containment, reported in both directions.
- *     "How much of A appears in B" is not "how much of B appears in A", and the
- *     gap between them is the whole story when one document is longer.
- *  2. TF-IDF cosine plus content-word overlap between every sentence pair, so a
- *     copied paragraph still registers after somebody swaps a few words around.
- *  3. The longest runs of identical words shared by the two texts, which is what
- *     anyone accusing anyone else of copying will actually want to point at.
- *
- * Everything here is deterministic and runs in the browser. There is no model,
- * no embedding and no network call, so it cannot read meaning — only wording.
- */
 
 import { FREE_WORD_LIMIT, limitWords } from "@/lib/limits";
 import type {
@@ -35,24 +18,14 @@ import {
   type Token,
 } from "./text";
 
-/** Per side. Big enough for a long article, small enough to stay instant. */
-/** What one free comparison reads per side. Shared with the other free tools. */
 export const MAX_WORDS = FREE_WORD_LIMIT;
 
-/** Below this a sentence pair is not a match. */
-export const MATCH_THRESHOLD = 0.75;
-/** At or above this it is word-for-word bar a token or two. */
-export const NEAR_THRESHOLD = 0.95;
+const MATCH_THRESHOLD = 0.75;
+const NEAR_THRESHOLD = 0.95;
 
-export const SHINGLE_K = 5;
-/** A run of shared words has to be this long before it means anything. */
-export const MIN_PASSAGE_WORDS = 8;
-/**
- * Fragments shorter than this are headings, navigation labels and list stubs
- * rather than evidence. They are left out of both the matched count and the
- * total, so two pages sharing a menu do not read as sharing content.
- */
-export const MIN_SENTENCE_WORDS = 6;
+const SHINGLE_K = 5;
+const MIN_PASSAGE_WORDS = 8;
+const MIN_SENTENCE_WORDS = 6;
 
 const MAX_CANDIDATES = 12;
 const MAX_PASSAGES = 12;
@@ -122,11 +95,6 @@ function prepare(raw: string): Side {
   };
 }
 
-/**
- * IDF is computed over the two documents' sentences pooled together. A word
- * that turns up in every other sentence of both articles — "content", "page",
- * "the" — ends up weighing almost nothing, which is the point.
- */
 function weight(a: Side, b: Side) {
   const all = [...a.sentences, ...b.sentences];
   const df = new Map<string, number>();
@@ -153,12 +121,6 @@ function weight(a: Side, b: Side) {
   }
 }
 
-/**
- * Posting lists, so a sentence is only ever scored against sentences it shares
- * a word with. A term that turns up in most sentences of a long document is
- * left out: it generates candidates without separating them, and it is what
- * makes the naive all-pairs version quadratic in practice.
- */
 function invert(sentences: Sentence[]): Map<string, number[]> {
   const index = new Map<string, number[]>();
   for (const sentence of sentences) {
@@ -185,7 +147,6 @@ function cosine(a: Map<string, number>, b: Map<string, number>): number {
   return sum;
 }
 
-/** Dice coefficient over content words: 1 when the vocabulary is identical. */
 function overlap(a: Set<string>, b: Set<string>): number {
   if (a.size === 0 || b.size === 0) return 0;
   let shared = 0;
@@ -201,11 +162,6 @@ function classify(score: number, exact: boolean): MatchKind {
 
 type Pair = { to: number; score: number; cosine: number; overlap: number; kind: MatchKind };
 
-/**
- * Best partner in `to` for every sentence in `from`. Candidates come from the
- * inverted index; the score is then recomputed in full so pruning never changes
- * the number that gets reported.
- */
 function pairUp(
   from: Sentence[],
   to: Sentence[],
@@ -269,12 +225,6 @@ function pairUp(
   return out;
 }
 
-/**
- * The longest runs of identical words the two texts share. Anchored on a
- * four-word window, extended as far as it goes, then skipped past — so a
- * copied paragraph is reported once as one long run rather than a hundred
- * overlapping short ones.
- */
 function sharedPassages(
   a: Side,
   b: Side,
@@ -362,7 +312,6 @@ function containment(mine: Set<number>, theirs: Set<number>): number {
   return intersectionSize(mine, theirs) / mine.size;
 }
 
-/** Falls back to word sets when a document is too short to shingle. */
 function verbatimShare(mine: Side, theirs: Side): number {
   if (mine.shingles.size > 0 && theirs.shingles.size > 0) {
     return containment(mine.shingles, theirs.shingles);

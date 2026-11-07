@@ -13,7 +13,7 @@ export const STATE_LABEL: Record<LinkState, string> = {
   unchecked: "Not checked",
 };
 
-export const STATE_CLASS: Record<LinkState, string> = {
+const STATE_CLASS: Record<LinkState, string> = {
   broken: "border-bad/25 bg-bad/10 text-bad",
   "no-answer": "border-warn/25 bg-warn/10 text-warn",
   blocked: "border-edge2 bg-panel2 text-sub",
@@ -22,7 +22,7 @@ export const STATE_CLASS: Record<LinkState, string> = {
   unchecked: "border-edge2 bg-panel2 text-faint",
 };
 
-export const STATE_DOT: Record<LinkState, string> = {
+const STATE_DOT: Record<LinkState, string> = {
   broken: "bg-bad",
   "no-answer": "bg-warn",
   blocked: "bg-faint",
@@ -50,10 +50,6 @@ export function shortUrl(url: string, origin: string): string {
   return url.replace(/^https?:\/\//, "");
 }
 
-/**
- * Copy `text` to the clipboard. Falls back to a hidden textarea when the
- * async Clipboard API is missing or refused (older browsers, insecure origin).
- */
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
@@ -61,7 +57,6 @@ export async function copyText(text: string): Promise<boolean> {
       return true;
     }
   } catch {
-    // fall through to the textarea fallback
   }
   try {
     const area = document.createElement("textarea");
@@ -80,10 +75,6 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/**
- * Small clipboard button. Stops propagation so it stays usable inside rows
- * that carry their own click behaviour.
- */
 export function CopyButton({
   value,
   label,

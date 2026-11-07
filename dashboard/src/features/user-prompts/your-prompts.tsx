@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { ConfirmDelete, IconButton } from "@/components/ui";
-import { useIsApp } from "@/lib/use-app-mode";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import { useAgentTasks } from "@/app/dashboard/agent-tasks";
 import { deleteUserPrompt, useUserPrompts, type UserPrompt, type UserPromptSurface } from "./api";
@@ -26,13 +25,11 @@ export function YourPrompts({
   suggestions?: PromptChip[];
   onRan?: () => void;
 }) {
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
   const { prompts, error } = useUserPrompts(surface);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<UserPrompt | null>(null);
   const [deleting, setDeleting] = useState<UserPrompt | null>(null);
-  if (!isApp) return null;
 
   const openEditor = (prompt: UserPrompt | null) => {
     setEditing(prompt);

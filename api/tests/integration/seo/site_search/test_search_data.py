@@ -1,11 +1,21 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import select
 
 from src.core.database import unit_of_work
 from src.seo.site_search.models.site_search_daily import SiteSearchDaily
+from src.seo.site_search.schemas import SearchRowsIngestRequest
 from tests.conftest import signup
+from tests.integration.seo.conftest import (
+    claim_search_sync,
+    ingest_search_inspections,
+    ingest_search_rows,
+    patch_search_sync,
+    search_inspection_targets,
+)
 
 
 def day_ago(n: int) -> str:
@@ -40,72 +50,74 @@ def with_rollups(payload: dict) -> dict:
 DAY_A = day_ago(4)
 DAY_B = day_ago(3)
 
-BATCH = with_rollups({
-    "days": [
-        {
-            "day": DAY_A,
-            "rows": [
-                {
-                    "query": "espresso machine",
-                    "page": "https://example.com/pricing",
-                    "device": "DESKTOP",
-                    "country": "usa",
-                    "clicks": 10,
-                    "impressions": 100,
-                    "position": 5,
-                },
-                {
-                    "query": "coffee grinder",
-                    "page": "https://example.com/pricing",
-                    "device": "DESKTOP",
-                    "country": "usa",
-                    "clicks": 5,
-                    "impressions": 50,
-                    "position": 10,
-                },
-                {
-                    "query": "espresso machine",
-                    "page": "https://example.com/blog/beans",
-                    "device": "DESKTOP",
-                    "country": "usa",
-                    "clicks": 2,
-                    "impressions": 20,
-                    "position": 3,
-                },
-            ],
-        },
-        {
-            "day": DAY_B,
-            "rows": [
-                {
-                    "query": "espresso machine",
-                    "page": "https://example.com/pricing",
-                    "device": "DESKTOP",
-                    "country": "usa",
-                    "clicks": 20,
-                    "impressions": 200,
-                    "position": 4,
-                },
-                {
-                    "query": "coffee grinder",
-                    "page": "https://example.com/blog/beans",
-                    "device": "DESKTOP",
-                    "country": "usa",
-                    "clicks": 1,
-                    "impressions": 10,
-                    "position": 12,
-                },
-            ],
-        },
-    ]
-})
+BATCH = with_rollups(
+    {
+        "days": [
+            {
+                "day": DAY_A,
+                "rows": [
+                    {
+                        "query": "espresso machine",
+                        "page": "https://example.com/pricing",
+                        "device": "DESKTOP",
+                        "country": "usa",
+                        "clicks": 10,
+                        "impressions": 100,
+                        "position": 5,
+                    },
+                    {
+                        "query": "coffee grinder",
+                        "page": "https://example.com/pricing",
+                        "device": "DESKTOP",
+                        "country": "usa",
+                        "clicks": 5,
+                        "impressions": 50,
+                        "position": 10,
+                    },
+                    {
+                        "query": "espresso machine",
+                        "page": "https://example.com/blog/beans",
+                        "device": "DESKTOP",
+                        "country": "usa",
+                        "clicks": 2,
+                        "impressions": 20,
+                        "position": 3,
+                    },
+                ],
+            },
+            {
+                "day": DAY_B,
+                "rows": [
+                    {
+                        "query": "espresso machine",
+                        "page": "https://example.com/pricing",
+                        "device": "DESKTOP",
+                        "country": "usa",
+                        "clicks": 20,
+                        "impressions": 200,
+                        "position": 4,
+                    },
+                    {
+                        "query": "coffee grinder",
+                        "page": "https://example.com/blog/beans",
+                        "device": "DESKTOP",
+                        "country": "usa",
+                        "clicks": 1,
+                        "impressions": 10,
+                        "position": 12,
+                    },
+                ],
+            },
+        ]
+    }
+)
 
 PRICING = "https://example.com/pricing"
 BLOG = "https://example.com/blog/beans"
 
 
 async def make_site(client, domain="example.com", name="Example"):
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": name})
+    r = await client.post("/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": name})
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
@@ -119,7 +131,7 @@ async def seed_page(site, url, title="Pricing", inlinks=7, status=200):
         db.add(
             SitePage(
                 id=uid("page"),
-                user_id=site["userId"] if "userId" in site else None,
+                user_id=site.get("userId"),
                 site_id=site["id"],
                 url=url,
                 title=title,
@@ -170,11 +182,10 @@ async def test_property_sets_gsc_property(client, email):
 
 async def test_ingest_rows_and_aggregations(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
 
-    r = await client.post("/api/v1/site/search-data/rows", json=BATCH)
-    assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"days": 2, "rows": 5}
+    stored = await ingest_search_rows(site["id"], BATCH)
+    assert (stored.days, stored.rows) == (2, 5)
 
     r = await client.get("/api/v1/site/search-data")
     body = r.json()["data"]
@@ -283,12 +294,11 @@ async def test_ingest_rows_and_aggregations(client, email):
 
 async def test_ingest_rows_is_idempotent(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
 
     for _ in range(2):
-        r = await client.post("/api/v1/site/search-data/rows", json=BATCH)
-        assert r.status_code == 200, r.text
-        assert r.json()["data"] == {"days": 2, "rows": 5}
+        stored = await ingest_search_rows(site["id"], BATCH)
+        assert (stored.days, stored.rows) == (2, 5)
 
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body["current"]["clicks"] == 38
@@ -299,71 +309,64 @@ async def test_ingest_rows_is_idempotent(client, email):
     assert pages["total"] == 2
     assert pages["rows"][0]["clicks"] == 35
 
-    replaced = with_rollups({
-        "days": [
-            {
-                "day": DAY_B,
-                "rows": [
-                    {
-                        "query": "espresso machine",
-                        "page": PRICING,
-                        "device": "DESKTOP",
-                        "country": "usa",
-                        "clicks": 1,
-                        "impressions": 2,
-                        "position": 9,
-                    }
-                ],
-            }
-        ]
-    })
-    r = await client.post("/api/v1/site/search-data/rows", json=replaced)
-    assert r.json()["data"] == {"days": 1, "rows": 1}
+    replaced = with_rollups(
+        {
+            "days": [
+                {
+                    "day": DAY_B,
+                    "rows": [
+                        {
+                            "query": "espresso machine",
+                            "page": PRICING,
+                            "device": "DESKTOP",
+                            "country": "usa",
+                            "clicks": 1,
+                            "impressions": 2,
+                            "position": 9,
+                        }
+                    ],
+                }
+            ]
+        }
+    )
+    stored = await ingest_search_rows(site["id"], replaced)
+    assert (stored.days, stored.rows) == (1, 1)
 
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body["current"]["clicks"] == 18
     assert body["current"]["impressions"] == 172
 
 
-async def test_ingest_rows_validation(client, email):
-    await signup(client, email)
-    await make_site(client)
+def rejected(payload: dict) -> list[dict]:
+    with pytest.raises(ValidationError) as caught:
+        SearchRowsIngestRequest.model_validate(payload)
+    return caught.value.errors()
 
-    r = await client.post("/api/v1/site/search-data/rows", json={})
-    assert r.status_code == 400
-    assert r.json()["error"]["message"] == "Missing required field(s): days"
 
-    r = await client.post("/api/v1/site/search-data/rows", json={"days": []})
-    assert r.status_code == 400
+def test_ingest_rows_validation():
+    errors = rejected({})
+    assert [(e["type"], e["loc"]) for e in errors] == [("missing", ("days",))]
 
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json={"days": [{"day": d, "rows": []} for d in [day_ago(i) for i in range(32)]]},
-    )
-    assert r.status_code == 400
-    assert "At most 31 days per batch" in r.json()["error"]["message"]
+    assert "a sync batch with no days writes nothing" in rejected({"days": []})[0]["msg"]
 
-    r = await client.post(
-        "/api/v1/site/search-data/rows", json={"days": [{"day": "12-2026", "rows": []}]}
-    )
-    assert r.status_code == 400
-    assert r.json()["error"]["message"] == '"12-2026" is not a YYYY-MM-DD day.'
+    errors = rejected({"days": [{"day": d, "rows": []} for d in [day_ago(i) for i in range(32)]]})
+    assert "At most 31 days per batch" in errors[0]["msg"]
 
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json={"days": [{"day": DAY_A, "rows": [{"page": PRICING, "clicks": 3}]}]},
-    )
-    assert r.status_code == 400
-    assert r.json()["error"]["message"] == (
-        "Missing required field(s): days.0.rows.0.query, days.0.rows.0.device, "
-        "days.0.rows.0.country"
-    )
+    errors = rejected({"days": [{"day": "12-2026", "rows": []}]})
+    assert errors[0]["msg"] == 'Value error, "12-2026" is not a YYYY-MM-DD day.'
+
+    errors = rejected({"days": [{"day": DAY_A, "rows": [{"page": PRICING, "clicks": 3}]}]})
+    assert [e["loc"] for e in errors if e["type"] == "missing"] == [
+        ("days", 0, "rows", 0, "query"),
+        ("days", 0, "rows", 0, "device"),
+        ("days", 0, "rows", 0, "country"),
+    ]
 
 
 async def test_series_rejects_too_many_pages(client, email):
     await signup(client, email)
-    await make_site(client)
-    await client.post("/api/v1/site/search-data/rows", json=BATCH)
+    site = await make_site(client)
+    await ingest_search_rows(site["id"], BATCH)
 
     pages = ",".join(f"https://example.com/p{n}" for n in range(6))
     r = await client.get("/api/v1/site/search-data/series", params={"pages": pages})
@@ -377,27 +380,29 @@ async def test_series_rejects_too_many_pages(client, email):
 
 async def test_operating_blind_under_threshold(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
 
-    thin = with_rollups({
-        "days": [
-            {
-                "day": DAY_B,
-                "rows": [
-                    {
-                        "query": "espresso machine",
-                        "page": PRICING,
-                        "device": "DESKTOP",
-                        "country": "usa",
-                        "clicks": 1,
-                        "impressions": 12,
-                        "position": 30,
-                    }
-                ],
-            }
-        ]
-    })
-    await client.post("/api/v1/site/search-data/rows", json=thin)
+    thin = with_rollups(
+        {
+            "days": [
+                {
+                    "day": DAY_B,
+                    "rows": [
+                        {
+                            "query": "espresso machine",
+                            "page": PRICING,
+                            "device": "DESKTOP",
+                            "country": "usa",
+                            "clicks": 1,
+                            "impressions": 12,
+                            "position": 30,
+                        }
+                    ],
+                }
+            ]
+        }
+    )
+    await ingest_search_rows(site["id"], thin)
 
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body["hasData"] is True
@@ -413,17 +418,15 @@ async def test_inspections_round_trip(client, email):
     await seed_page(site, PRICING, title="Pricing", inlinks=9)
     await seed_page(site, BLOG, title="Beans", inlinks=2)
 
-    r = await client.get("/api/v1/site/search-data/inspections")
-    assert r.status_code == 200, r.text
-    assert sorted(r.json()["data"]["urls"]) == sorted([PRICING, BLOG])
+    targets = await search_inspection_targets(site["id"])
+    assert sorted(targets.urls) == sorted([PRICING, BLOG])
 
-    r = await client.post("/api/v1/site/search-data/inspections", json={"inspections": []})
-    assert r.status_code == 400
-    assert "a batch with no rows writes nothing" in r.json()["error"]["message"]
+    with pytest.raises(ValidationError, match="a batch with no rows writes nothing"):
+        await ingest_search_inspections(site["id"], {"inspections": []})
 
-    r = await client.post(
-        "/api/v1/site/search-data/inspections",
-        json={
+    applied = await ingest_search_inspections(
+        site["id"],
+        {
             "inspections": [
                 {
                     "url": PRICING,
@@ -441,10 +444,9 @@ async def test_inspections_round_trip(client, email):
             ]
         },
     )
-    assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"applied": 2}
+    assert applied == 2
 
-    await client.post("/api/v1/site/search-data/rows", json=BATCH)
+    await ingest_search_rows(site["id"], BATCH)
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body["indexation"] == {"indexed": 1, "crawled-not-indexed": 1}
     assert body["neverChecked"] == 0
@@ -457,8 +459,7 @@ async def test_inspections_round_trip(client, email):
     ]
     assert body.get("contentQualityVerdict") is None
 
-    r = await client.get("/api/v1/site/search-data/inspections")
-    assert r.json()["data"]["urls"] == []
+    assert (await search_inspection_targets(site["id"])).urls == []
 
     pages = (await client.get("/api/v1/site/search-data/pages", params={"days": 90})).json()["data"]
     top = pages["rows"][0]
@@ -473,7 +474,7 @@ async def test_inspections_round_trip(client, email):
 
 async def test_sync_job_lifecycle(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
 
     r = await client.post("/api/v1/site/search-data/sync-jobs", json={"trigger": "user"})
     assert r.status_code == 202, r.text
@@ -512,35 +513,38 @@ async def test_sync_job_lifecycle(client, email):
     r = await client.get("/api/v1/site/search-data/sync-jobs/ssync_missing")
     assert r.status_code == 404
 
-    r = await client.post(f"/api/v1/site/search-data/sync-jobs/{sync_id}/claim")
-    assert r.status_code == 200, r.text
-    plan = r.json()["data"]
+    plan = (await claim_search_sync(site["id"], sync_id)).model_dump(mode="json", by_alias=True)
     assert plan["sync"]["status"] == "running"
     assert plan["sync"]["startedAt"] is not None
     assert plan.get("property") is None
     assert plan["domain"] == "example.com"
-    assert plan.get("resumeFrom") is None
     assert plan["endDay"] == day_ago(3)
-    assert plan["daysTotal"] > 400
-    assert plan["sync"]["daysTotal"] == plan["daysTotal"]
+    assert plan["sync"]["daysTotal"] > 400
     assert plan["sync"]["firstDay"] == plan["startDay"]
     assert plan["sync"]["lastDay"] == plan["endDay"]
 
-    r = await client.post(f"/api/v1/site/search-data/sync-jobs/{sync_id}/claim")
-    assert r.status_code == 409
-    assert "This sync is running" in r.json()["error"]["message"]
+    with pytest.raises(HTTPException) as caught:
+        await claim_search_sync(site["id"], sync_id)
+    assert caught.value.status_code == 409
+    assert "This sync is running" in caught.value.detail
+
+    progressed = await patch_search_sync(
+        site["id"], sync_id, days_done=5, rows_stored=120, property="sc-domain:example.com"
+    )
+    assert progressed.status == "running"
+    assert progressed.days_done == 5
+    assert progressed.rows_stored == 120
+    assert progressed.property == "sc-domain:example.com"
+    assert progressed.heartbeat_at is not None
 
     r = await client.patch(
-        f"/api/v1/site/search-data/sync-jobs/{sync_id}",
-        json={"daysDone": 5, "rowsStored": 120, "property": "sc-domain:example.com"},
+        f"/api/v1/site/search-data/sync-jobs/{sync_id}", json={"status": "completed"}
     )
-    assert r.status_code == 200, r.text
-    progressed = r.json()["data"]
-    assert progressed["status"] == "running"
-    assert progressed["daysDone"] == 5
-    assert progressed["rowsStored"] == 120
-    assert progressed["property"] == "sc-domain:example.com"
-    assert progressed["heartbeatAt"] is not None
+    assert r.status_code == 400
+    assert 'status "cancelled"' in r.json()["error"]["message"]
+
+    r = await client.patch(f"/api/v1/site/search-data/sync-jobs/{sync_id}", json={"daysDone": 9})
+    assert r.status_code == 400
 
     r = await client.patch(
         f"/api/v1/site/search-data/sync-jobs/{sync_id}", json={"status": "bogus"}
@@ -550,25 +554,28 @@ async def test_sync_job_lifecycle(client, email):
         "status: Input should be 'completed', 'failed' or 'cancelled'"
     )
 
-    r = await client.patch(
-        f"/api/v1/site/search-data/sync-jobs/{sync_id}",
-        json={
-            "status": "completed",
-            "daysDone": 480,
-            "rowsStored": 900,
-            "pagesInspected": 42,
-            "notes": ["index inspection stopped early"],
-        },
+    settled = await patch_search_sync(
+        site["id"],
+        sync_id,
+        status="completed",
+        days_done=480,
+        rows_stored=900,
+        pages_inspected=42,
+        notes=["index inspection stopped early"],
     )
-    assert r.status_code == 200, r.text
-    settled = r.json()["data"]
-    assert settled["status"] == "completed"
-    assert settled["daysDone"] == 480
-    assert settled["pagesInspected"] == 42
-    assert settled["notes"] == ["index inspection stopped early"]
-    assert settled["finishedAt"] is not None
+    assert settled.status == "completed"
+    assert settled.days_done == 480
+    assert settled.pages_inspected == 42
+    assert settled.notes == ["index inspection stopped early"]
+    assert settled.finished_at is not None
 
-    r = await client.patch("/api/v1/site/search-data/sync-jobs/ssync_missing", json={"daysDone": 1})
+    with pytest.raises(HTTPException) as caught:
+        await patch_search_sync(site["id"], "ssync_missing", days_done=1)
+    assert caught.value.status_code == 404
+
+    r = await client.patch(
+        "/api/v1/site/search-data/sync-jobs/ssync_missing", json={"status": "cancelled"}
+    )
     assert r.status_code == 404
 
     r = await client.get("/api/v1/site/search-data/sync-jobs")
@@ -581,40 +588,62 @@ async def test_sync_job_lifecycle(client, email):
     assert r.json()["data"]["sync"]["id"] != sync_id
 
 
+async def test_a_user_stops_a_sync_by_cancelling_it(client, email):
+    await signup(client, email)
+    site = await make_site(client)
+    sync_id = (await client.post("/api/v1/site/search-data/sync-jobs", json={})).json()["data"][
+        "sync"
+    ]["id"]
+    await claim_search_sync(site["id"], sync_id)
+
+    r = await client.patch(
+        f"/api/v1/site/search-data/sync-jobs/{sync_id}",
+        json={"status": "failed", "error": "stopped"},
+    )
+    assert r.status_code == 400
+
+    r = await client.patch(
+        f"/api/v1/site/search-data/sync-jobs/{sync_id}",
+        json={"status": "cancelled", "error": "stopped by the user"},
+    )
+    assert r.status_code == 200, r.text
+    cancelled = r.json()["data"]
+    assert cancelled["status"] == "cancelled"
+    assert cancelled["error"] == "stopped by the user"
+    assert cancelled["finishedAt"] is not None
+
+    listed = (await client.get("/api/v1/site/search-data/sync-jobs")).json()["data"]
+    assert listed.get("active") is None
+
+
 async def test_claim_resumes_from_stored_data(client, email):
     await signup(client, email)
-    await make_site(client)
-    await client.post("/api/v1/site/search-data/rows", json=BATCH)
+    site = await make_site(client)
+    await ingest_search_rows(site["id"], BATCH)
 
     opened = (await client.post("/api/v1/site/search-data/sync-jobs", json={})).json()["data"]
-    plan = (
-        await client.post(f"/api/v1/site/search-data/sync-jobs/{opened['sync']['id']}/claim")
-    ).json()["data"]
+    plan = await claim_search_sync(site["id"], opened["sync"]["id"])
 
-    assert plan["resumeFrom"] == day_ago(2)
-    assert plan["startDay"] == day_ago(2)
-    assert plan["endDay"] == day_ago(3)
-    assert plan["daysTotal"] == 0
-    assert plan["freshDays"] == [day_ago(2), day_ago(1)]
+    assert plan.start_day == day_ago(2)
+    assert plan.end_day == day_ago(3)
+    assert plan.sync.days_total == 0
+    assert plan.fresh_days == [day_ago(2), day_ago(1)]
 
 
 async def test_claim_backfills_when_totals_are_missing(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
     detail_only = {"days": [{"day": d["day"], "rows": d["rows"]} for d in BATCH["days"]]}
-    await client.post("/api/v1/site/search-data/rows", json=detail_only)
+    await ingest_search_rows(site["id"], detail_only)
 
     opened = (await client.post("/api/v1/site/search-data/sync-jobs", json={})).json()["data"]
-    plan = (
-        await client.post(f"/api/v1/site/search-data/sync-jobs/{opened['sync']['id']}/claim")
-    ).json()["data"]
-    assert plan.get("resumeFrom") is None
-    assert plan["daysTotal"] > 300
+    plan = await claim_search_sync(site["id"], opened["sync"]["id"])
+    assert plan.sync.days_total > 300
 
 
 async def test_totals_include_hidden_queries_and_fresh_days_are_replaced(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
     fresh_day = day_ago(1)
     payload = {
         "days": [
@@ -638,8 +667,8 @@ async def test_totals_include_hidden_queries_and_fresh_days_are_replaced(client,
             },
         ]
     }
-    r = await client.post("/api/v1/site/search-data/rows", json=payload)
-    assert r.json()["data"] == {"days": 2, "rows": 2}
+    stored = await ingest_search_rows(site["id"], payload)
+    assert (stored.days, stored.rows) == (2, 2)
 
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body["lastDay"] == fresh_day
@@ -647,9 +676,7 @@ async def test_totals_include_hidden_queries_and_fresh_days_are_replaced(client,
     assert body["current"]["clicks"] == 45
     assert body["current"]["impressions"] == 550
 
-    pages = (await client.get("/api/v1/site/search-data/pages", params={"days": 28})).json()[
-        "data"
-    ]
+    pages = (await client.get("/api/v1/site/search-data/pages", params={"days": 28})).json()["data"]
     assert pages["freshFrom"] == fresh_day
     by_page = {row["page"]: row for row in pages["rows"]}
     assert by_page[PRICING]["clicks"] == 38
@@ -669,7 +696,7 @@ async def test_totals_include_hidden_queries_and_fresh_days_are_replaced(client,
             }
         ]
     }
-    await client.post("/api/v1/site/search-data/rows", json=final)
+    await ingest_search_rows(site["id"], final)
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body.get("freshFrom") is None
     assert body["current"]["clicks"] == 48
@@ -714,7 +741,7 @@ async def test_stalled_sync_is_reaped(client, email):
 
 async def test_each_device_keeps_its_own_row(client, email):
     await signup(client, email)
-    await make_site(client)
+    site = await make_site(client)
     rows = [
         {
             "query": "espresso machine",
@@ -730,24 +757,20 @@ async def test_each_device_keeps_its_own_row(client, email):
             ("MOBILE", 2, 300, 12),
         ]
     ]
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json=with_rollups({"days": [{"day": DAY_A, "rows": rows}]}),
+    stored = await ingest_search_rows(
+        site["id"], with_rollups({"days": [{"day": DAY_A, "rows": rows}]})
     )
-    assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"days": 1, "rows": 2}
+    assert (stored.days, stored.rows) == (1, 2)
 
     body = (await client.get("/api/v1/site/search-data")).json()["data"]
     assert body["current"]["clicks"] == 12
     assert body["current"]["impressions"] == 400
     assert body["current"]["position"] == pytest.approx((4 * 100 + 12 * 300) / 400)
 
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json={"days": [{"day": DAY_A, "rows": [{**rows[0], "device": "watch"}]}]},
-    )
-    assert r.status_code == 400
-    assert '"watch" is not a device' in r.json()["error"]["message"]
+    with pytest.raises(ValidationError, match='"watch" is not a device'):
+        SearchRowsIngestRequest.model_validate(
+            {"days": [{"day": DAY_A, "rows": [{**rows[0], "device": "watch"}]}]}
+        )
 
 
 async def test_each_country_keeps_its_own_row(client, email):
@@ -762,11 +785,8 @@ async def test_each_country_keeps_its_own_row(client, email):
         "position": 5,
     }
     rows = [{**row, "country": country} for country in ("usa", "GBR", "zzz")]
-    r = await client.post(
-        "/api/v1/site/search-data/rows", json={"days": [{"day": DAY_A, "rows": rows}]}
-    )
-    assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"days": 1, "rows": 3}
+    stored = await ingest_search_rows(site["id"], {"days": [{"day": DAY_A, "rows": rows}]})
+    assert (stored.days, stored.rows) == (1, 3)
 
     async with unit_of_work() as db:
         countries = (
@@ -776,9 +796,7 @@ async def test_each_country_keeps_its_own_row(client, email):
         ).all()
     assert sorted(countries) == ["GB", "US", "ZZ"]
 
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json={"days": [{"day": DAY_A, "rows": [{**row, "country": "xx"}]}]},
-    )
-    assert r.status_code == 400
-    assert '"xx" is not a Search Console country' in r.json()["error"]["message"]
+    with pytest.raises(ValidationError, match='"xx" is not a Search Console country'):
+        SearchRowsIngestRequest.model_validate(
+            {"days": [{"day": DAY_A, "rows": [{**row, "country": "xx"}]}]}
+        )

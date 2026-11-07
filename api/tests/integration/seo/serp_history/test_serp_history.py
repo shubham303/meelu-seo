@@ -88,7 +88,9 @@ def test_consistent_domains_need_half_the_snapshots():
 
 async def test_route_reads_twelve_months_once_and_marks_saved_competitors(client, email, vendor):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     site_id = r.json()["data"]["id"]
     user_id = (await client.get("/api/auth/me")).json()["data"]["id"]

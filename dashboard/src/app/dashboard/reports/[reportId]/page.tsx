@@ -6,11 +6,10 @@ import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Download, Pencil, Sparkles, Trash2 } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import { Button, Card, ConfirmDelete, Field, IconButton, Input, Modal, PageHeader, Spinner } from "@/components/ui";
-import { ChartFrame } from "@/components/agent/chart-frame";
+import { ChartFrame } from "@/components/chart-frame";
 import { api, useApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
 import { REPORT_DESK_LABEL } from "@/features/reports/desks";
-import { useIsApp } from "@/lib/use-app-mode";
 import { useAgentTasks } from "../../agent-tasks";
 import type { Report } from "@/lib/types";
 
@@ -21,7 +20,6 @@ function fileName(title: string): string {
 export default function ReportPage() {
   const { reportId } = useParams<{ reportId: string }>();
   const router = useRouter();
-  const isApp = useIsApp();
   const { launchTask } = useAgentTasks();
   const { data: report, loading, error, refresh } = useApi<Report>(
     `/api/v1/reports/${reportId}`,
@@ -29,7 +27,6 @@ export default function ReportPage() {
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (loading) return <Spinner />;
@@ -42,16 +39,7 @@ export default function ReportPage() {
     );
   }
 
-  const saveFile = async () => {
-    setActionError(null);
-    setNotice(null);
-    const save = window.meeluAgent?.saveTextFile;
-    if (save) {
-      const done = await save({ name: fileName(report.title), content: report.html });
-      if ("error" in done) setActionError(done.error);
-      else if (done.path) setNotice(`Saved to ${done.path}`);
-      return;
-    }
+  const saveFile = () => {
     const url = URL.createObjectURL(new Blob([report.html], { type: "text/html" }));
     const a = document.createElement("a");
     a.href = url;
@@ -83,8 +71,7 @@ export default function ReportPage() {
         } · by ${report.createdBy === "agent" ? "Meelu" : "you"}`}
         actions={
           <>
-            {isApp && (
-              <IconButton
+            <IconButton
                 title="Ask Meelu about this report"
                 aria-label="Ask Meelu about this report"
                 className="border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
@@ -100,7 +87,6 @@ export default function ReportPage() {
               >
                 <Sparkles size={16} />
               </IconButton>
-            )}
             <Button
               variant="outline"
               size="sm"
@@ -111,7 +97,7 @@ export default function ReportPage() {
             >
               <Pencil size={13} /> Rename
             </Button>
-            <Button variant="outline" size="sm" onClick={() => void saveFile()}>
+            <Button variant="outline" size="sm" onClick={saveFile}>
               <Download size={13} /> Save as file
             </Button>
             <Button variant="danger" size="sm" onClick={() => setDeleting(true)}>
@@ -120,7 +106,6 @@ export default function ReportPage() {
           </>
         }
       />
-      {notice && <p className="text-sm text-good mb-3">{notice}</p>}
       {actionError && <p className="text-sm text-bad mb-3">{actionError}</p>}
 
       <Card className="overflow-hidden p-0">

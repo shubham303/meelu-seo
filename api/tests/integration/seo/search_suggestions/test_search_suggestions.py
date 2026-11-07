@@ -76,7 +76,9 @@ def vendor(monkeypatch):
 
 async def test_autocomplete_people_also_ask_and_related_searches(client, email, vendor):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
 
     r = await client.post(
@@ -116,7 +118,9 @@ async def test_autocomplete_people_also_ask_and_related_searches(client, email, 
 
 async def test_a_blank_keyword_is_rejected(client, email, vendor):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     r = await client.post("/api/v1/site/seo/search-suggestions", json={"keywords": ["   "]})
     assert r.status_code == 400
@@ -125,7 +129,9 @@ async def test_a_blank_keyword_is_rejected(client, email, vendor):
 
 async def test_each_keyword_gets_its_own_suggestions(client, email, vendor):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
 
     r = await client.post(

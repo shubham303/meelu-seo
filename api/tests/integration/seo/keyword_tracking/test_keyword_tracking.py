@@ -11,8 +11,9 @@ from src.providers.seo_data.service import seo_data
 from src.seo.keyword_tracking.models.seo_volume_history import SeoVolumeHistory
 from src.seo.keyword_tracking.schemas import TrackKeywordsRequest
 from src.seo.keyword_tracking.service import keyword_tracking_service
-from src.seo.market import ENGLISH_MARKETS, markets
+from src.seo.market import markets
 from tests.conftest import signup
+from tests.integration.seo.conftest import ingest_search_rows
 
 
 def envelope(items: list[dict]) -> dict:
@@ -72,7 +73,9 @@ def vendor(monkeypatch):
 async def make_site(client, email) -> tuple[str, str]:
     await signup(client, email)
     user_id = (await client.get("/api/auth/me")).json()["data"]["id"]
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["AU"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     return user_id, r.json()["data"]["id"]
 
@@ -103,9 +106,9 @@ async def test_tracked_overview_reads_our_rank_from_search_console(client, email
 
     espresso = "https://www.example.com/espresso"
     other = "https://www.example.com/other"
-    r = await client.post(
-        "/api/v1/site/search-data/rows",
-        json={
+    await ingest_search_rows(
+        site_id,
+        {
             "days": [
                 {
                     "day": "2026-08-10",
@@ -122,7 +125,6 @@ async def test_tracked_overview_reads_our_rank_from_search_console(client, email
             ]
         },
     )
-    assert r.status_code == 200, r.text
 
     r = await client.get("/api/v1/site/seo/tracked", params={"locationCode": 2826})
     assert r.status_code == 200, r.text
@@ -149,10 +151,10 @@ async def test_volumes_merge_ads_with_clickstream_from_one_overview(client, emai
             user_id,
             site_id,
             TrackKeywordsRequest(keywords=["espresso machine", "nothing here"]),
-            markets([], None),
+            markets(["AU"], None),
         )
     assert tracked.months == 3
-    assert tracked.rows == 3 * len(ENGLISH_MARKETS)
+    assert tracked.rows == 3
     assert tracked.without_data == ["nothing here"]
 
     async with unit_of_work() as db:
@@ -171,7 +173,7 @@ async def test_volumes_merge_ads_with_clickstream_from_one_overview(client, emai
     assert rows[1].cpc == pytest.approx(2.5)
     assert rows[0].cpc is None and rows[2].cpc is None
     assert {q["endpoint"] for q in vendor.sent} == {ENDPOINTS["keyword_overview"]}
-    assert len(vendor.sent) == len(ENGLISH_MARKETS)
+    assert len(vendor.sent) == 1
 
 
 async def test_the_agent_can_query_the_volume_history():
@@ -186,7 +188,7 @@ async def test_track_volumes_route_covers_the_site_markets(client, email, vendor
         "/api/v1/site/seo/tracked/volumes", json={"keywords": ["Espresso Machine"]}
     )
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["rows"] == 3 * len(ENGLISH_MARKETS)
+    assert r.json()["data"]["rows"] == 3
 
     r = await client.get("/api/v1/site/seo/tracked")
     [tracked] = r.json()["data"]["keywords"]

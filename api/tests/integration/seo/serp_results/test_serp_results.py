@@ -144,7 +144,9 @@ def test_weak_top_results_alone_are_suspect_and_our_site_never_counts_as_weak():
 async def test_weak_results_out_of_line_with_the_cluster_are_poisoned(client, email, vendor):
     await signup(client, email)
     user_id = (await client.get("/api/auth/me")).json()["data"]["id"]
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     site_id = r.json()["data"]["id"]
     async with unit_of_work() as db:

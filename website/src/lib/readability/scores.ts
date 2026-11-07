@@ -1,51 +1,38 @@
-/**
- * The six formulas, written out exactly as published. Nothing here is rounded,
- * weighted or "tuned" — the display layer rounds, these return the raw number.
- */
 
 export interface Ingredients {
   words: number;
   sentences: number;
   syllables: number;
-  /** Letters and digits, no spaces or punctuation. */
   letters: number;
-  /** Three syllables or more, after the Gunning Fog exclusions. */
   complexWords: number;
-  /** Three syllables or more, no exclusions. */
   polysyllables: number;
 }
 
-/** Flesch Reading Ease: 206.835 − 1.015 × (words / sentences) − 84.6 × (syllables / words) */
 export function fleschReadingEase({ words, sentences, syllables }: Ingredients): number {
   if (words === 0 || sentences === 0) return 0;
   return 206.835 - 1.015 * (words / sentences) - 84.6 * (syllables / words);
 }
 
-/** Flesch-Kincaid Grade: 0.39 × (words / sentences) + 11.8 × (syllables / words) − 15.59 */
 export function fleschKincaidGrade({ words, sentences, syllables }: Ingredients): number {
   if (words === 0 || sentences === 0) return 0;
   return 0.39 * (words / sentences) + 11.8 * (syllables / words) - 15.59;
 }
 
-/** ARI: 4.71 × (characters / words) + 0.5 × (words / sentences) − 21.43 */
 export function automatedReadabilityIndex({ words, sentences, letters }: Ingredients): number {
   if (words === 0 || sentences === 0) return 0;
   return 4.71 * (letters / words) + 0.5 * (words / sentences) - 21.43;
 }
 
-/** Gunning Fog: 0.4 × [(words / sentences) + 100 × (complex words / words)] */
 export function gunningFog({ words, sentences, complexWords }: Ingredients): number {
   if (words === 0 || sentences === 0) return 0;
   return 0.4 * (words / sentences + 100 * (complexWords / words));
 }
 
-/** SMOG: 1.0430 × √(polysyllables × (30 / sentences)) + 3.1291 */
 export function smogIndex({ sentences, polysyllables }: Ingredients): number {
   if (sentences === 0) return 0;
   return 1.043 * Math.sqrt(polysyllables * (30 / sentences)) + 3.1291;
 }
 
-/** Coleman-Liau: 0.0588 × L − 0.296 × S − 15.8, L and S per 100 words */
 export function colemanLiau({ words, sentences, letters }: Ingredients): number {
   if (words === 0) return 0;
   const l = (letters / words) * 100;
@@ -63,7 +50,6 @@ export interface FleschBand {
   audience: string;
 }
 
-/** Flesch's own bands, unchanged since 1948. */
 export const FLESCH_BANDS: FleschBand[] = [
   {
     min: 90,
@@ -127,7 +113,6 @@ export function fleschBand(score: number): FleschBand {
   return FLESCH_BANDS.find((band) => score >= band.min) ?? FLESCH_BANDS[FLESCH_BANDS.length - 1];
 }
 
-/** What a US grade number means for the people you are writing for. */
 export function gradeAudience(grade: number): string {
   const years = Math.round(grade);
   if (years <= 4) return "4th grade or below. Simple enough for anyone, including a child.";
@@ -142,7 +127,6 @@ export function gradeAudience(grade: number): string {
   return "Postgraduate. Almost nobody reads this voluntarily.";
 }
 
-/** The label people mean when they say "grade level". */
 export function gradeLabel(grade: number): string {
   const years = Math.max(1, Math.round(grade));
   if (years >= 17) return "Postgraduate";

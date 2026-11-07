@@ -4,23 +4,18 @@ import pytest
 from sqlalchemy import text
 
 from src.core.database import unit_of_work
-from src.credits import billing
-from src.credits.billing import site_billing_service
+from src.credits.billing import account_billing_service
 from tests.conftest import signup
 from tests.integration.credits.test_site_billing import (
     add_site,
-    age_billing,
     balance_usd,
+    make_due,
     make_operator,
     set_balance,
+    site_day_lines,
+    statuses,
     user_id_of,
 )
-
-
-async def ledger_kinds(client):
-    r = await client.get("/api/v1/credits/ledger?page_size=50")
-    assert r.status_code == 200, r.text
-    return [(e["kind"], e["note"], e["deltaUsd"]) for e in r.json()["data"]]
 
 
 async def test_a_user_cannot_grant_themselves_credits(client, email):
@@ -42,76 +37,67 @@ async def test_a_user_cannot_grant_themselves_credits(client, email):
 
 async def test_re_adding_the_same_domain_the_same_day_is_not_charged_twice(client, email):
     await signup(client, email)
+    user_id = await user_id_of(client)
     start = await balance_usd(client)
+    await add_site(client, "keep.com", "Keep")
 
     for _ in range(5):
         site = await add_site(client, "example.com", "Example")
         r = await client.delete(f"/api/v1/sites/{site['id']}")
         assert r.status_code == 200, r.text
 
-    assert await balance_usd(client) == pytest.approx(start - 0.5)
+    assert await balance_usd(client) == pytest.approx(start - 0.6)
 
-    site = await add_site(client, "example.com", "Example")
-    await age_billing(site["id"], 25)
-    await site_billing_service.sweep()
-    assert await balance_usd(client) == pytest.approx(start - 1.0)
+    await add_site(client, "example.com", "Example")
+    assert await balance_usd(client) == pytest.approx(start - 0.6)
+
+    await make_due(user_id)
+    await account_billing_service.sweep()
+    assert await balance_usd(client) == pytest.approx(start - 1.2)
 
 
-async def test_a_second_domain_is_charged_separately(client, email):
+async def test_re_adding_the_only_domain_the_same_day_is_not_charged_twice(client, email):
     await signup(client, email)
     start = await balance_usd(client)
 
-    await add_site(client, "one.com", "One")
-    await add_site(client, "two.com", "Two")
+    for _ in range(3):
+        site = await add_site(client, "example.com", "Example")
+        r = await client.delete(f"/api/v1/sites/{site['id']}")
+        assert r.status_code == 200, r.text
 
-    assert await balance_usd(client) == pytest.approx(start - 1.0)
-
-
-async def test_deleting_a_site_leaves_a_ledger_entry_that_still_names_the_domain(client, email):
-    await signup(client, email)
-    site = await add_site(client, "example.com", "Example")
-
-    r = await client.delete(f"/api/v1/sites/{site['id']}")
-    assert r.status_code == 200, r.text
-
-    entries = await ledger_kinds(client)
-    charge = next(e for e in entries if e[0] == "site_day")
-    assert "example.com" in charge[1]
-    assert charge[2] == pytest.approx(-0.5)
+    assert await balance_usd(client) == pytest.approx(start - 0.5)
 
 
-async def test_one_broke_site_cannot_starve_the_sweep(client, email, monkeypatch):
+async def test_deleting_a_website_refunds_nothing(client, email):
     await signup(client, email)
     user_id = await user_id_of(client)
+    start = await balance_usd(client)
+    await add_site(client, "one.com", "One")
+    second = await add_site(client, "two.com", "Two")
 
-    monkeypatch.setattr(billing, "BATCH", 1)
-    broke = await add_site(client, "broke.com", "Broke")
-    payer = await add_site(client, "payer.com", "Payer")
+    r = await client.delete(f"/api/v1/sites/{second['id']}")
+    assert r.status_code == 200, r.text
+    assert await balance_usd(client) == pytest.approx(start - 0.6)
 
-    await set_balance(user_id, 0.5)
-    await age_billing(broke["id"], 25)
-    await age_billing(payer["id"], 25)
+    r = await client.get("/api/v1/credits/ledger?page_size=50")
+    assert all(e["deltaUsd"] <= 0 for e in r.json()["data"] if e["kind"] != "grant")
 
-    result = await site_billing_service.sweep(limit=1)
-
-    # the sweep must reach both, not spin on the first page forever
-    assert result.considered >= 2
-    r = await client.get("/api/v1/sites")
-    statuses = {s["domain"]: s["status"] for s in r.json()["data"]}
-    assert sorted(statuses.values()) == ["active", "disabled"]
-    assert await balance_usd(client) == pytest.approx(0)
+    await make_due(user_id)
+    await account_billing_service.sweep()
+    assert await balance_usd(client) == pytest.approx(start - 1.1)
+    assert (await site_day_lines(client))[0] == ("1 website · one day", pytest.approx(-0.5))
 
 
-async def test_concurrent_sweeps_charge_a_site_once(client, email):
+async def test_a_deleted_website_keeps_its_ledger_line_naming_the_domain(client, email):
     await signup(client, email)
-    site = await add_site(client)
-    after_create = await balance_usd(client)
-    await age_billing(site["id"], 25)
+    await add_site(client, "one.com", "One")
+    second = await add_site(client, "two.com", "Two")
 
-    results = await asyncio.gather(*(site_billing_service.sweep() for _ in range(4)))
+    r = await client.delete(f"/api/v1/sites/{second['id']}")
+    assert r.status_code == 200, r.text
 
-    assert sum(r.charged for r in results) == 1
-    assert await balance_usd(client) == pytest.approx(after_create - 0.5)
+    notes = [note for note, _ in await site_day_lines(client)]
+    assert "two.com · added for the rest of today" in notes
 
 
 async def test_a_site_billing_row_survives_its_site(client, email):
@@ -132,3 +118,54 @@ async def test_a_site_billing_row_survives_its_site(client, email):
     assert kept is not None
     assert kept.site_id is None
     assert kept.charge_count == 1
+
+
+async def test_concurrent_sweeps_charge_an_account_once(client, email):
+    await signup(client, email)
+    user_id = await user_id_of(client)
+    await add_site(client, "one.com", "One")
+    await add_site(client, "two.com", "Two")
+    after_adding = await balance_usd(client)
+    await make_due(user_id)
+
+    await asyncio.gather(*(account_billing_service.sweep() for _ in range(4)))
+
+    assert await balance_usd(client) == pytest.approx(after_adding - 0.6)
+    assert [n for n, _ in await site_day_lines(client)].count("2 websites · one day") == 1
+
+
+async def test_concurrent_adds_on_a_due_account_charge_the_day_once(client, email):
+    await signup(client, email)
+    user_id = await user_id_of(client)
+    await add_site(client, "one.com", "One")
+    await make_due(user_id)
+    after_first = await balance_usd(client)
+
+    responses = await asyncio.gather(
+        client.post("/api/v1/sites", json={"markets": ["US"], "domain": "two.com", "name": "Two"}),
+        account_billing_service.sweep(),
+    )
+    assert responses[0].status_code == 201, responses[0].text
+
+    full_days = [n for n, _ in await site_day_lines(client) if n.endswith("one day")]
+    assert len(full_days) == 2
+    assert await balance_usd(client) == pytest.approx(after_first - 0.6)
+
+
+async def test_paused_accounts_cannot_starve_the_sweep(client, email):
+    await signup(client, f"broke-{email}")
+    broke = await user_id_of(client)
+    await add_site(client, "broke.com", "Broke")
+    await set_balance(broke, 0)
+    await make_due(broke, hours=2000)
+
+    await signup(client, email)
+    payer = await user_id_of(client)
+    await add_site(client, "payer.com", "Payer")
+    after_adding = await balance_usd(client)
+    await make_due(payer, hours=1999)
+
+    await account_billing_service.sweep(limit=1)
+
+    assert await statuses(client) == {"payer.com": "active"}
+    assert await balance_usd(client) == pytest.approx(after_adding - 0.5)

@@ -7,6 +7,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from src.core.orm import EMPTY_TEXT_ARRAY, Base, EntityMixin
 
+CRAWL_TOKEN_DEFAULT = text(
+    "'mlc_' || replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')"
+)
+
 
 class Site(EntityMixin, Base):
     __tablename__ = "site"
@@ -42,5 +46,6 @@ class Site(EntityMixin, Base):
     crawler_access: Mapped[Any | None] = mapped_column(JSONB)
     host_variants: Mapped[Any | None] = mapped_column(JSONB)
     last_crawled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    crawl_token: Mapped[str] = mapped_column(nullable=False, server_default=CRAWL_TOKEN_DEFAULT)
     gsc_property: Mapped[str | None]
     ga_property: Mapped[str | None]

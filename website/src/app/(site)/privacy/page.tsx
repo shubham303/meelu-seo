@@ -12,7 +12,7 @@ import {
 const title = "Privacy Policy";
 const path = "/privacy";
 const description =
-  "What the Meelu app and website collect, why, where it is stored, who it is shared with, and how to delete it. Includes how Meelu handles Google Search Console, Google Analytics and Google Business Profile data.";
+  "What the Meelu web app and website collect, why, where it is stored, who it is shared with, and how to delete it. Includes how Meelu handles Google Search Console and Google Analytics data.";
 
 const EFFECTIVE = "2026-10-25";
 
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title={title}
-      intro="This policy explains what the Meelu desktop app and the meelu.tech website collect, why, where it is kept, and how you can delete it. We collect only what the product needs to work."
+      intro="This policy explains what the Meelu web app and the meelu.tech website collect, why, where it is kept, and how you can delete it. We collect only what the product needs to work."
       effective={EFFECTIVE}
       sections={sections}
       jsonLd={legalJsonLd({ title, path, description, effective: EFFECTIVE })}
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
           You can reach us at <LegalEmail />.
         </p>
         <p>
-          This policy covers the Meelu desktop app, the Meelu account and servers behind it,
+          This policy covers the Meelu web app, the Meelu account and servers behind it,
           and the website at {site.url.replace(/^https?:\/\//, "")}.
         </p>
       </LegalSection>
@@ -76,8 +76,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>Google data you connect.</strong> Search Console and Google
-          Analytics reports for your website, and your Google Business Profile locations, their
-          performance numbers and reviews, if you choose to connect them. Section 3 covers this
+          Analytics reports for your website, if you choose to connect them. Section 3 covers this
           in detail.
         </p>
         <p>
@@ -101,16 +100,8 @@ export default function PrivacyPage() {
           credits correctly. We do not keep the text of your conversations in these logs.
         </p>
         <p>
-          <strong className={strong}>On your device.</strong> The app keeps its settings, your
-          Google connection tokens and, if you add one, your own Anthropic API key on your
-          computer, encrypted with your operating system&rsquo;s secure storage (Keychain on
-          macOS). The app checks meelu.tech for new versions; that check sends no personal data.
-        </p>
-        <p>
           <strong className={strong}>On this website.</strong> We use Google Analytics to count
-          visits and see which pages are read. When you download the app we ask for your email
-          address and country; you can skip this. If you give them, we store them with the build
-          you chose so we can tell you about fixes and new versions. Most free tools keep nothing you submit: they run in your browser, or fetch a
+          visits and see which pages are read. Most free tools keep nothing you submit: they run in your browser, or fetch a
           page once and discard it. The SEO audit is the exception. It saves each report, which
           holds only what it read from the public pages of the site you audited, under a private
           link so the report can be shared. Anyone with the link can open it, and search engines
@@ -120,11 +111,9 @@ export default function PrivacyPage() {
 
       <LegalSection id="google" heading="3. Google user data">
         <p>
-          You can connect Google Search Console, Google Analytics and Google Business Profile to
-          Meelu. Connecting is optional, and you choose which Google account and which property
-          to use. Meelu asks for read-only access to Search Console and Analytics. For Business
-          Profile, Google offers only one scope, which also allows changes; Meelu uses it to read
-          and never changes your profile, posts or replies:
+          You can connect Google Search Console and Google Analytics to Meelu. Connecting is
+          optional, and you choose which Google account and which property to use. Meelu asks
+          for read-only access:
         </p>
         <LegalList>
           <li>
@@ -140,14 +129,6 @@ export default function PrivacyPage() {
             revenue, broken down by date, page, landing page, traffic channel and source,
             country, device and browser. These are totals, not records of individual visitors.
           </li>
-          <li>
-            <strong className={strong}>Google Business Profile</strong> (
-            <code className="font-mono text-sm">business.manage</code>): your business
-            locations and their profile details (name, categories, address or service area,
-            phone, website, hours, services, attributes), the changes Google made to them, daily
-            totals of profile views, calls, direction requests and website clicks, the monthly
-            search terms people used to find you, and your reviews with your replies.
-          </li>
         </LegalList>
         <p>
           <strong className={strong}>Why we use it.</strong> To show you how your website
@@ -157,19 +138,18 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>Where it is stored.</strong> The Google sign-in token
-          (a refresh token) stays on your computer, encrypted in your operating system&rsquo;s
-          secure storage, and is never sent to our servers. The app uses it to fetch your
-          reports from Google and sends the report data to your Meelu account on our servers,
-          where it is stored with your website so the dashboard and the assistant can read it.
+          (a refresh token) is held by Composio, the service Meelu uses to connect to your Google
+          account. Meelu uses it to fetch your reports from Google and stores the report data in
+          your Meelu account on our servers, with your website, so the dashboard and the
+          assistant can read it.
         </p>
         <p>
           <strong className={strong}>AI processing.</strong> When you ask the Meelu assistant
-          about your search, traffic or Business Profile data, the relevant parts of that data are sent to the AI
+          about your search or traffic data, the relevant parts of that data are sent to the AI
           model that answers you. By default this goes through OpenRouter to the model provider
           you selected in the app (such as Anthropic, OpenAI or DeepSeek). If you added your own
           Anthropic API key, it goes directly to Anthropic under your own account. The data is
-          sent only to answer your request. To sort your reviews by topic and tone, the text of
-          each review is sent to a model through OpenRouter on our servers.
+          sent only to answer your request.
         </p>
         <p>
           <strong className={strong}>
@@ -187,8 +167,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>Revoking access and deleting the data.</strong> You can
-          disconnect Search Console, Google Analytics or Google Business Profile at any time on the Connections screen in
-          the app, which deletes the token from your computer. You can also revoke Meelu&rsquo;s
+          disconnect Search Console or Google Analytics at any time on the Connections screen in
+          the app, which deletes the token. You can also revoke Meelu&rsquo;s
           access at{" "}
           <a
             href="https://myaccount.google.com/permissions"
@@ -249,8 +229,12 @@ export default function PrivacyPage() {
             database and the Meelu service.
           </li>
           <li>
+            <strong className={strong}>Composio</strong> &mdash; connects your Google account and
+            holds the Google sign-in token (section 3).
+          </li>
+          <li>
             <strong className={strong}>Cloudflare</strong> &mdash; network protection for our
-            domains, and storage for database backups and app downloads.
+            domains, and storage for database backups.
           </li>
           <li>
             <strong className={strong}>OpenRouter</strong> and the AI model provider you choose
@@ -301,8 +285,8 @@ export default function PrivacyPage() {
             to the contact address below.
           </li>
           <li>
-            Website data, including Google data, is kept until you delete the website. A website
-            that stays paused for lack of credits for 30 days is deleted with all its data.
+            Website data, including Google data, is kept until you delete the website, including
+            while your websites are paused for lack of credits, however long that lasts.
           </li>
           <li>
             Payment and credit records are kept as long as tax and accounting law requires.
@@ -331,8 +315,7 @@ export default function PrivacyPage() {
       <LegalSection id="security" heading="9. Security">
         <p>
           Data travels over HTTPS. Passwords are hashed. Each account&rsquo;s data is separated in
-          the database so one account cannot read another&rsquo;s. Tokens and keys on your
-          computer are encrypted by your operating system. No system is perfectly secure; if
+          the database so one account cannot read another&rsquo;s. No system is perfectly secure; if
           you find a problem, please tell us at <LegalEmail />.
         </p>
       </LegalSection>

@@ -61,7 +61,7 @@ export type DroppedKeyword = {
   confidence?: number;
 };
 
-export type RunCaps = {
+type RunCaps = {
   seedsGiven: number;
   seedsUsed: number;
   maxSeeds: number;
@@ -103,7 +103,7 @@ export type ClusterRunResult = {
   dailyRuns: { used: number; limit: number };
 };
 
-export type ClusterErrorCode =
+type ClusterErrorCode =
   | "invalid-input"
   | "daily-limit"
   | "rate-limited"

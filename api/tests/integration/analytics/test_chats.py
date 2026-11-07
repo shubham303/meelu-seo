@@ -3,7 +3,9 @@ from tests.conftest import signup
 
 async def setup_site(client, email, domain="example.com"):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": "Example"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": "Example"}
+    )
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
@@ -81,7 +83,9 @@ async def test_chats_lifecycle(client, email):
 async def test_chats_belong_to_one_site(client, email):
     one = await setup_site(client, email)
     chat = await create_chat(client, "Only on site one")
-    r = await client.post("/api/v1/sites", json={"domain": "other.com", "name": "Other"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "other.com", "name": "Other"}
+    )
     other = r.json()["data"]
 
     headers = {"x-meelu-site": other["id"]}

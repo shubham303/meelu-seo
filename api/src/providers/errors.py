@@ -48,16 +48,3 @@ class ProviderRequestError(ProviderError):
         self.provider_id = provider_id
         self.status = status
         self.body = body
-
-
-class SpendCeilingError(ProviderError):
-    code = "spend_ceiling"
-    http_status = 402
-
-    def __init__(self, spent_micros: int, ceiling_micros: int):
-        super().__init__(
-            f"This job has spent {spent_micros / 1_000_000:.2f} USD of its "
-            f"{ceiling_micros / 1_000_000:.2f} USD vendor ceiling; start a new job to spend more.",
-            spent_micros=spent_micros,
-            ceiling_micros=ceiling_micros,
-        )

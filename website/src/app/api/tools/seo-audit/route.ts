@@ -41,7 +41,6 @@ export async function POST(request: Request) {
   if (!url) {
     return Response.json({ error: "Enter a website, page or sitemap URL." }, { status: 400 });
   }
-  // Validated before a slot is taken, so a typo does not cost anybody a run.
   if (!parseInput(url)) {
     return Response.json(
       {
@@ -85,7 +84,6 @@ export async function POST(request: Request) {
           maxPages: MAX_PAGES,
           signal: request.signal,
           onEvent: (event) => {
-            // The finished result is sent below, trimmed for the browser.
             if (event.type !== "done") send(event);
           },
         });
@@ -117,7 +115,6 @@ export async function POST(request: Request) {
         try {
           controller.close();
         } catch {
-          // Already closed because the visitor navigated away.
         }
       }
     },

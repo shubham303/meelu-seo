@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { site } from "@/lib/site";
 import { RootDocument, rootMetadata } from "@/components/root-document";
 
 export const metadata: Metadata = {
@@ -19,7 +20,7 @@ export default function GlobalNotFound() {
           <Link href="/" className="rounded-lg bg-accent px-3.5 py-2 font-medium text-white hover:bg-accent-hi">
             Go home
           </Link>
-          <Link href="/docs" className="rounded-lg border border-edge px-3.5 py-2 text-ink hover:bg-panel2">
+          <Link href={site.docsUrl} className="rounded-lg border border-edge px-3.5 py-2 text-ink hover:bg-panel2">
             Read the docs
           </Link>
         </div>

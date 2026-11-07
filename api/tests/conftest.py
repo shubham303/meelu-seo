@@ -209,3 +209,13 @@ def screener(monkeypatch):
     fake = YesScreener()
     monkeypatch.setattr(json_data_extractor, "adapters", [fake])
     return fake
+
+
+async def clear_crawls(site_id: str) -> None:
+    from sqlalchemy import delete
+
+    from src.core.database import unit_of_work
+    from src.crawl_jobs.models.site_crawl_job import SiteCrawlJob
+
+    async with unit_of_work() as db:
+        await db.execute(delete(SiteCrawlJob).where(SiteCrawlJob.site_id == site_id))

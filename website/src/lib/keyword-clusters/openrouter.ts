@@ -2,7 +2,7 @@ import { site } from "@/lib/site";
 import { ProviderError, type Spend } from "./dataforseo";
 
 const BASE_URL = "https://openrouter.ai/api";
-export const DEFAULT_LLM_MODEL = "deepseek/deepseek-v4-flash";
+const DEFAULT_LLM_MODEL = "deepseek/deepseek-v4-flash";
 const DEFAULT_JEV_MODEL = "~typesafe/jev-latest";
 
 function apiKey(): string {

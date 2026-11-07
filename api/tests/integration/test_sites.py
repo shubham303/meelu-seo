@@ -2,7 +2,7 @@ from tests.conftest import signup
 
 
 async def create_site(client, domain, name):
-    r = await client.post("/api/v1/sites", json={"domain": domain, "name": name})
+    r = await client.post("/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": name})
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
@@ -10,11 +10,16 @@ async def create_site(client, domain, name):
 async def test_sites_create_and_list(client, email):
     await signup(client, email)
 
-    r = await client.post("/api/v1/sites", json={})
+    r = await client.post(
+        "/api/v1/sites",
+        json={"markets": ["US"]},
+    )
     assert r.status_code == 400
     assert r.json() == {"error": {"message": "Missing required field(s): domain, name"}}
 
-    r = await client.post("/api/v1/sites", json={"domain": "not a host", "name": "Bad"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "not a host", "name": "Bad"}
+    )
     assert r.status_code == 400
     assert "doesn't look like a website" in r.json()["error"]["message"]
 
@@ -24,12 +29,23 @@ async def test_sites_create_and_list(client, email):
     assert site["sitemapUrls"] == []
     assert "userId" not in site
     assert "seq" not in site
-    assert site["markets"] == []
+    assert site["markets"] == ["US"]
     assert site.get("language") is None
 
-    r = await client.post("/api/v1/sites", json={"domain": "example.com", "name": "Dup"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "example.com", "name": "Dup"}
+    )
     assert r.status_code == 409
     assert "already in this workspace" in r.json()["error"]["message"]
+
+    r = await client.post("/api/v1/sites", json={"domain": "nocountry.com", "name": "No"})
+    assert r.status_code == 400
+
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US", "GB"], "domain": "two.com", "name": "Two"}
+    )
+    assert r.status_code == 400
+    assert "one country" in r.json()["error"]["message"]
 
     r = await client.get("/api/v1/sites")
     assert r.status_code == 200
@@ -81,10 +97,10 @@ async def test_sites_by_id(client, email):
     assert r.json()["data"]["name"] == "One Renamed"
 
     r = await client.patch(
-        f"/api/v1/sites/{site['id']}", json={"markets": ["in", "UK", "in"], "language": "EN"}
+        f"/api/v1/sites/{site['id']}", json={"markets": ["uk", "UK"], "language": "EN"}
     )
     assert r.status_code == 200
-    assert r.json()["data"]["markets"] == ["IN", "GB"]
+    assert r.json()["data"]["markets"] == ["GB"]
     assert r.json()["data"]["language"] == "en"
 
     r = await client.patch(f"/api/v1/sites/{site['id']}", json={"markets": ["XX"]})

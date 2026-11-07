@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { Badge, type BadgeTone, Button, Card, Field, Input, Spinner, Textarea } from "@/components/ui";
-import { GLOBAL } from "@/lib/current-site";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
-import { bridge, useAgentEnabled } from "@/components/agent/bridge";
+import { CrawlProgress } from "./technical-seo/crawl-progress";
+import { useCrawl } from "./technical-seo/tracked";
+import { bridge } from "@/components/agent/bridge";
 import { formatRelative } from "@/lib/utils";
 import type { SiteProfile } from "@/lib/types";
+import { CountrySelect } from "@/components/country-select";
+import { countryName } from "./seo/market";
 
 const EMPTY_FORM = {
   domain: "",
   name: "",
-  markets: "",
+  country: "",
   language: "",
   repoUrl: "",
   sitemapUrls: "",
@@ -24,7 +27,7 @@ function formOf(site: SiteProfile | null): Form {
     ...EMPTY_FORM,
     domain: site?.domain ?? "",
     name: site?.name ?? "",
-    markets: (site?.markets ?? []).join(", "),
+    country: site?.markets[0] ?? "",
     language: site?.language ?? "",
     repoUrl: site?.repoUrl ?? "",
     sitemapUrls: (site?.sitemapUrls ?? []).join("\n"),
@@ -32,13 +35,9 @@ function formOf(site: SiteProfile | null): Form {
 }
 
 export function WebsiteCard() {
-  const global = useCurrentSite() === GLOBAL;
-  const { data: site, loading, error, refresh } = useApi<SiteProfile | null>(
-    global ? null : "/api/v1/site",
-  );
+  const { data: site, loading, error, refresh } = useApi<SiteProfile | null>("/api/v1/site");
   const [editing, setEditing] = useState(false);
-
-  if (global) return null;
+  const crawl = useCrawl(useCurrentSite(), refresh);
 
   return (
     <Card>
@@ -63,10 +62,15 @@ export function WebsiteCard() {
               </div>
             )}
           </div>
+          {crawl.running && (
+            <div className="mt-4">
+              <CrawlProgress crawl={crawl} />
+            </div>
+          )}
           {editing && (
             <>
               <RecordForm key={site?.updatedAt ?? "new"} site={site ?? null} onSaved={refresh} />
-              {site?.domain && <CrawlToken domain={site.domain} />}
+              {site?.domain && <CrawlToken />}
             </>
           )}
         </>
@@ -78,7 +82,7 @@ export function WebsiteCard() {
 function Facts({ site }: { site: SiteProfile }) {
   const facts = [
     ["Website", site.domain],
-    ["Markets", site.markets.length ? site.markets.join(", ") : "Worldwide"],
+    ["Country", site.markets[0] ? countryName(site.markets[0]) : "Not set"],
     ["Language", site.language || "English"],
     ["Sitemaps", site.sitemapUrls.length ? String(site.sitemapUrls.length) : "Found by the crawl"],
     ["Last crawl", site.lastCrawledAt ? formatRelative(site.lastCrawledAt) : "Never"],
@@ -99,13 +103,12 @@ function Facts({ site }: { site: SiteProfile }) {
 }
 
 function useSummaryJob(siteId: string | null, onDescribed: () => Promise<void>) {
-  const inApp = useAgentEnabled();
   const [writing, setWriting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!inApp || !siteId) return;
-    return bridge()?.onSiteSummaryEvent?.(({ event, data }) => {
+    if (!siteId) return;
+    return bridge()?.onSiteSummaryEvent(({ event, data }) => {
       if (data.siteId !== siteId) return;
       if (event === "summary:start") {
         setWriting(true);
@@ -116,15 +119,15 @@ function useSummaryJob(siteId: string | null, onDescribed: () => Promise<void>) 
       if (data.ok) void onDescribed();
       else setFailure(data.error ?? "The description could not be written.");
     });
-  }, [inApp, siteId, onDescribed]);
+  }, [siteId, onDescribed]);
 
   const retry = () => {
     if (!siteId) return;
     setFailure(null);
-    void bridge()?.describeSite?.(siteId);
+    void bridge()?.describeSite(siteId);
   };
 
-  return { inApp, writing, failure, retry };
+  return { writing, failure, retry };
 }
 
 function Details({
@@ -151,7 +154,7 @@ function Details({
         <p className="text-sm text-faint">
           Your coworker is reading the homepage and writing up what the site is.
         </p>
-      ) : job.inApp ? (
+      ) : (
         <div className="flex flex-wrap items-center gap-3">
           <p className={job.failure ? "text-sm text-bad" : "text-sm text-faint"}>
             {job.failure ?? "Your coworker writes this up from the homepage in the background."}
@@ -160,10 +163,6 @@ function Details({
             {job.failure ? "Try again" : "Write it now"}
           </Button>
         </div>
-      ) : (
-        <p className="text-sm text-faint">
-          Open this site in the Meelu app and your coworker writes up what it is.
-        </p>
       )}
     </div>
   );
@@ -212,37 +211,22 @@ function SiteFiles({ domain, site }: { domain: string; site: SiteProfile | null 
   );
 }
 
-function CrawlToken({ domain }: { domain: string }) {
-  const inApp = useAgentEnabled();
-  const [token, setToken] = useState<string | null>(null);
+function CrawlToken() {
+  const { data } = useApi<{ token: string; header: string }>("/api/v1/site/crawl-token");
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState(false);
+  const token = data?.token;
 
-  useEffect(() => {
-    if (!inApp) return;
-    let live = true;
-    void bridge()
-      ?.crawlToken?.(domain)
-      .then((res) => {
-        if (live) setToken(res?.token ?? null);
-      });
-    return () => {
-      live = false;
-    };
-  }, [inApp, domain]);
-
-  if (!inApp || !token) return null;
+  if (!token) return null;
 
   return (
     <div className="mt-5 border-t border-edge pt-5">
       <h3 className="text-sm font-medium text-ink">Crawl access token</h3>
       <p className="mt-1 max-w-2xl text-sm text-sub">
-        The crawl reads your site from this machine, so a firewall or bot protection will treat
-        it as a bot. This token is made here and never leaves the machine. Every request carries
-        it as{" "}
-        <code className="font-mono text-accent">X-Meelu-Crawl</code> — allow that header and the
-        crawl gets through. On Cloudflare, add a WAF custom rule that matches the header and
-        skips the remaining custom rules and Bot Fight Mode.
+        A firewall or bot protection may treat the crawl as a bot. Every request the crawl sends
+        carries this token as <code className="font-mono text-accent">X-Meelu-Crawl</code> — allow
+        that header and the crawl gets through. On Cloudflare, add a WAF custom rule that matches
+        the header and skips the remaining custom rules and Bot Fight Mode.
       </p>
       <div className="mt-3 flex items-center gap-2">
         <code className="min-w-0 flex-1 truncate rounded-lg border border-edge bg-panel2 px-3 py-2 font-mono text-xs text-sub">
@@ -288,10 +272,7 @@ function RecordForm({ site, onSaved }: { site: SiteProfile | null; onSaved: () =
         body: {
           domain: form.domain.trim(),
           name: form.name.trim(),
-          markets: form.markets
-            .split(/[\s,]+/)
-            .map((c) => c.trim())
-            .filter(Boolean),
+          ...(form.country ? { markets: [form.country] } : {}),
           language: form.language.trim(),
           repoUrl: form.repoUrl.trim(),
           sitemapUrls: form.sitemapUrls
@@ -327,14 +308,10 @@ function RecordForm({ site, onSaved }: { site: SiteProfile | null; onSaved: () =
           />
         </Field>
         <Field
-          label="Markets"
-          hint="Countries the site sells to, as two-letter codes. Blank means English-speaking searchers worldwide."
+          label="Country"
+          hint="Where your customers search. Keyword volumes and search results are looked up for this country."
         >
-          <Input
-            value={form.markets}
-            onChange={(e) => set("markets")(e.target.value)}
-            placeholder="US, GB, CA"
-          />
+          <CountrySelect value={form.country} onChange={set("country")} />
         </Field>
         <Field label="Language" hint="What its searchers type in. Blank means English.">
           <Input

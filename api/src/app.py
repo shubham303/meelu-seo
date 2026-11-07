@@ -5,9 +5,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
 from src.agent_plans.endpoints import router as agent_plans_router
+from src.agent_runner.endpoints import router as agent_runner_router
 from src.agent_scope.endpoints import router as agent_scope_router
 from src.analytics.endpoints import router as analytics_router
 from src.auth import session_router
+from src.backlinks.endpoints import router as backlinks_router
 from src.connected_apps import cron as connected_apps_cron
 from src.connected_apps.endpoints import router as connected_apps_router
 from src.content.endpoints import router as content_router
@@ -25,17 +27,16 @@ from src.credits.endpoints import router as credits_router
 from src.credits.limiter import PaidCallsBusyError
 from src.credits.service import InsufficientCreditsError, SiteDisabledError
 from src.geo.endpoints import router as geo_router
+from src.google_sync.endpoints import router as google_sync_router
 from src.identity import cron as identity_cron
-from src.local_seo import cron as local_seo_cron
-from src.local_seo.endpoints import router as local_seo_router
 from src.keys.endpoints import router as keys_router
 from src.llm.endpoints import router as llm_router
 from src.notes.endpoints import router as notes_router
+from src.page_renders.endpoints import router as page_renders_router
 from src.payments.endpoints import router as payments_router
 from src.profile.endpoints import router as profile_router
 from src.providers.endpoints import router as providers_router
 from src.providers.errors import ProviderError
-from src.render_jobs.endpoints import router as render_jobs_router
 from src.reports.endpoints import router as reports_router
 from src.seo.cannibalization.endpoints import router as cannibalization_router
 from src.seo.keyword_clusters.endpoints import router as keyword_clusters_router
@@ -46,14 +47,11 @@ from src.seo.serp_history.endpoints import router as serp_history_router
 from src.seo.serp_results.endpoints import router as serp_results_router
 from src.seo.site_search.endpoints import router as site_search_router
 from src.seo.site_seo.endpoints import router as site_seo_router
-from src.backlinks.endpoints import router as backlinks_router
 from src.seo.site_traffic.endpoints import router as site_traffic_router
-from src.server_info.endpoints import router as server_info_router
 from src.settings import settings
 from src.site_pages.endpoints import router as site_pages_router
 from src.site_structure import cron as site_structure_cron
 from src.site_structure.endpoints import router as site_structure_router
-from src.sites import cron as sites_cron
 from src.sites.endpoints import router as sites_router
 from src.stats.endpoints import router as stats_router
 from src.technical_seo.endpoints import router as technical_seo_router
@@ -68,9 +66,7 @@ async def lifespan(app: FastAPI):
     credits_cron.register(scheduler.scheduler)
     identity_cron.register(scheduler.scheduler)
     site_structure_cron.register(scheduler.scheduler)
-    sites_cron.register(scheduler.scheduler)
     connected_apps_cron.register(scheduler.scheduler)
-    local_seo_cron.register(scheduler.scheduler)
     async with scheduler.running():
         yield
 
@@ -105,7 +101,7 @@ for desk in (
     site_pages_router,
     site_structure_router,
     crawl_jobs_router,
-    render_jobs_router,
+    page_renders_router,
     site_search_router,
     site_seo_router,
     backlinks_router,
@@ -124,15 +120,15 @@ for desk in (
     reports_router,
     user_prompts_router,
     geo_router,
-    local_seo_router,
     connected_apps_router,
+    google_sync_router,
     agent_scope_router,
     agent_plans_router,
+    agent_runner_router,
     credits_router,
     payments_router,
     providers_router,
     llm_router,
-    server_info_router,
 ):
     app.include_router(desk, prefix="/api/v1")
 

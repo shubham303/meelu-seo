@@ -1,5 +1,5 @@
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import HTTPException
@@ -55,7 +55,7 @@ class CrawlJobService:
     ) -> CrawlPlanResponse:
         return CrawlPlanResponse(
             job=job,
-            target=CrawlTargetResponse(site_id=target.id, domain=target.domain, name=target.name),
+            target=CrawlTargetResponse(domain=target.domain),
             sitemap_urls=job.sitemap_urls if job.sitemap_urls else target.sitemap_urls,
             concurrency=CRAWL_CONCURRENCY,
             batch_size=CRAWL_BATCH,
@@ -92,10 +92,6 @@ class CrawlJobService:
     ) -> CrawlJobStartResponse:
         target = await site_service.get(db, user_id, site_id)
 
-        reaped: list[CrawlJobRecord] = []
-        if body.reap:
-            reaped = await self.reap(db, [site_id], body.stale_ms or STALE_JOB_MS)
-
         await site_crawl_jobs.reap_stalled(
             db, STALE_JOB_MS, "the process running it stopped reporting", [site_id]
         )
@@ -115,13 +111,10 @@ class CrawlJobService:
             return CrawlJobStartResponse(
                 started=False,
                 job=await site_crawl_jobs.active(db, target.id),
-                reaped=reaped,
                 reason=f"A crawl of {target.domain} is already running.",
             )
 
-        return CrawlJobStartResponse(
-            started=True, job=job, plan=await self._plan(db, target, job), reaped=reaped
-        )
+        return CrawlJobStartResponse(started=True, job=job)
 
     async def claim(
         self, db: AsyncSession, user_id: str, site_id: str, job_id: str
@@ -135,6 +128,30 @@ class CrawlJobService:
                 f"meant to crawl again.",
             )
         target = await site_service.get(db, user_id, site_id)
+        return await self._plan(db, target, started)
+
+    async def schedule_due(self, db: AsyncSession, every_hours: float) -> list[CrawlJobRecord]:
+        await site_crawl_jobs.reap_stalled(
+            db, STALE_JOB_MS, "the process running it stopped reporting"
+        )
+        cutoff = datetime.now(UTC) - timedelta(hours=every_hours)
+        opened = []
+        for site in await sites.due_for_crawl(db, cutoff):
+            job = await site_crawl_jobs.open(
+                db, site.user_id, site.id, trigger="schedule", sitemap_urls=[]
+            )
+            if job is not None:
+                opened.append(job)
+        return opened
+
+    async def claim_next(self, db: AsyncSession) -> CrawlPlanResponse | None:
+        queued = await site_crawl_jobs.next_queued(db)
+        if queued is None:
+            return None
+        started = await site_crawl_jobs.start(db, queued.id)
+        if started is None:
+            return None
+        target = await site_service.get(db, started.user_id, started.site_id)
         return await self._plan(db, target, started)
 
     async def beat(
@@ -240,15 +257,6 @@ class CrawlJobService:
         if stopped is None:
             raise HTTPException(409, "That crawl settled before the stop arrived.")
         return stopped
-
-    async def reap(
-        self,
-        db: AsyncSession,
-        site_ids: list[str] | None = None,
-        stale_ms: float = STALE_JOB_MS,
-        reason: str = "no progress reported — the process running it is gone",
-    ) -> list[CrawlJobRecord]:
-        return await site_crawl_jobs.reap_stalled(db, stale_ms, reason, site_ids)
 
     async def status(self, db: AsyncSession, user_id: str, site_id: str) -> CrawlStatusResponse:
         target = await site_service.get(db, user_id, site_id)

@@ -12,7 +12,9 @@ def no_embeddings(monkeypatch):
 
 async def make_site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "notes.example", "name": "Notes"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "notes.example", "name": "Notes"}
+    )
     assert r.status_code == 201, r.text
     return r.json()["data"]
 
@@ -194,6 +196,6 @@ async def test_agent_mcp_contract(client, email):
     assert r.status_code == 404
     assert r.json() == {"error": {"message": "Not found"}}
 
-    r = await client.get("/api/v1/notes", headers={"x-api-key": "emcp_wrong"})
+    r = await client.get("/api/v1/notes", headers={"x-api-key": "meelu_wrong"})
     assert r.status_code == 401
     assert r.json() == {"error": {"message": "Invalid API key."}}

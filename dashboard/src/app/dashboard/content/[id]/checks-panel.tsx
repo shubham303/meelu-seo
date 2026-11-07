@@ -18,12 +18,8 @@ export function CheckIcon() {
 export function ChecksPanel({
   issues,
   activeId,
-  running,
-  canRun,
-  runError,
   agentBusy,
   onClose,
-  onRun,
   onSelect,
   onEdit,
   onFix,
@@ -31,12 +27,8 @@ export function ChecksPanel({
 }: {
   issues: PieceIssue[];
   activeId: string | null;
-  running: boolean;
-  canRun: boolean;
-  runError: string | null;
   agentBusy: boolean;
   onClose: () => void;
-  onRun: () => void;
   onSelect: (issue: PieceIssue) => void;
   onEdit: (issue: PieceIssue) => void;
   onFix: (issue: PieceIssue) => void;
@@ -58,16 +50,9 @@ export function ChecksPanel({
           <CheckIcon /> Checks
           <span className="font-normal text-faint">· {open} open</span>
         </div>
-        <div className="flex items-center gap-1">
-          {canRun && (
-            <Button variant="ghost" size="sm" onClick={onRun} disabled={running}>
-              {running ? "Running…" : issues.length ? "Run again" : "Run checks"}
-            </Button>
-          )}
-          <IconButton onClick={onClose} aria-label="Close">
-            <X size={14} />
-          </IconButton>
-        </div>
+        <IconButton onClick={onClose} aria-label="Close">
+          <X size={14} />
+        </IconButton>
       </div>
 
       {tools.length > 1 && (
@@ -84,16 +69,8 @@ export function ChecksPanel({
       )}
 
       <div className="flex-1 space-y-2.5 overflow-y-auto px-5 pb-5 pt-3">
-        {runError && <p className="text-xs text-bad">{runError}</p>}
-        {!canRun && issues.length === 0 && (
-          <p className="text-xs leading-relaxed text-faint">
-            Checks run on your device — open this piece in the Meelu app to run them.
-          </p>
-        )}
-        {canRun && issues.length === 0 && !running && (
-          <p className="text-xs leading-relaxed text-faint">
-            Checks run on your device: readability reads the text, similarity compares the whole draft and each paragraph against the crawled pages of this site, and the AI detector scores it with a local classifier (a one-time 150 MB download on the first run). Click an issue to see the passage; fix it yourself or hand it to the agent.
-          </p>
+        {issues.length === 0 && (
+          <p className="text-xs leading-relaxed text-faint">No checks have flagged anything on this piece.</p>
         )}
         {shown.map((issue) => {
           const active = issue.id === activeId;

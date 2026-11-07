@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { signUpUrl } from "@/components/get-started";
 import {
   Bot,
   CheckCircle2,
@@ -341,17 +342,17 @@ export default function SeoAuditPage() {
             <Link href="/" className="font-medium text-accent hover:text-accent-hi">
               Meelu
             </Link>
-            , a desktop app where an AI marketing agent crawls your site, audits
+            , a web app where an AI marketing agent crawls your site, audits
             every page and suggests the fixes, and you decide what changes.
           </p>
           <p className="mt-4 text-sm leading-relaxed text-sub">
             It is in development and built in the open.{" "}
-            <Link
-              href="/download"
+            <a
+              href={signUpUrl}
               className="font-medium text-accent hover:text-accent-hi"
             >
-              Download the app
-            </Link>{" "}
+              Get started
+            </a>{" "}
             or read how the audit thinks on the{" "}
             <Link href="/blog" className="font-medium text-accent hover:text-accent-hi">
               blog

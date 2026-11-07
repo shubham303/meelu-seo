@@ -26,7 +26,6 @@ class Settings(EnvSettings):
     app_origins: list[str] = []
     api_docs_enabled: bool = False
 
-
     auth_jwks_url: str = ""
     auth_issuer: str = ""
     auth_audience: str = ""
@@ -35,7 +34,7 @@ class Settings(EnvSettings):
     dodo_payments_webhook_secret: str = ""
     dodo_payments_base_url: str = "https://test.dodopayments.com"
     dodo_payments_credits_product_id: str = ""
-    dodo_payments_return_url: str = "https://meelu.tech/payment-complete"
+    dodo_payments_return_url: str = "https://www.meelu.tech/payment-complete"
     payments_min_topup_usd: float = 5.0
     payments_max_topup_usd: float = 500.0
 
@@ -63,11 +62,11 @@ class Settings(EnvSettings):
     llm_stream_timeout_seconds: float = 600.0
     llm_stream_max_seconds: float = 1200.0
     billing_enabled: bool = True
-    local_seo_enabled: bool = False
     credits_trial_days: int = 1
     credits_site_daily_usd: float = 0.5
-    credits_site_daily_discounted_usd: float = 0.25
-    credits_full_price_sites: int = 5
+    credits_site_daily_small_account_usd: float = 0.3
+    credits_site_daily_large_account_usd: float = 0.2
+    credits_small_account_max_sites: int = 10
     credits_minimum_balance_usd: float = 0.2
     credits_parallel_calls_per_user: int = 10
     credits_slot_wait_seconds: float = 60.0
@@ -76,8 +75,6 @@ class Settings(EnvSettings):
     credits_billing_period_hours: int = 24
     credits_billing_sweep_seconds: int = 300
     credits_billing_sweep_disabled: bool = False
-    sites_paused_retention_days: int = 30
-    sites_purge_minutes: int = 60
     connected_apps_sweep_minutes: int = 60
 
     log_level: str = "INFO"
@@ -92,7 +89,6 @@ class Settings(EnvSettings):
     agent_max_sql_rows: int = 500
     agent_max_workspace_rows: int = 50000
     agent_tenant_connections: int = 3
-    agent_public_url: str = ""
     agent_allowed_hosts: list[str] = ["127.0.0.1:*", "localhost:*", "agent:8484"]
     agent_max_workspace_bytes: int = 2 * 1024**3
     agent_max_result_bytes: int = 5 * 1024**2
@@ -102,6 +98,21 @@ class Settings(EnvSettings):
     agent_max_models: int = 50
     agent_workspace_ttl_days: int = 7
     agent_workspace_sweep_minutes: int = 60
+
+    encryption_key: str = ""
+    anthropic_base_url: str = "https://api.anthropic.com"
+
+    agent_runner_api_url: str = "http://localhost:8100"
+    agent_runner_mcp_url: str = "http://127.0.0.1:8484/mcp/"
+    agent_runner_data_dir: Path = Path.home() / ".meelu" / "agent-runner"
+    agent_runner_idle_close_seconds: int = 15 * 60
+    agent_runner_sessions_per_user: int = 6
+    agent_runner_max_turns: int = 24
+    agent_runner_max_budget_usd: float = 50.0
+    agent_runner_summary_sweep_minutes: int = 30
+    agent_runner_summary_first_sweep_seconds: int = 60
+    agent_runner_tasks_kept: int = 30
+    agent_runner_tasks_max_age_days: int = 7
 
     @field_validator("cors_origins")
     @classmethod

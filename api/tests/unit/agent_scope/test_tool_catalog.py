@@ -97,7 +97,6 @@ def test_overview_desk_sees_the_shared_reads_notes_and_the_market():
     body = agent_scope_service.scope_response("ask-overview", AGENT_SCOPES["ask-overview"], SITE)
     allowed = allowed_for({"overview"}, body.writes)
     assert allowed == SHARED_READS | {
-        "save_site_market",
         "save_note",
         "update_note",
         "delete_note",

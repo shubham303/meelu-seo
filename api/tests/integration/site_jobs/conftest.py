@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from tests.conftest import signup
+from tests.conftest import clear_crawls, signup
 
 
 def _mount() -> None:
@@ -22,9 +22,13 @@ def job_routes():
 @pytest.fixture
 async def site(client, email):
     await signup(client, email)
-    r = await client.post("/api/v1/sites", json={"domain": "jobs.example.com", "name": "Jobs"})
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": "jobs.example.com", "name": "Jobs"}
+    )
     assert r.status_code == 201, r.text
-    return r.json()["data"]
+    data = r.json()["data"]
+    await clear_crawls(data["id"])
+    return data
 
 
 async def add_page(site_id, user_id_from, url, **fields):
@@ -71,3 +75,38 @@ async def backdate_heartbeat(job_id, minutes):
             .where(SiteCrawlJob.id == job_id)
             .values(heartbeat_at=stale, started_at=stale, created_at=stale)
         )
+
+
+async def claim(site_id, job_id):
+    from src.core.database import unit_of_work
+    from src.crawl_jobs.service import crawl_job_service
+
+    owner = await site_owner(site_id)
+    async with unit_of_work() as db:
+        plan = await crawl_job_service.claim(db, owner, site_id, job_id)
+    return plan.model_dump(mode="json", by_alias=True)
+
+
+async def beat(site_id, job_id, **fields):
+    from src.core.database import unit_of_work
+    from src.crawl_jobs.schemas import CrawlJobUpdateRequest
+    from src.crawl_jobs.service import crawl_job_service
+
+    async with unit_of_work() as db:
+        out = await crawl_job_service.beat(
+            db, site_id, job_id, CrawlJobUpdateRequest.model_validate(fields)
+        )
+    return out.stop
+
+
+async def settle(site_id, job_id, **fields):
+    from src.core.database import unit_of_work
+    from src.crawl_jobs.schemas import CrawlJobResponse, CrawlJobUpdateRequest
+    from src.crawl_jobs.service import crawl_job_service
+
+    owner = await site_owner(site_id)
+    async with unit_of_work() as db:
+        settled = await crawl_job_service.settle(
+            db, owner, site_id, job_id, CrawlJobUpdateRequest.model_validate(fields)
+        )
+    return CrawlJobResponse.model_validate(settled).model_dump(mode="json", by_alias=True)

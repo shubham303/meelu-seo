@@ -4,7 +4,7 @@ from pydantic import Field, field_validator
 
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 
-DEFAULT_KEY_NAME = "MCP key"
+DEFAULT_KEY_NAME = "API key"
 
 
 class ApiKeyCreateRequest(RequestModel):

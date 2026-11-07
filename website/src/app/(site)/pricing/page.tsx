@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { signUpUrl } from "@/components/get-started";
 import { site } from "@/lib/site";
 import { softwareApplicationJson } from "@/lib/software-schema";
 
-const title = "Meelu pricing: pay per website, plus what you use";
+const title = "Meelu pricing: about $15 a month for one website, plus what you use";
 const description =
-  "One plan, no subscription. 1 credit is 1 US dollar, a website costs 0.5 credits a day (0.25 after five), and data and AI services are charged per use.";
+  "One plan, no subscription. 1 credit is 1 US dollar. One website costs $0.50 a day, 2 to 10 cost $0.30 a day each, 11 or more $0.20 a day each, and the SEO data platform and AI models are charged per use.";
 
 export const metadata: Metadata = {
   title,
@@ -21,16 +21,34 @@ const byoKeySteps = [
   },
   {
     title: "Open Connections.",
-    body: "In the Meelu app, go to Connections and find the Your Anthropic key card.",
+    body: "In Meelu, go to Connections, find the Your own model key card and choose Anthropic as the LLM provider.",
   },
   {
     title: "Save it.",
     body: "Paste the key and choose Save key. Meelu checks it with Anthropic before saving.",
   },
   {
-    title: "Pick a default model.",
-    body: "Choose which Claude model your tasks use. From then on, tasks run on your key by default.",
+    title: "Pick one of its models.",
+    body: "Choose a model on your key from the model menu in the chat. New tasks run on it until you pick another.",
   },
+];
+
+const tiers = [
+  { sites: "1 website", price: "$0.50" },
+  { sites: "2–10 websites", price: "$0.30" },
+  { sites: "11+ websites", price: "$0.20" },
+];
+
+const examples = [
+  { sites: "1 website", day: "$0.50/day", month: "~$15/month" },
+  { sites: "3 websites", day: "$0.90/day", month: "~$27/month" },
+  { sites: "10 websites", day: "$3.00/day", month: "~$90/month" },
+  { sites: "20 websites", day: "$4.00/day", month: "~$120/month" },
+];
+
+const usageServices = [
+  { name: "SEO data platform", what: "Keyword data, search results and backlinks" },
+  { name: "AI model (LLM) APIs", what: "The model behind the agent, unless you use your own key" },
 ];
 
 const faqs = [
@@ -43,8 +61,8 @@ const faqs = [
     a: "Yes. The first website you add is free for the first day of your account. External data and AI services still need credits, or you can run the agent on your own LLM key, set up in Connections.",
   },
   {
-    q: "When is the daily website fee taken?",
-    a: "Once every 24 hours for each website you have added, starting when you add it. Remove a website and its fee stops.",
+    q: "When are my websites charged?",
+    a: "Once a day, in one charge for all your websites together, at the time you added your first website. A website you add later in the day costs only the difference for the rest of that day, and you need the credits to cover it. Deleting a website stops its price from the next day; the day already paid is not refunded.",
   },
   {
     q: "How do I know what a service call cost?",
@@ -52,7 +70,11 @@ const faqs = [
   },
   {
     q: "What happens when my credits run out?",
-    a: "A website whose next day can't be paid is paused. Its data stays, and calls to external services stop. Add credits and it works again right away. A website that stays paused for 30 days is deleted, with all its data.",
+    a: "If your balance can't cover the next day, or usage takes it below zero, all your websites pause together. You can still open and read everything: pages, issues, Search Console data and drafts. Crawls, Google syncs, the agent and paid services stop. Add credits and every website is back on at once. Nothing is deleted while they are paused, however long that lasts.",
+  },
+  {
+    q: "Can I pause a single website?",
+    a: "No. Pausing is for the whole account and only happens when credits run out. To stop paying for one website, delete it.",
   },
 ];
 
@@ -71,95 +93,80 @@ export default function PricingPage() {
           }}
         />
         <div className="relative mx-auto w-full max-w-4xl px-6 py-16 text-center sm:py-20">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
+          <h1 className="font-display text-4xl leading-[1.1] tracking-tight text-ink sm:text-5xl">
             Pricing
-          </p>
-          <h1 className="mt-4 font-display text-4xl leading-[1.1] tracking-tight text-ink text-balance sm:text-5xl">
-            One plan. Pay for what you use.
           </h1>
+          <h2 className="mt-4 font-display text-2xl tracking-tight text-ink text-balance sm:text-3xl">
+            One plan. Pay for what you use.
+          </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base text-sub text-pretty sm:text-lg">
-            Meelu runs on credits. <span className="text-ink">1 credit is 1 US dollar.</span>{" "}
-            You pay a small daily fee for each website, and external services
-            are charged only when they are used. There is no other plan.
+            Meelu runs on credits, where <span className="font-semibold text-ink">1 credit = $1 USD</span>.
+          </p>
+          <p className="mx-auto mt-3 max-w-2xl text-base text-sub text-pretty sm:text-lg">
+            You pay a small daily platform fee for each active website. Additional credits are deducted
+            based on your usage of external services.
+          </p>
+          <p className="mx-auto mt-3 max-w-2xl text-base text-ink text-pretty sm:text-lg">
+            No subscriptions. No multiple plans. Just simple, transparent, usage-based pricing.
           </p>
         </div>
       </section>
 
       <section className="mx-auto w-full max-w-4xl px-6 py-16">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <div className="rounded-2xl border border-edge bg-panel p-6">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
-              Per website
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-4">
-              <div>
-                <p className="font-display text-4xl tracking-tight text-ink">
-                  0.5 <span className="text-lg text-sub">/ day</span>
-                </p>
-                <p className="mt-1 text-sm text-faint">
-                  Each of websites 1 to 5. About 15 credits a month.
-                </p>
-              </div>
-              <div>
-                <p className="font-display text-4xl tracking-tight text-ink">
-                  0.25 <span className="text-lg text-sub">/ day</span>
-                </p>
-                <p className="mt-1 text-sm text-faint">
-                  Each website after the fifth. About 7.5 credits a month.
-                </p>
-              </div>
+        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">Daily platform fee</h2>
+        <div className="mt-6 overflow-hidden rounded-2xl border border-edge bg-panel text-sm">
+          <div className="grid grid-cols-2 gap-4 border-b border-edge px-6 py-3 font-mono text-[11px] uppercase tracking-widest text-faint">
+            <span>Active websites</span>
+            <span className="text-right">Price per website/day</span>
+          </div>
+          {tiers.map((tier) => (
+            <div
+              key={tier.sites}
+              className="grid grid-cols-2 items-center gap-4 border-b border-edge px-6 py-4 last:border-b-0"
+            >
+              <span className="text-ink">{tier.sites}</span>
+              <span className="text-right font-display text-2xl font-semibold tracking-tight text-ink">
+                {tier.price}
+              </span>
             </div>
-            <p className="mt-4 text-sm text-sub text-pretty">
-              Taken automatically every day for each website you add. It covers
-              keeping the website in Meelu: its pages, crawls, history and the
-              agent&apos;s work on it.
-            </p>
-          </div>
-          <div className="rounded-2xl border border-edge bg-panel p-6">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
-              External services
-            </p>
-            <p className="mt-4 font-display text-4xl tracking-tight text-ink">
-              Per use
-            </p>
-            <p className="mt-1 text-sm text-faint">At the price the service charges for the call</p>
-            <p className="mt-4 text-sm text-sub text-pretty">
-              Some work needs data or AI from outside services. Each call takes
-              extra credits, only when it runs. No call, no charge.
-            </p>
-          </div>
+          ))}
         </div>
+
+        <h3 className="mt-10 text-base font-semibold text-ink">Examples:</h3>
+        <ul className="mt-3 space-y-2 text-sub">
+          {examples.map((row) => (
+            <li key={row.sites} className="flex gap-2">
+              <span aria-hidden className="text-faint">
+                •
+              </span>
+              <span>
+                <span className="text-ink">{row.sites}:</span> {row.day} ({row.month})
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-sub text-pretty">
+          The platform fee is charged once daily as a combined charge for all active websites.
+        </p>
       </section>
 
       <section className="border-t border-edge">
         <div className="mx-auto w-full max-w-4xl px-6 py-16">
-          <p className="font-mono text-[11px] uppercase tracking-widest text-faint">
-            Example
+          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">Usage-based charges</h2>
+          <p className="mt-4 text-sub text-pretty">
+            External services consume additional credits based on actual usage. These are the only ones:
           </p>
-          <h2 className="mt-3 font-display text-2xl tracking-tight text-ink">
-            Seven websites for 30 days
-          </h2>
-          <div className="mt-6 rounded-2xl border border-edge bg-panel p-6 text-sm">
-            <div className="flex justify-between gap-4 py-2 text-sub">
-              <span>First 5 websites × 0.5 credits × 30 days</span>
-              <span className="shrink-0 whitespace-nowrap font-mono text-ink">75 credits</span>
-            </div>
-            <div className="flex justify-between gap-4 py-2 text-sub">
-              <span>2 more websites × 0.25 credits × 30 days</span>
-              <span className="shrink-0 whitespace-nowrap font-mono text-ink">15 credits</span>
-            </div>
-            <div className="flex justify-between gap-4 py-2 text-sub">
-              <span>External service calls that month</span>
-              <span className="shrink-0 whitespace-nowrap font-mono text-ink">what you used</span>
-            </div>
-            <div className="mt-2 flex justify-between gap-4 border-t border-edge pt-4 text-ink">
-              <span>Total</span>
-              <span className="shrink-0 whitespace-nowrap font-mono">$90 + usage</span>
-            </div>
-          </div>
-          <p className="mt-6 text-sm text-sub text-pretty">
-            Your first website is <span className="text-ink">free for one day</span>.
-            External services need credits, or you can run the agent on your own LLM key.
+          <dl className="mt-6 divide-y divide-edge rounded-2xl border border-edge bg-panel text-sm">
+            {usageServices.map((service) => (
+              <div key={service.name} className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:gap-6">
+                <dt className="shrink-0 font-medium text-ink sm:w-52">{service.name}</dt>
+                <dd className="text-sub">{service.what}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-6 font-semibold text-ink">Only pay when they&apos;re used. No usage, no charge.</p>
+          <p className="mt-2 text-sm text-sub text-pretty">
+            Connecting your own apps, such as your CMS, email or CRM, costs nothing extra.
           </p>
         </div>
       </section>
@@ -173,9 +180,8 @@ export default function PricingPage() {
             Bring your own Anthropic key
           </h2>
           <p className="mt-4 text-sm text-sub text-pretty">
-            The agent can run on your own Anthropic API key. Its model calls then go straight
-            from your device to Anthropic and are billed to your Anthropic account, not to your
-            Meelu credits.
+            The agent can run on your own Anthropic API key. Its model calls are then billed to
+            your Anthropic account, not to your Meelu credits.
           </p>
           <ol className="mt-6 space-y-4 rounded-2xl border border-edge bg-panel p-6 text-sm text-sub">
             {byoKeySteps.map((step, i) => (
@@ -189,15 +195,16 @@ export default function PricingPage() {
           </ol>
           <ul className="mt-6 space-y-2 text-sm text-sub text-pretty">
             <li>
-              The key is encrypted on your device and never sent to Meelu.
+              Meelu stores the key encrypted and uses it only for your own tasks. Remove it at any
+              time and it is deleted.
             </li>
             <li>
               You can still pick a Meelu model for a single task in the chat. That task is
               charged to your credits.
             </li>
             <li>
-              Search data, web search and page classification still use credits, because
-              they run on Meelu&apos;s servers.
+              SEO data and page classification still use credits, because they run on
+              Meelu&apos;s servers.
             </li>
             <li>
               On a Claude Max or Team plan? You can{" "}
@@ -230,12 +237,12 @@ export default function PricingPage() {
             ))}
           </dl>
           <div className="mt-12 text-center">
-            <Link
-              href="/download"
+            <a
+              href={signUpUrl}
               className="inline-block rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hi"
             >
-              Download the app
-            </Link>
+              Get started
+            </a>
           </div>
         </div>
       </section>
