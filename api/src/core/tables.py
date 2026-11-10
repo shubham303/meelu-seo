@@ -1,5 +1,4 @@
 from src.agent import models as agent_models
-from src.agent_plans import models as agent_plans_models
 from src.agent_runner import models as agent_runner_models
 from src.analytics import models as analytics_models
 from src.backlinks import models as backlinks_models
@@ -30,7 +29,6 @@ from src.user_prompts import models as user_prompts_models
 
 __all__ = [
     "agent_models",
-    "agent_plans_models",
     "agent_runner_models",
     "analytics_models",
     "backlinks_models",

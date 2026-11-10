@@ -41,7 +41,7 @@ or as `?siteId=`.
 - If the website is disabled for billing, most site endpoints answer 402.
 
 Not tied to a website: auth, API keys, profile, the `/sites` routes, credits,
-payments, data providers, agent scope, agent plans, scratchpads, and content
+payments, data providers, agent scope, scratchpads, and content
 media and Unsplash.
 
 ### Who started a request (actor)
@@ -404,18 +404,14 @@ charged against it. Top-ups go through Dodo Payments.
 | GET | `/payments/{payment_id}` | Get one payment. |
 | POST | `/payments/webhooks/dodo` | Dodo webhook. Credits the balance once per paid payment. |
 
-## Agent scope and plans
+## Agent scope
 
 The agent runner reads the scope before each task: the system prompt,
-tables, guides, allowed writes and the desks the model may add. Plans are
-saved plans the agent can reuse, each with a slug and the question it answers.
+tables, guides, allowed writes and the desks the model may add.
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/agent/scope` | Scope for `?action=` (and `?desks=`), for the website in `x-meelu-site`. |
-| GET, POST | `/agent-plans` | List plans (paged); create a plan. |
-| GET | `/agent-plans/by-slug/{slug}` | Get a plan by slug. |
-| GET, PATCH, DELETE | `/agent-plans/{plan_id}` | Get, update or delete a plan. |
 
 ## Agent tasks
 

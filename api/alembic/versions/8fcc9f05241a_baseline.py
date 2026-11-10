@@ -101,22 +101,6 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('token_hash')
     )
     op.create_index(op.f('ix_access_token_created_at'), 'access_token', ['created_at'], unique=False)
-    op.create_table('agent_plans',
-    sa.Column('id', sa.Text(), nullable=False),
-    sa.Column('user_id', sa.Text(), nullable=True),
-    sa.Column('slug', sa.Text(), nullable=False),
-    sa.Column('question', sa.Text(), nullable=False),
-    sa.Column('plan', sa.Text(), nullable=False),
-    sa.Column('tsv', postgresql.TSVECTOR(), sa.Computed("setweight(to_tsvector('english', question), 'A') || setweight(to_tsvector('english', plan), 'B')", persisted=True), nullable=True),
-    sa.Column('seq', sa.BigInteger(), sa.Identity(always=False), nullable=False),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.ForeignKeyConstraint(['user_id'], ['user.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('id')
-    )
-    op.create_index('agent_plans_builtin_slug_idx', 'agent_plans', ['slug'], unique=True, postgresql_where=sa.text('user_id IS NULL'))
-    op.create_index('agent_plans_tsv_idx', 'agent_plans', ['tsv'], unique=False, postgresql_using='gin')
-    op.create_index('agent_plans_user_slug_idx', 'agent_plans', ['user_id', 'slug'], unique=True)
     op.create_table('api_keys',
     sa.Column('name', sa.Text(), nullable=False),
     sa.Column('key_hash', sa.Text(), nullable=False),
@@ -1785,10 +1769,6 @@ def downgrade() -> None:
     op.drop_table('credit_account')
     op.drop_index('api_keys_user_idx', table_name='api_keys')
     op.drop_table('api_keys')
-    op.drop_index('agent_plans_user_slug_idx', table_name='agent_plans')
-    op.drop_index('agent_plans_tsv_idx', table_name='agent_plans', postgresql_using='gin')
-    op.drop_index('agent_plans_builtin_slug_idx', table_name='agent_plans', postgresql_where=sa.text('user_id IS NULL'))
-    op.drop_table('agent_plans')
     op.drop_index(op.f('ix_access_token_created_at'), table_name='access_token')
     op.drop_table('access_token')
     op.drop_index(op.f('ix_user_email'), table_name='user')

@@ -117,7 +117,7 @@ def _expire_models(cutoff: datetime) -> list[str]:
 
 def sweep(now: datetime | None = None) -> SweepResult:
     now = now or datetime.now(UTC)
-    cutoff = now - timedelta(days=settings.agent_workspace_ttl_days)
+    cutoff = now - timedelta(hours=settings.agent_workspace_ttl_hours)
     result = SweepResult(orphans=drop_orphan_tenants())
     with engine.begin() as conn:
         tenants = conn.exec_driver_sql(

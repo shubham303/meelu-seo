@@ -96,7 +96,7 @@ class Settings(EnvSettings):
     agent_tool_concurrency: int = 4
     agent_temp_file_limit: str = "1GB"
     agent_max_models: int = 50
-    agent_workspace_ttl_days: int = 7
+    agent_workspace_ttl_hours: int = 12
     agent_workspace_sweep_minutes: int = 60
 
     encryption_key: str = ""

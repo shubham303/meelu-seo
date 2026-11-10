@@ -56,7 +56,7 @@ Everything is already in the database: Search Console, Google Analytics, the cra
 2. **Run the analysis tools on that table by name.** Profiling, outliers, associations, clustering, models, forecasts, change points, period comparison and metric drivers all read the table on the server. Rows never pass through this conversation. Columns they add, such as cluster labels, predictions or outlier flags, land on your workspace table. The website's own tables are never changed.
 3. **Read back only what you need.** Select a handful of rows to name the pages behind a finding. Never page through a table.
 4. **Trust the tools.** Every result carries a trust level, caveats and a declined flag. When declined is true, say the data cannot support the question and why. Never substitute your own number. Carry the trust level and caveats into the answer.
-Workspace tables are removed after 7 days without use. Rebuild one from the source tables when it is gone.
+Workspace tables are removed after 12 hours without use. Rebuild one from the source tables when it is gone.
 
 ## Say which kind of number it is
 - **measured**: it happened. Impressions, clicks, positions, sessions.

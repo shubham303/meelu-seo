@@ -4,7 +4,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
-from src.agent_plans.endpoints import router as agent_plans_router
 from src.agent_runner.endpoints import router as agent_runner_router
 from src.agent_scope.endpoints import router as agent_scope_router
 from src.analytics.endpoints import router as analytics_router
@@ -125,7 +124,6 @@ for desk in (
     connected_apps_router,
     google_sync_router,
     agent_scope_router,
-    agent_plans_router,
     agent_runner_router,
     credits_router,
     payments_router,

@@ -54,10 +54,10 @@ async def test_unused_workspace_tables_expire_after_the_ttl(client, tmp_path, mo
         assert set(await asyncio.to_thread(registered, ctx.role)) == {"weekly", "weekly_view"}
         assert (models / "old.pkl").exists()
 
-        await asyncio.to_thread(sweep, now + timedelta(days=6))
+        await asyncio.to_thread(sweep, now + timedelta(hours=11))
         assert {"weekly", "weekly_view"} <= await asyncio.to_thread(relations, ctx.schema)
 
-        later = now + timedelta(days=settings.agent_workspace_ttl_days, hours=1)
+        later = now + timedelta(hours=settings.agent_workspace_ttl_hours + 1)
         result = await asyncio.to_thread(sweep, later)
         left = await asyncio.to_thread(relations, ctx.schema)
         assert "weekly" not in left and "weekly_view" not in left
@@ -87,7 +87,7 @@ async def test_sweep_runs_tenant_rules_as_the_tenant(client, tmp_path, monkeypat
 
         now = datetime.now(UTC)
         await asyncio.to_thread(sweep, now)
-        later = now + timedelta(days=settings.agent_workspace_ttl_days, hours=1)
+        later = now + timedelta(hours=settings.agent_workspace_ttl_hours + 1)
         await asyncio.to_thread(sweep, later)
 
         assert "bait" not in await asyncio.to_thread(relations, ctx.schema)
@@ -101,6 +101,6 @@ async def test_old_saved_models_expire(tmp_path, monkeypatch):
     models = tmp_path / "models" / "ws_someone"
     models.mkdir(parents=True)
     (models / "churn.pkl").write_bytes(b"x")
-    result = await asyncio.to_thread(sweep, datetime.now(UTC) + timedelta(days=8))
+    result = await asyncio.to_thread(sweep, datetime.now(UTC) + timedelta(hours=13))
     assert "ws_someone/churn.pkl" in result.models
     assert not (models / "churn.pkl").exists()

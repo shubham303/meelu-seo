@@ -146,7 +146,7 @@ keyword export, Search Console history — does not come back as data. The agent
 shapes it with SQL into a table in its per-site workspace schema, and the
 analytics tools on the agent server read that table by name. The model sees a
 table name, a row count and the computed result; the rows never enter its
-context. Workspace tables nobody has used for 7 days are dropped by the agent
+context. Workspace tables nobody has used for 12 hours are dropped by the agent
 server's sweep.
 
 The consequence is a rule about where analysis lives: **a desk that owns data
