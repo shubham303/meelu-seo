@@ -134,8 +134,8 @@ services:
       <<: *backend-env
       CORS_ORIGINS: ${CORS_ORIGINS}
       APP_ORIGINS: ${APP_ORIGINS}
-      AGENT_RUNNER_API_URL: http://api:8000
-      AGENT_RUNNER_MCP_URL: http://agent:8484/mcp/
+      AGENT_RUNNER_API_URL: ${AGENT_RUNNER_API_URL:-http://api:8000}
+      AGENT_RUNNER_MCP_URL: ${AGENT_RUNNER_MCP_URL:-http://agent:8484/mcp/}
       AGENT_RUNNER_DATA_DIR: /app/runner-data
     volumes:
       - runnerdata:/app/runner-data
