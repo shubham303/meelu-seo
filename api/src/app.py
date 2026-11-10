@@ -26,6 +26,7 @@ from src.credits import cron as credits_cron
 from src.credits.endpoints import router as credits_router
 from src.credits.limiter import PaidCallsBusyError
 from src.credits.service import InsufficientCreditsError, SiteDisabledError
+from src.embed_worker import models as search_models
 from src.geo.endpoints import router as geo_router
 from src.google_sync.endpoints import router as google_sync_router
 from src.identity import cron as identity_cron
@@ -67,6 +68,7 @@ async def lifespan(app: FastAPI):
     identity_cron.register(scheduler.scheduler)
     site_structure_cron.register(scheduler.scheduler)
     connected_apps_cron.register(scheduler.scheduler)
+    await search_models.preload()
     async with scheduler.running():
         yield
 

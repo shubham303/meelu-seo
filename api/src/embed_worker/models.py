@@ -67,6 +67,11 @@ reranker = LazyModel(
 )
 
 
+async def preload() -> None:
+    await asyncio.to_thread(embedder.get)
+    await asyncio.to_thread(reranker.get)
+
+
 def embed_model() -> str:
     return search_settings().meelu_embed_model
 
