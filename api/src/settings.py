@@ -105,7 +105,7 @@ class Settings(EnvSettings):
     agent_runner_api_url: str = "http://localhost:8100"
     agent_runner_mcp_url: str = "http://127.0.0.1:8484/mcp/"
     agent_runner_data_dir: Path = Path.home() / ".meelu" / "agent-runner"
-    agent_runner_idle_close_seconds: int = 15 * 60
+    agent_runner_idle_close_seconds: int = 5 * 60
     agent_runner_sessions_per_user: int = 6
     agent_runner_max_turns: int = 24
     agent_runner_max_budget_usd: float = 50.0
