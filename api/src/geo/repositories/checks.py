@@ -13,13 +13,21 @@ from src.geo.schemas import CheckResponse
 class GeoCheckRepository:
     ID_PREFIX = "gec"
 
-    async def create(self, db: AsyncSession, user_id: str, site_id: str, query_id: str) -> GeoCheck:
+    async def create(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        site_id: str,
+        query_id: str,
+        reused_from_id: str | None = None,
+    ) -> GeoCheck:
         now = datetime.now(UTC)
         row = GeoCheck(
             id=uid(self.ID_PREFIX),
             user_id=user_id,
             site_id=site_id,
             query_id=query_id,
+            reused_from_id=reused_from_id,
             status="running",
             progress={},
             started_at=now,

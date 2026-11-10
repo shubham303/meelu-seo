@@ -11,6 +11,7 @@ import type { GeoQuery } from "@/lib/types";
 import { useAgentTasks } from "../../agent-tasks";
 import { CheckBody, PrimaryAction } from "../check-body";
 import { CheckProgress } from "../check-progress";
+import { PagePicker } from "../page-picker";
 import { isRunning } from "../lib";
 
 const POLL_MS = 3000;
@@ -32,17 +33,28 @@ export default function GeoQuestionPage() {
     return () => window.clearInterval(timer);
   }, [running, refresh]);
 
-  const checkNow = async () => {
+  const startCheck = async (reuseAnswers: boolean) => {
     setChecking(true);
     setError(null);
     try {
-      await api("/api/v1/geo/checks", { method: "POST", body: { queryIds: [id] } });
+      await api("/api/v1/geo/checks", { method: "POST", body: { queryIds: [id], reuseAnswers } });
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The check did not start.");
     } finally {
       setChecking(false);
     }
+  };
+
+  const pickPage = async (pageId: string | null) => {
+    setError(null);
+    try {
+      await api(`/api/v1/geo/queries/${id}`, { method: "PATCH", body: { pageId } });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The page was not saved.");
+      return;
+    }
+    await startCheck(true);
   };
 
   const stopTracking = async () => {
@@ -74,7 +86,7 @@ export default function GeoQuestionPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {check?.status === "done" && <PrimaryAction check={check} />}
-            <Button variant="outline" onClick={() => void checkNow()} disabled={running || checking}>
+            <Button variant="outline" onClick={() => void startCheck(false)} disabled={running || checking}>
               <RotateCw size={13} /> {check ? "Check again" : "Check now"}
             </Button>
             <Button variant="outline" className="hover:text-bad" onClick={() => setRemoving(true)}>
@@ -93,6 +105,8 @@ export default function GeoQuestionPage() {
       />
 
       {error && <p className="mb-4 text-sm text-bad">{error}</p>}
+
+      <PagePicker pageUrl={query.pageUrl} disabled={running || checking} onPick={pickPage} />
 
       <div className="max-w-3xl">
         {!check ? (

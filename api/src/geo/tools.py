@@ -1,7 +1,12 @@
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.core.database import unit_of_work
-from src.geo.schemas import ChecksStartResponse, QueryUpsertItem, UpsertResponse
+from src.geo.schemas import (
+    ChecksStartResponse,
+    QueryPatchRequest,
+    QueryUpsertItem,
+    UpsertResponse,
+)
 from src.geo.service import geo_service
 
 
@@ -33,3 +38,15 @@ async def geo_check_queries(query_ids: list[str] | None = None) -> ChecksStartRe
     ctx = require_site()
     async with unit_of_work() as db:
         return await geo_service.start_checks(db, ctx.user_id, ctx.site_id, query_ids)
+
+
+@tool(writes=True, desk="geo")
+async def geo_set_question_page(query_id: str, page_id: str | None = None) -> ChecksStartResponse:
+    """Set the page every check of a question judges (page_id null clears it), then re-check it.
+    The re-check reuses the last check's AI answers when under a week old. Only when the user asks."""
+    ctx = require_site()
+    async with unit_of_work() as db:
+        await geo_service.patch_query(db, ctx.site_id, query_id, QueryPatchRequest(page_id=page_id))
+        return await geo_service.start_checks(
+            db, ctx.user_id, ctx.site_id, [query_id], reuse_answers=True
+        )

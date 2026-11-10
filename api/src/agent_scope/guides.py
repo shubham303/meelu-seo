@@ -229,21 +229,25 @@ asks.
 
 - `geo_query`: the questions the user tracks, at most 100 per site, one
   plain question each, the way a person types it into an AI assistant.
-  `enabled` gates one; `source` is user or suggested.
+  `enabled` gates one; `source` is user or suggested; `page_id` is the page
+  the user picked for the question, null when none.
 - `geo_check`: one row per check of a question, newest by `seq`; the latest
   finished row is the question's current state. `status` is running, done or
   error. A check reads the question's `intent` (informational, commercial,
   transactional, navigational) and `required_points` (what a full answer must
-  contain), finds the site's closest pages and judges each point against the
-  full page text (`pages`: pageId, url, coverage 0-1, points with status
-  answers/partly/missing and quoted evidence), takes the best page's average
-  Search Console position over 28 days (`position`, null when it has no
-  impressions), and asks ChatGPT, Claude and Google's AI Overview the same
-  question (`ai_answers`: platform, shown, text, citations, citedUs, covers,
-  misses, error). `verdict` is no_page, partial (a page misses points),
-  low_rank (answers fully, position worse than 10 or none) or covered;
-  `page_adds` is what the page gives that no AI answer does; `suggestion` is
-  the advice for the owner.
+  contain), judges the picked page plus the site's three closest pages by
+  site search, and judges each point against the full page text (`pages`:
+  pageId, url, source picked or search, reason it was chosen, coverage 0-1,
+  its own verdict, position, citedBy platforms, points with status
+  answers/partly/missing and quoted evidence). `page_id`, `position` and
+  `verdict` are about the picked page when there is one, otherwise the best
+  page. It asks ChatGPT, Claude and Google's AI Overview the same question
+  (`ai_answers`: platform, fetchedAt, shown, text, citations, citedUs,
+  citedUrls on the site's domain, covers, misses, error). `verdict` is
+  no_page, partial (a page misses points), low_rank (answers fully, position
+  worse than 10 or none) or covered; `page_adds` is what the page gives that
+  no AI answer does; `suggestion` is the advice for the owner.
+  `reused_from_id` names the check whose points and AI answers it reused.
 - A check costs credits (three AI answers and a few model calls) and takes a
   minute or two. Checks run on the server; read `geo_check` for the outcome.
 """,

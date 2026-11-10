@@ -558,20 +558,28 @@ interface GeoPoint {
   evidence?: string;
 }
 
-interface GeoPage {
+export interface GeoPage {
   pageId: ID;
   url: string;
   title?: string;
+  contentHash?: string;
+  source: "picked" | "search";
+  reason: string;
   coverage: number;
+  verdict: GeoVerdict;
+  position?: number;
+  citedBy: GeoPlatform[];
   points: GeoPoint[];
 }
 
 export interface GeoAiAnswer {
   platform: GeoPlatform;
+  fetchedAt?: string;
   shown: boolean;
   text: string;
   citations: { url: string; title?: string }[];
   citedUs: boolean;
+  citedUrls: string[];
   covers: string[];
   misses: string[];
   error?: string;
@@ -588,6 +596,7 @@ export interface GeoCheckProgress {
 }
 
 export interface GeoCheck extends BaseEntity, SiteScoped {
+  reusedFromId?: ID;
   status: "running" | "done" | "error" | "stopped";
   progress: GeoCheckProgress;
   startedAt: string;
@@ -610,6 +619,8 @@ export interface GeoQuery extends BaseEntity, SiteScoped {
   text: string;
   source: "user" | "suggested";
   enabled: boolean;
+  pageId?: ID;
+  pageUrl?: string;
   latestCheck?: GeoCheck;
 }
 

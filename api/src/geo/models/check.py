@@ -23,6 +23,9 @@ class GeoCheck(EntityMixin, SiteScopedMixin, Base):
     query_id: Mapped[str] = mapped_column(
         ForeignKey("geo_query.id", ondelete="CASCADE"), nullable=False
     )
+    reused_from_id: Mapped[str | None] = mapped_column(
+        ForeignKey("geo_check.id", ondelete="SET NULL")
+    )
     status: Mapped[str] = mapped_column(nullable=False, server_default=text("'running'"))
     progress: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default=EMPTY_JSON_OBJECT)
     started_at: Mapped[datetime] = mapped_column(

@@ -1,12 +1,17 @@
 import asyncio
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.core.database import unit_of_work
 from src.core.logging import get_logger
 from src.credits.service import InsufficientCreditsError
-from src.embed_worker.search.service import page_search_service
+from src.embed_worker.search.schemas import SearchHit
+from src.embed_worker.search.service import RRF_K, page_search_service
+from src.geo.models.check import GeoCheck
 from src.geo.prompts import (
     ADVICE,
     COMPARE,
@@ -18,7 +23,13 @@ from src.geo.prompts import (
 )
 from src.geo.repositories.checks import geo_checks
 from src.geo.repositories.queries import geo_queries
-from src.geo.schemas import CANDIDATE_PAGES, GOOD_POSITION, INTENTS, POINT_STATUSES
+from src.geo.schemas import (
+    CANDIDATE_PAGES,
+    GOOD_POSITION,
+    INTENTS,
+    POINT_STATUSES,
+    SEARCH_POOL,
+)
 from src.providers.errors import ProviderError, ProviderRequestError
 from src.providers.json_data_extractor.service import json_data_extractor
 from src.providers.registry import Caller
@@ -34,6 +45,8 @@ from src.sites.repository import sites
 log = get_logger()
 
 POINT_WEIGHT = {"answers": 1.0, "partly": 0.5, "missing": 0.0}
+PLATFORMS = ("chat_gpt", "claude", "ai_overview")
+PICKED_REASON = "Picked by you for this question."
 
 
 class CheckAborted(Exception):
@@ -97,14 +110,70 @@ def host_of(url: str) -> str:
     return own_domain(urlparse(url).netloc)
 
 
-def cites(citations: list[dict[str, Any]], domain: str) -> bool:
+def page_key(url: str) -> tuple[str, str]:
+    parsed = urlparse(url)
+    return own_domain(parsed.netloc), parsed.path.rstrip("/")
+
+
+def same_page(a: str, b: str) -> bool:
+    return page_key(a) == page_key(b)
+
+
+def cited_urls(citations: list[dict[str, Any]], domain: str) -> list[str]:
     if not domain:
-        return False
+        return []
+    seen: dict[tuple[str, str], str] = {}
     for c in citations:
-        host = host_of(c.get("url") or "")
+        url = str(c.get("url") or "")
+        host = host_of(url)
         if host == domain or host.endswith("." + domain):
-            return True
-    return False
+            parsed = urlparse(url)
+            seen.setdefault(page_key(url), f"{parsed.scheme}://{parsed.netloc}{parsed.path}")
+    return list(seen.values())
+
+
+@dataclass
+class Candidate:
+    page: PendingPageRecord
+    source: str
+    reason: str
+
+
+def rank_hits(hits: list[SearchHit], reranked: bool) -> list[tuple[SearchHit, int | None]]:
+    by_score = sorted(hits, key=lambda h: -h.score)
+    score_place = {h.page_id: i for i, h in enumerate(by_score, start=1)}
+    if not reranked:
+        return [(h, None) for h in by_score]
+    rerank_place = {h.page_id: i for i, h in enumerate(hits, start=1)}
+
+    def fused(h: SearchHit) -> float:
+        return 1.0 / (RRF_K + score_place[h.page_id]) + 1.0 / (RRF_K + rerank_place[h.page_id])
+
+    ordered = sorted(hits, key=lambda h: (-fused(h), score_place[h.page_id]))
+    return [(h, rerank_place[h.page_id]) for h in ordered]
+
+
+def search_reason(place: int, total: int, hit: SearchHit, rerank_place: int | None) -> str:
+    parts = []
+    if hit.similarity is not None:
+        parts.append(f"meaning match {hit.similarity:.2f}")
+    parts.append(f"keyword rank {hit.keyword_rank}" if hit.keyword_rank else "no keyword match")
+    if rerank_place is not None:
+        parts.append(f"rerank #{rerank_place}")
+    return f"Site search #{place} of {total}: {', '.join(parts)}."
+
+
+def reused_judgments(
+    reused: GeoCheck | None, points: list[str]
+) -> dict[tuple[str, str | None], list[dict[str, Any]]]:
+    if reused is None:
+        return {}
+    out = {}
+    for page in reused.pages or []:
+        judged = page.get("points") or []
+        if page.get("contentHash") and [p.get("point") for p in judged] == points:
+            out[(page["pageId"], page["contentHash"])] = judged
+    return out
 
 
 class Progress:
@@ -161,76 +230,139 @@ class GeoChecker:
             question = query.text
             domain = own_domain(site.domain)
             country = (site.markets or [None])[0]
-            found = await page_search_service.search_from_query(
-                db, site_id, question, limit=CANDIDATE_PAGES
+            reused = (
+                await geo_checks.get(db, site_id, check.reused_from_id)
+                if check.reused_from_id
+                else None
             )
-            order = [h.page_id for h in found.hits]
-            records = {p.id: p for p in await site_pages.pending_records_by_ids(db, site_id, order)}
-            candidates = [records[i] for i in order if i in records and records[i].body_text]
+            candidates = await self.candidates(db, site_id, question, query.page_id)
 
         await progress.set(stage="question", pages_found=len(candidates))
-        understood = await self.understand(caller, question)
-        intent = understood["intent"]
-        points = understood["points"]
+        if reused is not None and reused.required_points:
+            intent = reused.intent or "informational"
+            points = list(reused.required_points)
+        else:
+            reused = None
+            understood = await self.understand(caller, question)
+            intent = understood["intent"]
+            points = understood["points"]
         await progress.set(stage="judge", points=len(points))
+        earlier = reused_judgments(reused, points)
 
-        async def judge_one(page: PendingPageRecord) -> list[dict[str, Any]]:
-            judged_page = await self.judge(caller, question, intent, points, page)
+        async def judge_one(candidate: Candidate) -> list[dict[str, Any]]:
+            page = candidate.page
+            kept = earlier.get((page.id, page.content_hash))
+            judged_page = kept or await self.judge(caller, question, intent, points, page)
             await progress.bump("pages_judged")
             return judged_page
 
+        async def answers_for() -> list[dict[str, Any]]:
+            kept = [
+                dict(a)
+                for a in (reused.ai_answers if reused is not None else [])
+                if a.get("platform") in PLATFORMS and not a.get("error")
+            ]
+            await progress.set(answers_fetched=len(kept))
+            have = {a["platform"] for a in kept}
+            missing = [p for p in PLATFORMS if p not in have]
+            fresh = await self.ai_answers(
+                caller, question, country, site.language, missing, progress
+            )
+            return sorted(kept + fresh, key=lambda a: PLATFORMS.index(a["platform"]))
+
         judged, answers = await asyncio.gather(
-            asyncio.gather(*(judge_one(p) for p in candidates)),
-            self.ai_answers(caller, question, country, site.language, progress),
+            asyncio.gather(*(judge_one(c) for c in candidates)),
+            answers_for(),
         )
-        pages = sorted(
-            (
-                {
-                    "pageId": page.id,
-                    "url": page.url,
-                    "title": page.title,
-                    "coverage": coverage(page_points),
-                    "points": page_points,
-                }
-                for page, page_points in zip(candidates, judged, strict=True)
-            ),
-            key=lambda p: -p["coverage"],
-        )
-        best = pages[0] if pages and pages[0]["coverage"] > 0 else None
-        best_page = next((p for p in candidates if best and p.id == best["pageId"]), None)
+        for answer in answers:
+            answer["citedUrls"] = cited_urls(answer.get("citations") or [], domain)
+            answer["citedUs"] = bool(answer["citedUrls"])
 
-        position = None
-        if best is not None:
-            async with unit_of_work() as db:
-                positions = await site_search_pages.page_positions(db, site_id, [best["url"]])
-            hit = positions.get(strip_slash(best["url"]))
+        async with unit_of_work() as db:
+            positions = await site_search_pages.page_positions(
+                db, site_id, [c.page.url for c in candidates]
+            )
+
+        pages = []
+        for candidate, page_points in zip(candidates, judged, strict=True):
+            page = candidate.page
+            hit = positions.get(strip_slash(page.url))
             position = round(hit[0], 1) if hit else None
+            entry = {
+                "pageId": page.id,
+                "url": page.url,
+                "title": page.title,
+                "contentHash": page.content_hash,
+                "source": candidate.source,
+                "reason": candidate.reason,
+                "coverage": coverage(page_points),
+                "position": position,
+                "points": page_points,
+                "citedBy": [
+                    a["platform"]
+                    for a in answers
+                    if any(same_page(u, page.url) for u in a["citedUrls"])
+                ],
+            }
+            entry["verdict"] = verdict_of(entry, position)
+            pages.append(entry)
+        pages.sort(key=lambda p: (p["source"] != "picked", -p["coverage"]))
 
-        verdict = verdict_of(best, position)
+        main = pages[0] if pages and pages[0]["source"] == "picked" else None
+        if main is None and pages and pages[0]["coverage"] > 0:
+            main = pages[0]
+        main_page = next((c.page for c in candidates if main and c.page.id == main["pageId"]), None)
+        position = main["position"] if main else None
+        verdict = main["verdict"] if main else "no_page"
+
         await progress.set(stage="compare")
         compared = await self.compare(
-            caller, question, intent, points, best_page, position, verdict, answers
+            caller, question, intent, points, main_page, position, verdict, answers
         )
         by_platform = {a.get("platform"): a for a in compared.get("answers") or [] if a}
         for answer in answers:
             judged_answer = by_platform.get(answer["platform"]) or {}
             answer["covers"] = clean_points(judged_answer.get("covers"))
             answer["misses"] = clean_points(judged_answer.get("misses"))
-            answer["citedUs"] = cites(answer["citations"], domain)
 
         return {
             "intent": intent,
             "required_points": points,
             "verdict": verdict,
-            "page_id": best["pageId"] if best else None,
-            "page_url": best["url"] if best else None,
+            "page_id": main["pageId"] if main else None,
+            "page_url": main["url"] if main else None,
             "position": position,
             "pages": pages,
             "ai_answers": answers,
-            "page_adds": clean_points(compared.get("pageAdds")) if best else [],
+            "page_adds": clean_points(compared.get("pageAdds")) if main else [],
             "suggestion": str(compared.get("suggestion") or "").strip() or ADVICE[verdict],
             "model": compared.get("model"),
         }
+
+    async def candidates(
+        self, db: AsyncSession, site_id: str, question: str, picked_id: str | None
+    ) -> list[Candidate]:
+        found = await page_search_service.search_from_query(
+            db, site_id, question, limit=SEARCH_POOL
+        )
+        ranked = rank_hits(found.hits, found.reranked)
+        ids = [h.page_id for h, _ in ranked]
+        if picked_id:
+            ids.append(picked_id)
+        records = {p.id: p for p in await site_pages.pending_records_by_ids(db, site_id, ids)}
+        picked = []
+        if picked_id and picked_id in records and records[picked_id].body_text:
+            picked.append(Candidate(records[picked_id], "picked", PICKED_REASON))
+        found_pages: list[Candidate] = []
+        for place, (hit, rerank_place) in enumerate(ranked, start=1):
+            page = records.get(hit.page_id)
+            if page is None or not page.body_text or hit.page_id == picked_id:
+                continue
+            reason = search_reason(place, len(ranked), hit, rerank_place)
+            found_pages.append(Candidate(page, "search", reason))
+            if len(found_pages) == CANDIDATE_PAGES:
+                break
+        return picked + found_pages
 
     async def understand(self, caller: Caller, question: str) -> dict[str, Any]:
         result = await json_data_extractor.extract(
@@ -266,6 +398,7 @@ class GeoChecker:
         question: str,
         country: str | None,
         language: str | None,
+        platforms: list[str],
         progress: Progress,
     ) -> list[dict[str, Any]]:
         location = None
@@ -296,6 +429,7 @@ class GeoChecker:
             except ProviderError as exc:
                 return {
                     "platform": platform,
+                    "fetchedAt": datetime.now(UTC).isoformat(),
                     "shown": False,
                     "text": "",
                     "citations": [],
@@ -304,13 +438,14 @@ class GeoChecker:
             shown = bool(got.get("shown")) and bool(got.get("text"))
             return {
                 "platform": platform,
+                "fetchedAt": datetime.now(UTC).isoformat(),
                 "shown": shown,
                 "text": got.get("text") or "",
                 "citations": got.get("citations") or [],
                 "error": None,
             }
 
-        return list(await asyncio.gather(*(one(p) for p in ("chat_gpt", "claude", "ai_overview"))))
+        return list(await asyncio.gather(*(one(p) for p in platforms)))
 
     async def compare(
         self,

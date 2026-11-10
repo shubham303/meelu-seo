@@ -1,13 +1,21 @@
 from src.agent_scope.ask import AskDesk, ask_prompt
-from src.agent_scope.geo.setup import DESK, GUIDES, LOADED_DESKS, TABLES
-from src.agent_scope.lib import AgentScope
-from src.geo.tools import geo_check_queries, geo_remove_queries, geo_save_queries
+from src.agent_scope.geo.setup import DESK, LOADED_DESKS, TABLES
+from src.agent_scope.lib import AgentScope, desk_guides, desk_tables
+from src.geo.tools import (
+    geo_check_queries,
+    geo_remove_queries,
+    geo_save_queries,
+    geo_set_question_page,
+)
+from src.site_pages.models.site_page import SitePage
 
 ASK = AskDesk(
     title="GEO",
     pen="""You can **grow or trim the tracked questions**: geo_save_queries adds or edits them; geo_remove_queries only when the user asks. A variation you propose is a related question (the follow-up, the prerequisite, the comparison), never a rewording.
 
 You can **start checks** with geo_check_queries. A check spends credits. Checks run on the server and take a minute or two; read geo_check afterwards for the outcome.
+
+When the user names a page a question should be judged on, **set it** with geo_set_question_page. Every later check judges that page next to the closest pages search finds, and the question's verdict is about it. Find the page's id in site_pages first.
 
 You can also **write a note for later tasks** with save_note when the user states a standing rule.
 
@@ -27,9 +35,9 @@ A check never changes the site. Every page change is the owner's to make.""",
 
 scope = AgentScope(
     desk=DESK,
-    tables=TABLES,
-    guides=GUIDES,
-    writes=[geo_save_queries, geo_remove_queries, geo_check_queries],
+    tables=desk_tables(*TABLES, SitePage),
+    guides=desk_guides("geo", "pages"),
+    writes=[geo_save_queries, geo_remove_queries, geo_check_queries, geo_set_question_page],
     providers=["seo-data"],
     loaded_desks=LOADED_DESKS,
     limits={"maxTurns": 40},

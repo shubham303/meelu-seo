@@ -83,7 +83,9 @@ async def start_checks(
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> ChecksStartResponse:
-    return await geo_service.start_checks(db, ctx.user_id, ctx.site_id, body.query_ids)
+    return await geo_service.start_checks(
+        db, ctx.user_id, ctx.site_id, body.query_ids, reuse_answers=body.reuse_answers
+    )
 
 
 @router.post("/geo/checks/stop")

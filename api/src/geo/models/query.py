@@ -1,4 +1,4 @@
-from sqlalchemy import Index, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, UniqueConstraint
 from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -15,3 +15,4 @@ class GeoQuery(EntityMixin, SiteScopedMixin, Base):
     text: Mapped[str] = mapped_column(nullable=False)
     source: Mapped[str] = mapped_column(nullable=False, server_default=sql_text("'user'"))
     enabled: Mapped[bool] = mapped_column(nullable=False, server_default=sql_text("true"))
+    page_id: Mapped[str | None] = mapped_column(ForeignKey("site_pages.id", ondelete="SET NULL"))

@@ -12,6 +12,8 @@ GOOD_POSITION = 10.0
 MAX_QUERIES_PER_SITE = 100
 MAX_QUERY_CHARS = 300
 CANDIDATE_PAGES = 3
+SEARCH_POOL = 10
+PAGE_SOURCES = ("picked", "search")
 STALE_DAYS = 7
 RUNNING_TIMEOUT_MINUTES = 20
 CHECK_CONCURRENCY = 3
@@ -26,6 +28,7 @@ class QueryUpsertItem(RequestModel):
 class QueryPatchRequest(RequestModel):
     text: str | None = None
     enabled: bool | None = None
+    page_id: str | None = None
 
     def changes(self) -> dict[str, Any]:
         return self.model_dump(exclude_unset=True)
@@ -33,6 +36,7 @@ class QueryPatchRequest(RequestModel):
 
 class ChecksStartRequest(RequestModel):
     query_ids: list[str] | None = None
+    reuse_answers: bool = False
 
 
 class Citation(EntityModel):
@@ -50,16 +54,24 @@ class PageResult(EntityModel):
     page_id: str
     url: str
     title: str | None = None
+    content_hash: str | None = None
+    source: str
+    reason: str
     coverage: float
+    verdict: str
+    position: float | None = None
+    cited_by: list[str] = Field(default_factory=list)
     points: list[PointResult]
 
 
 class AiAnswer(EntityModel):
     platform: str
+    fetched_at: JsDateTime | None = None
     shown: bool
     text: str = ""
     citations: list[Citation] = Field(default_factory=list)
     cited_us: bool = False
+    cited_urls: list[str] = Field(default_factory=list)
     covers: list[str] = Field(default_factory=list)
     misses: list[str] = Field(default_factory=list)
     error: str | None = None
@@ -77,6 +89,7 @@ class CheckResponse(EntityModel):
     id: str
     site_id: str
     query_id: str
+    reused_from_id: str | None = None
     status: str
     progress: CheckProgress = Field(default_factory=CheckProgress)
     started_at: JsDateTime
@@ -103,6 +116,8 @@ class QueryResponse(EntityModel):
     text: str
     source: str
     enabled: bool
+    page_id: str | None = None
+    page_url: str | None = None
     latest_check: CheckResponse | None = None
     created_at: JsDateTime
     updated_at: JsDateTime

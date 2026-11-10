@@ -87,21 +87,21 @@ def ai(monkeypatch):
     from src.providers.errors import ProviderRequestError
     from src.providers.seo_data.service import seo_data
 
-    state = {"fail": set(), "calls": []}
+    state = {"fail": set(), "calls": [], "cites": {}}
 
     async def ai_answer(caller, platform, question, country=None):
         state["calls"].append(platform)
         if platform in state["fail"]:
             raise ProviderRequestError("dataforseo", 502, f"{platform} is down", None)
-        cited = (
-            f"https://www.{DOMAIN}/blog/cannibalization"
+        cited = state["cites"].get(platform) or (
+            [f"https://www.{DOMAIN}/blog/cannibalization/?utm_source=chatgpt.com"]
             if platform == "chat_gpt"
-            else "https://other.example.org/x"
+            else ["https://other.example.org/x"]
         )
         return {
             "platform": platform,
             "text": f"{platform} says cannibalization is two pages competing.",
-            "citations": [{"url": cited, "title": "A source"}],
+            "citations": [{"url": url, "title": "A source"} for url in cited],
             "model": "fake",
         }
 
@@ -119,7 +119,7 @@ def search(monkeypatch):
     from src.embed_worker.search.schemas import SearchHit, SearchResult
     from src.embed_worker.search.service import page_search_service
 
-    found = {"pages": []}
+    found = {"pages": [], "reranked": None}
 
     async def search_from_query(db, site_id, query, **kwargs):
         hits = [
@@ -131,10 +131,19 @@ def search(monkeypatch):
                 heading_path=None,
                 snippet=None,
                 score=1.0 - i / 10,
+                similarity=0.9 - i / 100,
+                keyword_rank=i + 1,
             )
             for i, p in enumerate(found["pages"])
         ]
-        return SearchResult(hits=hits[: kwargs.get("limit", 3)], mode="hybrid", reranked=False)
+        reranked = found["reranked"]
+        if reranked is not None:
+            by_id = {h.page_id: h for h in hits}
+            hits = [by_id[p["id"]] for p in reranked]
+        found["limit"] = kwargs.get("limit")
+        return SearchResult(
+            hits=hits[: kwargs.get("limit", 3)], mode="hybrid", reranked=reranked is not None
+        )
 
     monkeypatch.setattr(page_search_service, "search_from_query", search_from_query)
     return found
@@ -207,8 +216,10 @@ async def gsc_position(site, path, position, impressions=100):
         await site_search_service.ingest_days(db, owner, site["id"], body)
 
 
-async def run_check(client, query_id):
-    r = await client.post("/api/v1/geo/checks", json={"queryIds": [query_id]})
+async def run_check(client, query_id, reuse=False):
+    r = await client.post(
+        "/api/v1/geo/checks", json={"queryIds": [query_id], "reuseAnswers": reuse}
+    )
     assert r.status_code == 200, r.text
     started = r.json()["data"]["started"]
     assert len(started) == 1
@@ -285,6 +296,12 @@ async def test_a_full_page_ranked_on_page_one_is_covered(client, email, llm, ai,
     assert check["pages"][0]["points"][1]["evidence"] == "filter the query"
     by_platform = {a["platform"]: a for a in check["aiAnswers"]}
     assert by_platform["chat_gpt"]["citedUs"] is True
+    assert by_platform["chat_gpt"]["citedUrls"] == [f"https://www.{DOMAIN}/blog/cannibalization/"]
+    assert check["pages"][0]["citedBy"] == ["chat_gpt"]
+    assert check["pages"][0]["verdict"] == "covered"
+    assert check["pages"][1]["verdict"] == "no_page"
+    assert check["pages"][0]["source"] == "search"
+    assert check["pages"][0]["reason"].startswith("Site search #2 of 2:")
     assert by_platform["claude"]["citedUs"] is False
     assert by_platform["ai_overview"]["shown"] is False
     assert by_platform["chat_gpt"]["misses"] == ["steps to find it"]
@@ -441,6 +458,152 @@ async def test_stop_ends_running_checks(client, email, monkeypatch):
     assert r.json()["data"]["stopped"] == 0
 
 
+def calls_to(llm, name):
+    from src.geo import prompts
+
+    return [c["data"] for c in llm if c["instructions"] == getattr(prompts, name)]
+
+
+async def test_candidates_blend_search_and_rerank_order(client, email, llm, ai, search):
+    site = await prepare(client, email)
+    tool = await add_page(site, "/tools/similarity-checker", STEPS_BODY, "Similarity checker")
+    post = await add_page(site, "/blog/post", DEFINITION_BODY)
+    studies = await add_page(site, "/case-studies", OTHER_BODY)
+    hub = await add_page(site, "/blog", OTHER_BODY)
+    writing = await add_page(site, "/use-cases/writing", OTHER_BODY)
+    detector = await add_page(site, "/tools/detector", OTHER_BODY)
+    search["pages"] = [tool, post, studies, detector, writing, hub]
+    search["reranked"] = [post, hub, tool, studies, writing, detector]
+    question = await add_question(client, "text similarity checker")
+
+    check = await run_check(client, question["id"])
+
+    assert search["limit"] == 10
+    judged = {p["pageId"]: p for p in check["pages"]}
+    assert set(judged) == {post["id"], tool["id"], studies["id"]}
+    assert judged[tool["id"]]["reason"] == (
+        "Site search #2 of 6: meaning match 0.90, keyword rank 1, rerank #3."
+    )
+    assert check["pageId"] == tool["id"]
+
+
+async def test_a_picked_page_is_always_judged_and_carries_the_verdict(
+    client, email, llm, ai, search
+):
+    site = await prepare(client, email)
+    picked = await add_page(site, "/tools/checker", DEFINITION_BODY, "Checker")
+    pages = [await add_page(site, f"/p{i}", STEPS_BODY) for i in range(4)]
+    search["pages"] = pages
+    ai["cites"] = {
+        "chat_gpt": [f"https://{DOMAIN}/tools/checker", f"https://{DOMAIN}/pricing#plans"],
+        "claude": ["https://other.example.org/x"],
+    }
+    question = await add_question(client, "how do I find keyword cannibalization")
+
+    r = await client.patch(f"/api/v1/geo/queries/{question['id']}", json={"pageId": "spg_nope"})
+    assert r.status_code == 404
+    r = await client.patch(f"/api/v1/geo/queries/{question['id']}", json={"pageId": picked["id"]})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["pageUrl"] == picked["url"]
+
+    check = await run_check(client, question["id"])
+
+    assert [p["pageId"] for p in check["pages"]] == [picked["id"]] + [p["id"] for p in pages[:3]]
+    first = check["pages"][0]
+    assert first["source"] == "picked"
+    assert first["reason"] == "Picked by you for this question."
+    assert first["verdict"] == "partial"
+    assert first["citedBy"] == ["chat_gpt"]
+    assert check["pageId"] == picked["id"]
+    assert check["verdict"] == "partial"
+    assert all(p["verdict"] == "low_rank" for p in check["pages"][1:])
+    chat = next(a for a in check["aiAnswers"] if a["platform"] == "chat_gpt")
+    assert chat["citedUrls"] == [f"https://{DOMAIN}/tools/checker", f"https://{DOMAIN}/pricing"]
+
+    r = await client.patch(f"/api/v1/geo/queries/{question['id']}", json={"pageId": None})
+    assert "pageId" not in r.json()["data"]
+
+
+async def test_a_reused_check_repeats_no_vendor_or_unchanged_judge_calls(
+    client, email, llm, ai, search
+):
+    site = await prepare(client, email)
+    pages = [await add_page(site, f"/p{i}", STEPS_BODY) for i in range(3)]
+    picked = await add_page(site, "/tools/checker", DEFINITION_BODY)
+    search["pages"] = pages
+    ai["fail"] = {"claude"}
+    question = await add_question(client, "how do I find keyword cannibalization")
+    first = await run_check(client, question["id"])
+    assert set(ai["calls"]) == {"ai_overview", "chat_gpt", "claude"}
+
+    await client.patch(f"/api/v1/geo/queries/{question['id']}", json={"pageId": picked["id"]})
+    ai["calls"].clear()
+    ai["fail"] = set()
+    llm.clear()
+
+    second = await run_check(client, question["id"], reuse=True)
+
+    assert second["reusedFromId"] == first["id"]
+    assert ai["calls"] == ["claude"]
+    assert [c["page"]["url"] for c in calls_to(llm, "JUDGE_PAGE")] == [picked["url"]]
+    assert calls_to(llm, "UNDERSTAND") == []
+    assert second["requiredPoints"] == first["requiredPoints"]
+    assert second["pageId"] == picked["id"]
+    claude = next(a for a in second["aiAnswers"] if a["platform"] == "claude")
+    assert claude["shown"] is True
+    assert [a["platform"] for a in second["aiAnswers"]] == ["chat_gpt", "claude", "ai_overview"]
+
+    sql(
+        "update geo_check set ai_answers = jsonb_set(ai_answers, '{0,fetchedAt}', "
+        "to_jsonb((now() - interval '8 days')::text)) where id = %s",
+        (second["id"],),
+    )
+    ai["calls"].clear()
+    third = await run_check(client, question["id"], reuse=True)
+    assert "reusedFromId" not in third
+    assert sorted(ai["calls"]) == ["ai_overview", "chat_gpt", "claude"]
+
+
+async def test_the_agent_sets_a_question_page_and_rechecks(client, email, llm, ai, search):
+    from src.agent.context import AgentContext, reset_context, set_context
+    from src.geo.tools import geo_set_question_page
+
+    site = await prepare(client, email)
+    search["pages"] = [await add_page(site, "/p0", STEPS_BODY)]
+    picked = await add_page(site, "/tools/checker", DEFINITION_BODY)
+    question = await add_question(client, "how do I find keyword cannibalization")
+    first = await run_check(client, question["id"])
+    user_id = sql("select user_id from geo_query where id = %s", (question["id"],))[0][0]
+    ai["calls"].clear()
+
+    token = set_context(
+        AgentContext(
+            user_id=user_id,
+            site_id=site["id"],
+            site_domain=DOMAIN,
+            site_status="active",
+            role="",
+            schema="",
+            api_key="test",
+        )
+    )
+    try:
+        started = await geo_set_question_page(question["id"], picked["id"])
+    finally:
+        reset_context(token)
+
+    assert started.started[0].reused_from_id == first["id"]
+    for _ in range(300):
+        check = (await client.get(f"/api/v1/geo/checks/{started.started[0].id}")).json()["data"]
+        if check["status"] != "running":
+            break
+        await asyncio.sleep(0.02)
+    assert check["pageId"] == picked["id"]
+    assert ai["calls"] == []
+    r = await client.get(f"/api/v1/geo/queries/{question['id']}")
+    assert r.json()["data"]["pageId"] == picked["id"]
+
+
 def test_geo_scopes_always_load_the_seo_desk():
     from src.agent_scope.lib import SiteRef
     from src.agent_scope.registry import AGENT_SCOPES
@@ -456,6 +619,11 @@ def test_geo_scopes_always_load_the_seo_desk():
         assert "geo_check" in body["systemPrompt"]
         assert "site_search_daily" in body["systemPrompt"]
         assert body["providers"] == ["seo-data"]
+    ask = agent_scope_service.scope_response("ask-geo", AGENT_SCOPES["ask-geo"], site).model_dump(
+        by_alias=True
+    )
+    assert "geo_set_question_page" in ask["writes"]
+    assert "site_pages" in ask["systemPrompt"]
 
     seo = agent_scope_service.scope_response("ask-seo", AGENT_SCOPES["ask-seo"], site).model_dump(
         by_alias=True

@@ -29,12 +29,27 @@ from src.geo.schemas import (
     SummaryResponse,
     UpsertResponse,
 )
+from src.site_pages.repositories.pages import site_pages
 
 TIMED_OUT = "The check stopped reporting, most likely because the server restarted. Check again."
 
 
 def clean_text(raw: str) -> str:
     return " ".join(str(raw or "").split())
+
+
+def answers_fetched_at(check: GeoCheck) -> datetime:
+    times = [check.started_at]
+    for answer in check.ai_answers or []:
+        if answer.get("fetchedAt"):
+            times.append(datetime.fromisoformat(answer["fetchedAt"]))
+    return min(times)
+
+
+def answers_fresh(check: GeoCheck) -> bool:
+    return bool(check.ai_answers) and answers_fetched_at(check) >= datetime.now(UTC) - timedelta(
+        days=STALE_DAYS
+    )
 
 
 class GeoService:
@@ -57,13 +72,23 @@ class GeoService:
         async with self._gate():
             await geo_checker.run(user_id, site_id, check_id)
 
-    def _query_response(self, row: GeoQuery, latest: GeoCheck | None) -> QueryResponse:
+    async def _page_urls(
+        self, db: AsyncSession, site_id: str, rows: list[GeoQuery]
+    ) -> dict[str, str]:
+        ids = [r.page_id for r in rows if r.page_id]
+        return {p.id: p.url for p in await site_pages.list_by_ids(db, site_id, ids)}
+
+    def _query_response(
+        self, row: GeoQuery, latest: GeoCheck | None, page_urls: dict[str, str]
+    ) -> QueryResponse:
         return QueryResponse(
             id=row.id,
             site_id=row.site_id,
             text=row.text,
             source=row.source,
             enabled=row.enabled,
+            page_id=row.page_id,
+            page_url=page_urls.get(row.page_id) if row.page_id else None,
             latest_check=CheckResponse.model_validate(latest) if latest is not None else None,
             created_at=row.created_at,
             updated_at=row.updated_at,
@@ -76,16 +101,16 @@ class GeoService:
     async def list_queries(self, db: AsyncSession, site_id: str) -> list[QueryResponse]:
         await self._close_timed_out(db)
         latest = await geo_checks.latest_by_query(db, site_id)
-        return [
-            self._query_response(r, latest.get(r.id))
-            for r in await geo_queries.list_for_site(db, site_id)
-        ]
+        rows = await geo_queries.list_for_site(db, site_id)
+        page_urls = await self._page_urls(db, site_id, rows)
+        return [self._query_response(r, latest.get(r.id), page_urls) for r in rows]
 
     async def get_query(self, db: AsyncSession, site_id: str, query_id: str) -> QueryResponse:
         await self._close_timed_out(db)
         row = await self._query_row(db, site_id, query_id)
         latest = await geo_checks.latest_by_query(db, site_id)
-        return self._query_response(row, latest.get(row.id))
+        page_urls = await self._page_urls(db, site_id, [row])
+        return self._query_response(row, latest.get(row.id), page_urls)
 
     async def _query_row(self, db: AsyncSession, site_id: str, query_id: str) -> GeoQuery:
         row = await geo_queries.get(db, site_id, query_id)
@@ -136,9 +161,12 @@ class GeoService:
             values["text"] = text
         if values.get("enabled") is None:
             values.pop("enabled", None)
+        if values.get("page_id") and not await site_pages.exists(db, site_id, values["page_id"]):
+            raise HTTPException(404, f"No page {values['page_id']} for this website.")
         row = await geo_queries.update(db, row, values)
         latest = await geo_checks.latest_by_query(db, site_id)
-        return self._query_response(row, latest.get(row.id))
+        page_urls = await self._page_urls(db, site_id, [row])
+        return self._query_response(row, latest.get(row.id), page_urls)
 
     async def delete_query(self, db: AsyncSession, site_id: str, query_id: str) -> str:
         row = await self._query_row(db, site_id, query_id)
@@ -152,7 +180,12 @@ class GeoService:
         return [r.id for r in rows]
 
     async def start_checks(
-        self, db: AsyncSession, user_id: str, site_id: str, query_ids: list[str] | None
+        self,
+        db: AsyncSession,
+        user_id: str,
+        site_id: str,
+        query_ids: list[str] | None,
+        reuse_answers: bool = False,
     ) -> ChecksStartResponse:
         await credit_service.require_balance(db, user_id)
         await self._close_timed_out(db)
@@ -166,11 +199,19 @@ class GeoService:
         else:
             rows = await self._stale(db, site_id)
         running = await geo_checks.running_query_ids(db, site_id)
+        finished = await geo_checks.latest_finished_by_query(db, site_id) if reuse_answers else {}
         started = []
         for row in rows:
             if row.id in running:
                 continue
-            started.append(await geo_checks.create(db, user_id, site_id, row.id))
+            reused = finished.get(row.id)
+            if reused is not None and not answers_fresh(reused):
+                reused = None
+            started.append(
+                await geo_checks.create(
+                    db, user_id, site_id, row.id, reused.id if reused is not None else None
+                )
+            )
         await db.commit()
         for check in started:
             self._spawn(check.id, self._gated(user_id, site_id, check.id))
@@ -194,7 +235,7 @@ class GeoService:
         return [
             r
             for r in await geo_queries.list_enabled(db, site_id)
-            if r.id not in finished or finished[r.id].started_at < cutoff
+            if r.id not in finished or answers_fetched_at(finished[r.id]) < cutoff
         ]
 
     async def get_check(self, db: AsyncSession, site_id: str, check_id: str) -> CheckResponse:
