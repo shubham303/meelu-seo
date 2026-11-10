@@ -101,8 +101,12 @@ class Run:
                                 first = time.monotonic() - started
                             if kind == "session" and isinstance(event.get("data", {}).get("sessionId"), str):
                                 user.session_id = event["data"]["sessionId"]
-                            if kind in ("tool", "tool_use", "toolUse", "tool:start"):
+                            if kind == "tool":
                                 tools += 1
+                            if kind == "permission" and event.get("data", {}).get("requestId"):
+                                asyncio.create_task(client.post(
+                                    f"/api/v1/agent/runner/permissions/{event['data']['requestId']}",
+                                    json={"decision": "deny"}))
                             if kind == "done":
                                 done = event.get("data") or {}
                                 break

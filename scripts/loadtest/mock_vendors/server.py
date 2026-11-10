@@ -415,6 +415,9 @@ async def anthropic_messages(request: web.Request) -> web.StreamResponse:
     count("openrouter.messages")
     blocks = plan_reply(body)
     stop = "tool_use" if any(b["type"] == "tool_use" for b in blocks) else "end_turn"
+    print(json.dumps({"messages": len(body.get("messages") or []), "tools": len(body.get("tools") or []),
+                      "stream": bool(body.get("stream")), "stop": stop,
+                      "tool": next((b["name"] for b in blocks if b["type"] == "tool_use"), None)}), flush=True)
     usage = usage_of(blocks)
     message_id = rid("msg_")
     model = body.get("model") or "anthropic/claude-haiku-5.5"

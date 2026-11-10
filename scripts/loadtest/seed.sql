@@ -7,7 +7,7 @@ select i,
        'site_lt' || lpad(i::text, 6, '0') as site_id,
        'lt-' || lpad(i::text, 3, '0') || '.loadtest.invalid' as domain,
        'meelu_' || encode(sha256(convert_to('loadtest-' || i || '-' || :'salt', 'UTF8')), 'hex') as raw_key
-from generate_series(1, :n) as i;
+from generate_series(:first, :n) as i;
 
 insert into "user" (id, name, email, is_active, is_superuser, is_verified)
 select user_id, 'Load test ' || i, 'loadtest-' || lpad(i::text, 3, '0') || '@loadtest.invalid', true, false, true
