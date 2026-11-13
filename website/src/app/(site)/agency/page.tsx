@@ -458,10 +458,6 @@ export default function AgencyPage() {
                 Explore Our Services
               </a>
             </div>
-            <p className="mt-6 flex items-center gap-2 text-sm text-sub">
-              <MapPin className="size-4 text-accent" aria-hidden />
-              Serving businesses in Sangli, Kolhapur, and beyond.
-            </p>
           </div>
           <PresenceIllustration />
         </div>
