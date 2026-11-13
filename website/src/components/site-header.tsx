@@ -8,6 +8,7 @@ const links = [
   { href: site.docsUrl, label: "Docs", short: null },
   { href: "/case-studies", label: "Case studies", short: null, wideOnly: true },
   { href: "/pricing", label: "Pricing", short: "Pricing" },
+  { href: "/agency", label: "Agency", short: null },
   { href: "/blog", label: "Blog", short: null, wideOnly: true },
 ] as const;
 

@@ -26,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${site.url}/tools/ai-content-detector`, priority: 0.9 },
     { url: `${site.url}/tools/review-sentiment-analyzer`, priority: 0.9 },
     { url: `${site.url}/pricing`, priority: 0.8 },
+    { url: `${site.url}/agency`, priority: 0.8 },
     { url: `${site.url}/tools`, priority: 0.7 },
     { url: `${site.url}/blog`, priority: 0.8 },
     { url: `${site.url}/case-studies`, priority: 0.8 },

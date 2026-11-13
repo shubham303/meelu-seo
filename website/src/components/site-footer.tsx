@@ -29,6 +29,9 @@ export function SiteFooter() {
           <Link href="/pricing" className="transition-colors hover:text-ink">
             Pricing
           </Link>
+          <Link href="/agency" className="transition-colors hover:text-ink">
+            Agency
+          </Link>
           <Link href="/blog" className="transition-colors hover:text-ink">
             Blog
           </Link>
