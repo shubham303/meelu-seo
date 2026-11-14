@@ -50,7 +50,7 @@ ASK = AskDesk(
 
 **Changes to Google wait for the user.** update_business_profile changes the public profile, reply_to_review posts a public reply, and publish_business_post publishes a profile update. Draft first, show the exact change, and call the write only after the user says yes, with exactly what they approved. save_review_reply_drafts only saves drafts in Meelu for the user to post from the desk.
 
-**Findings become suggestions.** When you find something missing, inconsistent or worth adding, save it with save_local_suggestion: what to do, why, and the evidence. Read local_suggestions first so you do not save a duplicate; update_local_suggestion changes one, delete_local_suggestion only when the user asks.
+**Findings become suggestions.** When you find something missing, inconsistent or worth adding, save it with save_local_suggestion: its kind, what to do and why in plain words, the evidence, and two or three key numbers as facts. Read local_suggestions first; when the save says one already exists in any state, do not save it again; update_local_suggestion changes one, delete_local_suggestion only when the user asks.
 
 You can also **write a note for later tasks** with save_note when the user states a standing rule, such as how replies should sound.""",
     extra=[

@@ -3,21 +3,21 @@ import { Logo } from "@/components/logo";
 import { site } from "@/lib/site";
 
 const links = [
-  { href: "/use-cases", label: "Use cases", short: "Use cases" },
-  { href: "/tools", label: "Free tools", short: "Tools" },
-  { href: site.docsUrl, label: "Docs", short: null },
-  { href: "/case-studies", label: "Case studies", short: null, wideOnly: true },
+  { href: "/#agents", label: "Agents", short: null },
+  { href: "/#how", label: "How it works", short: null, wideOnly: true },
+  { href: "/#integrations", label: "Integrations", short: null, wideOnly: true },
+  { href: "/tools/seo-audit", label: "Free SEO audit", short: "Audit" },
   { href: "/pricing", label: "Pricing", short: "Pricing" },
-  { href: "/agency", label: "Agency", short: null },
+  { href: site.docsUrl, label: "Docs", short: null },
   { href: "/blog", label: "Blog", short: null, wideOnly: true },
 ] as const;
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-edge bg-bg/80 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-panel2 bg-white/90 backdrop-blur">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6">
         <Link href="/" aria-label="Meelu home">
-          <Logo />
+          <Logo size={24} />
         </Link>
         <nav className="flex min-w-0 items-center gap-0.5 sm:gap-4">
           {links.map((link) => (
@@ -38,9 +38,9 @@ export function SiteHeader() {
           </a>
           <a
             href={`${site.appUrl}/signup`}
-            className="ml-1 whitespace-nowrap rounded-lg bg-accent px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-accent-hi sm:px-3.5 sm:text-sm"
+            className="ml-1 whitespace-nowrap rounded-xl bg-accent px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-accent-hi sm:px-3.5 sm:text-sm"
           >
-            Get started
+            Start free
           </a>
         </nav>
       </div>

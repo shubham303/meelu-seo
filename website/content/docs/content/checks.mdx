@@ -1,18 +1,18 @@
 ---
 title: Checks
-description: What Meelu checks on every save, what the deeper checks look for, and how to act on each result.
+description: What Meelu checks on every save, what the checks on the text look for, and how to act on each result.
 ---
 
 Meelu checks your pieces in two ways.
 
 - **Page warnings** run every time a piece is saved. They look at the page fields.
-- **The Checks panel** runs deeper checks on the text when you ask.
+- **The Checks panel** lists what the deeper checks on the text found.
 
-Both only point things out. Nothing is changed until you or the agent change it, and you review every change the agent makes.
+Both only point things out. Nothing is changed until you or Meelu change it, and you review every change Meelu proposes.
 
 ## Page warnings
 
-Meelu runs these every time a piece is saved. You see the count in the **Warnings** column on the Content screen, such as **2 to look at**, and the full list under **Page warnings** in the editor's **Details** panel.
+Meelu runs these every time a piece is saved. You see the count on the piece's card on the Content screen, such as **2 things to look at**, and the full list under **Page warnings** in the editor's **Details** panel.
 
 | Warning | What it means |
 | --- | --- |
@@ -27,23 +27,17 @@ A piece with none of these shows **No warnings**. The warnings go away on their 
 
 ## The Checks panel
 
-Click **Checks** in the editor's top bar to open the panel. The first time, click **Run checks**. After that, the button reads **Run again**. Meelu saves the piece first, then checks the saved text.
+Click **Checks** in the editor's top bar to open the panel. The number on the button is how many results are still open.
 
-<Screenshot
-  src="/docs/screens/content-checks.webp"
-  alt="The Checks panel next to the piece"
-  width={1280}
-  height={1000}
-  caption="The Checks panel next to the piece."
-/>
+At the top, the panel shows one box per check. Each box says **All good**, or how many results are open, such as **3 to look at**. If nothing was flagged, the panel says so.
 
 ### The four checks
 
 | Check | What it looks for |
 | --- | --- |
-| **Readability** | Sentences that run too long, passive voice, and sentences with many long words. It can also add general tips on how readable the text is. |
-| **Similarity** | Wording already on your site. It compares the whole piece with every crawled page, and names a page when the piece is very similar to it (over 60%), with the longest shared passage. It also compares each paragraph with your crawled pages and names the page and the shared words. A close match is marked as a duplicate. |
-| **AI detector** | Text that reads as machine-written. It gives an overall result and flags the passages that score highest. It is right about four times in five, so read flagged text yourself before you change it. |
+| **Reading ease** | Sentences that run too long, passive voice, and sentences with many long words. It can also add general tips on how readable the text is. |
+| **Overlap with your pages** | Wording already on your site. It compares the whole piece with every crawled page, and names a page when the piece is very similar to it (over 60%), with the longest shared passage. It also compares each paragraph with your crawled pages and names the page and the shared words. A close match is marked as a duplicate. |
+| **Reads as AI-written** | Text that reads as machine-written. It gives an overall result and flags the passages that score highest. It is right about four times in five, so read flagged text yourself before you change it. |
 | **Page rules** | Common problems on a web page: no level 2 or 3 headings on a long page, no links to other pages on your site, a very long paragraph, an opening rhetorical question, phrases that sound machine-written (such as "delve" or "game-changer"), and advertising phrases (such as "act now" or "world-class"). |
 
 The headings and internal links rules apply only to pieces of 300 words or more.
@@ -52,27 +46,27 @@ The headings and internal links rules apply only to pieces of 300 words or more.
 
 Each result is a card. It shows:
 
-- the check that found it, such as **Readability**,
+- the check that found it, such as **Reading ease**,
 - a short title, such as **Long sentence, 34 words**,
 - a line that explains why it matters,
 - a suggested replacement in green, when the check has one.
 
 Click a card to jump to the passage in the body. Meelu highlights it.
 
-When there are results from more than one check, chips at the top filter the list: **All** and one chip per check, each with its count.
+When there are results from more than one check, chips filter the list: **All** and one chip per check, each with its count of open results.
 
 ### What each button does
 
 | Button | What it does |
 | --- | --- |
-| **Run checks** / **Run again** | Saves the piece and runs all four checks. Each new run replaces the earlier results of the same check. |
 | **Close** (the X) | Closes the panel. |
 | **Edit** | Jumps to the passage and selects it, so you can fix it yourself. Shows when the result points at a passage. |
-| **Fix with agent** | Asks the agent to fix this one passage. The fix arrives as a proposed change you keep or discard. |
+| **Apply fix** | Shows when the result has a suggested replacement. It puts the suggestion in as a proposed change you keep or discard, and marks the result **Fixed**. |
+| **Fix with Meelu** | Shows when the result has no suggested replacement. Asks Meelu to fix this one passage. The fix arrives as a proposed change you keep or discard. |
 | **Dismiss** | Marks the result as not worth fixing. It stays in the list, faded, marked **Dismissed**. |
 | **Done** | Shows instead of **Dismiss** when the result is about the whole piece, not one passage. Click it once you have dealt with it. It is then marked **Fixed**. |
 
-To fix every open result in one go, open **Agent** and click **Fix all N flagged issues**. See [The editor](/content/the-editor).
+To fix every open result in one go, click **Write with Meelu** and click **Fix all N flagged issues**. See [The editor](/content/the-editor).
 
 ## Meelu suggests, you decide
 

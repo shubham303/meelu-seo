@@ -10,7 +10,6 @@ from src.seo.seo_suggestions.tools import (
 from tests.conftest import signup
 
 URL = "/api/v1/site/seo/suggestions"
-HTML = "<h1>Cannibalisation</h1>"
 
 
 async def setup_site(client, email):
@@ -48,40 +47,38 @@ async def test_suggestions_lifecycle(client, email):
     assert r.status_code == 400
 
     r = await client.post(
-        URL, json={"title": "T", "suggestion": "S", "evidence": "E", "reportId": "rpt_missing0"}
+        URL, json={"title": "T", "suggestion": "S", "evidence": "E", "kind": "rewrite"}
     )
     assert r.status_code == 400
-    assert "No such report" in r.json()["error"]["message"]
 
-    r = await client.post(
-        "/api/v1/reports", json={"desk": "seo", "title": "Split queries", "html": HTML}
-    )
-    report = r.json()["data"]
-
-    plain = await create(client, "Retitle the pricing page", priority="p1")
+    plain = await create(client, "Retitle the pricing page", priority="p1", kind="title")
     assert plain["state"] == "open"
     assert plain["priority"] == "p1"
+    assert plain["kind"] == "title"
     assert plain["urls"] == []
+    assert plain["facts"] == []
+    assert len(plain["fingerprint"]) == 64
     assert "reportId" not in plain
 
     linked = await create(
         client,
         "Pillar page for espresso machines",
+        kind="fix_split",
         urls=["https://example.com/a", "https://example.com/b", "https://example.com/a"],
         keyword="espresso machine",
-        reportId=report["id"],
+        facts=[{"value": "4,100", "label": "impressions split"}, {"value": "3", "label": "pages"}],
     )
     assert linked["urls"] == ["https://example.com/a", "https://example.com/b"]
-    assert linked["reportId"] == report["id"]
+    assert linked["facts"] == [
+        {"value": "4,100", "label": "impressions split"},
+        {"value": "3", "label": "pages"},
+    ]
     assert linked["priority"] == "p2"
 
     r = await client.get(URL)
     assert [row["id"] for row in r.json()["data"]] == [plain["id"], linked["id"]]
-
-    r = await client.get(URL, params={"hasReport": "true"})
+    r = await client.get(URL, params={"kind": "fix_split"})
     assert [row["id"] for row in r.json()["data"]] == [linked["id"]]
-    r = await client.get(URL, params={"hasReport": "false"})
-    assert [row["id"] for row in r.json()["data"]] == [plain["id"]]
     r = await client.get(URL, params={"search": "espresso"})
     assert [row["id"] for row in r.json()["data"]] == [linked["id"]]
 
@@ -111,15 +108,55 @@ async def test_suggestions_lifecycle(client, email):
     r = await client.patch(f"{URL}/{linked['id']}", json={})
     assert r.status_code == 400
 
-    r = await client.delete(f"/api/v1/reports/{report['id']}")
-    assert r.status_code == 200
-    r = await client.get(f"{URL}/{linked['id']}")
-    assert "reportId" not in r.json()["data"]
-
     r = await client.delete(f"{URL}/{linked['id']}")
     assert r.json()["data"] == {"id": linked["id"], "deleted": True}
     r = await client.delete(f"{URL}/{linked['id']}")
     assert r.status_code == 404
+
+
+async def test_duplicates_are_refused_in_any_state(client, email):
+    await setup_site(client, email)
+
+    first = await create(
+        client,
+        "Pillar page for espresso machines",
+        kind="fix_split",
+        keyword="Espresso  Machine",
+        urls=["https://example.com/b/", "https://example.com/a"],
+    )
+    r = await client.patch(
+        f"{URL}/{first['id']}", json={"state": "rejected", "rejectionReason": "Not now."}
+    )
+    assert r.status_code == 200
+
+    r = await client.post(
+        URL,
+        json={
+            "title": "A different title",
+            "suggestion": "S",
+            "evidence": "E",
+            "kind": "fix_split",
+            "keyword": "espresso machine",
+            "urls": ["https://example.com/A", "https://example.com/b"],
+        },
+    )
+    assert r.status_code == 409
+    message = r.json()["error"]["message"]
+    assert first["id"] in message and "rejected" in message
+
+    other = await create(
+        client,
+        "Pillar page for espresso machines",
+        kind="new_page",
+        keyword="espresso machine",
+        urls=["https://example.com/a", "https://example.com/b"],
+    )
+    r = await client.patch(f"{URL}/{other['id']}", json={"kind": "fix_split"})
+    assert r.status_code == 409
+
+    r = await client.patch(f"{URL}/{other['id']}", json={"title": "Renamed"})
+    assert r.status_code == 200
+    assert r.json()["data"]["fingerprint"] == other["fingerprint"]
 
 
 async def test_agent_saves_updates_and_deletes_suggestions(client, email):
@@ -137,6 +174,7 @@ async def test_agent_saves_updates_and_deletes_suggestions(client, email):
     )
     try:
         saved = await save_seo_suggestion(
+            kind="improve_page",
             title="Merge thin tag pages",
             suggestion="Fold the tag pages into the category page.",
             evidence="Tag pages got 0 clicks in 90 days.",
@@ -144,6 +182,18 @@ async def test_agent_saves_updates_and_deletes_suggestions(client, email):
             urls=["https://example.com/tag/x"],
         )
         assert saved.state == "open"
+        assert saved.kind == "improve_page"
+
+        with pytest.raises(HTTPException) as refused:
+            await save_seo_suggestion(
+                kind="improve_page",
+                title="merge thin TAG pages",
+                suggestion="Again.",
+                evidence="Same.",
+                urls=["https://example.com/tag/x/"],
+            )
+        assert refused.value.status_code == 409
+        assert saved.id in refused.value.detail
 
         changed = await update_seo_suggestion(saved.id, state="done", priority="p1")
         assert (changed.state, changed.priority, changed.title) == (

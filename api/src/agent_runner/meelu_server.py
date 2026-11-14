@@ -6,9 +6,8 @@ from datetime import timedelta
 from typing import Any
 
 import httpx
-import mcp.types as types
 from claude_agent_sdk import McpSdkServerConfig
-from mcp import ClientSession
+from mcp import ClientSession, types
 from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import NotificationOptions, Server
 

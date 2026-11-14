@@ -16,7 +16,6 @@ from src.seo.site_search.schemas import (
     GooglePreferredCanonical,
     IndexationSummary,
     NewSitePageIndexStatus,
-    SearchChangesResponse,
     SearchInspectionsIngestRequest,
     SearchInspectionsIngestResponse,
     SearchInspectionTargetsResponse,
@@ -685,19 +684,6 @@ class SiteSearchService:
             total=rollup.total,
             last_day=cov.last_day,
             days=span,
-        )
-
-    async def changes(
-        self, db: AsyncSession, user_id: str, site_id: str, days: float | None = None
-    ) -> SearchChangesResponse:
-        await site_service.get(db, user_id, site_id)
-        cov = await site_search_dailies.coverage(db, site_id)
-        if not cov.last_day:
-            return SearchChangesResponse(up=[], down=[], last_day=None, has_data=False)
-        span = _clamp_days(days if days is not None else 90)
-        result = await site_search_dailies.movers(db, site_id, cov.last_day, span)
-        return SearchChangesResponse(
-            up=result.up, down=result.down, last_day=cov.last_day, days=span, has_data=True
         )
 
 

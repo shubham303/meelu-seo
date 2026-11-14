@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
 
 from src.agent_runner.endpoints import router as agent_runner_router
+from src.agent_schedule.admin.endpoints import router as admin_router
+from src.agent_schedule.endpoints import router as agent_schedule_router
 from src.agent_scope.endpoints import router as agent_scope_router
 from src.analytics.endpoints import router as analytics_router
 from src.auth import session_router
@@ -38,8 +40,6 @@ from src.payments.endpoints import router as payments_router
 from src.profile.endpoints import router as profile_router
 from src.providers.endpoints import router as providers_router
 from src.providers.errors import ProviderError
-from src.reports.endpoints import router as reports_router
-from src.seo.cannibalization.endpoints import router as cannibalization_router
 from src.seo.keyword_clusters.endpoints import router as keyword_clusters_router
 from src.seo.keyword_tracking.endpoints import router as keyword_tracking_router
 from src.seo.search_suggestions.endpoints import router as search_suggestions_router
@@ -57,7 +57,6 @@ from src.sites.endpoints import router as sites_router
 from src.social.endpoints import router as social_router
 from src.stats.endpoints import router as stats_router
 from src.technical_seo.endpoints import router as technical_seo_router
-from src.user_prompts.endpoints import router as user_prompts_router
 
 configure_logging()
 configure_error_reporting()
@@ -108,7 +107,6 @@ for desk in (
     site_search_router,
     site_seo_router,
     backlinks_router,
-    cannibalization_router,
     keyword_clusters_router,
     keyword_tracking_router,
     serp_history_router,
@@ -120,15 +118,15 @@ for desk in (
     content_router,
     analytics_router,
     notes_router,
-    reports_router,
     social_router,
     local_seo_router,
-    user_prompts_router,
     geo_router,
     connected_apps_router,
     google_sync_router,
     agent_scope_router,
     agent_runner_router,
+    agent_schedule_router,
+    admin_router,
     credits_router,
     payments_router,
     providers_router,

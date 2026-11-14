@@ -251,7 +251,6 @@ async def test_overview_without_data(client, email):
         "/api/v1/site/traffic/series",
         "/api/v1/site/traffic/breakdown",
         "/api/v1/site/traffic/pages",
-        "/api/v1/site/traffic/content",
     ):
         r = await client.get(path)
         assert r.status_code == 200, r.text
@@ -445,26 +444,6 @@ async def test_ingest_and_aggregations(client, email):
     assert r.json()["error"]["message"] == (
         "sort: Input should be 'sessions', 'keyEvents', 'revenue' or 'delta'"
     )
-
-    body = (await client.get("/api/v1/site/traffic/content")).json()["data"]
-    assert body["total"] == 2
-    top, other = body["pages"]
-    assert top["pagePath"] == "/pricing"
-    assert top["views"] == 500
-    assert top["users"] == 180
-    assert top["engagementSeconds"] == pytest.approx(2001.0)
-    assert top["keyEvents"] == pytest.approx(5.0)
-    assert top["prevViews"] == 0
-    assert other["pagePath"] == "/blog/beans"
-    assert other["views"] == 50
-
-    body = (await client.get("/api/v1/site/traffic/content", params={"sort": "users"})).json()[
-        "data"
-    ]
-    assert body["pages"][0]["pagePath"] == "/pricing"
-
-    r = await client.get("/api/v1/site/traffic/content", params={"sort": "revenue"})
-    assert r.status_code == 400
 
     body = (await client.get("/api/v1/site/traffic/rows", params={"report": "totals"})).json()[
         "data"

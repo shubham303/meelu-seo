@@ -13,7 +13,7 @@ faq:
   - question: "Is Meelu a Frase alternative?"
     answer: "Yes, for planning, writing and checking pages on your own site, and for AI search checks. Frase has things Meelu does not, such as a hosted CMS and automatic publishing."
   - question: "Does Meelu auto-publish like Frase?"
-    answer: "Not on its own. You copy the finished page to your site, or have Meelu save it as a draft in Webflow, Contentful or WordPress.com for you to publish. In Webflow it can also publish the page live when you ask."
+    answer: "Not on its own. You put the page on your site, or use Export to CMS to save it as a draft in Webflow, Contentful or WordPress.com for you to publish. In Webflow it can also publish the page live when you ask."
   - question: "Which is cheaper?"
     answer: "Frase Starter is $49 a month, or $39 a month billed yearly, for 1 site and 10 articles a month. Meelu costs 0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus AI model calls and keyword data at cost."
 ---
@@ -22,7 +22,7 @@ faq:
 
 Frase is a content platform. It researches a topic, writes the article with an AI agent, scores it for SEO and GEO, and can publish it to WordPress, Webflow, Sanity, Wix or its own hosted CMS. It also tracks AI visibility and audits your pages, from 50 pages a month on Starter to 1,000 on Scale.
 
-Meelu covers much of the same ground from a different starting point. It crawls your site, up to 10,000 pages, and reads your Search Console data, so it can tell you which search to write for and which pages to link from. Then it drafts the page and checks it. Meelu never publishes on its own: you read it, change it and put it on your site, or have the CMS desk save it as a draft in Webflow, Contentful or WordPress.com.
+Meelu covers much of the same ground from a different starting point. It crawls your site, up to 10,000 pages, and reads your Search Console data, so it can tell you which search to write for and which pages to link from. Then it drafts the page and checks it. Meelu never publishes on its own: you read it, change it and put it on your site, or use Export to CMS to save it as a draft in Webflow, Contentful or WordPress.com.
 
 ## Meelu vs Frase at a glance
 

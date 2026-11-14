@@ -25,7 +25,6 @@ class AgentTask(EntityMixin, Base):
     )
     is_global: Mapped[bool] = mapped_column(nullable=False, server_default=text("false"))
     auto_start: Mapped[str | None]
-    prompt_surface: Mapped[str | None]
     status: Mapped[str] = mapped_column(nullable=False, server_default=text("'idle'"))
     done: Mapped[bool] = mapped_column(nullable=False, server_default=text("false"))
     sdk_session_id: Mapped[str | None]

@@ -63,12 +63,6 @@ class LocationRepository:
         )
         return [Location.model_validate(r) for r in rows]
 
-    async def raw_profile(self, db: AsyncSession, location_id: str) -> dict[str, Any]:
-        return (
-            await db.scalar(select(LocalLocation.profile).where(LocalLocation.id == location_id))
-            or {}
-        )
-
     async def create(
         self, db: AsyncSession, user_id: str, site_id: str, values: dict[str, Any]
     ) -> Location:
@@ -403,6 +397,16 @@ class SuggestionRepository:
         )
         return None if row is None else Suggestion.model_validate(row)
 
+    async def get_by_fingerprint(
+        self, db: AsyncSession, site_id: str, fingerprint: str
+    ) -> Suggestion | None:
+        row = await db.scalar(
+            select(LocalSuggestion).where(
+                LocalSuggestion.site_id == site_id, LocalSuggestion.fingerprint == fingerprint
+            )
+        )
+        return None if row is None else Suggestion.model_validate(row)
+
     async def page(
         self,
         db: AsyncSession,
@@ -413,6 +417,8 @@ class SuggestionRepository:
         query = select(LocalSuggestion).where(LocalSuggestion.site_id == site_id)
         if filters.state:
             query = query.where(LocalSuggestion.state == filters.state)
+        if filters.kind:
+            query = query.where(LocalSuggestion.kind == filters.kind)
         if filters.area:
             query = query.where(LocalSuggestion.area == filters.area)
         if filters.location_id:

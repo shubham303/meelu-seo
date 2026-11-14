@@ -321,20 +321,6 @@ class SearchQueryRollup(EntityModel):
     rows: list[SearchQueryRollupRow]
 
 
-class SearchMover(EntityModel):
-    kind: str
-    key: str
-    clicks: int
-    prev_clicks: int
-    position: float | None
-    prev_position: float | None
-
-
-class SearchMovers(EntityModel):
-    up: list[SearchMover]
-    down: list[SearchMover]
-
-
 class SearchSyncResponse(EntityModel):
     keep_null = frozenset({"finishedAt", "error"})
 
@@ -441,14 +427,6 @@ class SearchQueriesResponse(EntityModel):
     total: int
     last_day: str | None
     days: int | None = None
-
-
-class SearchChangesResponse(EntityModel):
-    up: list[SearchMover]
-    down: list[SearchMover]
-    last_day: str | None
-    days: int | None = None
-    has_data: bool
 
 
 class SearchSyncJobsResponse(EntityModel):

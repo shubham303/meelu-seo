@@ -4,11 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.seo.site_traffic.schemas import (
-    ContentSort,
     LandingSort,
     RollupKind,
     TrafficBreakdownResponse,
-    TrafficContentPagesResponse,
     TrafficLandingPagesResponse,
     TrafficOverviewResponse,
     TrafficPropertyResponse,
@@ -92,28 +90,6 @@ async def landing_pages(
         ctx.site_id,
         days=days,
         channel=channel,
-        search=search,
-        sort=sort,
-        limit=limit,
-        offset=offset,
-    )
-
-
-@router.get("/site/traffic/content")
-async def content_pages(
-    days: int | None = Query(None),
-    search: str | None = Query(None),
-    sort: ContentSort | None = Query(None),
-    limit: int | None = Query(None),
-    offset: int | None = Query(None),
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> TrafficContentPagesResponse:
-    return await site_traffic_service.content_pages(
-        db,
-        ctx.user_id,
-        ctx.site_id,
-        days=days,
         search=search,
         sort=sort,
         limit=limit,

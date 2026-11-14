@@ -8,7 +8,6 @@ from src.agent_scope.registry import (
     AGENT_SCOPES,
     DESK_BLURBS,
     LOADABLE_DESKS,
-    WORKSPACE,
     desk_addition,
 )
 from src.agent_scope.schemas import AgentScopeResponse, DeskOffer
@@ -82,7 +81,7 @@ class AgentScopeService:
         ]
 
     def accounts_prompt(self, scope: AgentScope) -> str:
-        if scope.is_global or scope.desk == WORKSPACE:
+        if scope.is_global:
             return ""
         return ACCOUNTS_PROMPT.format(desks=", ".join(ACCOUNT_DESKS))
 

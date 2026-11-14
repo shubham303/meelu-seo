@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.seo.site_search.schemas import (
-    SearchChangesResponse,
     SearchOverviewResponse,
     SearchPageDetailResponse,
     SearchPagesResponse,
@@ -115,15 +114,6 @@ async def series(
     return await site_search_service.series(
         db, ctx.user_id, ctx.site_id, days=_positive(days), pages=_split_pages(pages)
     )
-
-
-@router.get("/site/search-data/changes")
-async def changes(
-    days: float | None = Query(None),
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> SearchChangesResponse:
-    return await site_search_service.changes(db, ctx.user_id, ctx.site_id, _positive(days))
 
 
 @router.get("/site/search-data/sync-jobs")

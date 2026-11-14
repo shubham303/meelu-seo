@@ -71,7 +71,7 @@ export function Logo({
       {withWordmark && (
         <span
           className={cn(
-            "font-[family-name:var(--font-fraunces)] text-lg font-light tracking-tight",
+            "font-display text-xl font-extrabold tracking-tight",
             tones[tone].text,
           )}
         >

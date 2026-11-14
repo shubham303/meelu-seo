@@ -1,4 +1,3 @@
-
 GUIDES: dict[str, str] = {
     "workflow": """\
 ## Analysis workflow
@@ -77,7 +76,7 @@ To see how people phrase a search, get_search_suggestions returns, for each keyw
 
 **This website's ranking history is Search Console.** `site_search_daily` holds its measured position per query, page, device and country every day; a keyword's rank over time is the impression-weighted position of that query, filtered to the market's country. Never fetch results pages to learn where this website ranked. You can **track search demand over time**: track_keyword_volumes records monthly search volume, Google Ads and clickstream, into `seo_volume_history`. Track only the keywords the question needs; it spends vendor credit. Once tracked, answer demand questions (seasonal peaks, rising or falling interest) with SQL over that table rather than tracking again.
 
-**Suggestions wait for the user.** `seo_suggestions` holds one row per SEO suggestion: `suggestion` (what and why), `evidence`, `urls`, `keyword`, `priority` (p0 most urgent to p3), `state` (open, approved, rejected with a `rejection_reason`, done) and `report_id`, the saved report it came from. Save each suggestion there with its evidence, link the report when one was saved, and check the table before suggesting something already open or rejected.
+**Suggestions wait for the user.** `seo_suggestions` holds one row per SEO suggestion: `kind` (new_page, improve_page, fix_split, internal_link, title, other), `suggestion` (what and why), `evidence`, `facts` (two or three key numbers, each a value and a short label), `urls`, `keyword`, `priority` (p0 most urgent to p3), `state` (open, approved, rejected with a `rejection_reason`, done) and `fingerprint`. The fingerprint is the kind, the keyword or title and the pages, so the same suggestion cannot be saved twice in any state; check the table before suggesting something already open, done or rejected.
 """,
     "backlinks": """\
 ## Backlinks desk
@@ -135,7 +134,8 @@ a workspace table and compare groups there.
 - `local_posts`: profile updates published through Meelu. `local_profile_changes`: every
   change to the profile, `source` meelu (approved here) or outside (made on Google, by the
   owner or by Google itself), with `before` and `after`. `local_suggestions`: saved
-  suggestions and their state.
+  suggestions with their `kind` (profile, review, post, other), `facts` and state; the same
+  kind, title and pages cannot be saved twice in any state.
 
 ### Auditing a profile
 Sync first. Then compare the profile with what the website and the user's other records say,

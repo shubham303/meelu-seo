@@ -1,10 +1,11 @@
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.core.database import unit_of_work
-from src.seo.seo_suggestions.constants import SuggestionPriority, SuggestionState
+from src.seo.seo_suggestions.constants import SuggestionKind, SuggestionPriority, SuggestionState
 from src.seo.seo_suggestions.schemas import (
     SuggestionCreateRequest,
     SuggestionDeleted,
+    SuggestionFact,
     SuggestionRecord,
     SuggestionUpdateRequest,
 )
@@ -15,26 +16,29 @@ DESK = "seo"
 
 @tool(writes=True, desk=DESK)
 async def save_seo_suggestion(
+    kind: SuggestionKind,
     title: str,
     suggestion: str,
     evidence: str,
+    facts: list[SuggestionFact] | None = None,
     priority: SuggestionPriority = "p2",
     urls: list[str] | None = None,
     keyword: str | None = None,
-    report_id: str | None = None,
 ) -> SuggestionRecord:
-    """Save one SEO suggestion for the user to approve or reject: what to do and why in
-    `suggestion`, the data it rests on in `evidence`, the pages involved in `urls`. Pass
-    `report_id` when a saved report holds the analysis. Priority p0 (most urgent) to p3."""
+    """Save one SEO suggestion for the user to approve or discard: what to do and why in plain
+    words in `suggestion`, the data it rests on in `evidence`, two to four key numbers in
+    `facts`, the pages in `urls`. Refused when the same kind, keyword or title and pages
+    already exist in any state. Priority p0 (most urgent) to p3."""
     ctx = require_site()
     body = SuggestionCreateRequest(
+        kind=kind,
         title=title,
         suggestion=suggestion,
         evidence=evidence,
+        facts=facts or [],
         priority=priority,
         urls=urls or [],
         keyword=keyword,
-        report_id=report_id,
     )
     async with unit_of_work() as db:
         return await seo_suggestion_service.create(db, ctx.user_id, ctx.site_id, body)
@@ -43,30 +47,32 @@ async def save_seo_suggestion(
 @tool(writes=True, desk=DESK)
 async def update_seo_suggestion(
     suggestion_id: str,
+    kind: SuggestionKind | None = None,
     title: str | None = None,
     suggestion: str | None = None,
     evidence: str | None = None,
+    facts: list[SuggestionFact] | None = None,
     priority: SuggestionPriority | None = None,
     urls: list[str] | None = None,
     keyword: str | None = None,
-    report_id: str | None = None,
     state: SuggestionState | None = None,
     rejection_reason: str | None = None,
 ) -> SuggestionRecord:
     """Change a saved SEO suggestion by id; only the fields passed change, and an empty
-    string clears keyword, report_id or rejection_reason. Set `state` (approved, rejected
-    with a reason, done, open) only when the user says so."""
+    string clears keyword or rejection_reason. Set `state` (approved, rejected with a reason,
+    done, open) only when the user says so."""
     ctx = require_site()
     passed = {
         key: value
         for key, value in {
+            "kind": kind,
             "title": title,
             "suggestion": suggestion,
             "evidence": evidence,
+            "facts": facts,
             "priority": priority,
             "urls": urls,
             "keyword": keyword,
-            "report_id": report_id,
             "state": state,
             "rejection_reason": rejection_reason,
         }.items()

@@ -13,6 +13,7 @@ POLICY = "meelu_agent_select"
 
 READABLE_TABLES = frozenset(
     {
+        "analytics_insights",
         "content_piece_issues",
         "content_pieces",
         "geo_check",
@@ -29,11 +30,11 @@ READABLE_TABLES = frozenset(
         "pillar_page_suggestions",
         "post_media",
         "profile",
-        "reports",
         "seo_keyword_clusters",
         "seo_suggestions",
         "seo_volume_history",
         "site",
+        "site_agent_runs",
         "site_audit_runs",
         "site_backlink_prospects",
         "site_backlinks",

@@ -1,12 +1,12 @@
 import re
 
 import src.agent.tools.core
+import src.analytics.tools
 import src.content.tools
 import src.data_analytics.tools as analytics_tools
 import src.notes.tools
 import src.profile.tools
 import src.providers.web_search.tools
-import src.reports.tools
 import src.site_pages.tools
 import src.technical_seo.tools  # noqa: F401
 from src.agent import server
@@ -113,20 +113,20 @@ def test_loading_the_analytics_desk_adds_the_engine():
     assert "content_create_piece" not in allowed
 
 
-def test_the_analytics_chat_has_the_engine_and_report_writes():
+def test_the_analytics_chat_has_the_engine_and_saves_insights():
     body = agent_scope_service.scope_response("ask-analytics", AGENT_SCOPES["ask-analytics"], SITE)
     allowed = allowed_for({"analytics"}, body.writes)
     assert {"cluster", "forecast", "compare_periods", "run_sql"} <= allowed
-    assert {"save_report", "update_report"} <= allowed
+    assert "save_insight" in allowed
+    assert [w for w in body.writes if not w.endswith("_note")] == ["save_insight"]
+    assert "analytics_insights" in body.system_prompt
     assert body.allow_attachments is False
 
 
-def test_report_writers_get_the_report_tools():
-    for action in ("ask-analytics", "ask-seo", "ask-technical-seo"):
-        body = agent_scope_service.scope_response(action, AGENT_SCOPES[action], SITE)
-        assert {"save_report", "update_report"} <= set(body.writes), action
-    body = agent_scope_service.scope_response("ask-overview", AGENT_SCOPES["ask-overview"], SITE)
-    assert "save_report" not in body.writes
+def test_no_scope_saves_reports():
+    for action, scope in AGENT_SCOPES.items():
+        body = agent_scope_service.scope_response(action, scope, None if scope.is_global else SITE)
+        assert not any("report" in w for w in body.writes), action
 
 
 def test_every_write_in_a_scope_is_a_registered_write():

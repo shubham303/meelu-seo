@@ -2,22 +2,16 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Cable,
-  Coins,
-  Globe,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  type LucideIcon,
-} from "lucide-react";
+import { Globe, LogOut, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/session";
 import { Logo } from "./logo";
-import { useCredits } from "@/lib/use-credits";
+import { useApi } from "@/lib/use-api";
 import { SiteSwitcher } from "./site-switcher";
-import { APP_DESKS, WEBSITE_DESKS, type Desk } from "./desks";
+import { ADMIN_NAV, MAIN_NAV, SETTINGS_NAV, type NavCount, type NavItem } from "./desks";
+import { useSiteSuggestions } from "./suggestions";
+import { useInsights } from "./insights";
 
 const COLLAPSED_KEY = "meelu.sidebar.collapsed";
 
@@ -48,25 +42,44 @@ export function Sidebar() {
     } catch {}
   };
 
-  const website = WEBSITE_DESKS;
-  const appGroup = APP_DESKS;
+  const { suggestions } = useSiteSuggestions();
+  const { data: insights } = useInsights();
+  const { data: admin } = useApi<{ admin: boolean }>("/api/v1/admin/me");
+  const counts: Record<NavCount, number> = {
+    suggestions: suggestions.length,
+    insights: (insights?.data ?? []).filter((i) => i.state === "new").length,
+  };
 
-  const isActive = (item: Desk) =>
+  const isActive = (item: NavItem) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href);
 
   const linkClass = (active: boolean) =>
     cn(
-      "flex items-center gap-2.5 rounded-lg py-2 text-sm transition-colors",
+      "relative flex min-h-10 items-center gap-2.5 rounded-[10px] py-2 text-sm font-medium transition-colors",
       collapsed ? "justify-center px-0" : "px-3",
-      active ? "bg-accent-soft text-accent" : "text-sub hover:text-ink hover:bg-panel2",
+      active ? "bg-accent-soft text-accent-hi" : "text-[#334155] hover:text-ink hover:bg-panel2",
     );
 
-  const navLink = (item: Desk) => {
+  const navLink = (item: NavItem) => {
     const Icon: LucideIcon = item.icon;
+    const count = item.count ? counts[item.count] : 0;
     return (
       <Link key={item.href} href={item.href} title={collapsed ? item.label : undefined} className={linkClass(isActive(item))}>
-        <Icon size={16} className="shrink-0" />
+        <Icon size={18} className="shrink-0" />
         {!collapsed && item.label}
+        {count > 0 &&
+          (collapsed ? (
+            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" aria-hidden />
+          ) : (
+            <span
+              className={cn(
+                "ml-auto rounded-full px-2 text-xs font-semibold",
+                item.count === "suggestions" ? "bg-accent text-white" : "bg-[#e0e7ff] text-[#3730a3]",
+              )}
+            >
+              {count}
+            </span>
+          ))}
       </Link>
     );
   };
@@ -74,7 +87,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "shrink-0 border-r border-edge bg-panel/50 flex flex-col min-h-screen sticky top-0 max-h-screen transition-[width] duration-200",
+        "shrink-0 border-r border-edge bg-panel flex flex-col min-h-screen sticky top-0 max-h-screen transition-[width] duration-200",
         collapsed ? "w-14" : "w-60",
       )}
     >
@@ -89,7 +102,7 @@ export function Sidebar() {
               <Link href="/dashboard">
                 <Logo />
               </Link>
-              <p className="text-[11px] text-faint mt-1">Your AI coworker</p>
+              <p className="text-[11px] text-faint mt-1">Your website&apos;s growth team</p>
             </div>
             <button
               type="button"
@@ -134,28 +147,12 @@ export function Sidebar() {
       )}
 
       <nav className={cn("flex-1 overflow-y-auto space-y-0.5", collapsed ? "p-2" : "p-3")}>
-        {website.length > 0 && (
-          <>
-            {!collapsed && <GroupLabel>Website</GroupLabel>}
-            {website.map(navLink)}
-          </>
-        )}
-
-        <div className={cn(website.length > 0 && (collapsed ? "mt-3 border-t border-edge pt-3" : "pt-4"))}>
-          {!collapsed && <GroupLabel>App</GroupLabel>}
-          {appGroup.map(navLink)}
-        </div>
+        {MAIN_NAV.map(navLink)}
       </nav>
 
       <div className={cn("border-t border-edge space-y-0.5", collapsed ? "p-2" : "p-3")}>
-        <Link
-          href="/dashboard/connections"
-          title={collapsed ? "Connections" : undefined}
-          className={linkClass(pathname.startsWith("/dashboard/connections"))}
-        >
-          <Cable size={16} className="shrink-0" />
-          {!collapsed && "Connections"}
-        </Link>
+        {navLink(SETTINGS_NAV)}
+        {admin?.admin && navLink(ADMIN_NAV)}
         <button
           onClick={async () => {
             await signOut();
@@ -164,39 +161,13 @@ export function Sidebar() {
           title={collapsed ? "Sign out" : undefined}
           className={cn("w-full cursor-pointer", linkClass(false))}
         >
-          <LogOut size={16} className="shrink-0" />
+          <LogOut size={18} className="shrink-0" />
           {!collapsed && "Sign out"}
         </button>
-        <CreditsLink collapsed={collapsed} className={linkClass(pathname.startsWith("/dashboard/credits"))} />
         {session?.user && !collapsed && (
           <p className="px-3 pt-2 text-[11px] text-faint truncate">{session.user.email}</p>
         )}
       </div>
     </aside>
-  );
-}
-
-function CreditsLink({ collapsed, className }: { collapsed: boolean; className: string }) {
-  const { data } = useCredits();
-  if (data && !data.billingEnabled) return null;
-  const amount = data ? `$${data.balanceUsd.toFixed(2)}` : "—";
-  return (
-    <Link href="/dashboard/credits" title={collapsed ? `Credits: ${amount}` : undefined} className={className}>
-      <Coins size={16} className="shrink-0" />
-      {!collapsed && (
-        <span className="flex flex-1 items-center justify-between gap-2">
-          Credits
-          <span className="tabular-nums text-ink">{amount}</span>
-        </span>
-      )}
-    </Link>
-  );
-}
-
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-wider text-faint">
-      {children}
-    </p>
   );
 }

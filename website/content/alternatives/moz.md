@@ -47,7 +47,7 @@ Meelu is for a founder or a small team marketing their own SaaS. It reads your s
 ## Where Meelu is better
 
 - **It explains and suggests.** Meelu tells you what it found and why it matters, so you do not need to read every report.
-- **It writes the page.** The Content desk drafts pages for the searches you can win, with links to your existing pages.
+- **It writes the page.** Meelu drafts pages for the searches you can win, with links to your existing pages.
 - **AI search checks explain the gap**, by showing which points of a question your page answers.
 
 ## Pricing

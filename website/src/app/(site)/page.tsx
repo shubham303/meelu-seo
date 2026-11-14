@@ -1,40 +1,171 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUp,
-  ChartColumn,
-  ChartLine,
-  Check,
-  Database,
-  ChevronDown,
-  ChevronRight,
-  FileText,
-  FileSearch,
-  House,
-  Lightbulb,
-  Link2,
-  MapPin,
-  Megaphone,
-  MessagesSquare,
-  NotebookPen,
-  RotateCcw,
-  Search,
-  Sparkles,
-  TriangleAlert,
-  Wrench,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import Image from "next/image";
 import { signUpUrl } from "@/components/get-started";
-import { HeroShowcase } from "@/components/hero-showcase";
-import { Logo } from "@/components/logo";
+import { AuditForm } from "@/components/home/audit-form";
+import { Integrations } from "@/components/home/integrations";
+import { Story } from "@/components/home/story";
+import { MAX_PAGES } from "@/lib/seo-audit/crawl";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: site.url },
 };
 
-const organizationSchema = {
+type Agent = { name: string; job: string };
+type Desk = { name: string; tone: { bg: string; fg: string }; icon: string; agents: Agent[]; chatOnly?: string };
+
+const desks: Desk[] = [
+  {
+    name: "SEO",
+    tone: { bg: "#eef2ff", fg: "#4338ca" },
+    icon: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-4.3-4.3",
+    agents: [
+      { name: "Striking distance", job: "Searches where you are just off page 1, and the page to improve or write." },
+      { name: "Low click rate titles", job: "Pages that rank well but few people click, with a better title and description." },
+      { name: "Split searches", job: "Two of your pages competing for one search, and which one should lead." },
+      { name: "Fading pages", job: "Pages that slowly lost their Google clicks and need a refresh." },
+      { name: "Competitor gaps", job: "Searches your competitors win and you do not, as new page ideas." },
+    ],
+  },
+  {
+    name: "Technical SEO",
+    tone: { bg: "#fef2f2", fg: "#b91c1c" },
+    icon: "M22 12h-4l-3 9L9 3l-3 9H2",
+    agents: [
+      {
+        name: "Site audit",
+        job: "Reads every page like Google does, on a computer and a phone, and explains what holds each one back.",
+      },
+    ],
+  },
+  {
+    name: "Internal links",
+    tone: { bg: "#f1f5f9", fg: "#334155" },
+    icon: "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+    agents: [
+      { name: "Orphan and buried pages", job: "Pages nothing links to, or buried deep, and where a link to them fits." },
+      { name: "Unlinked mentions", job: "Sentences that already name one of your pages but do not link to it." },
+      { name: "New pages", job: "A link from an established page for every page you just published." },
+      { name: "Links to money pages", job: "Links from your strongest articles to the pages that earn." },
+      { name: "Link cleanup", job: "Off-topic links, over-linked pages and links into dead ends." },
+      { name: "Pillar pages", job: "Topics spread over several pages with no page that ties them together." },
+    ],
+  },
+  {
+    name: "Analytics",
+    tone: { bg: "#ecfdf5", fg: "#047857" },
+    icon: "M3 3v18h18M7 15l4-4 3 3 5-6",
+    agents: [
+      { name: "What changed", job: "Real changes in your traffic, and the most likely reason." },
+      { name: "Funnel watch", job: "Where visitors drop off on the way to signing up, by device and browser." },
+      { name: "Page change impact", job: "Whether a page edit helped or hurt its clicks and signups." },
+      { name: "Social post impact", job: "Whether your X and LinkedIn posts moved visits, searches or signups." },
+      { name: "Channel mix", job: "Which channels grow, shrink or convert best, AI assistants included." },
+      { name: "Tracking check", job: "Search clicks and Analytics visits that do not add up, a sign of broken tracking." },
+      { name: "Patterns", job: "Your weekly and seasonal rhythms, so a normal dip is not chased." },
+      { name: "Topic performance", job: "Which topics bring visitors and which bring customers." },
+    ],
+  },
+  {
+    name: "Backlinks",
+    tone: { bg: "#fffbeb", fg: "#b45309" },
+    icon: "M4 12h16M12 4l8 8-8 8",
+    agents: [
+      { name: "Link opportunities", job: "Sites that link to your competitors and would likely link to you too." },
+    ],
+  },
+  {
+    name: "AI search",
+    tone: { bg: "#f5f3ff", fg: "#6d28d9" },
+    icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+    agents: [
+      {
+        name: "AI answers check",
+        job: "Asks ChatGPT, Claude and Google's AI Overviews what your buyers ask, and explains where you are missing.",
+      },
+    ],
+  },
+  {
+    name: "Local SEO",
+    tone: { bg: "#ecfeff", fg: "#0e7490" },
+    icon: "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z",
+    agents: [
+      { name: "Review replies", job: "A draft reply for every new Google review, posted when you approve it, or on its own only if you switch that on." },
+      { name: "Profile vs website", job: "Business Profile details that do not match your website." },
+    ],
+  },
+  {
+    name: "Content",
+    tone: { bg: "#fdf2f8", fg: "#be185d" },
+    icon: "M4 20h4L19 9l-4-4L4 16z",
+    agents: [],
+    chatOnly:
+      "Writes the pages you choose with you: keyword, outline, draft, title and description. You put it on your site, or use Export to CMS to save it as a draft there.",
+  },
+  {
+    name: "Social",
+    tone: { bg: "#f8fafc", fg: "#0f172a" },
+    icon: "M3 11v2a1 1 0 0 0 1 1h2l5 4V6l-5 4H4a1 1 0 0 0-1 1zM16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14",
+    agents: [],
+    chatOnly: "Drafts X and LinkedIn posts with you and publishes only the text you approved, then tracks how each one did.",
+  },
+];
+
+const agentCount = desks.reduce((n, d) => n + d.agents.length, 0);
+const scheduledDesks = desks.filter((d) => d.agents.length > 0).length;
+
+const marquee: { name: string; icon: string }[] = [
+  { name: "Search Console", icon: "googlesearchconsole" },
+  { name: "Google Analytics", icon: "googleanalytics" },
+  { name: "Business Profile", icon: "googlemaps" },
+  { name: "Webflow", icon: "webflow" },
+  { name: "WordPress.com", icon: "wordpress" },
+  { name: "Contentful", icon: "contentful" },
+  { name: "Gmail", icon: "gmail" },
+  { name: "Resend", icon: "resend" },
+  { name: "Mailchimp", icon: "mailchimp" },
+  { name: "Kit", icon: "kit" },
+  { name: "HubSpot", icon: "hubspot" },
+  { name: "Notion", icon: "notion" },
+  { name: "Google Docs", icon: "googledocs" },
+  { name: "Reddit", icon: "reddit" },
+  { name: "LinkedIn", icon: "linkedin" },
+  { name: "X", icon: "x" },
+  { name: "GitHub", icon: "github" },
+  { name: "Linear", icon: "linear" },
+  { name: "Jira", icon: "jira" },
+  { name: "ChatGPT", icon: "openai" },
+  { name: "Claude", icon: "claude" },
+];
+
+const faqs = [
+  {
+    q: "Do I need to know SEO?",
+    a: "No. Meelu explains every suggestion in plain words, with the numbers behind it. If something is unclear, ask the chat.",
+  },
+  {
+    q: "Will Meelu change my website?",
+    a: "No. Meelu suggests; you decide. It can save drafts in your CMS or your email, but it publishes, posts or sends only what you approved, exactly as you approved it. The one exception is yours to turn on: automatic replies to Google reviews.",
+  },
+  {
+    q: "What if I don’t use Search Console or Analytics?",
+    a: "Site health, internal links and AI search work from your website alone, and backlinks from the competitors you add. Connecting Search Console turns on the search suggestions, and Analytics adds the traffic and signup insights.",
+  },
+  {
+    q: "How often do the agents run?",
+    a: "Each agent has its own schedule, from every day to once a month, set for what it checks. You choose which desks are on for each site, and their agents run by themselves.",
+  },
+  {
+    q: "Can I use my own AI key?",
+    a: "Yes. Add your own Anthropic or OpenRouter key in Settings and your agents and chat run on your own account.",
+  },
+  {
+    q: "Is the SEO audit really free?",
+    a: `Yes. Type your address above and Meelu reads up to ${MAX_PAGES} pages and shows every problem it found, with how to fix each one. No sign-up, nothing hidden.`,
+  },
+];
+
+const schema = {
   "@context": "https://schema.org",
   "@graph": [
     {
@@ -42,12 +173,7 @@ const organizationSchema = {
       "@id": `${site.url}/#organization`,
       name: site.name,
       url: site.url,
-      logo: {
-        "@type": "ImageObject",
-        url: `${site.url}/meelu-logo.png`,
-        width: 558,
-        height: 144,
-      },
+      logo: { "@type": "ImageObject", url: `${site.url}/meelu-logo.png`, width: 558, height: 144 },
       image: `${site.url}/meelu-mark.png`,
       email: site.email,
       sameAs: [site.twitter],
@@ -61,601 +187,342 @@ const organizationSchema = {
       description: site.description,
       publisher: { "@id": `${site.url}/#organization` },
     },
+    {
+      "@type": "FAQPage",
+      mainEntity: faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
   ],
 };
 
-const deskNav: { label: string; icon: LucideIcon; active?: boolean }[] = [
-  { label: "Overview", icon: House, active: true },
-  { label: "Technical SEO", icon: Wrench },
-  { label: "SEO", icon: Search },
-  { label: "Backlinks", icon: Link2 },
-  { label: "Social", icon: Megaphone },
-  { label: "Local SEO", icon: MapPin },
-  { label: "GEO", icon: Sparkles },
-  { label: "Content", icon: FileText },
-  { label: "Analytics", icon: ChartColumn },
-  { label: "Reports", icon: ChartLine },
-  { label: "Notes", icon: NotebookPen },
-];
-
-const metrics = [
-  { label: "Clicks", value: "12.4K", change: "+16%", good: true },
-  { label: "Impressions", value: "320.8K", change: "+22%", good: true },
-  { label: "Avg. position", value: "24.6", change: "−3.1", good: false },
-  { label: "Pages crawled", value: "1,248", change: "+4%", good: true },
-];
-
-const opportunities: { label: string; icon: LucideIcon; tone: string }[] = [
-  { label: "8 queries close to page one", icon: Search, tone: "text-accent bg-accent-soft" },
-  { label: "3 technical issues to fix", icon: TriangleAlert, tone: "text-warn bg-warn/10" },
-  { label: "5 content ideas", icon: Lightbulb, tone: "text-good bg-good/10" },
-];
-
-const features: { title: string; body: string; icon: LucideIcon }[] = [
-  {
-    title: "AI agent (chat)",
-    body: "Ask questions about your website, get insights from your data and turn ideas into action you approve.",
-    icon: MessagesSquare,
-  },
-  {
-    title: "SEO",
-    body: "Find keyword opportunities, see who outranks you and fix the technical issues a crawl finds.",
-    icon: Search,
-  },
-  {
-    title: "AI search visibility",
-    body: "See how your website shows up in ChatGPT, Claude and Google's AI Overview, and who they cite instead.",
-    icon: Sparkles,
-  },
-  {
-    title: "Content",
-    body: "Research, plan and write pages for your own site, based on your pages and your search data.",
-    icon: FileText,
-  },
-  {
-    title: "Website analytics",
-    body: "Explore your Search Console and GA4 data, find trends and see what each change did.",
-    icon: ChartColumn,
-  },
-];
-
-type Brand = { name: string; color: string };
-
-const stack: { title: string; examples: string; items: Brand[] }[] = [
-  {
-    title: "CMS",
-    examples: "Webflow, WordPress.com, Contentful",
-    items: [
-      { name: "Webflow", color: "#146EF5" },
-      { name: "WordPress.com", color: "#3858E9" },
-      { name: "Contentful", color: "#2478CC" },
-    ],
-  },
-  {
-    title: "Email",
-    examples: "Gmail, Outlook, Mailchimp, Kit, Resend",
-    items: [
-      { name: "Gmail", color: "#EA4335" },
-      { name: "Mailchimp", color: "#B8860B" },
-      { name: "Resend", color: "#1f2d3d" },
-    ],
-  },
-  {
-    title: "Social",
-    examples: "X, LinkedIn, Reddit",
-    items: [
-      { name: "X", color: "#14171A" },
-      { name: "LinkedIn", color: "#0A66C2" },
-      { name: "Reddit", color: "#FF4500" },
-    ],
-  },
-];
-
-const steps = [
-  {
-    title: "Add your website",
-    body: "Meelu crawls it and connects your Search Console and GA4.",
-  },
-  {
-    title: "Find opportunities",
-    body: "Meelu reads your pages and data to find what needs attention.",
-  },
-  {
-    title: "Decide what to do",
-    body: "Each suggestion shows its evidence. You approve, edit or reject it.",
-  },
-  {
-    title: "Measure the impact",
-    body: "Meelu compares your data before and after each change and pulls out what worked.",
-  },
-];
-
-const differences = [
-  "Built to grow a website, not to chat",
-  "Works with your real pages and search data",
-  "Every suggestion shows the evidence behind it",
-  "Nothing changes on your site unless you approve it",
-];
-
-const agentSteps: { label: string; icon: LucideIcon }[] = [
-  { label: "Compared Search Console clicks, last 28 days vs the 28 before", icon: Database },
-  { label: "Read the 3 pages that lost the most", icon: FileSearch },
-  { label: "Checked what changed on each page since the last crawl", icon: ChartLine },
-];
-
-const lostPages = [
-  { page: "/pricing", change: "−412", why: "Title changed on Oct 2" },
-  { page: "/blog/invoice-template", change: "−268", why: "Moved from position 4 to 9" },
-  { page: "/features/reports", change: "−131", why: "Internal links removed" },
-];
-
-function trafficPath(points: number[], width: number, height: number, scale?: number) {
-  const step = width / (points.length - 1);
-  const max = scale ?? Math.max(...points);
-  const coords = points.map((p, i) => [i * step, height - (p / max) * height * 0.9]);
-  const line = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  return { line, area: `${line} L${width},${height} L0,${height} Z` };
+function Eyebrow({ children, className = "text-accent" }: { children: React.ReactNode; className?: string }) {
+  return <div className={`mb-2.5 text-[13px] font-bold uppercase tracking-[.08em] ${className}`}>{children}</div>;
 }
 
-const traffic = trafficPath(
-  [4.2, 3.6, 5.1, 4.4, 6.8, 7.9, 6.9, 8.3, 7.6, 10.4, 9.1, 11.8, 12.6, 11.2, 13.9, 15.2],
-  300,
-  110,
-);
-
-function BrandTile({ brand }: { brand: Brand }) {
-  return (
-    <span
-      title={brand.name}
-      className="grid size-12 place-items-center rounded-xl border border-edge bg-panel shadow-[0_6px_14px_-10px_rgba(31,45,61,0.4)]"
-    >
-      <span
-        aria-hidden
-        className="grid size-7 place-items-center rounded-md text-sm font-semibold text-white"
-        style={{ background: brand.color }}
-      >
-        {brand.name[0]}
-      </span>
-      <span className="sr-only">{brand.name}</span>
-    </span>
-  );
-}
-
-const linkedPosts = [
-  { page: "/blog/invoice-template", before: 412, after: 588 },
-  { page: "/blog/late-payment-email", before: 266, after: 371 },
-  { page: "/blog/net-30-terms", before: 198, after: 247 },
-];
-
-const impactSteps = [
-  "Found the 12 posts that got new internal links on Sep 14",
-  "Compared their clicks with 30 posts that got none",
-  "Ran a significance test on the difference",
-];
-
-const linked = trafficPath([30, 32, 29, 33, 31, 30, 34, 38, 41, 40, 44, 46, 45, 49], 260, 90);
-const unlinked = trafficPath([22, 21, 23, 22, 21, 23, 22, 22, 23, 22, 23, 22, 23, 23], 260, 90, 49);
-
-function ChatPreview() {
+function DeskIcon({ desk }: { desk: Desk }) {
   return (
     <div
-      aria-hidden
-      className="overflow-hidden rounded-2xl border border-edge bg-panel shadow-[0_32px_64px_-36px_rgba(31,45,61,0.45)]"
+      className="flex size-11 flex-none items-center justify-center rounded-xl"
+      style={{ background: desk.tone.bg, color: desk.tone.fg }}
     >
-      <div className="flex items-center gap-1.5 border-b border-edge bg-panel2/60 px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="size-2.5 rounded-full bg-[#febc2e]" />
-        <span className="size-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-3 flex items-center gap-1.5 text-[11px] font-medium text-ink">
-          <MessagesSquare size={12} className="text-accent" /> Ask Meelu · Analytics
-        </span>
-      </div>
-      <div className="flex flex-col gap-3 p-4">
-        <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-xs text-panel">
-          Did the internal links I added to the blog in September help?
-        </p>
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {impactSteps.map((step) => (
-            <span key={step} className="flex items-center gap-1 text-[10px] text-sub">
-              <Check size={11} className="shrink-0 text-good" />
-              {step}
-            </span>
-          ))}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[1.25fr_1fr]">
-          <div className="rounded-xl border border-edge bg-bg p-3">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium text-ink">Weekly clicks</p>
-              <span className="flex gap-2.5 text-[9px] text-sub">
-                <span className="flex items-center gap-1">
-                  <span className="h-0.5 w-3 rounded bg-accent" /> Linked posts
-                </span>
-                <span className="flex items-center gap-1">
-                  <span className="h-0.5 w-3 rounded bg-faint" /> Other posts
-                </span>
-              </span>
-            </div>
-            <svg viewBox="0 0 260 90" className="mt-2 h-24 w-full" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="linked-fill" x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.2" />
-                  <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <line x1="120" x2="120" y1="0" y2="90" stroke="var(--color-edge2)" strokeDasharray="3 3" />
-              <path d={linked.area} fill="url(#linked-fill)" />
-              <path d={linked.line} fill="none" stroke="var(--color-accent)" strokeWidth="2" />
-              <path d={unlinked.line} fill="none" stroke="var(--color-faint)" strokeWidth="1.5" strokeDasharray="4 3" />
-            </svg>
-            <div className="mt-1 flex justify-between text-[9px] text-faint">
-              <span>Aug</span>
-              <span className="text-sub">Links added</span>
-              <span>Oct</span>
-            </div>
-          </div>
-          <div className="rounded-xl border border-edge bg-bg p-3">
-            <p className="text-[11px] font-medium text-ink">Clicks, 28 days before → after</p>
-            <div className="mt-2 flex flex-col gap-1.5 text-[10px]">
-              {linkedPosts.map((row) => (
-                <div key={row.page} className="flex items-center justify-between gap-2">
-                  <span className="truncate font-mono text-sub">{row.page}</span>
-                  <span className="shrink-0 text-ink">
-                    {row.before} → <span className="font-semibold text-good">{row.after}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 flex items-baseline gap-2 border-t border-edge pt-2">
-              <span className="font-display text-xl font-semibold text-good">+31%</span>
-              <span className="text-[10px] text-sub">vs +2% for other posts</span>
-            </div>
-          </div>
-        </div>
-        <p className="text-xs text-ink text-pretty">
-          Yes. The 12 linked posts gained 31% more clicks, while posts without new links stayed flat. The gap is
-          unlikely to be chance (p = 0.01).
-        </p>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2">
-          <span className="flex items-center gap-1.5 text-[11px] text-ink">
-            <Lightbulb size={12} className="text-accent" /> Suggestion: link 8 similar posts the same way
-          </span>
-          <span className="flex gap-1.5 text-[10px]">
-            <span className="rounded-md bg-ink px-2.5 py-1 font-medium text-panel">Approve</span>
-            <span className="rounded-md border border-edge2 bg-panel px-2.5 py-1 text-ink">Edit</span>
-            <span className="rounded-md border border-edge2 bg-panel px-2.5 py-1 text-ink">Reject</span>
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function DashboardPreview() {
-  return (
-    <div
-      aria-hidden
-      className="overflow-hidden rounded-2xl border border-edge bg-panel shadow-[0_32px_64px_-36px_rgba(31,45,61,0.45)]"
-    >
-      <div className="flex items-center gap-1.5 border-b border-edge bg-panel2/60 px-4 py-2.5">
-        <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="size-2.5 rounded-full bg-[#febc2e]" />
-        <span className="size-2.5 rounded-full bg-[#28c840]" />
-      </div>
-      <div className="flex">
-        <div className="hidden w-36 shrink-0 border-r border-edge p-3 sm:block">
-          <Logo size={16} className="px-2 pb-3" />
-          {deskNav.map((desk) => (
-            <div
-              key={desk.label}
-              className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px] ${desk.active ? "bg-accent-soft font-medium text-accent" : "text-sub"}`}
-            >
-              <desk.icon size={12} />
-              {desk.label}
-            </div>
-          ))}
-        </div>
-        <div className="min-w-0 flex-1 p-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-base font-semibold text-ink">Overview</p>
-              <p className="text-[11px] text-sub">What changed on your website this week.</p>
-            </div>
-            <span className="flex items-center gap-1 rounded-md border border-edge bg-bg px-2 py-1 text-[10px] text-sub">
-              yoursite.com <ChevronDown size={10} />
-            </span>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {metrics.map((metric) => (
-              <div key={metric.label} className="rounded-lg border border-edge bg-bg px-2.5 py-2">
-                <p className="text-[10px] text-sub">{metric.label}</p>
-                <p className="mt-0.5 flex items-baseline gap-1.5 text-sm font-semibold text-ink">
-                  {metric.value}
-                  <span
-                    className={`rounded px-1 text-[9px] font-medium ${metric.good ? "bg-good/10 text-good" : "bg-bad/10 text-bad"}`}
-                  >
-                    {metric.change}
-                  </span>
-                </p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 grid gap-2 lg:grid-cols-[1.4fr_1fr]">
-            <div className="rounded-lg border border-edge bg-bg p-2.5">
-              <p className="text-[11px] font-medium text-ink">Clicks from Google</p>
-              <svg viewBox="0 0 300 110" className="mt-2 h-24 w-full" preserveAspectRatio="none">
-                <defs>
-                  <linearGradient id="traffic-fill" x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.22" />
-                    <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                {[0.25, 0.5, 0.75].map((y) => (
-                  <line key={y} x1="0" x2="300" y1={110 * y} y2={110 * y} stroke="var(--color-edge)" />
-                ))}
-                <path d={traffic.area} fill="url(#traffic-fill)" />
-                <path d={traffic.line} fill="none" stroke="var(--color-accent)" strokeWidth="2" />
-              </svg>
-              <div className="mt-1 flex justify-between text-[9px] text-faint">
-                <span>Jun</span>
-                <span>Jul</span>
-                <span>Aug</span>
-                <span>Sep</span>
-                <span>Oct</span>
-              </div>
-            </div>
-            <div className="rounded-lg border border-edge bg-bg p-2.5">
-              <p className="text-[11px] font-medium text-ink">Top opportunities</p>
-              <div className="mt-2 flex flex-col gap-1.5">
-                {opportunities.map((item) => (
-                  <div
-                    key={item.label}
-                    className="flex items-center gap-2 rounded-md border border-edge bg-panel px-2 py-1.5"
-                  >
-                    <span className={`grid size-5 shrink-0 place-items-center rounded ${item.tone}`}>
-                      <item.icon size={11} />
-                    </span>
-                    <span className="min-w-0 flex-1 text-[10px] text-ink">{item.label}</span>
-                    <ChevronRight size={10} className="text-faint" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AgentPreview() {
-  return (
-    <div
-      aria-hidden
-      className="overflow-hidden rounded-2xl border border-edge bg-panel shadow-[0_32px_64px_-36px_rgba(31,45,61,0.45)]"
-    >
-      <div className="flex items-center justify-between border-b border-edge bg-panel2/60 px-5 py-3">
-        <span className="flex items-center gap-2 text-sm font-medium text-ink">
-          <MessagesSquare size={15} className="text-accent" /> Ask Meelu
-        </span>
-        <span className="text-xs text-faint">Analytics desk</span>
-      </div>
-      <div className="flex flex-col gap-4 p-5">
-        <p className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-ink px-4 py-2.5 text-sm text-panel">
-          Which pages lost clicks this month, and why?
-        </p>
-        <div className="flex flex-col gap-1.5">
-          {agentSteps.map((step) => (
-            <p key={step.label} className="flex items-center gap-2 text-xs text-sub">
-              <span className="grid size-5 shrink-0 place-items-center rounded bg-accent-soft text-accent">
-                <step.icon size={11} />
-              </span>
-              {step.label}
-              <Check size={12} className="ml-auto shrink-0 text-good" />
-            </p>
-          ))}
-        </div>
-        <div className="rounded-xl border border-edge bg-bg p-4">
-          <p className="text-sm text-ink">Three pages account for most of the drop:</p>
-          <div className="mt-3 divide-y divide-edge rounded-lg border border-edge bg-panel text-xs">
-            {lostPages.map((row) => (
-              <div key={row.page} className="grid grid-cols-[1.3fr_auto_1.4fr] items-center gap-3 px-3 py-2">
-                <span className="truncate font-mono text-ink">{row.page}</span>
-                <span className="font-medium text-bad">{row.change}</span>
-                <span className="text-sub">{row.why}</span>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-ink">
-            Suggestion: put back the old title on /pricing. It ranked for &ldquo;invoice software pricing&rdquo; before
-            the change.
-          </p>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-            <span className="rounded-md bg-ink py-2 text-center font-medium text-panel">Approve</span>
-            <span className="rounded-md border border-edge2 py-2 text-center text-ink">Edit</span>
-            <span className="rounded-md border border-edge2 py-2 text-center text-ink">Reject</span>
-          </div>
-        </div>
-      </div>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d={desk.icon} />
+      </svg>
     </div>
   );
 }
 
 export default function Home() {
   return (
-    <div className="overflow-hidden">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-      />
+    <div className="overflow-hidden bg-white text-ink">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
-      <section className="relative">
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background: "radial-gradient(60% 55% at 50% 0%, var(--color-accent-soft), transparent 72%)",
-          }}
-        />
-        <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1fr_1.2fr] lg:gap-16">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
-              <Sparkles size={13} /> AI marketing workspace
+      <section style={{ background: "radial-gradient(1200px 500px at 70% 0%, #eef2ff, #fff 70%)" }}>
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 pb-20 pt-14 sm:px-6 sm:pt-[72px]">
+          <div className="min-w-0 flex-[1_1_480px]">
+            <span className="mb-5 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-[3px] text-[13px] font-semibold text-accent-hi">
+              <span className="st-pulse size-2 rounded-full bg-accent" />
+              Free SEO audit · no sign-up
             </span>
-            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-ink text-balance sm:text-5xl lg:text-[3.6rem]">
-              Grow your website with an <span className="text-accent">AI marketing</span> partner.
+            <h1 className="mb-5 font-display text-[44px] font-extrabold leading-[1.04] tracking-[-0.02em] sm:text-[58px]">
+              Your website&rsquo;s <span className="text-accent">growth team.</span>
             </h1>
-            <p className="mt-6 max-w-lg text-base text-sub text-pretty sm:text-lg">
-              Meelu reads your website and your search data, finds what is worth doing next and shows you the
-              evidence. You decide what to act on.
+            <p className="mb-7 max-w-[540px] text-lg text-sub sm:text-[19px]">
+              Meelu&rsquo;s agents check your site, your Google data and your competitors every few days. Then they
+              tell you, in plain words, what to fix, what to write and who to ask for a link. You decide. Nothing
+              changes without you.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <a
-                href={signUpUrl}
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-accent px-6 text-base font-medium text-white transition-colors hover:bg-accent-hi"
-              >
-                Get started with Meelu <ArrowRight size={18} />
-              </a>
-              <span className="inline-flex items-center gap-1.5 text-sm text-sub">
-                <Check size={15} className="text-accent" /> Runs in your browser. Nothing to install.
-              </span>
-            </div>
-            <p className="mt-4 text-xs text-faint">
-              Your first website is free for one day.{" "}
-              <Link
-                href="/pricing"
-                className="text-sub underline decoration-edge underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"
-              >
-                See pricing
-              </Link>
+            <AuditForm inputId="audit-url-hero" />
+            <p className="mt-3 text-sm text-faint">
+              No sign-up needed. Meelu reads up to {MAX_PAGES} pages and shows your score in about a minute.{" "}
+              <a href={signUpUrl} className="font-semibold text-accent-hi hover:text-[#312e81]">
+                Or sign in with Google
+              </a>{" "}
+              to set up the full team.
             </p>
           </div>
-          <HeroShowcase
-            slides={[
-              { label: "Dashboard", content: <DashboardPreview /> },
-              { label: "Ask Meelu", content: <ChatPreview /> },
-            ]}
-          />
+          <div className="flex min-w-0 flex-[1_1_460px] justify-center">
+            <Story />
+          </div>
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
-        <div className="text-center">
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-ink text-balance sm:text-4xl">
-            Everything you need to grow your website.
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sub text-pretty">
-            One workspace to improve your search visibility, write better content and track what works.
-          </p>
-        </div>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {features.map((feature) => (
-            <div
-              key={feature.title}
-              className="rounded-2xl border border-edge bg-panel p-6 shadow-[0_12px_28px_-24px_rgba(31,45,61,0.45)]"
-            >
-              <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
-                <feature.icon size={22} />
+      <section className="overflow-hidden border-y border-panel2 py-[22px]" aria-label="Works with">
+        <div className="st-marquee items-center text-base font-semibold text-sub">
+          {[0, 1].map((copy) =>
+            marquee.map((brand) => (
+              <span
+                key={`${copy}-${brand.name}`}
+                aria-hidden={copy === 1}
+                className={`inline-flex items-center gap-2.5 whitespace-nowrap opacity-75 grayscale transition hover:opacity-100 hover:grayscale-0 ${copy === 1 ? "st-marquee-copy" : ""}`}
+              >
+                <Image src={`/brand/${brand.icon}.svg`} alt="" width={22} height={22} />
+                {brand.name}
               </span>
-              <h3 className="mt-4 text-lg font-semibold text-ink">{feature.title}</h3>
-              <p className="mt-1.5 text-sm text-sub text-pretty">{feature.body}</p>
-            </div>
-          ))}
+            )),
+          )}
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
-        <div className="grid items-center gap-8 rounded-3xl border border-edge bg-panel2/70 px-6 py-8 sm:px-10 lg:grid-cols-[1fr_2.4fr]">
-          <div className="lg:border-r lg:border-edge2 lg:pr-8">
-            <h2 className="font-display text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
-              Connect your marketing stack.
+      <section id="how" className="scroll-mt-16 py-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="mx-auto mb-12 max-w-[680px] text-center">
+            <Eyebrow>How it works</Eyebrow>
+            <h2 className="mb-3 font-display text-[34px] font-bold tracking-[-0.02em] sm:text-[42px]">
+              Set it up once. Then just decide.
             </h2>
-            <p className="mt-2 text-sm text-sub text-pretty">
-              Bring your CMS, email and social accounts into Meelu. It saves drafts there and posts only what you approve.
+            <p className="text-lg text-sub">No crawls to start, no reports to read, no buttons to remember.</p>
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
+            <div className="rounded-[20px] border border-edge bg-white p-[26px]">
+              <div className="mb-3.5 font-display text-[15px] font-extrabold text-accent">01</div>
+              <h3 className="mb-2 font-display text-[22px] font-bold">Add your website</h3>
+              <p className="mb-[18px] text-sub">
+                Sign in with Google, type your address, connect Search Console and Analytics if you have them.
+              </p>
+              <div className="flex items-center justify-between rounded-xl border border-edge bg-bg px-3.5 py-3 font-semibold">
+                yourcompany.com
+                <span className="rounded-full bg-accent px-3 py-[3px] text-[13px] text-white">Continue</span>
+              </div>
+            </div>
+            <div className="rounded-[20px] border border-edge bg-white p-[26px]">
+              <div className="mb-3.5 font-display text-[15px] font-extrabold text-accent">02</div>
+              <h3 className="mb-2 font-display text-[22px] font-bold">Agents work on a schedule</h3>
+              <p className="mb-[18px] text-sub">
+                Each one re-reads your site, your Google data and your competitors every few days, and only speaks up
+                when it finds something new.
+              </p>
+              <div className="flex flex-col gap-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-[#10b981]" />
+                  Site audit · done 2h ago
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="st-pulse size-2 rounded-full bg-accent" />
+                  Link opportunities · working…
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-edge2" />
+                  AI answers check · in 3 days
+                </div>
+              </div>
+            </div>
+            <div className="rounded-[20px] border border-edge bg-white p-[26px]">
+              <div className="mb-3.5 font-display text-[15px] font-extrabold text-accent">03</div>
+              <h3 className="mb-2 font-display text-[22px] font-bold">You decide what makes sense</h3>
+              <p className="mb-[18px] text-sub">
+                Every suggestion says why it matters and shows the numbers. Meelu never changes your site on its own.
+              </p>
+              <div className="flex gap-2">
+                <span className="inline-flex min-h-[38px] items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white">
+                  Fix now
+                </span>
+                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-edge2 px-4 text-sm font-semibold">
+                  Discard
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="agents" className="scroll-mt-16 bg-bg py-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-[640px]">
+              <Eyebrow>Your agents</Eyebrow>
+              <h2 className="mb-3 font-display text-[34px] font-bold tracking-[-0.02em] sm:text-[42px]">
+                {agentCount} specialists. One inbox.
+              </h2>
+              <p className="text-lg text-sub">
+                They sit on {scheduledDesks} desks. Turn on the desks you need and their agents run by themselves.
+                Everything they find lands in the same place, in the same plain words.
+              </p>
+            </div>
+            <a
+              href={signUpUrl}
+              className="inline-flex min-h-12 items-center rounded-xl border border-edge2 bg-white px-[22px] font-semibold text-ink hover:bg-panel2"
+            >
+              Meet them on your site
+            </a>
+          </div>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(340px,100%),1fr))] gap-4">
+            {desks.map((desk) => (
+              <div
+                key={desk.name}
+                className="flex flex-col gap-3 rounded-[20px] border border-edge bg-white p-[22px] transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(79,70,229,0.12)] motion-reduce:hover:translate-y-0"
+              >
+                <div className="flex items-center gap-3">
+                  <DeskIcon desk={desk} />
+                  <div>
+                    <h3 className="font-display text-[19px] font-bold">{desk.name}</h3>
+                    <div className="text-[13px] text-faint">
+                      {desk.agents.length > 0
+                        ? `${desk.agents.length} agent${desk.agents.length === 1 ? "" : "s"} on a schedule`
+                        : "In chat, when you ask"}
+                    </div>
+                  </div>
+                </div>
+                {desk.chatOnly ? (
+                  <p className="text-[15px] text-sub">{desk.chatOnly}</p>
+                ) : (
+                  <ul className="flex flex-col gap-2.5">
+                    {desk.agents.map((agent) => (
+                      <li key={agent.name} className="text-[15px]">
+                        <b className="font-semibold text-ink">{agent.name}</b>
+                        <span className="text-sub"> — {agent.job}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-24">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-14 px-4 sm:px-6">
+          <div className="min-w-0 flex-[1_1_420px]">
+            <Eyebrow>Meelu suggests, you decide</Eyebrow>
+            <h2 className="mb-3.5 font-display text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">
+              Every suggestion comes with its proof.
+            </h2>
+            <p className="mb-[18px] text-lg text-sub">
+              You don&rsquo;t need to know what a canonical tag is. Meelu tells you what&rsquo;s wrong, what it&rsquo;s
+              costing you and what happens if you say yes.
+            </p>
+            <div className="flex flex-col gap-2.5 text-base">
+              <span>✓ Plain words, no SEO jargon</span>
+              <span>✓ The numbers behind it, from your own Google data</span>
+              <span>✓ Nothing changes on your site until you approve</span>
+            </div>
+          </div>
+          <div className="min-w-0 flex-[1_1_440px]">
+            <div className="rounded-[20px] border border-edge bg-white p-6 shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
+              <div className="mb-2.5 flex gap-2">
+                <span className="rounded-full bg-[#ecfdf5] px-3 py-[3px] text-[13px] font-semibold text-good">
+                  Improve a page
+                </span>
+                <span className="rounded-full bg-[#fef2f2] px-3 py-[3px] text-[13px] font-semibold text-bad">
+                  High impact
+                </span>
+              </div>
+              <h3 className="mb-1.5 font-display text-[21px] font-bold">Rewrite the Google title of /blog/email-templates</h3>
+              <p className="mb-4 text-sub">
+                It ranks 4th, which usually gets about 6% of clicks. Yours gets 0.6%, because the title says nothing
+                about what&rsquo;s inside.
+              </p>
+              <div className="mb-4 grid grid-cols-3 gap-2">
+                {[
+                  ["8,900", "views / month"],
+                  ["0.6%", "click rate"],
+                  ["#4", "position"],
+                ].map(([value, label]) => (
+                  <div key={label} className="rounded-xl border border-edge bg-bg p-2.5">
+                    <div className="font-bold">{value}</div>
+                    <div className="text-xs text-faint">{label}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <span className="inline-flex min-h-[42px] items-center rounded-xl bg-accent px-5 font-semibold text-white">
+                  Fix now
+                </span>
+                <span className="inline-flex min-h-[42px] items-center rounded-xl border border-edge2 px-5 font-semibold">
+                  Discard
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-[#13112e] py-24 text-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-14 px-4 sm:px-6">
+          <div className="order-2 min-w-0 flex-[1_1_440px]">
+            <Eyebrow className="text-[#a5b4fc]">Ask anything</Eyebrow>
+            <h2 className="mb-3.5 font-display text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">
+              Need something specific? Just ask.
+            </h2>
+            <p className="text-lg text-[#c7d2fe]">
+              The chat knows your site, your Google data and everything your agents found. Ask a question, plan a page
+              or check a competitor.
             </p>
           </div>
-          <div className="grid gap-8 sm:grid-cols-3">
-            {stack.map((group) => (
-              <div key={group.title} className="flex flex-col items-center text-center">
-                <div className="flex gap-2">
-                  {group.items.map((brand) => (
-                    <BrandTile key={brand.name} brand={brand} />
-                  ))}
+          <div className="order-1 min-w-0 flex-[1_1_460px]">
+            <div className="flex flex-col gap-3.5 rounded-[20px] border border-white/[.12] bg-white/[.06] p-[22px]">
+              <div className="self-end rounded-[16px_16px_4px_16px] bg-accent px-4 py-2.5 text-[15px]">
+                Why did signups drop last week?
+              </div>
+              <div className="flex gap-2.5">
+                <div className="flex size-[30px] flex-none items-center justify-center rounded-[9px] bg-[#6366f1] font-display text-[15px] font-extrabold">
+                  m
                 </div>
-                <p className="mt-3 text-sm font-semibold text-ink">{group.title}</p>
-                <p className="text-xs text-sub">{group.examples}</p>
+                <div className="rounded-[4px_16px_16px_16px] bg-white/[.08] px-4 py-3 text-[15px] text-[#e0e7ff]">
+                  Signups fell 23%. Almost all of it is Google visits to /pricing, which dropped 61% after Nov 12, the
+                  day those pages started telling Google not to show them. Want to fix it?
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
-        <div className="text-center">
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">From data to action.</h2>
-          <p className="mt-2 text-sm text-sub text-pretty">
-            A simple, focused workflow to find opportunities and grow your website.
-          </p>
+      <section id="integrations" className="scroll-mt-16 bg-bg py-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div className="mx-auto mb-10 max-w-[720px] text-center">
+            <Eyebrow>Integrations</Eyebrow>
+            <h2 className="mb-3 font-display text-[34px] font-bold tracking-[-0.02em] sm:text-[42px]">
+              Works inside the tools you already use.
+            </h2>
+            <p className="text-lg text-sub">
+              Connect them once. Then ask in chat: Meelu reads from them, saves drafts in them, and only sends or
+              publishes what you approve.
+            </p>
+          </div>
+          <Integrations />
         </div>
-        <ol className="mt-10 grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr]">
-          {steps.map((step, index) => (
-            <li key={step.title} className="contents">
-              {index > 0 && (
-                <span aria-hidden className="hidden items-center text-accent lg:flex">
-                  <ArrowRight size={18} />
-                </span>
-              )}
-              <div className="rounded-2xl border border-edge bg-panel p-5">
-                <span className="grid size-7 place-items-center rounded-md bg-accent text-sm font-semibold text-white">
-                  {index + 1}
-                </span>
-                <p className="mt-3 font-semibold text-ink">{step.title}</p>
-                <p className="mt-1 text-sm text-sub text-pretty">{step.body}</p>
-              </div>
-            </li>
-          ))}
-          <li aria-hidden className="relative hidden h-10 lg:col-start-3 lg:col-end-8 lg:block">
-            <span className="absolute inset-x-[12%] top-0 h-5 rounded-b-2xl border-x-[1.5px] border-b-[1.5px] border-dashed border-accent/50" />
-            <ArrowUp size={16} className="absolute -top-1.5 left-[12%] -translate-x-1/2 text-accent" />
-          </li>
-        </ol>
-        <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-sub">
-          <RotateCcw size={15} className="text-accent" /> What you learn feeds the next round of opportunities.
-        </p>
       </section>
 
-      <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-2">
-        <AgentPreview />
-        <div>
-          <h2 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-            More than an AI chatbot.
+      <section id="faq" className="scroll-mt-16 py-24">
+        <div className="mx-auto max-w-[820px] px-4 sm:px-6">
+          <h2 className="mb-6 text-center font-display text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">
+            Questions
           </h2>
-          <p className="mt-3 max-w-xl text-sub text-pretty">
-            Meelu combines AI reasoning with SEO data and real statistics. It knows your website, remembers it between
-            tasks and runs the numbers as SQL instead of guessing at them.
-          </p>
-          <ul className="mt-6 flex flex-col gap-3">
-            {differences.map((line) => (
-              <li key={line} className="flex items-center gap-3 text-ink">
-                <Check size={20} className="shrink-0 text-accent" />
-                {line}
-              </li>
-            ))}
-          </ul>
+          {faqs.map((faq, i) => (
+            <details key={faq.q} open={i === 0} className="group border-t border-edge px-1 py-5">
+              <summary className="flex cursor-pointer list-none justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                <span>{faq.q}</span>
+                <span className="text-accent group-open:hidden">+</span>
+                <span className="hidden text-accent group-open:inline">−</span>
+              </summary>
+              <p className="mt-2.5 text-sub">{faq.a}</p>
+            </details>
+          ))}
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 pb-20 pt-12 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-accent px-8 py-10 text-white sm:px-14">
-          <div>
-            <h2 className="font-display text-3xl font-semibold tracking-tight">Ready to grow your website?</h2>
-            <p className="mt-2 text-white/80">Find the opportunities you might be missing.</p>
-          </div>
-          <a
-            href={signUpUrl}
-            className="inline-flex h-12 items-center gap-2 rounded-lg bg-panel px-6 font-medium text-ink transition-colors hover:bg-bg"
+      <section className="pb-24">
+        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+          <div
+            className="flex flex-col items-center rounded-[28px] bg-accent px-6 py-14 text-center text-white sm:px-10"
+            style={{ backgroundImage: "radial-gradient(600px 300px at 80% 0%, #6366f1, transparent)" }}
           >
-            Get started with Meelu <ArrowRight size={18} />
-          </a>
+            <h2 className="mb-3 font-display text-[32px] font-bold tracking-[-0.02em] sm:text-[40px]">
+              See what Meelu finds on your site.
+            </h2>
+            <p className="mb-7 text-lg text-[#e0e7ff]">Start with a free SEO audit. No card, no sign-up.</p>
+            <div className="w-full max-w-[560px] text-left">
+              <AuditForm inputId="audit-url-cta" />
+            </div>
+            <a href={signUpUrl} className="mt-4 text-sm font-semibold text-white underline underline-offset-4">
+              Or set up the full team
+            </a>
+          </div>
         </div>
       </section>
     </div>

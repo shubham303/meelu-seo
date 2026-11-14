@@ -1,68 +1,74 @@
 ---
-title: Publishing by hand
-description: Copy a finished piece out of Meelu and put it on your website yourself.
+title: Putting a page on your site
+description: Add a finished piece to your website yourself, or save it to your CMS as a draft and publish it there.
 ---
 
-Meelu does not publish anything on its own. It does not connect to your website or your hosting. When a piece is ready, you copy it and add it to your site yourself. If you linked Webflow, Contentful or WordPress.com on the **Connections** screen, Meelu can save the page there as a draft, and you publish it. In Webflow you can also ask Meelu to publish it live.
+Meelu does not publish anything on its own. When a piece is ready, you put it on your site. There are two ways:
+
+- **By hand.** Copy the parts of the piece from the editor into your website's editor.
+- **Export to CMS.** If you connected Webflow, WordPress.com or Contentful under **Settings**, **Connections**, Meelu saves the page there as a draft. You publish it in your CMS.
 
 This is on purpose. You know your site, your layout and your timing. Meelu helps you write a good page. Whether and when it goes live is your decision.
 
-## Copy the piece
+## Before you start
+
+Open the piece from the Content screen. Open **Details** and **Checks** and deal with anything you want to fix. See [Checks](/content/checks).
+
+## Put it on your site by hand
 
 <Steps>
   <Step>
-    ### Open the piece
-    Click the piece on the Content screen.
+    ### Create a page on your site
+    Open your website's editor and create a new page.
   </Step>
   <Step>
-    ### Check the warnings
-    Open **Details** and **Checks** and deal with anything you want to fix. See [Checks](/content/checks).
+    ### Copy the page fields
+    Copy the title, the H1 and the meta description from the top of the piece into your new page.
   </Step>
   <Step>
-    ### Click Copy markdown
-    Click the copy icon in the top bar. Meelu saves the piece first, then copies it. A check mark shows when it is on your clipboard.
+    ### Copy the body
+    Select the body in the editor, copy it, and paste it into your page.
   </Step>
   <Step>
-    ### Paste it into your site
-    Create a new page in your website's editor and paste the text in. Set the title, meta description and web address there as well.
+    ### Set the web address
+    Set your page's web address to match the slug, so it fits the folders your site already uses.
   </Step>
 </Steps>
 
-## What you get
+## Export to your CMS as a draft
 
-The copy is in Markdown. Markdown is a plain-text format for headings, lists and links. Many website tools accept it directly, and most can convert it.
+A CMS (content management system) is the tool you use to edit your website, such as Webflow.
 
-The copy has three parts, in this order:
+<Steps>
+  <Step>
+    ### Click Export to CMS
+    In the editor's top bar, click **Export to CMS**. The menu lists the CMSs you connected. If you have none, it links to the page where you connect one.
+  </Step>
+  <Step>
+    ### Pick your CMS
+    Meelu saves the piece first. A chat opens.
+  </Step>
+  <Step>
+    ### Approve the draft
+    Meelu shows what it will save, with the title, slug and meta description, and asks you first. It saves the page as a draft only when you agree. Nothing goes live.
+  </Step>
+  <Step>
+    ### Publish it in your CMS
+    Open the draft in your CMS, check it, and publish it there.
+  </Step>
+</Steps>
 
-1. **A header block** between two `---` lines. It holds the page details: `title`, `description` (the meta description), `slug` and `keyword` (the target keyword). Details that are empty are left out. Many website tools read this block. If yours does not, use the values to fill in the page settings, then delete the block.
-2. **The H1**, as a line that starts with `#`.
-3. **The body**, with its headings, lists, links and images.
+<Callout type="info" title="Publishing live in Webflow">
+  In Webflow, you can ask Meelu in the chat to publish the page live. It does this only when you ask.
+</Callout>
 
-For example:
+## Things to check after you add the page
 
-```md
----
-title: How to send an invoice that gets paid
-description: Send it the day the work ships, put a real due date on it, and follow up the day after.
-slug: /blog/how-to-send-an-invoice
-keyword: how to send an invoice
----
-
-# How to send an invoice that gets paid
-
-The body starts here…
-```
-
-Copy markdown is the only export. There is no file download or direct publish.
-
-## Things to check after you paste
-
-- **Images.** Images you added in the editor are stored in Meelu. The image links in the copied text point at Meelu, not at your site. Upload the same images to your own site and update the links.
+- **Images.** Images you added in the editor are stored in Meelu. Upload the same images to your own site and update the links if they point at Meelu.
 - **Internal links.** Links to your other pages are written as paths, such as `/pricing`. They work as they are when the page lives on the same site.
-- **The slug.** Set your page's web address to match the slug, so the address fits the folders your site already uses.
 
 ## After you publish
 
-Meelu does not know that you published the piece. The piece stays on the Content desk as a draft you can keep editing. If you change the page on your site later, change the piece in Meelu as well if you want the two to match.
+Meelu does not know that you published the piece. The piece stays on Content as a draft you can keep editing. If you change the page on your site later, change the piece in Meelu as well if you want the two to match.
 
-The next time Meelu crawls your site, the new page shows up on the Site desk like any other page. See [Site desk](/site).
+The next time Meelu crawls your site, the new page shows up on Site health like any other page. See [Crawling your site](/site-health/crawling).

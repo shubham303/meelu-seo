@@ -223,14 +223,10 @@ export function Modal({
   children: ReactNode;
   elevated?: boolean;
 }) {
-  const [mounted, setMounted] = useState(false);
   const [shown, setShown] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
-  useEffect(() => setMounted(true), []);
-  useEffect(() => {
-    if (open) setShown(true);
-  }, [open]);
+  if (open && !shown) setShown(true);
 
   useGSAP(
     () => {
@@ -261,7 +257,7 @@ export function Modal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!mounted || !shown) return null;
+  if (!shown || typeof document === "undefined") return null;
   return createPortal(
     <div className={cn("fixed inset-0", elevated ? "z-[70]" : "z-50")}>
       <div
@@ -336,11 +332,17 @@ export function ConfirmDelete({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [open, onClose]);
 
+  const [failure, setFailure] = useState<string | null>(null);
+  if (!open && failure !== null) setFailure(null);
+
   const confirm = async () => {
     setBusy(true);
+    setFailure(null);
     try {
       await onConfirm();
       onClose();
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : "Could not delete. Try again.");
     } finally {
       setBusy(false);
     }
@@ -370,6 +372,11 @@ export function ConfirmDelete({
               Delete {what}?
             </h2>
             <p className="mt-1 text-sm text-sub">This can&apos;t be undone.</p>
+            {failure && (
+              <p role="alert" className="mt-2 text-sm text-bad">
+                {failure}
+              </p>
+            )}
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
@@ -426,7 +433,7 @@ export function Table({ children, className }: { children: ReactNode; className?
   );
 }
 
-export type SortState = { col: string; dir: "asc" | "desc" };
+type SortState = { col: string; dir: "asc" | "desc" };
 
 export function THead({
   cols,
@@ -547,5 +554,42 @@ export function EmptyState({
       {hint && <p className="text-sm text-sub mt-1.5 max-w-sm">{hint}</p>}
       {action && <div className="mt-5">{action}</div>}
     </Card>
+  );
+}
+
+export function Switch({
+  on,
+  onChange,
+  label,
+  disabled,
+}: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        onChange(!on);
+      }}
+      className={cn(
+        "relative h-[26px] w-11 shrink-0 cursor-pointer rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        on ? "bg-accent" : "bg-edge2",
+      )}
+    >
+      <i
+        className={cn(
+          "absolute top-[3px] h-5 w-5 rounded-full bg-white shadow-sm transition-[left]",
+          on ? "left-[21px]" : "left-[3px]",
+        )}
+      />
+    </button>
   );
 }

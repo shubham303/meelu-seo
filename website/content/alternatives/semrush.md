@@ -17,7 +17,7 @@ faq:
   - question: "Does Meelu have a keyword database like Semrush?"
     answer: "No. Meelu does not keep its own keyword or backlink database. It buys keyword data, search results and backlinks from a data provider when you need them, and charges what the call costs. Your own rankings come from your Search Console data."
   - question: "Does Meelu track AI search like Semrush's AI Visibility?"
-    answer: "Yes. The GEO desk checks whether ChatGPT, Claude and Google's AI Overview cite you for each question you track, and whether a page on your site answers it."
+    answer: "Yes. The AI search desk checks whether ChatGPT, Claude and Google's AI Overview cite you for each question you track, and whether a page on your site answers it."
 ---
 
 ## The short answer

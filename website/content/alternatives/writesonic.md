@@ -46,7 +46,7 @@ Meelu is a web app for founders and marketers. It crawls your site, reads your S
 ## Where Meelu is better
 
 - **It checks your page, not just the answer.** For each question, Meelu marks which points your page answers, partly answers or misses, and links that to your Google ranking.
-- **A bigger crawl for the price.** Up to 10,000 pages, plus Googlebot rendering checks on desktop and mobile that you start yourself.
+- **A bigger crawl for the price.** Up to 10,000 pages, plus Googlebot rendering checks on desktop and mobile after every crawl.
 - **Price.** About $15 a month for one website, with AI and data at what they cost.
 
 ## Pricing

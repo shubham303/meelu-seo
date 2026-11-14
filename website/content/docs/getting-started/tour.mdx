@@ -1,115 +1,44 @@
 ---
 title: A tour of the dashboard
-description: Learn the sidebar, the website switcher, the Overview desk and the task panel where you work with Meelu.
+description: The sidebar, Home, and the pages that show your site's data.
 ---
 
-Meelu's window has two parts. The **sidebar** on the left takes you between screens. The **main area** on the right shows the screen you picked. When you ask Meelu to do something, a **task panel** slides in from the right.
+Meelu's window has two parts. The **sidebar** on the left takes you between pages. The **main area** shows the page you picked. When you talk to Meelu, a **chat panel** slides in from the right.
 
 ## The sidebar
 
-From top to bottom:
+The website switcher sits at the top. Everything below it is about the website shown there. Switching website changes every page at once.
 
-<Screenshot
-  src="/docs/screens/overview.webp"
-  alt="The Overview desk and the sidebar"
-  width={1280}
-  height={900}
-  caption="The Overview desk and the sidebar."
-/>
-
-| Part | What it is |
+| Page | What it shows |
 | --- | --- |
-| **Meelu logo** | Takes you to the Overview desk. The collapse button next to it shrinks the sidebar to icons. |
-| **Website switcher** | Shows the website you are working on. Click it to switch websites, add one or delete one. |
-| **Website** group | The desks for the current website: **Overview**, **Site**, **SEO**, **GEO**, **Social**, **Local SEO**, **Content**, **Analytics**, **Reports** and **Notes**. |
-| **App** group | **Settings**, for things that are not about one website. |
-| **Connections** | Your Google connections, your linked email, CMS, CRM, docs, community and issue tracker accounts and your own Anthropic or OpenRouter key. |
-| **Sign out** | Signs you out of Meelu. |
-| **Credits** | Your credit balance in US dollars. Click it to top up or see what you spent. |
-| Your email | The account you are signed in with. |
+| **Home** | A chat with Meelu, the agents' latest findings with **Fix now** and **Discard**, and a side panel with your site's health, key numbers, what the agents are doing and what to connect next. |
+| **Suggestions** | Every open suggestion from every desk in one list, with its count. See [Suggestions](/concepts/suggestions). |
+| **Insights** | What the analytics agents noticed in your numbers, with a count of new ones. See [Insights](/concepts/insights). |
+| **Search** | Your Google search clicks, impressions and positions, and the **Keywords** you rank for. See [Search](/search). |
+| **Competitors** | The sites that compete with you in search. See [Competitors](/competitors). |
+| **Traffic** | Visits, where they came from and which pages they land on, from Google Analytics. See [Traffic](/traffic). |
+| **Site health** | Technical problems on your pages. See [Site health](/site-health). |
+| **Backlinks** | Who links to you, and sites that link to your competitors but not to you. See [Backlinks](/backlinks). |
+| **AI search** | Questions people ask AI assistants, and whether a page on your site answers each one. See [AI search](/geo). |
+| **Local** | Your Google Business Profile: reviews, posts and numbers. See [Local](/local-seo). |
+| **Content** | Pages you are writing for your site. See [Content](/content). |
+| **Social** | Posts on your own X and LinkedIn accounts. See [Social](/social). |
+| **Settings** | Desks, connections, your AI model, your site details and your plan. See [Settings](/settings). |
 
-A **desk** is a screen for one kind of work, such as reading your pages or writing new ones. See [Desks](/concepts/desks) for what each one does.
+## Home
 
-## The website switcher
+Home is where you start. The agents' findings show up there as messages. You can act on each suggestion straight away, or ask Meelu about it in the chat.
 
-Everything in the Website group is about the website shown in the switcher. Switching website changes every desk at once.
+The **Progress report** button opens one page that tells the story of your site: the headline number with a sentence and a chart, three cards, one strip of things that need you, and **What changed on your site**, built from the changes the crawl saw on your pages. See [The Progress report](/concepts/progress-report).
 
-<Screenshot
-  src="/docs/screens/switcher-open.webp"
-  alt="The website switcher"
-  width={1280}
-  height={800}
-  caption="The website switcher."
-/>
+## Ask Meelu
 
-The list also has an entry called **Global**. Pick it for work that is not about one website, such as your profile. In Global, the sidebar shows only the App group.
+Most pages have an **Ask Meelu** button at the top right. It opens the chat panel with questions ready for that page. Type your own question, or click one. When Meelu wants to save or change something, it stops and asks you. Nothing is saved until you say yes. See [Working with Meelu](/concepts/working-with-the-agent).
 
-A yellow **paused** tag means your account ran out of credits, so all your websites are paused. You can still read their data. Add credits and they all turn back on. Nothing is deleted. See [Websites](/settings/websites).
-
-## Banners at the top
-
-Sometimes a strip appears above the main area:
-
-| Banner | What it means | What to do |
-| --- | --- | --- |
-| **Not enough credits** | A paid step could not run because your balance is too low. | Click **Add credits**. |
-| **Your websites are paused** | Your balance could not cover the day's charge for your websites, or went below zero. | Click **Add credits**, then **Check again**. |
-
-## The Overview desk
-
-The Overview desk is your home screen for a website. The heading shows the website's name and domain.
-
-**Waiting on you** shows counts of things that need your attention, such as **Pieces written** on the Content desk and **Page issues open** on the Site desk. As the label says, nothing here was decided by an agent. These are items for you to look at.
-
-**Desks** lists every desk for this website with a one-line status, such as how many pages have been read. Click a card to open that desk.
-
-## Asking Meelu: the task panel
-
-Most desks have a small sparkle button at the top right called **Ask Meelu**. Click it to start a **task**: a conversation with Meelu about that desk. Some desks also have ready-made task cards, like **Start a task** on the SEO desk.
-
-<Screenshot
-  src="/docs/screens/site-ask.webp"
-  alt="The task panel"
-  width={680}
-  height={900}
-  caption="The task panel."
-  markers={[{ x: 4.6, y: 14.1, label: "Prompt chips: ready-made tasks for this desk" }, { x: -44.9, y: 146.6, label: "Type your own request" }, { x: 63.7, y: 93.7, label: "Pick the AI model for this task" }]}
-/>
-
-The task panel opens from the right. In it you can:
-
-- click a **prompt chip** (a ready-made question) to get started fast
-- type what you want in your own words and press Enter
-- attach up to 5 files with the paperclip
-- pick the AI model for this task from the menu next to the send button
-- stop Meelu with the square button while it works
-
-When Meelu wants to save or change something, it stops and asks you in the panel. Nothing is saved until you say yes.
-
-You can close the panel and keep working. The task keeps running. A **Tasks** button in the bottom-right corner shows how many tasks you have, and says **needs you** when one is waiting for your answer. A thin tab on the right edge of the window reopens the last task.
-
-Read more in [Working with the agent](/concepts/working-with-the-agent) and [Approving what Meelu does](/concepts/approving-actions).
-
-## What each button does
-
-| Button | Where | What it does |
-| --- | --- | --- |
-| Collapse sidebar / Expand sidebar | Top of the sidebar | Shrinks the sidebar to icons, or brings it back. |
-| Website switcher | Top of the sidebar | Opens the list of websites. |
-| **Add a website** | Website switcher | Adds another website. |
-| **Ask Meelu** (sparkle) | Top right of most desks | Starts a task about that desk. |
-| **Tasks** | Bottom-right corner | Lists all tasks for this website, with their status. |
-| Reopen last task panel | Right edge of the window | Opens the task you looked at last. |
-| **Connections** | Bottom of the sidebar | Opens Google connections, linked accounts and AI model settings. |
-| **Credits** | Bottom of the sidebar | Opens your balance, top-ups and history. |
-| **Sign out** | Bottom of the sidebar | Signs you out. |
-
-## You are set up
-
-That is the whole layout. Good next reads:
+## Next reads
 
 <Cards>
-  <Card title="Desks" href="/concepts/desks" description="What each desk is for and when to use it." />
-  <Card title="Working with the agent" href="/concepts/working-with-the-agent" description="How to get good answers from Meelu." />
-  <Card title="Site desk" href="/site" description="Start with what the crawl found." />
+  <Card title="How background agents work" href="/concepts/background-agents" description="Desks, schedules and what an agent may do on its own." />
+  <Card title="Suggestions" href="/concepts/suggestions" description="Fix now, Discard, and how to judge the evidence." />
+  <Card title="Insights" href="/concepts/insights" description="What the analytics agents noticed in your numbers." />
 </Cards>

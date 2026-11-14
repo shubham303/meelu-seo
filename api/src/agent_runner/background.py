@@ -1,0 +1,163 @@
+import asyncio
+import contextlib
+import re
+from typing import Any
+
+from src.agent_runner.hub import hub
+from src.agent_runner.schemas import TurnRequest
+from src.agent_runner.session import LiveSession, Turn, TurnError, new_turn_id
+from src.agent_schedule.schemas import RunChanges, RunOwned
+from src.agent_schedule.service import RunPlan, agent_schedule_service, ended
+from src.core.database import unit_of_work
+from src.core.locks import skip_if_locked
+from src.core.logging import get_logger
+from src.llm.own_keys import own_key_service
+from src.settings import settings
+
+log = get_logger()
+
+SCHEDULE_LOCK = "agent_schedule"
+HEARTBEAT_SECONDS = 60.0
+RUN_SECONDS = 20 * 60
+SUMMARY_PREFIX = "Summary:"
+SUMMARY_CHARS = 300
+NO_SUMMARY = "Finished without a summary."
+
+PREAMBLE = """This is a background run on a schedule. Nobody is reading along, and nobody can answer a question or approve a change, so do not ask anything. Use only the saves this job names; every other change is refused. When nothing is worth saving, save nothing."""
+
+CLOSING = f"""When you are done, end your final message with one line that starts with "{SUMMARY_PREFIX}" and says in one plain sentence, for the website owner, what you found and what you saved."""
+
+
+def run_message(prompt: str, context: str) -> str:
+    return "\n\n".join(
+        [PREAMBLE, prompt.strip(), "## What the check found\n" + context.strip(), CLOSING]
+    )
+
+
+def summary_of(text: str) -> str | None:
+    marked = [
+        line.strip()[len(SUMMARY_PREFIX) :].strip()
+        for line in text.splitlines()
+        if line.strip().startswith(SUMMARY_PREFIX)
+    ]
+    if marked and marked[-1]:
+        return marked[-1][:SUMMARY_CHARS]
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
+    return sentences[-1].strip()[:SUMMARY_CHARS] if sentences else None
+
+
+async def _beat(run_id: str) -> None:
+    while True:
+        await asyncio.sleep(HEARTBEAT_SECONDS)
+        try:
+            async with unit_of_work() as db:
+                await agent_schedule_service.heartbeat(db, run_id)
+        except Exception as exc:
+            log.warning("agent_schedule.heartbeat_failed", run_id=run_id, error=str(exc))
+
+
+async def run_model(user_id: str, model: str | None) -> str | None:
+    if model is None:
+        return None
+    async with unit_of_work() as db:
+        if await own_key_service.first_key(db, user_id) is not None:
+            return None
+    return model
+
+
+async def run_session(plan: RunPlan) -> RunChanges:
+    definition = plan.definition
+    assert definition is not None
+    payload = TurnRequest(
+        action=definition.action,
+        site_id=plan.run.site_id,
+        message=run_message(definition.prompt, plan.context),
+        model=await run_model(plan.run.user_id, definition.model),
+    )
+    session = LiveSession(
+        plan.run.user_id,
+        payload,
+        auto_allow={*definition.writes, *plan.limited_writes},
+        auto_limits=plan.limited_writes,
+    )
+    session.desks = [definition.desk]
+    texts: list[str] = []
+
+    def emit(event: str, data: dict[str, Any]) -> None:
+        if event == "text":
+            texts.append(str(data.get("text") or ""))
+
+    turn = Turn(turn_id=new_turn_id(), user_id=plan.run.user_id, emit=emit)
+    try:
+        done = await asyncio.wait_for(session.send(payload, turn), RUN_SECONDS)
+    except TimeoutError:
+        return ended(
+            "failed",
+            error="The run took too long and was stopped.",
+            tokens_in=turn.input_tokens,
+            tokens_out=turn.output_tokens,
+        )
+    except TurnError as exc:
+        return ended(
+            "failed",
+            error=str(exc) or "The run failed.",
+            tokens_in=turn.input_tokens,
+            tokens_out=turn.output_tokens,
+        )
+    finally:
+        await session.destroy()
+    tokens = {"tokens_in": done["inputTokens"], "tokens_out": done["outputTokens"]}
+    if not done["ok"]:
+        return ended("failed", error=done["error"], **tokens)
+    return ended("done", summary=summary_of("".join(texts)) or NO_SUMMARY, **tokens)
+
+
+async def execute(run: RunOwned) -> RunChanges:
+    beat = asyncio.create_task(_beat(run.id))
+    try:
+        async with unit_of_work() as db:
+            plan = await agent_schedule_service.prepare(db, run)
+        changes = plan.finished or await run_session(plan)
+    except Exception as exc:
+        log.error("agent_schedule.run_failed", run_id=run.id, agent=run.agent_key, error=str(exc))
+        changes = ended("failed", error=str(exc) or "The run failed.")
+    finally:
+        beat.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await beat
+    async with unit_of_work() as db:
+        await agent_schedule_service.finish(db, run.id, changes)
+    hub.publish(
+        run.user_id,
+        "agent-run:done",
+        {"siteId": run.site_id, "agentKey": run.agent_key, "status": changes.status},
+    )
+    return changes
+
+
+async def work_queue() -> int:
+    handled = 0
+    while True:
+        async with unit_of_work() as db:
+            run = await agent_schedule_service.claim(db)
+        if run is None:
+            return handled
+        await execute(run)
+        handled += 1
+
+
+async def tick() -> int:
+    if not settings.meelu_agent_schedule_enabled:
+        return 0
+    async with skip_if_locked(SCHEDULE_LOCK) as held:
+        if not held:
+            return 0
+        async with unit_of_work() as db:
+            await agent_schedule_service.ensure_seeded(db)
+            stalled = await agent_schedule_service.fail_stalled(db)
+            queued = await agent_schedule_service.plan_queue(db)
+        if queued or stalled:
+            log.info("agent_schedule.queued", queued=queued, stalled=stalled)
+        workers = max(1, settings.meelu_agent_schedule_concurrency)
+        handled = await asyncio.gather(*(work_queue() for _ in range(workers)))
+        return sum(handled)

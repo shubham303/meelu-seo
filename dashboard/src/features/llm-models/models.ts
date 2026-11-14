@@ -80,7 +80,7 @@ export function removeOwnKey(provider: OwnKeyProvider): Promise<OwnKeysView> {
   return api<OwnKeysView>(`/api/v1/llm/own-keys/${provider}`, { method: "DELETE" });
 }
 
-export function ownKeyModels(provider: OwnKeyProvider): Promise<OwnModel[]> {
+function ownKeyModels(provider: OwnKeyProvider): Promise<OwnModel[]> {
   return api<OwnModel[]>(`/api/v1/llm/own-keys/${provider}/models`);
 }
 

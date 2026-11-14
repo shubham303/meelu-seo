@@ -10,14 +10,14 @@ description: Short answers to the questions people ask most about Meelu.
 Meelu is a web app with an AI coworker for your website. It reads your pages, looks at your Search Console and Analytics numbers, finds what is worth fixing, and helps you plan and write new pages. It suggests, and you decide. See the [docs home](/).
 </Accordion>
 <Accordion title="Does Meelu change my website?">
-Not on its own. Meelu prepares suggestions and drafts inside Meelu, and you make the change on your site yourself. If you link Webflow on the **Connections** screen, Meelu can publish a page live there when you ask and approve it. See [Suggestions and evidence](/concepts/suggestions).
+Not on its own. Meelu prepares suggestions and drafts inside Meelu, and you make the change on your site yourself. If you link Webflow under **Settings**, **Connections**, Meelu can publish a page live there when you ask and approve it. See [Suggestions and evidence](/concepts/suggestions).
 </Accordion>
 <Accordion title="Does Meelu send cold emails or messages for me?">
 No. Meelu does not find people to contact. If you connect your own Resend or Outlook account, Meelu sends an email only after you approve it.
 </Accordion>
 
 <Accordion title="Does Meelu post on social media for me?">
-Not on its own. If you link your Reddit account on the **Connections** screen, Meelu can publish a post or reply after you approve it. On the **Social** desk you can post on X or LinkedIn, and Meelu tracks how each post does. With GitHub linked under the issue tracker, it can comment on an issue you picked.
+Not on its own. If you link your Reddit account under **Settings**, **Connections**, Meelu can publish a post or reply after you approve it. On the **Social** page you can post on X or LinkedIn, and Meelu publishes only the text you approved and tracks how each post does. With GitHub linked under the issue tracker, it can comment on an issue you picked.
 </Accordion>
 <Accordion title="Can I use Meelu in my web browser?">
 Yes. Meelu runs in your browser; nothing to install. Sign in at [ui.meelu.tech](https://ui.meelu.tech/login).
@@ -34,16 +34,16 @@ There is one plan, and it runs on credits. One credit is one US dollar. With one
 Yes. Your first website is free for the first day of your account. Outside services still need credits during the trial. You can avoid AI model costs by using your own Anthropic key.
 </Accordion>
 <Accordion title="What is free?">
-Crawling your site and importing your Search Console and Analytics data. Some results Meelu fetched recently, such as backlinks and rankings, are free to read again.
+Crawling your site and importing your Search Console and Analytics data. Some results Meelu fetched recently, such as backlinks, are free to read again.
 </Accordion>
 <Accordion title="Where can I see what I spent?">
-Click **Credits** at the bottom of the sidebar and open the **Activity** tab. Every charge is listed with what it was for and the amount.
+Open **Settings**, **Plan & credits**, go to your credits and open the **Activity** tab. Every charge is listed with what it was for and the amount.
 </Accordion>
 <Accordion title="What happens when my credits run out?">
 Paid steps stop, and you see a **Not enough credits** banner. If your balance cannot cover the day's charge for your websites, or usage takes it below zero, all your websites are paused together. You can still read all their data, but crawls, Google syncs, the agent and paid steps stop. Add credits, and every website works again at once. Nothing is deleted while they are paused.
 </Accordion>
 <Accordion title="Can I use my own AI key?">
-Yes, an Anthropic or OpenRouter key. Add it on the **Connections** screen and pick one of its models in the chat. Tasks then run on that account instead of your Meelu credits. Keyword data, web search and page classification still use credits. See [AI models](/concepts/ai-models#use-your-own-key).
+Yes, an Anthropic or OpenRouter key. Add it under **Settings**, **AI model** and pick one of its models in the chat. Tasks then run on that account instead of your Meelu credits. Keyword data, web search and page classification still use credits. See [AI models](/concepts/ai-models#use-your-own-key).
 </Accordion>
 <Accordion title="Do I pay tax on top-ups?">
 Sales tax or VAT for your country is added at checkout, on top of the amount of credits you buy.
@@ -56,20 +56,23 @@ Sales tax or VAT for your country is added at checkout, on top of the amount of 
 <Accordion title="Why does Meelu keep asking for permission?">
 Meelu asks before it saves, changes or deletes anything. Click **Allow** for one action, **Always allow this action** to stop being asked about that action, or **Full access** to stop being asked at all. See [Approving what Meelu does](/concepts/approving-actions).
 </Accordion>
-<Accordion title="How do I make Meelu remember something?">
-Write it on the Notes desk. Meelu reads your notes before every task on that website. Use a **Rule** for how you want things done, and a **Correction** for something it got wrong. See [Notes](/concepts/notes).
+<Accordion title="Do I have to run the agents myself?">
+No. Each desk you switch on runs its background agents on a schedule Meelu sets, from once a day to once a month depending on the job. You never press a run button. See [How background agents work](/concepts/background-agents).
+</Accordion>
+<Accordion title="Will I see the same suggestion again after I discard it?">
+No. Before saving a suggestion, Meelu checks every suggestion that desk already made for your site, including discarded ones, and skips repeats.
 </Accordion>
 <Accordion title="Meelu got something wrong about my business. What should I do?">
-Correct it in the task. If the correction will still be true next month, save it as a **Correction** note so every future task knows.
+Correct it in the chat. If it is about your site itself, fix the details under **Settings**, **About your site**.
 </Accordion>
 <Accordion title="Which AI model should I use?">
-Start with one marked **Recommended**. Use a cheaper model for simple lookups and a stronger one for planning and writing. Pick it from the model menu in the task panel; the one you pick stays your default for new tasks. See [AI models](/concepts/ai-models).
+Start with one marked **Recommended**. Use a cheaper model for simple lookups and a stronger one for planning and writing. Pick it under **Settings**, **AI model** or from the model menu in the chat; the one you pick stays your default for new tasks. See [AI models](/concepts/ai-models).
 </Accordion>
-<Accordion title="Can I close the task panel while Meelu works?">
-Yes. The task keeps running. The **Tasks** button in the bottom-right corner shows its status and says **needs you** when Meelu is waiting for your answer.
+<Accordion title="Can I close the chat while Meelu works?">
+Yes. The task keeps running. The **Tasks** button in the bottom-right corner opens your tasks and shows which one is waiting for your answer.
 </Accordion>
 <Accordion title="Where did my tasks go?">
-Tasks belong to a website, so switching website shows a different list. What a task saved, such as a draft or a suggestion, stays on its desk.
+Tasks belong to a website, so switching website shows a different list. What a task saved, such as a draft or a suggestion, stays on its page.
 </Accordion>
 </Accordions>
 
@@ -77,25 +80,25 @@ Tasks belong to a website, so switching website shows a different list. What a t
 
 <Accordions>
 <Accordion title="How often does Meelu crawl my site?">
-Once a day, on its own. To read it sooner, click **Crawl again** on the **Health** view of the Technical SEO desk. See [Crawling your site](/site/crawling).
+Once a day, on its own. There is no button to start a crawl; pages read in the last 12 hours are skipped. See [Crawling your site](/site-health/crawling).
 </Accordion>
 <Accordion title="My firewall blocks the crawl. What can I do?">
-The website card on **Overview** gives you a **Crawl access token**. Allow it in your firewall or bot protection, and the crawl gets through. See [If your firewall blocks the crawl](/site/crawling#if-your-firewall-blocks-the-crawl).
+Allow the crawl in your firewall or bot protection. It identifies itself as `MeeluSEO/1.0 (+https://www.meelu.tech)`. The safest rule matches the `X-Meelu-Crawl` header every Meelu request sends: copy it, with your site's own value, from **Settings › About your site › Let Meelu past your firewall**. See [If your firewall blocks the crawl](/site-health/crawling#if-your-firewall-blocks-the-crawl).
 </Accordion>
 <Accordion title="Can I manage more than one website?">
-Yes. Add each one from the website switcher. A second business is a second website, not a second account. Each website keeps its own data, notes and saved prompts. See [Websites](/settings/websites).
+Yes. Add each one from the website switcher. A second business is a second website, not a second account. Each website keeps its own desks, data, suggestions and insights. See [Websites](/settings/websites).
 </Accordion>
 <Accordion title="Can Meelu change anything in my Google accounts?">
-Not in Search Console or Analytics. Meelu asks Google for read-only access to them: it can read your reports but cannot change anything. If you connect your Google Business Profile on the [Local SEO desk](/local-seo), Meelu can change the profile, reply to a review or publish a post there, and only after you approve the exact change.
+Not in Search Console or Analytics. Meelu asks Google for read-only access to them: it can read your reports but cannot change anything. If you connect your Google Business Profile on the [Local](/local-seo) page, Meelu can change the profile, reply to a review or publish a post there, only after you approve the exact change. The one exception is review replies: if you turn on **Post replies on my behalf** on the Local page, Meelu posts them without asking.
 </Accordion>
 <Accordion title="Why does Search Console show no properties after I connect?">
-You signed in with a Google account that cannot see your site's property. Click **Reconnect** on the **Connections** screen and pick the account that has access.
+You signed in with a Google account that cannot see your site's property. Under **Settings**, **Connections**, disconnect Google, connect again and pick the account that has access.
 </Accordion>
 <Accordion title="Does Meelu train AI models on my data?">
 No. Meelu does not use your data, or your Google data, to train AI models. See [Privacy and your data](/concepts/privacy).
 </Accordion>
 <Accordion title="How do I delete my data?">
-Delete a website from the website switcher to remove everything for that site. Disconnect Google on the **Connections** screen. To delete your whole account, email the address in the [Privacy Policy](https://www.meelu.tech/privacy) from your account email.
+Delete a website from the website switcher to remove everything for that site. Disconnect Google under **Settings**, **Connections**. To delete your whole account, email the address in the [Privacy Policy](https://www.meelu.tech/privacy) from your account email.
 </Accordion>
 </Accordions>
 
@@ -106,6 +109,6 @@ Delete a website from the website switcher to remove everything for that site. D
 Check your spam folder. The code expires after 10 minutes. Wait a minute, then click **Send a new code**.
 </Accordion>
 <Accordion title="I forgot my password.">
-Click **Forgot password?** on the sign-in screen. Meelu emails you a 6-digit code to set a new password. See [Create your account](/getting-started/create-account#forgot-your-password).
+Click **Forgot password?** on the sign-in screen. Meelu emails you a 6-digit code to set a new password. See [Sign in](/getting-started/sign-in#forgot-your-password).
 </Accordion>
 </Accordions>

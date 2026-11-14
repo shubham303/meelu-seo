@@ -36,7 +36,7 @@ use this), `EmptyState` (icon, title, hint, action), `Tabs`,
 
 Create/edit forms open in `Modal`, which slides in from the right by design.
 
-Charts — `src/components/charts.tsx`: `Sparkline`, `Bars`, `Donut` (pure SVG, token colors).
+Charts — `src/components/metric-chart.tsx`: `LineChart`, `MetricTile`, `PeriodPicker`, `ChartLegend` (pure SVG, token colors).
 
 Animation — `src/components/animate.tsx` (GSAP + @gsap/react):
 - `<PageEnter>` — wrap every page's content once; fades/slides the page in.

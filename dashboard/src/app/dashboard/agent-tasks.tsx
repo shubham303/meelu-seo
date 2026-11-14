@@ -32,8 +32,6 @@ import { taskModel } from "@/features/llm-models/models";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
 import { ChartFrame } from "@/components/chart-frame";
 import { PermissionPrompt } from "@/components/agent/permission-prompt";
-import type { UserPromptSurface } from "@/features/user-prompts/api";
-import { UserPromptEditor } from "@/features/user-prompts/prompt-editor";
 import { bridge } from "@/components/agent/bridge";
 import {
   createTask,
@@ -62,7 +60,7 @@ export interface OwnModel {
   name: string;
 }
 
-export type AgentTaskStatus = "idle" | "running" | "done" | "failed";
+type AgentTaskStatus = "idle" | "running" | "done" | "failed";
 
 type TaskDraft = Record<string, string | undefined>;
 
@@ -82,7 +80,6 @@ export interface AgentTaskInit extends AgentTaskHooks {
   suggestions?: PromptChip[];
   global?: boolean;
   autoStart?: string;
-  promptSurface?: UserPromptSurface;
 }
 
 interface AgentTask extends Omit<AgentTaskInit, keyof AgentTaskHooks> {
@@ -132,7 +129,6 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
         const restored = stored.map((t) => ({
           ...t,
           suggestions: t.suggestions as PromptChip[] | undefined,
-          promptSurface: t.promptSurface as UserPromptSurface | undefined,
           autoStart: undefined,
           status: t.status === "running" ? ("idle" as const) : t.status,
         }));
@@ -276,7 +272,6 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
           params={task.params}
           suggestions={task.suggestions}
           autoStart={task.autoStart}
-          promptSurface={task.promptSurface}
           siteId={task.siteId}
           open={openTaskId === task.id && mineIds.has(task.id)}
           instant={instantId === task.id}
@@ -535,7 +530,7 @@ function TasksSheet({
         <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
           {tasks.length === 0 && (
             <p className="text-sm text-faint px-2 py-4">
-              No tasks yet — launch one from a ✳.
+              No chats yet. Start one with Ask Meelu.
             </p>
           )}
           {tasks.map((task) => (
@@ -583,9 +578,8 @@ const SHEET_MIN = 360;
 const SHEET_DEFAULT = 672;
 
 type ChatItem =
-  | { kind: "user"; text: string; files?: string[]; typed: boolean }
+  | { kind: "user"; text: string; files?: string[] }
   | { kind: "assistant"; text: string }
-  | { kind: "tool"; text: string; name?: string }
   | { kind: "chart"; html: string }
   | {
       kind: "permission";
@@ -614,7 +608,6 @@ function AgentTaskChat({
   params,
   suggestions,
   autoStart,
-  promptSurface,
   siteId,
   open,
   instant,
@@ -637,7 +630,6 @@ function AgentTaskChat({
   params?: Record<string, string>;
   suggestions?: PromptChip[];
   autoStart?: string;
-  promptSurface?: UserPromptSurface;
   siteId: string | null;
   open: boolean;
   instant: boolean;
@@ -658,7 +650,6 @@ function AgentTaskChat({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savingPrompt, setSavingPrompt] = useState<string | null>(null);
   const sessionRef = useRef<string | null>(null);
   const historyPending = useRef(false);
   const abortRef = useRef<{ abort: () => void } | null>(null);
@@ -676,7 +667,8 @@ function AgentTaskChat({
       .then((restored: StoredChat<ChatItem> | null) => {
         if (cancelled || !restored) return;
         const kept = restored.items.filter(
-          (it) => it.kind !== "permission" || it.answered !== undefined,
+          (it) =>
+            (it.kind as string) !== "tool" && (it.kind !== "permission" || it.answered !== undefined),
         );
         setItems((prev) => (prev.length > 0 ? prev : kept));
         setDone((prev) => prev || restored.done);
@@ -788,13 +780,6 @@ function AgentTaskChat({
   }, [autoStart]);
 
   const push = (item: ChatItem) => setItems((prev) => [...prev, item]);
-  const showProgress = (name: string, done: number, total: number) =>
-    setItems((prev) => {
-      const text = `${name} · ${done}/${total} reviewed`;
-      const at = prev.findLastIndex((item) => item.kind === "tool" && item.name === name);
-      if (at === -1) return [...prev, { kind: "tool", name, text }];
-      return prev.map((item, i) => (i === at ? { kind: "tool", name, text } : item));
-    });
   const appendAssistant = (text: string) =>
     setItems((prev) => {
       const last = prev[prev.length - 1];
@@ -861,7 +846,6 @@ function AgentTaskChat({
       kind: "user",
       text: displayAs ?? message,
       files: attachments.map((f) => f.name),
-      typed: displayAs === undefined && text.trim() !== "",
     });
 
     let created = false;
@@ -874,15 +858,6 @@ function AgentTaskChat({
         historyPending.current = false;
       } else if (event === "text" && typeof data.text === "string") {
         appendAssistant(data.text);
-      } else if (event === "tool" && typeof data.name === "string") {
-        push({ kind: "tool", text: data.name, name: data.name });
-      } else if (
-        event === "progress" &&
-        typeof data.tool === "string" &&
-        typeof data.done === "number" &&
-        typeof data.total === "number"
-      ) {
-        showProgress(data.tool, data.done, data.total);
       } else if (event === "chart" && typeof data.html === "string") {
         push({ kind: "chart", html: data.html });
       } else if (event === "permission") {
@@ -974,10 +949,9 @@ function AgentTaskChat({
 
   const agentItems: AgentChatItem[] = items.map((item, i) => {
     if (item.kind === "user") {
-      return { kind: "user", key: i, text: item.text, files: item.files, savable: item.typed };
+      return { kind: "user", key: i, text: item.text, files: item.files };
     }
     if (item.kind === "assistant") return { kind: "assistant", key: i, text: item.text };
-    if (item.kind === "tool") return { kind: "tool", key: i, text: item.text };
     if (item.kind === "chart") {
       return {
         kind: "custom",
@@ -1062,7 +1036,6 @@ function AgentTaskChat({
           emptyState={<p className="text-sm text-faint">{emptyHint}</p>}
           chips={suggestions ?? []}
           onPickChip={(chip) => void send(chip.prompt, chip.label)}
-          onSaveUserText={promptSurface ? setSavingPrompt : undefined}
           onSend={(text) => void send(text)}
           onStop={() => abortRef.current?.abort()}
           allowEmptySend={files.length > 0}
@@ -1102,8 +1075,7 @@ function AgentTaskChat({
                   Task complete — this chat is closed.
                 </p>
                 <p className="text-xs text-faint mt-1">
-                  Everything the task made is on the board. Start another action for the next
-                  thing.
+                  What it made is saved on its page. Ask Meelu again for the next thing.
                 </p>
               </div>
             ) : undefined
@@ -1111,15 +1083,6 @@ function AgentTaskChat({
           autoFocus
         />
       </div>
-      {promptSurface && (
-        <UserPromptEditor
-          open={savingPrompt !== null}
-          onClose={() => setSavingPrompt(null)}
-          surface={promptSurface}
-          initialPrompt={savingPrompt ?? ""}
-          elevated
-        />
-      )}
     </div>,
     document.body,
   );

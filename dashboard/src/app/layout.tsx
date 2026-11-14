@@ -1,30 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Fraunces } from "next/font/google";
+import { Inter, Schibsted_Grotesk } from "next/font/google";
+import { Clarity } from "@/components/clarity";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
-});
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["SOFT", "WONK", "opsz"],
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: "Meelu — Your AI coworker",
+    default: "Meelu — Your website's growth team",
     template: "%s · Meelu",
   },
   description:
-    "Meelu is the desk where your AI coworker's work lands: keyword research, content, and reviews for your website — reviewed and approved by you, then shipped.",
+    "Meelu's agents watch your website, search and traffic data, and bring you suggestions you approve before anything changes.",
 };
 
 export default function RootLayout({
@@ -33,11 +29,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${inter.variable} ${schibsted.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
+      <Clarity projectId={process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID} />
     </html>
   );
 }

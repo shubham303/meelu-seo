@@ -2,10 +2,9 @@
   "title": "Getting started",
   "pages": [
     "sign-in",
-    "create-account",
     "add-a-website",
-    "first-crawl",
     "connect-google",
+    "first-run",
     "tour"
   ]
 }

@@ -85,6 +85,19 @@ export async function signInWithPassword(email: string, password: string): Promi
   return finishSignIn();
 }
 
+export async function signInWithGoogle(callbackPath: string, errorPath: string): Promise<void> {
+  const { error } = await authClient().signIn.social({
+    provider: "google",
+    callbackURL: callbackPath,
+    errorCallbackURL: errorPath,
+  });
+  if (error) throw failure(error, "Could not open Google sign-in. Please try again.");
+}
+
+export async function finishGoogleSignIn(): Promise<MeeluSession> {
+  return finishSignIn();
+}
+
 export async function signUpWithPassword(name: string, email: string, password: string): Promise<void> {
   const { error } = await authClient().signUp.email({ name: name.trim(), email, password });
   if (error) throw failure(error, "Sign up failed. Please try again.");

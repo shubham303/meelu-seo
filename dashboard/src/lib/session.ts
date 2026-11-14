@@ -10,7 +10,7 @@ interface SessionUser {
   image: string | null;
 }
 
-export interface Session {
+interface Session {
   user: SessionUser;
 }
 
@@ -46,5 +46,5 @@ export function useSession(): { data: Session | null; isPending: boolean } {
 
 export async function signOut(): Promise<void> {
   await signOutEverywhere();
-  window.location.href = "/login";
+  window.location.replace(new URL("/login", window.location.origin));
 }

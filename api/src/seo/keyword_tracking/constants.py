@@ -11,3 +11,5 @@ SEASONAL_SWING = 2.0
 DEMAND_SHIFT = 0.2
 
 MOVED_POSITIONS = 1.0
+
+KEYWORD_NOT_TRACKED = "This keyword is not tracked on this website."

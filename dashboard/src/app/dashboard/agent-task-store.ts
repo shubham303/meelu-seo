@@ -5,7 +5,7 @@ const TASKS = "/api/v1/agent/tasks";
 const MAX_TASKS = 30;
 const MAX_ITEMS = 300;
 
-export type StoredTaskStatus = "idle" | "running" | "done" | "failed";
+type StoredTaskStatus = "idle" | "running" | "done" | "failed";
 
 export interface StoredChat<Item> {
   items: Item[];
@@ -13,7 +13,7 @@ export interface StoredChat<Item> {
   done: boolean;
 }
 
-export interface StoredTaskFields {
+interface StoredTaskFields {
   id: string;
   key?: string;
   title: string;
@@ -24,7 +24,6 @@ export interface StoredTaskFields {
   suggestions?: unknown[];
   global?: boolean;
   autoStart?: string;
-  promptSurface?: string;
   siteId: string | null;
 }
 
@@ -39,7 +38,6 @@ interface ServerTask<Item> {
   suggestions: unknown[] | null;
   global: boolean;
   autoStart: string | null;
-  promptSurface: string | null;
   siteId: string | null;
   status: StoredTaskStatus;
   done: boolean;
@@ -48,7 +46,7 @@ interface ServerTask<Item> {
   createdAt: string;
 }
 
-export interface StoredTask extends StoredTaskFields {
+interface StoredTask extends StoredTaskFields {
   createdAt: number;
   status: StoredTaskStatus;
 }
@@ -65,7 +63,6 @@ function fromServer(t: ServerTask<unknown>): StoredTask {
     suggestions: t.suggestions ?? undefined,
     global: t.global,
     autoStart: t.autoStart ?? undefined,
-    promptSurface: t.promptSurface ?? undefined,
     siteId: t.siteId,
     status: t.status,
     createdAt: new Date(t.createdAt).getTime(),
@@ -91,7 +88,6 @@ export async function createTask(task: StoredTaskFields): Promise<void> {
       suggestions: task.suggestions ?? null,
       global: task.global ?? false,
       autoStart: task.autoStart ?? null,
-      promptSurface: task.promptSurface ?? null,
       siteId: task.siteId,
     },
   });

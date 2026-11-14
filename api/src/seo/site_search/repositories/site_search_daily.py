@@ -11,8 +11,6 @@ from src.seo.site_search.schemas import (
     QueryWindowTotals,
     SearchCoverageRecord,
     SearchDailyRowInput,
-    SearchMover,
-    SearchMovers,
     SearchQueryRollup,
     SearchQueryRollupRow,
     SearchTotals,
@@ -20,7 +18,6 @@ from src.seo.site_search.schemas import (
 
 WINDOW_DAYS = 28
 YEAR_DAYS = 365
-MOVERS_LIMIT = 10
 NORMALIZE_QUERY = r"lower(regexp_replace(btrim(query), '\s+', ' ', 'g'))"
 
 INSERT_CHUNK = 1000
@@ -250,68 +247,6 @@ class SiteSearchDailyRepository:
                 )
                 for r in rows
             ],
-        )
-
-    async def movers(
-        self, db: AsyncSession, site_id: str, last_day: str, days: int
-    ) -> SearchMovers:
-        rows = (
-            (
-                await db.execute(
-                    text(
-                        """
-                    with both_windows as (
-                      select kind, key,
-                             sum(clicks) filter (where recent)::bigint as clicks,
-                             sum(clicks) filter (where not recent)::bigint as prev_clicks,
-                             sum(position * impressions) filter (where recent)
-                               / nullif(sum(impressions) filter (where recent), 0) as position,
-                             sum(position * impressions) filter (where not recent)
-                               / nullif(sum(impressions) filter (where not recent), 0) as prev_position
-                        from (
-                          select unnest(array['page', 'query']) as kind,
-                                 unnest(array[page, query]) as key,
-                                 clicks, impressions, position,
-                                 day > :last_day - :span as recent
-                            from site_search_daily
-                           where site_id = :site_id and day > :last_day - :span2
-                        ) expanded
-                       group by kind, key
-                    )
-                    select *, coalesce(clicks, 0) - coalesce(prev_clicks, 0) as delta
-                      from both_windows
-                     where abs(coalesce(clicks, 0) - coalesce(prev_clicks, 0)) >= 3
-                     order by abs(coalesce(clicks, 0) - coalesce(prev_clicks, 0)) desc
-                     limit :limit
-                    """
-                    ),
-                    {
-                        "site_id": site_id,
-                        "last_day": _day(last_day),
-                        "span": days,
-                        "span2": days * 2,
-                        "limit": MOVERS_LIMIT * 4,
-                    },
-                )
-            )
-            .mappings()
-            .all()
-        )
-
-        movers_all = [
-            SearchMover(
-                kind=r["kind"],
-                key=str(r["key"]),
-                clicks=int(r["clicks"] or 0),
-                prev_clicks=int(r["prev_clicks"] or 0),
-                position=float(r["position"]) if r["position"] is not None else None,
-                prev_position=float(r["prev_position"]) if r["prev_position"] is not None else None,
-            )
-            for r in rows
-        ]
-        return SearchMovers(
-            up=[m for m in movers_all if m.clicks > m.prev_clicks][:MOVERS_LIMIT],
-            down=[m for m in movers_all if m.clicks < m.prev_clicks][:MOVERS_LIMIT],
         )
 
     async def monthly_positions(

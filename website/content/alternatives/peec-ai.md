@@ -22,7 +22,7 @@ faq:
 
 Peec AI is an analytics tool for AI search. It tracks how often AI models mention your brand, in what position, with what sentiment, and which sources they cite. It is built for marketing teams and agencies, with unlimited users on every plan.
 
-Meelu's GEO desk asks a different question: does a page on your site answer this question, and if not, what should you do? For each question you track, Meelu reads your closest pages and marks every point a full answer needs as answered, partly answered or missing. It asks ChatGPT and Claude the same question with web search on, and reads Google's AI Overview. Then it gives a verdict and a suggestion.
+Meelu's AI search desk asks a different question: does a page on your site answer this question, and if not, what should you do? For each question you track, Meelu reads your closest pages and marks every point a full answer needs as answered, partly answered or missing. It asks ChatGPT and Claude the same question with web search on, and reads Google's AI Overview. Then it gives a verdict and a suggestion.
 
 GEO is one part of Meelu. The same app does SEO, content writing and data analytics for your site.
 
@@ -35,7 +35,7 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 | Brand mentions, position and sentiment | Citations of your site in each answer | Yes, in detail |
 | Checks your own pages against the question | Yes, point by point | Not listed |
 | Suggests what to do | Yes: write a page, extend one or work on its rank | Yes: recommended actions, ranked by impact |
-| Writes the missing page | Yes, on the Content desk | Not listed |
+| Writes the missing page | Yes, on the Content page | Not listed |
 | SEO and content writing | Yes | No |
 | Starting price | About $15 a month for one website, plus usage at cost | $95 a month, or $80 a month billed yearly |
 
@@ -49,7 +49,7 @@ GEO is one part of Meelu. The same app does SEO, content writing and data analyt
 
 - **It checks your page against the question.** Meelu shows which points your page misses, or that you have no page at all.
 - **It connects AI search to Google.** The best page's average position comes from your Search Console data. If a page answers fully but ranks below Google's first page, Meelu says so, because AI search rarely finds those pages.
-- **It helps you fix it.** The Content desk writes the missing page, and the Site desk finds technical problems that hide your text from AI crawlers.
+- **It helps you fix it.** Meelu writes the missing page with you, and the Technical SEO desk finds technical problems that hide your text from AI crawlers.
 - **One tool for a small team.** You do not need a separate AI search tracker and SEO suite.
 
 ## Pricing

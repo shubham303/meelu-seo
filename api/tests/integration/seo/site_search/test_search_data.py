@@ -281,16 +281,6 @@ async def test_ingest_rows_and_aggregations(client, email):
     assert [q["query"] for q in body["queries"]] == ["espresso machine", "coffee grinder"]
     assert body["queries"][0]["clicks"] == 30
 
-    r = await client.get("/api/v1/site/search-data/changes", params={"days": 90})
-    body = r.json()["data"]
-    assert body["hasData"] is True
-    assert body["lastDay"] == DAY_B
-    assert body["down"] == []
-    ups = {(m["kind"], m["key"]): m for m in body["up"]}
-    assert ups[("page", PRICING)]["clicks"] == 35
-    assert ups[("page", PRICING)]["prevClicks"] == 0
-    assert ups[("query", "espresso machine")]["clicks"] == 32
-
 
 async def test_ingest_rows_is_idempotent(client, email):
     await signup(client, email)

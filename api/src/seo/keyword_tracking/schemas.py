@@ -42,6 +42,11 @@ class VolumesTracked(EntityModel):
     without_data: list[str]
 
 
+class KeywordUntracked(EntityModel):
+    keyword: str
+    rows: int
+
+
 class TrackedKeyword(EntityModel):
     keyword: str
     position: float | None = None

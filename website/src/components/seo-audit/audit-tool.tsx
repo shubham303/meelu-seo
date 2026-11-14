@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, ShieldAlert } from "lucide-react";
 import type { SlimResult } from "@/lib/seo-audit/audit";
 import type { AuditError, StreamEvent } from "@/lib/seo-audit/types";
@@ -24,12 +25,30 @@ export function AuditTool() {
   const [scope, setScope] = useState<"auto" | "page">("auto");
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const abort = useRef<AbortController | null>(null);
+  const autoStarted = useRef(false);
+  const router = useRouter();
 
   const running = phase.kind === "running";
 
-  async function submit(event: React.FormEvent) {
+  useEffect(() => {
+    if (autoStarted.current) return;
+    autoStarted.current = true;
+    const target = new URLSearchParams(window.location.search).get("url")?.trim();
+    if (!target) return;
+    queueMicrotask(() => {
+      setUrl(target);
+      void run(target, "auto", true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function submit(event: React.FormEvent) {
     event.preventDefault();
     if (running) return;
+    void run(url, scope, false);
+  }
+
+  async function run(target: string, mode: "auto" | "page", openReport: boolean) {
 
     const controller = new AbortController();
     abort.current = controller;
@@ -40,7 +59,7 @@ export function AuditTool() {
       response = await fetch("/api/tools/seo-audit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url, scope }),
+        body: JSON.stringify({ url: target, scope: mode }),
         signal: controller.signal,
       });
     } catch {
@@ -100,6 +119,9 @@ export function AuditTool() {
                 : prev,
             );
           } else if (event.type === "done") {
+            if (openReport && event.shareUrl) {
+              router.push(event.shareUrl);
+            }
             setPhase({
               kind: "done",
               result: event.result as unknown as SlimResult,

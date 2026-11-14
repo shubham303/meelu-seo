@@ -19,6 +19,7 @@ from src.local_seo.schemas import (
     Deleted,
     Location,
     LocationAdd,
+    LocationUpdate,
     MetricsDay,
     Post,
     PostCreate,
@@ -34,6 +35,7 @@ from src.local_seo.schemas import (
     SuggestionArea,
     SuggestionCreate,
     SuggestionFilters,
+    SuggestionKind,
     SuggestionState,
     SuggestionUpdate,
     SyncResult,
@@ -115,6 +117,16 @@ async def get_location(
             local_seo_service.sync_in_background, ctx.user_id, ctx.site_id, location.id
         )
     return location
+
+
+@router.patch("/locations/{location_id}")
+async def update_location(
+    location_id: str,
+    body: LocationUpdate,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> Location:
+    return await local_seo_service.update_location(db, ctx.site_id, location_id, body)
 
 
 @router.delete("/locations/{location_id}")
@@ -308,6 +320,7 @@ async def delete_post(
 @router.get("/suggestions")
 async def list_suggestions(
     state: SuggestionState | None = Query(None),
+    kind: SuggestionKind | None = Query(None),
     area: SuggestionArea | None = Query(None),
     location_id: str | None = Query(None, alias="locationId"),
     search: str | None = Query(None),
@@ -315,7 +328,9 @@ async def list_suggestions(
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> PaginatedApiResponse[Suggestion]:
-    filters = SuggestionFilters(state=state, area=area, location_id=location_id, search=search)
+    filters = SuggestionFilters(
+        state=state, kind=kind, area=area, location_id=location_id, search=search
+    )
     return await local_seo_service.list_suggestions(db, ctx.site_id, filters, paging)
 
 

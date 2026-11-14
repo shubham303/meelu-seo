@@ -1,561 +1,590 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useState } from "react";
-import { ExternalLink, RefreshCw, Trash2, X } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import { Badge, Button, Card, Input, PageHeader, Select, Spinner, Tabs } from "@/components/ui";
+import { Chip, Page, useAskMeelu } from "@/components/page";
+import { PlainButton, Section, ViewPanel, ViewTile } from "@/components/view-tiles";
+import { Spinner } from "@/components/ui";
 import { api, useApi, usePagedApi } from "@/lib/use-api";
-import { formatRelative } from "@/lib/utils";
-import * as chips from "@/features/prompt-chips/backlinks";
-import { AskButton } from "../ask-button";
-import { BACKLINKS_ASK, PromptCards } from "./prompt-cards";
-import type { Competitor } from "../seo/types";
+import { compact } from "@/lib/numbers";
+import { cn, formatRelative } from "@/lib/utils";
+import { plainChips } from "@/features/prompt-chips/lib";
 import type { BacklinkOpportunity, BacklinkSummary, BacklinkTarget, OwnBacklink } from "./types";
 
-const PAGE_SIZE = 25;
+const ASK_ACTION = "ask-backlinks";
+const STARTERS = plainChips([
+  "Which of these sites should I ask first?",
+  "Why do these sites link to my competitors?",
+  "Find pages that mention me without a link",
+]);
+const OPP_STEP = 12;
+const LINKS_STEP = 25;
+const MAX_PAGE_SIZE = 100;
 
-type Tab = "opportunities" | "domains" | "yours";
+type View = "" | "all" | "comp";
+type OppState = "working" | "hidden";
 
-interface Paging {
-  page: number;
-  total_pages: number;
-  has_prev: boolean;
-  has_next: boolean;
+interface Competitor {
+  id: string;
+  domain: string;
+  domainRank?: number;
+}
+
+function letterColor(domain: string): { bg: string; fg: string } {
+  const palette = [
+    { bg: "#fef3c7", fg: "#92400e" },
+    { bg: "#ffedd5", fg: "#9a3412" },
+    { bg: "#fee2e2", fg: "#991b1b" },
+    { bg: "#e0e7ff", fg: "#3730a3" },
+    { bg: "#dcfce7", fg: "#166534" },
+    { bg: "#e2e8f0", fg: "#1e293b" },
+  ];
+  let n = 0;
+  for (const ch of domain) n = (n + ch.charCodeAt(0)) % palette.length;
+  return palette[n];
+}
+
+function pathOf(url: string): string {
+  try {
+    const u = new URL(url);
+    return u.pathname + u.search || "/";
+  } catch {
+    return url;
+  }
+}
+
+function emailMessage(o: BacklinkOpportunity): string {
+  const facts = [
+    `I want to ask ${o.domain} for a link to my site.`,
+    o.linksTo.length > 0 ? `They link to ${o.linksTo.join(", ")} but not to me.` : "",
+    o.exampleUrl ? `One of their linking pages: ${o.exampleUrl}${o.exampleAnchor ? ` (link text "${o.exampleAnchor}")` : ""}.` : "",
+    o.note ? `My note about them: ${o.note}` : "",
+  ].filter(Boolean);
+  return [
+    ...facts,
+    "",
+    "Read that site and work out why it links to others, which page on my site deserves the link, and who the right person to write to is (name and email or contact page, only if you can find it).",
+    "Then write a short, honest email in my voice. If I have an email account connected, load the email desk and save it there as a draft once I approve it. Never send it.",
+  ].join("\n");
 }
 
 export default function BacklinksPage() {
-  const [tab, setTab] = useState<Tab>("opportunities");
-  const [oppPage, setOppPage] = useState(1);
-  const [ownPage, setOwnPage] = useState(1);
-  const [linksTo, setLinksTo] = useState<string | null>(null);
-  const opportunities = usePagedApi<BacklinkOpportunity>(
-    `/api/v1/site/backlinks/opportunities?page=${oppPage}&page_size=${PAGE_SIZE}${
-      linksTo ? `&links_to=${encodeURIComponent(linksTo)}` : ""
-    }`,
-  );
-  const competitors = useApi<Competitor[]>("/api/v1/site/seo/competitors");
-  const own = usePagedApi<OwnBacklink>(`/api/v1/site/backlinks/own?page=${ownPage}&page_size=${PAGE_SIZE}`);
+  const ask = useAskMeelu();
+  const [view, setView] = useState<View>("");
+  const [oppSize, setOppSize] = useState(OPP_STEP);
+  const [oppStates, setOppStates] = useState<Record<string, OppState>>({});
+  const [error, setError] = useState<string | null>(null);
+
   const summary = useApi<BacklinkSummary>("/api/v1/site/backlinks/summary");
   const targets = useApi<BacklinkTarget[]>("/api/v1/site/backlinks/targets");
-
-  const reload = () => {
-    void opportunities.refresh();
-    void own.refresh();
-    void summary.refresh();
-    void targets.refresh();
-    void competitors.refresh();
-  };
+  const competitors = useApi<Competitor[]>("/api/v1/site/seo/competitors");
+  const opportunities = usePagedApi<BacklinkOpportunity>(
+    `/api/v1/site/backlinks/opportunities?page=1&page_size=${oppSize}`,
+  );
 
   const ownDomain = summary.data?.domain;
   const checked = (targets.data ?? []).filter((t) => t.domain !== ownDomain);
-  const competitorDomains = new Set((competitors.data ?? []).map((c) => c.domain));
-  const filterBy = (domain: string | null) => {
-    setLinksTo(domain);
-    setOppPage(1);
-    setTab("opportunities");
+  const top = [...checked].sort((a, b) => b.backlinks - a.backlinks)[0];
+  const own = (targets.data ?? []).find((t) => t.domain === ownDomain);
+  const oppTotal = opportunities.data?.pagination.total ?? 0;
+  const opps = opportunities.data?.data ?? [];
+
+  const reload = () => {
+    void summary.refresh();
+    void targets.refresh();
+    void competitors.refresh();
+    void opportunities.refresh();
   };
+
+  const pick = (next: View) => setView((v) => (v === next ? "" : next));
+
+  const draftEmail = (o: BacklinkOpportunity) => {
+    setOppStates((s) => ({ ...s, [o.domain]: "working" }));
+    ask({
+      askAction: ASK_ACTION,
+      askTitle: `Ask ${o.domain} for a link`,
+      askHint: "Meelu reads the site, finds who to write to and drafts the email. You decide whether to send it.",
+      autoStart: emailMessage(o),
+      taskKey: `backlink-email:${o.domain}`,
+    });
+  };
+
+  const notRelevant = async (o: BacklinkOpportunity) => {
+    setError(null);
+    try {
+      await api("/api/v1/site/backlinks/opportunities/dismiss", { method: "POST", body: { domains: [o.domain] } });
+      setOppStates((s) => ({ ...s, [o.domain]: "hidden" }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    }
+  };
+
+  const linkingSites = summary.data?.linkingSites ?? 0;
+  const dofollowShare =
+    summary.data && summary.data.linkingSites
+      ? Math.round((summary.data.dofollowSites / summary.data.linkingSites) * 100)
+      : null;
 
   return (
     <PageEnter>
-      <PageHeader
+      <Page
         title="Backlinks"
-        description="Who links to your competitors and not to you, why they link, and which of your pages deserves the link. Meelu suggests; you decide who to ask."
-        actions={
-          <AskButton
-            title="Ask — Backlinks"
-            endpoint={BACKLINKS_ASK}
-            hint="Ask which sites are worth asking for a link, why they link to competitors, or how your own links compare."
-            suggestions={[...chips.opportunities(), ...chips.yours()]}
-            onRan={reload}
+        subtitle="Other websites that link to you, and the ones that could. Links from trusted sites help you rank on Google."
+        askAction={ASK_ACTION}
+        askTitle="Ask Meelu — Backlinks"
+        askChips={STARTERS}
+        askHint="Ask which sites are worth asking for a link, why they link to competitors, or how your links compare."
+      >
+        <div className="grid gap-3 md:grid-cols-3">
+          <ViewTile
+            label="Sites linking to you"
+            value={summary.data ? compact(linkingSites) : "—"}
+            sub={
+              summary.data?.fetchedAt
+                ? `${dofollowShare ?? 0}% count for Google · checked ${formatRelative(summary.data.fetchedAt)}`
+                : "Checked the first time you look up a competitor"
+            }
+            tone="good"
+            selected={view === "all"}
+            onClick={() => pick("all")}
           />
-        }
-      />
+          <ViewTile
+            label={top ? `${top.domain} has` : "You vs your competitors"}
+            value={top ? compact(top.backlinks) : String(checked.length)}
+            sub={
+              top
+                ? own
+                  ? top.backlinks > own.backlinks
+                    ? `${compact(top.backlinks - own.backlinks)} more links than you`
+                    : "Fewer links than you"
+                  : "links found"
+                : "No competitor looked up yet"
+            }
+            tone="warn"
+            selected={view === "comp"}
+            onClick={() => pick("comp")}
+          />
+          <ViewTile
+            label="Sites that could link to you"
+            value={opportunities.data ? compact(oppTotal) : "—"}
+            sub="Best first · Meelu drafts the email, you send it"
+            tone="accent"
+            hint="See below ↓"
+            onClick={() => {
+              setView("");
+              document.getElementById("opps")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          />
+        </div>
 
-      <Tabs
-        active={tab}
-        onChange={(k) => setTab(k as Tab)}
-        tabs={[
-          { key: "opportunities", label: "Opportunities", count: linksTo ? undefined : opportunities.data?.pagination.total },
-          {
-            key: "domains",
-            label: "Competitors & domains",
-            count: new Set([...competitorDomains, ...checked.map((t) => t.domain)]).size,
-          },
-          { key: "yours", label: "Your backlinks", count: summary.data?.linkingSites },
-        ]}
-      />
+        {view === "all" && <LinkingSites summary={summary.data} onClose={() => setView("")} />}
+        {view === "comp" && (
+          <Competitors
+            ownDomain={ownDomain}
+            targets={targets.data ?? []}
+            competitors={competitors.data ?? []}
+            onChanged={reload}
+            onClose={() => setView("")}
+          />
+        )}
 
-      {tab === "opportunities" ? (
-        <Opportunities
-          paged={opportunities}
-          fetchedAny={checked.length > 0}
-          checked={checked.map((t) => t.domain)}
-          competitorDomains={competitorDomains}
-          linksTo={linksTo}
-          onFilter={filterBy}
-          onPage={setOppPage}
-          onChanged={reload}
-          onShowDomains={() => setTab("domains")}
-        />
-      ) : tab === "domains" ? (
-        <Domains
-          competitors={competitors.data ?? []}
-          targets={checked}
-          loading={(competitors.loading && !competitors.data) || (targets.loading && !targets.data)}
-          onFilter={filterBy}
-          onChanged={reload}
-        />
-      ) : (
-        <Yours paged={own} summary={summary.data} onPage={setOwnPage} onChanged={reload} />
-      )}
+        <Section title="Sites that could link to you" aside="Best first. Meelu drafts the email; you send it.">
+          <div id="opps" className="scroll-mt-6" />
+          {(error ?? opportunities.error) && <p className="text-sm text-bad">{error ?? opportunities.error}</p>}
+          {opportunities.loading && !opportunities.data ? (
+            <Spinner />
+          ) : !opportunities.data ? null : opps.length === 0 ? (
+            <div className="rounded-2xl border border-edge bg-panel p-6 text-sub">
+              {checked.length === 0 ? (
+                <>
+                  Nothing yet. Look up who links to a competitor under{" "}
+                  <button type="button" onClick={() => setView("comp")} className="font-semibold text-accent-hi cursor-pointer">
+                    You vs your competitors
+                  </button>
+                  , or add a site you have in mind below.
+                </>
+              ) : (
+                "No sites left. Every site on the list links to you already, or was marked not relevant."
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {opps.map((o) => (
+                <OpportunityCard
+                  key={o.domain}
+                  o={o}
+                  state={oppStates[o.domain]}
+                  onDraft={() => draftEmail(o)}
+                  onNo={() => void notRelevant(o)}
+                />
+              ))}
+            </div>
+          )}
+          {opportunities.data?.pagination.has_next && oppSize < MAX_PAGE_SIZE && (
+            <div>
+              <PlainButton onClick={() => setOppSize((n) => Math.min(MAX_PAGE_SIZE, n + OPP_STEP))}>Show more</PlainButton>
+            </div>
+          )}
+          <AddSite onAdded={() => void opportunities.refresh()} />
+        </Section>
+      </Page>
     </PageEnter>
   );
 }
 
-function Opportunities({
-  paged,
-  fetchedAny,
-  checked,
-  competitorDomains,
-  linksTo,
-  onFilter,
-  onPage,
-  onChanged,
-  onShowDomains,
+function OpportunityCard({
+  o,
+  state,
+  onDraft,
+  onNo,
 }: {
-  paged: ReturnType<typeof usePagedApi<BacklinkOpportunity>>;
-  fetchedAny: boolean;
-  checked: string[];
-  competitorDomains: Set<string>;
-  linksTo: string | null;
-  onFilter: (domain: string | null) => void;
-  onPage: (update: (p: number) => number) => void;
-  onChanged: () => void;
-  onShowDomains: () => void;
+  o: BacklinkOpportunity;
+  state?: OppState;
+  onDraft: () => void;
+  onNo: () => void;
 }) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const rows = paged.data?.data ?? [];
+  const color = letterColor(o.domain);
+  const kind = o.added
+    ? "Added by you"
+    : o.linksTo.length > 1
+      ? `Links to ${o.linksTo.length} competitors`
+      : "Links to a competitor";
+  const why =
+    o.note ??
+    (o.linksTo.length > 0
+      ? `Links to ${o.linksTo.slice(0, 3).join(", ")}${o.linksTo.length > 3 ? ` and ${o.linksTo.length - 3} more` : ""}, not to you.`
+      : "You added this site as one that could link to you.");
+  return (
+    <div className={cn("flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-[18px]", state === "hidden" && "opacity-60")}>
+      <div className="flex items-center gap-3">
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] font-display font-bold"
+          style={{ background: color.bg, color: color.fg }}
+          aria-hidden
+        >
+          {o.domain.charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <a
+            href={`https://${o.domain}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex max-w-full items-center gap-1 truncate font-semibold text-ink hover:text-accent"
+          >
+            <span className="truncate">{o.domain}</span>
+            <ExternalLink size={11} className="shrink-0 text-faint" />
+          </a>
+          <div className="text-xs text-faint">{o.domainRank != null ? `Trust ${o.domainRank} / 100` : "Trust not known"}</div>
+        </div>
+        <Chip className={o.added ? "bg-accent-soft text-accent-hi" : "bg-[#fffbeb] text-warn"}>{kind}</Chip>
+      </div>
+      <p className="text-[14px] text-sub">{why}</p>
+      {o.exampleUrl && !o.added && (
+        <a
+          href={o.exampleUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="truncate text-xs text-faint hover:text-accent"
+          title={o.exampleUrl}
+        >
+          Their page: {o.exampleUrl.replace(/^https?:\/\//, "")}
+        </a>
+      )}
+      <div className="mt-auto">
+        {state === "working" ? (
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-accent-hi">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden />
+            Meelu is working on it — see the chat
+          </div>
+        ) : state === "hidden" ? (
+          <div className="text-[13px] text-faint">Hidden. Meelu will not show this site again.</div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            <PlainButton variant="primary" onClick={onDraft}>
+              Draft the email
+            </PlainButton>
+            <PlainButton variant="ghost" onClick={onNo}>
+              Not relevant
+            </PlainButton>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function LinkingSites({ summary, onClose }: { summary: BacklinkSummary | null; onClose: () => void }) {
+  const [size, setSize] = useState(LINKS_STEP);
+  const [query, setQuery] = useState("");
+  const paged = usePagedApi<OwnBacklink>(`/api/v1/site/backlinks/own?page=1&page_size=${size}`);
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (paged.data?.data ?? []).filter((b) => !q || b.backlinkingDomain.toLowerCase().includes(q));
+  }, [paged.data, query]);
   const total = paged.data?.pagination.total ?? 0;
 
-  async function dismiss(domain: string) {
-    setBusy(domain);
-    setError(null);
-    try {
-      await api("/api/v1/site/backlinks/opportunities/dismiss", { method: "POST", body: { domains: [domain] } });
-      onChanged();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
-    <>
-      <PromptCards
-        title="Find opportunities"
-        hint="Pick a task. The agent reads the links and answers in chat."
-        prompts={chips.opportunities()}
-        onRan={onChanged}
+    <ViewPanel
+      title="Sites linking to you"
+      subtitle={
+        summary?.fetchedAt
+          ? `${compact(summary.linkingSites)} websites, ${compact(total)} links in total. Strongest first. Spammy and paid links are left out.`
+          : "Your links are looked up the first time you look up a competitor's."
+      }
+      onClose={onClose}
+    >
+      <label className="sr-only" htmlFor="find-linking-site">
+        Find a linking site
+      </label>
+      <input
+        id="find-linking-site"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Find a site"
+        className="mb-3 h-9 w-full max-w-xs rounded-[10px] border border-edge2 bg-panel px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
       />
-      {(paged.error || error) && <p className="mb-3 text-sm text-bad">{paged.error ?? error}</p>}
+      {paged.error && <p className="mb-2 text-sm text-bad">{paged.error}</p>}
       {paged.loading && !paged.data ? (
-        <Spinner className="py-12" />
-      ) : (
-        <Card className="overflow-hidden p-0">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-edge px-4 py-4">
-            <div>
-              <h2 className="font-display text-lg text-ink">Opportunities</h2>
-              <p className="text-xs text-sub">
-                {linksTo
-                  ? `${total} sites link to ${linksTo} and not to you.`
-                  : `${total} sites. The ones you added come first, then those linking to the most competitors and checked domains.`}
-              </p>
-              {checked.length > 0 && (
-                <div className="mt-2 flex items-center gap-2">
-                  <label className="text-xs text-sub" htmlFor="opportunities-links-to">
-                    Links to
-                  </label>
-                  <Select
-                    id="opportunities-links-to"
-                    className="w-56"
-                    value={linksTo ?? ""}
-                    onChange={(e) => onFilter(e.target.value || null)}
-                  >
-                    <option value="">Any domain</option>
-                    {checked.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                        {competitorDomains.has(d) ? " (competitor)" : ""}
-                      </option>
-                    ))}
-                  </Select>
-                </div>
-              )}
-            </div>
-            <AddSite onAdded={onChanged} />
-          </div>
-          {rows.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-sub">
-              {fetchedAny ? (
-                "No opportunities left. Every site on the list links you already, or was dismissed."
-              ) : (
-                <>
-                  Add a site above, or fetch the backlinks of a competitor or any other domain under{" "}
-                  <button type="button" onClick={onShowDomains} className="text-accent hover:text-accent-hi">
-                    Competitors &amp; domains
-                  </button>{" "}
-                  to see who links to them.
-                </>
-              )}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-sub">
-                    <th className="px-4 py-2.5 font-medium">Site</th>
-                    <th className="px-3 py-2.5 font-medium">Links to</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Domain rank</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Spam</th>
-                    <th className="px-3 py-2.5 font-medium">Their link</th>
-                    <th className="px-4 py-2.5">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((o) => (
-                    <tr key={o.domain} className="border-t border-edge align-top">
-                      <td className="max-w-xs px-4 py-3">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <SiteLink domain={o.domain} />
-                          {o.added && <Badge tone="accent">Added by you</Badge>}
-                        </span>
-                        {o.note && <span className="mt-0.5 block text-xs text-sub">{o.note}</span>}
-                      </td>
-                      <td className="px-3 py-3">
-                        {o.linksTo.length ? (
-                          <span className="flex flex-wrap gap-1">
-                            {o.linksTo.map((d) => (
-                              <button
-                                key={d}
-                                type="button"
-                                title={`Only sites linking to ${d}`}
-                                onClick={() => onFilter(d)}
-                              >
-                                <Badge tone={competitorDomains.has(d) ? "accent" : "neutral"}>{d}</Badge>
-                              </button>
-                            ))}
-                          </span>
-                        ) : (
-                          <span className="text-faint">—</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-ink">{o.domainRank ?? "—"}</td>
-                      <td className="px-3 py-3 text-right tabular-nums text-sub">
-                        {o.domainSpamScore ?? o.backlinkSpamScore ?? "—"}
-                      </td>
-                      <td className="max-w-xs px-3 py-3">
-                        <a
-                          href={o.exampleUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 font-mono text-xs text-sub hover:text-accent"
-                        >
-                          <span className="truncate">{o.exampleUrl.replace(/^https?:\/\//, "")}</span>
-                          <ExternalLink size={11} className="shrink-0" />
-                        </a>
-                        {o.exampleAnchor && <span className="mt-0.5 block text-xs text-faint">anchor “{o.exampleAnchor}”</span>}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void dismiss(o.domain)}>
-                          <X size={13} /> {busy === o.domain ? "Dismissing…" : "Dismiss"}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <Pager pagination={paged.data?.pagination} onPage={onPage} />
-        </Card>
-      )}
-    </>
-  );
-}
-
-function Yours({
-  paged,
-  summary,
-  onPage,
-  onChanged,
-}: {
-  paged: ReturnType<typeof usePagedApi<OwnBacklink>>;
-  summary: BacklinkSummary | null;
-  onPage: (update: (p: number) => number) => void;
-  onChanged: () => void;
-}) {
-  const rows = paged.data?.data ?? [];
-  const stats = summary
-    ? [
-        { label: "Linking sites", value: summary.linkingSites.toLocaleString() },
-        {
-          label: "Dofollow",
-          value: summary.linkingSites ? `${Math.round((summary.dofollowSites / summary.linkingSites) * 100)}%` : "—",
-          hint: "of linking sites",
-        },
-        { label: "Median domain rank", value: summary.medianDomainRank ?? "—", hint: "of linking sites" },
-        { label: "Pages linked", value: summary.pagesLinked.toLocaleString() },
-      ]
-    : [];
-
-  return (
-    <>
-      {stats.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {stats.map((s) => (
-            <Card key={s.label} className="p-4">
-              <div className="text-xs uppercase tracking-wide text-sub">{s.label}</div>
-              <div className="mt-1 text-2xl font-semibold text-ink">{s.value}</div>
-              {s.hint && <div className="mt-0.5 text-xs text-faint">{s.hint}</div>}
-            </Card>
-          ))}
-        </div>
-      )}
-      <PromptCards
-        title="Understand your links"
-        hint="Answers in chat, grounded in the stored links."
-        prompts={chips.yours()}
-        onRan={onChanged}
-      />
-      {paged.error && <p className="mb-3 text-sm text-bad">{paged.error}</p>}
-      {paged.loading && !paged.data ? (
-        <Spinner className="py-12" />
-      ) : (
-        <Card className="overflow-hidden p-0">
-          <div className="border-b border-edge px-4 py-4">
-            <h2 className="font-display text-lg text-ink">Links to {summary?.domain ?? "your site"}</h2>
-            <p className="text-xs text-sub">
-              {summary?.fetchedAt
-                ? `${summary.linkingSites} sites, fetched ${formatRelative(summary.fetchedAt)}. Spammy, paid and weak links are left out.`
-                : "Your own backlinks are fetched the first time you fetch a competitor's."}
-            </p>
-          </div>
-          {rows.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-wide text-sub">
-                    <th className="px-4 py-2.5 font-medium">Linking site</th>
-                    <th className="px-3 py-2.5 font-medium">Anchor</th>
-                    <th className="px-3 py-2.5 font-medium">Your page</th>
-                    <th className="px-3 py-2.5 text-right font-medium">Domain rank</th>
-                    <th className="px-3 py-2.5 font-medium">Type</th>
-                    <th className="px-4 py-2.5 text-right font-medium">First seen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((b) => (
-                    <tr key={b.id} className="border-t border-edge align-top">
-                      <td className="max-w-xs px-4 py-3">
-                        <SiteLink domain={b.backlinkingDomain} />
-                        <a
-                          href={b.backlinkingUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 font-mono text-xs text-faint hover:text-accent"
-                        >
-                          <span className="truncate">{b.backlinkingUrl.replace(/^https?:\/\//, "")}</span>
-                          <ExternalLink size={11} className="shrink-0" />
-                        </a>
-                      </td>
-                      <td className="px-3 py-3 text-ink">{b.anchor ? `“${b.anchor}”` : "—"}</td>
-                      <td className="max-w-[16rem] truncate px-3 py-3 font-mono text-xs text-sub">
-                        {new URL(b.backlinkUrl).pathname}
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums">{b.domainRank ?? "—"}</td>
-                      <td className="px-3 py-3">
-                        <Badge tone={b.dofollow ? "good" : "neutral"}>{b.dofollow ? "dofollow" : "nofollow"}</Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right text-sub">
-                        {b.firstSeen ? new Date(b.firstSeen).toLocaleDateString(undefined, { month: "short", year: "numeric" }) : "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <Pager pagination={paged.data?.pagination} onPage={onPage} />
-        </Card>
-      )}
-    </>
-  );
-}
-
-function Domains({
-  competitors,
-  targets,
-  loading,
-  onFilter,
-  onChanged,
-}: {
-  competitors: Competitor[];
-  targets: BacklinkTarget[];
-  loading: boolean;
-  onFilter: (domain: string) => void;
-  onChanged: () => void;
-}) {
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const fetched = new Map(targets.map((t) => [t.domain, t]));
-  const ranks = new Map(competitors.map((c) => [c.domain, c.domainRank]));
-  const domains = [
-    ...competitors.map((c) => c.domain),
-    ...targets.map((t) => t.domain).filter((d) => !ranks.has(d)),
-  ];
-
-  async function run(key: string, work: () => Promise<unknown>) {
-    setBusy(key);
-    setError(null);
-    try {
-      await work();
-      onChanged();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const fetchBacklinks = (domain: string) =>
-    run(`fetch:${domain}`, () => api("/api/v1/site/backlinks/fetch", { method: "POST", body: { domains: [domain] } }));
-
-  if (loading) return <Spinner className="py-12" />;
-
-  return (
-    <Card className="overflow-hidden p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-edge px-4 py-4">
-        <div className="max-w-md">
-          <h2 className="font-display text-lg text-ink">Competitors &amp; checked domains</h2>
-          <p className="text-xs text-sub">
-            Your saved competitors from the{" "}
-            <Link href="/dashboard/seo/competitors" className="text-accent hover:text-accent-hi">
-              SEO desk
-            </Link>
-            , plus any other domain whose backlinks you checked. Their links become your opportunities. Each fetch uses
-            credits.
-          </p>
-        </div>
-        <form
-          className="flex flex-wrap gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const domain = draft.trim();
-            if (!domain) return;
-            void run(`fetch:${domain}`, async () => {
-              await api("/api/v1/site/backlinks/fetch", { method: "POST", body: { domains: [domain] } });
-              setDraft("");
-            });
-          }}
-        >
-          <label className="sr-only" htmlFor="backlinks-check-domain">
-            Domain to check
-          </label>
-          <Input
-            id="backlinks-check-domain"
-            className="w-56"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="any-site.com"
-          />
-          <Button type="submit" disabled={!draft.trim() || busy !== null}>
-            {busy === `fetch:${draft.trim()}` ? "Checking…" : "Check backlinks"}
-          </Button>
-        </form>
-      </div>
-      {busy?.startsWith("fetch:") && <p className="px-4 pt-3 text-sm text-sub">Fetching backlinks. This can take a minute.</p>}
-      {error && <p className="px-4 pt-3 text-sm text-bad">{error}</p>}
-      {domains.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-sub">
-          No competitors saved and no domain checked yet. Check any domain above, or save competitors on the SEO desk.
-        </p>
+        <Spinner />
+      ) : !paged.data ? null : rows.length === 0 ? (
+        <p className="py-4 text-sm text-sub">{query ? "No site matches." : "No links found yet."}</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-sm">
+          <table className="w-full min-w-[720px] border-collapse text-[13.5px]">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-sub">
-                <th className="px-4 py-2.5 font-medium">Domain</th>
-                <th className="px-3 py-2.5 text-right font-medium">Domain rank</th>
-                <th className="px-3 py-2.5 text-right font-medium">Backlinks</th>
-                <th className="px-3 py-2.5 font-medium">Fetched</th>
-                <th className="px-4 py-2.5">
-                  <span className="sr-only">Actions</span>
-                </th>
+              <tr className="text-left text-xs text-faint">
+                <th className="border-b border-edge py-2 pr-3 font-semibold">Site</th>
+                <th className="border-b border-edge px-3 py-2 text-right font-semibold">Trust</th>
+                <th className="border-b border-edge px-3 py-2 font-semibold">Links to your page</th>
+                <th className="border-b border-edge px-3 py-2 font-semibold">Link text</th>
+                <th className="border-b border-edge px-3 py-2 font-semibold">Counts for Google</th>
+                <th className="border-b border-edge py-2 pl-3 text-right font-semibold">First seen</th>
               </tr>
             </thead>
             <tbody>
-              {domains.map((d) => {
-                const target = fetched.get(d);
-                const isCompetitor = ranks.has(d);
+              {rows.map((b) => (
+                <tr key={b.id} className="border-b border-edge last:border-0">
+                  <td className="max-w-[220px] py-2.5 pr-3">
+                    <a
+                      href={b.backlinkingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate font-semibold text-ink hover:text-accent"
+                      title={b.backlinkingUrl}
+                    >
+                      {b.backlinkingDomain}
+                    </a>
+                  </td>
+                  <td className="px-3 py-2.5 text-right tabular-nums text-sub">{b.domainRank ?? "—"}</td>
+                  <td className="max-w-[220px] truncate px-3 py-2.5 text-sub">{pathOf(b.backlinkUrl)}</td>
+                  <td className="max-w-[200px] truncate px-3 py-2.5 text-ink">{b.anchor ? `"${b.anchor}"` : "—"}</td>
+                  <td className="px-3 py-2.5">
+                    <Chip className={b.dofollow ? "bg-[#ecfdf5] text-good" : "bg-panel2 text-sub"}>
+                      {b.dofollow ? "Yes" : "No"}
+                    </Chip>
+                  </td>
+                  <td className="py-2.5 pl-3 text-right text-sub">
+                    {b.firstSeen
+                      ? new Date(b.firstSeen).toLocaleDateString(undefined, { month: "short", year: "numeric" })
+                      : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="mt-3 flex items-center justify-between text-[13px] text-faint">
+        <span>
+          Showing {rows.length} of {compact(total)}
+        </span>
+        {paged.data?.pagination.has_next && size < MAX_PAGE_SIZE && (
+          <PlainButton onClick={() => setSize((n) => Math.min(MAX_PAGE_SIZE, n + LINKS_STEP))}>Show more</PlainButton>
+        )}
+      </div>
+    </ViewPanel>
+  );
+}
+
+function Competitors({
+  ownDomain,
+  targets,
+  competitors,
+  onChanged,
+  onClose,
+}: {
+  ownDomain?: string;
+  targets: BacklinkTarget[];
+  competitors: Competitor[];
+  onChanged: () => void;
+  onClose: () => void;
+}) {
+  const fetched = new Map(targets.map((t) => [t.domain, t]));
+  const domains = [
+    ...competitors.map((c) => c.domain),
+    ...targets.map((t) => t.domain).filter((d) => d !== ownDomain && !competitors.some((c) => c.domain === d)),
+  ];
+  const fetchedDomains = domains.filter((d) => fetched.has(d));
+  const [selected, setSelected] = useState<string | null>(null);
+  const current = selected ?? fetchedDomains[0] ?? null;
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const max = Math.max(1, ...targets.map((t) => t.backlinks));
+  const own = ownDomain ? fetched.get(ownDomain) : undefined;
+
+  const lookUp = async (domain: string) => {
+    setBusy(domain);
+    setError(null);
+    try {
+      await api("/api/v1/site/backlinks/fetch", { method: "POST", body: { domains: [domain] } });
+      setSelected(domain);
+      setDraft("");
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const bars = [
+    ...(ownDomain ? [{ domain: ownDomain, label: "You", n: own?.backlinks ?? null, you: true }] : []),
+    ...domains.map((d) => ({ domain: d, label: d, n: fetched.get(d)?.backlinks ?? null, you: false })),
+  ];
+
+  return (
+    <ViewPanel
+      title="You vs your competitors"
+      subtitle="Links found pointing to each site. Pick a competitor to see who links to them but not to you. Each look-up uses credits."
+      onClose={onClose}
+    >
+      {error && <p className="mb-3 text-sm text-bad">{error}</p>}
+      {domains.length === 0 ? (
+        <p className="mb-3 text-sm text-sub">
+          No competitors yet. Add them on the{" "}
+          <Link href="/dashboard/competitors" className="font-semibold text-accent-hi">
+            Competitors
+          </Link>{" "}
+          page, or look up any site below.
+        </p>
+      ) : (
+        <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {bars.map((b) => {
+            const on = !b.you && b.domain === current;
+            return (
+              <div
+                key={b.domain}
+                className={cn(
+                  "flex flex-col gap-1.5 rounded-xl border p-3",
+                  on ? "border-accent bg-accent-soft" : "border-edge bg-bg",
+                )}
+              >
+                <button
+                  type="button"
+                  disabled={b.you || b.n === null}
+                  onClick={() => setSelected(b.domain)}
+                  className="truncate text-left text-[13px] font-semibold text-ink disabled:cursor-default cursor-pointer"
+                  title={b.domain}
+                >
+                  {b.label}
+                </button>
+                {b.n !== null ? (
+                  <>
+                    <div className="font-display text-xl font-bold text-ink">{compact(b.n)}</div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-edge">
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${Math.round((b.n / max) * 100)}%`, background: b.you ? "#4f46e5" : "#94a3b8" }}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <PlainButton disabled={busy !== null} onClick={() => void lookUp(b.domain)}>
+                    {busy === b.domain ? "Looking up…" : "Look up links"}
+                  </PlainButton>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <form
+        className="mb-4 flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (draft.trim()) void lookUp(draft.trim());
+        }}
+      >
+        <label className="sr-only" htmlFor="look-up-domain">
+          Look up any site
+        </label>
+        <input
+          id="look-up-domain"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Look up any site, e.g. rival.com"
+          className="h-9 w-64 rounded-[10px] border border-edge2 bg-panel px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+        />
+        <PlainButton type="submit" disabled={!draft.trim() || busy !== null}>
+          {busy && busy === draft.trim() ? "Looking up…" : "Look up"}
+        </PlainButton>
+        {busy && <span className="text-[13px] text-faint">This can take a minute.</span>}
+      </form>
+
+      {current && <GapTable domain={current} />}
+    </ViewPanel>
+  );
+}
+
+function GapTable({ domain }: { domain: string }) {
+  const paged = usePagedApi<BacklinkOpportunity>(
+    `/api/v1/site/backlinks/opportunities?page=1&page_size=25&links_to=${encodeURIComponent(domain)}`,
+  );
+  const rows = paged.data?.data ?? [];
+  return (
+    <div>
+      <div className="mb-2 text-[13px] font-semibold text-ink">
+        Link to {domain} but not to you · {compact(paged.data?.pagination.total ?? 0)} sites
+      </div>
+      {paged.error && <p className="mb-2 text-sm text-bad">{paged.error}</p>}
+      {paged.loading && !paged.data ? (
+        <Spinner />
+      ) : !paged.data ? null : rows.length === 0 ? (
+        <p className="text-sm text-sub">No sites left for {domain}.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-[13.5px]">
+            <thead>
+              <tr className="text-left text-xs text-faint">
+                <th className="border-b border-edge py-2 pr-3 font-semibold">Site</th>
+                <th className="border-b border-edge px-3 py-2 text-right font-semibold">Trust</th>
+                <th className="border-b border-edge px-3 py-2 font-semibold">Their page</th>
+                <th className="border-b border-edge py-2 pl-3 font-semibold">Also links to</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((o) => {
+                const also = o.linksTo.filter((d) => d !== domain);
                 return (
-                  <tr key={d} className="border-t border-edge">
-                    <td className="px-4 py-3">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <SiteLink domain={d} />
-                        <Badge tone={isCompetitor ? "accent" : "neutral"}>{isCompetitor ? "Competitor" : "Checked"}</Badge>
-                      </span>
+                  <tr key={o.domain} className="border-b border-edge last:border-0">
+                    <td className="py-2.5 pr-3 font-semibold text-ink">{o.domain}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-sub">{o.domainRank ?? "—"}</td>
+                    <td className="max-w-[260px] px-3 py-2.5">
+                      <a
+                        href={o.exampleUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block truncate text-sub hover:text-accent"
+                        title={o.exampleUrl}
+                      >
+                        {o.exampleUrl.replace(/^https?:\/\//, "")}
+                      </a>
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-sub">{ranks.get(d) ?? "—"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-sub">{target ? target.backlinks.toLocaleString() : "—"}</td>
-                    <td className="px-3 py-3 text-sub">{target ? formatRelative(target.fetchedAt) : "not fetched"}</td>
-                    <td className="px-4 py-3">
-                      <span className="flex flex-wrap items-center justify-end gap-2">
-                        {target && (
-                          <Button variant="ghost" size="sm" onClick={() => onFilter(d)}>
-                            Opportunities
-                          </Button>
-                        )}
-                        <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void fetchBacklinks(d)}>
-                          <RefreshCw size={12} />{" "}
-                          {busy === `fetch:${d}` ? "Fetching…" : target ? "Refetch" : "Fetch backlinks"}
-                        </Button>
-                        {!isCompetitor && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={busy !== null}
-                            onClick={() =>
-                              void run(`save:${d}`, () =>
-                                api("/api/v1/site/seo/competitors", { method: "POST", body: { domains: [d] } }),
-                              )
-                            }
-                          >
-                            {busy === `save:${d}` ? "Saving…" : "Save as competitor"}
-                          </Button>
-                        )}
-                        {target && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="Remove the stored backlinks of this domain"
-                            disabled={busy !== null}
-                            onClick={() =>
-                              void run(`remove:${d}`, () =>
-                                api(`/api/v1/site/backlinks/domains/${encodeURIComponent(d)}`, { method: "DELETE" }),
-                              )
-                            }
-                          >
-                            <Trash2 size={12} /> Links
-                          </Button>
-                        )}
-                      </span>
-                    </td>
+                    <td className="py-2.5 pl-3 text-sub">{also.length ? also.join(", ") : "—"}</td>
                   </tr>
                 );
               })}
@@ -563,27 +592,25 @@ function Domains({
           </table>
         </div>
       )}
-    </Card>
+    </div>
   );
 }
 
 function AddSite({ onAdded }: { onAdded: () => void }) {
   const [domain, setDomain] = useState("");
-  const [pageUrl, setPageUrl] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function add() {
+  const add = async () => {
     setBusy(true);
     setError(null);
     try {
       await api("/api/v1/site/backlinks/prospects", {
         method: "POST",
-        body: { domain: domain.trim(), pageUrl: pageUrl.trim() || null, note: note.trim() || null },
+        body: { domain: domain.trim(), note: note.trim() || null },
       });
       setDomain("");
-      setPageUrl("");
       setNote("");
       onAdded();
     } catch (e) {
@@ -591,85 +618,41 @@ function AddSite({ onAdded }: { onAdded: () => void }) {
     } finally {
       setBusy(false);
     }
-  }
+  };
 
   return (
     <form
-      className="flex flex-col gap-1.5"
+      className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-edge2 p-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (domain.trim()) void add();
       }}
     >
-      <div className="flex flex-wrap gap-2">
-        <label className="sr-only" htmlFor="prospect-domain">Site to add</label>
-        <Input
-          id="prospect-domain"
-          className="w-44"
-          value={domain}
-          onChange={(e) => setDomain(e.target.value)}
-          placeholder="site.com"
-        />
-        <label className="sr-only" htmlFor="prospect-page">Page the link would go on</label>
-        <Input
-          id="prospect-page"
-          className="w-56"
-          value={pageUrl}
-          onChange={(e) => setPageUrl(e.target.value)}
-          placeholder="Page (optional)"
-        />
-        <label className="sr-only" htmlFor="prospect-note">Why it fits</label>
-        <Input
-          id="prospect-note"
-          className="w-56"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder="Why it fits (optional)"
-        />
-        <Button type="submit" disabled={!domain.trim() || busy}>
-          {busy ? "Adding…" : "Add a site"}
-        </Button>
-      </div>
-      {error && <p className="text-xs text-bad">{error}</p>}
+      <span className="mr-1 text-[13px] font-semibold text-sub">Know a site that could link to you?</span>
+      <label className="sr-only" htmlFor="prospect-domain">
+        Site
+      </label>
+      <input
+        id="prospect-domain"
+        value={domain}
+        onChange={(e) => setDomain(e.target.value)}
+        placeholder="site.com"
+        className="h-9 w-44 rounded-[10px] border border-edge2 bg-panel px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+      />
+      <label className="sr-only" htmlFor="prospect-note">
+        Why it fits
+      </label>
+      <input
+        id="prospect-note"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Why it fits (optional)"
+        className="h-9 w-64 rounded-[10px] border border-edge2 bg-panel px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+      />
+      <PlainButton type="submit" disabled={!domain.trim() || busy}>
+        {busy ? "Adding…" : "Add it"}
+      </PlainButton>
+      {error && <span className="text-[13px] text-bad">{error}</span>}
     </form>
-  );
-}
-
-function SiteLink({ domain }: { domain: string }) {
-  return (
-    <a
-      href={`https://${domain}`}
-      target="_blank"
-      rel="noreferrer"
-      className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent"
-    >
-      {domain}
-      <ExternalLink size={11} className="shrink-0 text-faint" />
-    </a>
-  );
-}
-
-function Pager({
-  pagination,
-  onPage,
-}: {
-  pagination?: Paging;
-  onPage: (update: (p: number) => number) => void;
-}) {
-  if (!pagination || pagination.total_pages <= 1) return null;
-  return (
-    <div className="flex items-center justify-between border-t border-edge px-4 py-3 text-xs text-sub">
-      <span>
-        Page {pagination.page} of {pagination.total_pages}
-      </span>
-      <span className="flex gap-2">
-        <Button variant="outline" size="sm" disabled={!pagination.has_prev} onClick={() => onPage((p) => p - 1)}>
-          Previous
-        </Button>
-        <Button variant="outline" size="sm" disabled={!pagination.has_next} onClick={() => onPage((p) => p + 1)}>
-          Next
-        </Button>
-      </span>
-    </div>
   );
 }

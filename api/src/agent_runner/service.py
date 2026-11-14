@@ -56,7 +56,6 @@ class AgentTaskService:
                 "suggestions": body.suggestions,
                 "is_global": body.global_,
                 "auto_start": body.auto_start,
-                "prompt_surface": body.prompt_surface,
             },
         )
 

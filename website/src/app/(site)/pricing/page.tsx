@@ -20,8 +20,8 @@ const byoKeySteps = [
     body: "Sign in to the Anthropic Console, open Settings, then API keys, and create a new key. Add a payment method or credits to your Anthropic account.",
   },
   {
-    title: "Open Connections.",
-    body: "In Meelu, go to Connections, find the Your own model key card and choose Anthropic as the LLM provider.",
+    title: "Open Settings.",
+    body: "In Meelu, go to Settings, then AI model, find the Your own model key card and choose Anthropic as the LLM provider.",
   },
   {
     title: "Save it.",
@@ -29,7 +29,7 @@ const byoKeySteps = [
   },
   {
     title: "Pick one of its models.",
-    body: "Choose a model on your key from the model menu in the chat. New tasks run on it until you pick another.",
+    body: "Choose a model on your key under Settings, AI model. Your background agents and new chats run on it until you pick another.",
   },
 ];
 
@@ -58,7 +58,7 @@ const faqs = [
   },
   {
     q: "Is there a free trial?",
-    a: "Yes. The first website you add is free for the first day of your account. External data and AI services still need credits, or you can run the agent on your own LLM key, set up in Connections.",
+    a: "Yes. The first website you add is free for the first day of your account. External data and AI services still need credits, or you can run the agent on your own LLM key, set up in Settings under AI model.",
   },
   {
     q: "When are my websites charged?",

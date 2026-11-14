@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -69,6 +69,14 @@ class VolumeHistoryRepository:
                 statement.on_conflict_do_update(index_elements=list(KEY), set_=updated)
             )
         return len(values)
+
+    async def delete_keyword(self, db: AsyncSession, site_id: str, keyword: str) -> int:
+        result = await db.execute(
+            delete(SeoVolumeHistory).where(
+                SeoVolumeHistory.site_id == site_id, SeoVolumeHistory.keyword == keyword
+            )
+        )
+        return result.rowcount or 0
 
 
 seo_volume_history = VolumeHistoryRepository()

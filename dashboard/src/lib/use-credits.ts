@@ -6,7 +6,7 @@ import { bridge } from "@/components/agent/bridge";
 
 const POLL_MS = 60_000;
 
-export interface Balance {
+interface Balance {
   balanceMicros: number;
   balanceUsd: number;
   billingEnabled: boolean;

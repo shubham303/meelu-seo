@@ -1,0 +1,223 @@
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import text
+
+from src.agent_schedule.checks import CHECKS, CheckContext
+from src.core.database import unit_of_work
+from tests.integration.agent_schedule.test_agent_schedule import new_site, owner_of
+
+LINK_CHECKS = (
+    "orphan_pages",
+    "unlinked_mentions",
+    "money_links",
+    "new_pages",
+    "site_skeleton",
+    "link_cleanup",
+    "pillar_pages",
+)
+
+PAGES = {
+    "/": {"page_type": "money", "inlinks": 8, "depth": 0},
+    "/blog": {"page_type": "hub", "inlinks": 6, "depth": 1},
+    "/blog/a": {"page_type": "informational", "inlinks": 5, "depth": 2, "word_count": 900},
+    "/blog/b": {"page_type": "informational", "inlinks": 4, "depth": 2},
+    "/blog/c": {"page_type": "informational", "inlinks": 3, "depth": 2},
+    "/blog/new": {"page_type": "informational", "inlinks": 0, "depth": None, "new": True},
+    "/pricing": {"page_type": "money", "inlinks": 0, "depth": None, "title": "Pricing plans"},
+    "/contact": {"page_type": "utility", "inlinks": 0, "depth": None},
+    "/guides/one": {"page_type": "informational", "inlinks": 2, "depth": 5},
+    "/guides/two": {"page_type": "informational", "inlinks": 2, "depth": 2},
+    "/guides/three": {"page_type": "informational", "inlinks": 2, "depth": 2},
+    "/guides/four": {"page_type": "informational", "inlinks": 2, "depth": 2},
+    "/old": {"page_type": None, "inlinks": 1, "depth": 2, "status": 301},
+}
+
+
+async def seed_pages(site, user_id: str, typed: bool) -> dict[str, str]:
+    ids: dict[str, str] = {}
+    async with unit_of_work() as db:
+        for path, facts in PAGES.items():
+            page_id = f"pg_{uuid.uuid4().hex[:10]}"
+            ids[path] = page_id
+            await db.execute(
+                text(
+                    "insert into site_pages (id, user_id, site_id, url, status, title, inlinks,"
+                    " depth, word_count, redirect_to, created_at) values (:id, :u, :s, :url,"
+                    " :status, :title, :inlinks, :depth, :words, :redirect, :created)"
+                ),
+                {
+                    "id": page_id,
+                    "u": user_id,
+                    "s": site["id"],
+                    "url": f"https://{site['domain']}{path}",
+                    "status": facts.get("status", 200),
+                    "title": facts.get("title", path),
+                    "inlinks": facts["inlinks"],
+                    "depth": facts["depth"],
+                    "words": facts.get("word_count"),
+                    "redirect": f"https://{site['domain']}/new-home"
+                    if facts.get("status") == 301
+                    else None,
+                    "created": datetime.now(UTC)
+                    - (timedelta(days=2) if facts.get("new") else timedelta(days=40)),
+                },
+            )
+            if typed and facts["page_type"]:
+                await db.execute(
+                    text(
+                        "insert into site_page_llm_extraction (id, user_id, site_id, page_id,"
+                        " page_type, confidence) values (:id, :u, :s, :p, :t, 0.9)"
+                    ),
+                    {
+                        "id": f"ple_{uuid.uuid4().hex[:10]}",
+                        "u": user_id,
+                        "s": site["id"],
+                        "p": page_id,
+                        "t": facts["page_type"],
+                    },
+                )
+        await db.execute(
+            text(
+                "insert into site_page_links (id, user_id, site_id, src_page_id, dst_page_id,"
+                " dst_url, region) values (:id, :u, :s, :src, :dst, :url, 'body')"
+            ),
+            {
+                "id": f"spl_{uuid.uuid4().hex[:10]}",
+                "u": user_id,
+                "s": site["id"],
+                "src": ids["/blog/a"],
+                "dst": ids["/old"],
+                "url": f"https://{site['domain']}/old",
+            },
+        )
+    return ids
+
+
+async def run_checks(site, user_id: str, since: datetime | None) -> dict:
+    found = {}
+    for name in LINK_CHECKS:
+        async with unit_of_work() as db:
+            found[name] = await CHECKS[name](
+                db,
+                CheckContext(
+                    user_id=user_id, site_id=site["id"], domain=site["domain"], since=since
+                ),
+            )
+    return found
+
+
+async def test_link_checks_find_work_then_wait_for_changes(client, email):
+    site = await new_site(client, email)
+    user_id = await owner_of(site["id"])
+
+    empty = await run_checks(site, user_id, None)
+    assert not any(r.work for r in empty.values())
+    for name in ("unlinked_mentions", "money_links", "site_skeleton"):
+        assert empty[name].reason == "no_page_types"
+
+    ids = await seed_pages(site, user_id, typed=True)
+    first = await run_checks(site, user_id, None)
+    assert all(first[name].work for name in LINK_CHECKS), {
+        k: v.reason for k, v in first.items() if not v.work
+    }
+
+    orphans = first["orphan_pages"].context
+    assert ids["/pricing"] in orphans
+    assert ids["/guides/one"] in orphans
+    assert ids["/contact"] not in orphans
+    assert "/old" not in orphans
+
+    mentions = first["unlinked_mentions"].context
+    assert ids["/pricing"] in mentions and ids["/blog"] in mentions
+    assert ids["/blog/a"] not in mentions
+
+    money = first["money_links"].context
+    assert ids["/pricing"] in money
+    assert "3 informational and hub pages" in money or "4 informational and hub pages" in money
+
+    fresh = first["new_pages"].context
+    assert ids["/blog/new"] in fresh
+    assert ids["/blog/a"] not in fresh
+    assert "section /blog" in fresh
+
+    skeleton = first["site_skeleton"].context
+    assert "home → " in skeleton and "/contact" in skeleton
+
+    cleanup = first["link_cleanup"].context
+    assert ids["/old"] in cleanup and "redirects to" in cleanup
+
+    pillars = first["pillar_pages"].context
+    assert "/guides/ · 4 pages" in pillars
+    assert "/blog/ ·" not in pillars
+    assert "Search Console is not connected" in pillars
+
+    later = datetime.now(UTC) + timedelta(minutes=1)
+    quiet = await run_checks(site, user_id, later)
+    assert not any(r.work for r in quiet.values())
+    assert all(r.reason == "nothing_new" for r in quiet.values())
+
+
+async def test_a_page_change_wakes_the_link_checks(client, email):
+    site = await new_site(client, email)
+    user_id = await owner_of(site["id"])
+    ids = await seed_pages(site, user_id, typed=True)
+    since = datetime.now(UTC) - timedelta(minutes=5)
+    async with unit_of_work() as db:
+        await db.execute(
+            text(
+                "insert into site_page_versions (id, user_id, site_id, page_id, url, captured_at,"
+                " changed_fields) values (:id, :u, :s, :p, :url, now(), array['title'])"
+            ),
+            {
+                "id": f"spv_{uuid.uuid4().hex[:10]}",
+                "u": user_id,
+                "s": site["id"],
+                "p": ids["/pricing"],
+                "url": f"https://{site['domain']}/pricing",
+            },
+        )
+    woke = await run_checks(site, user_id, since)
+    assert woke["orphan_pages"].work
+    assert woke["site_skeleton"].work
+
+
+async def test_suggested_targets_are_left_out(client, email):
+    site = await new_site(client, email)
+    user_id = await owner_of(site["id"])
+    ids = await seed_pages(site, user_id, typed=True)
+    async with unit_of_work() as db:
+        job = f"sj_{uuid.uuid4().hex[:10]}"
+        await db.execute(
+            text(
+                "insert into structure_jobs (id, user_id, site_id, prompt) values"
+                " (:id, :u, :s, 'p')"
+            ),
+            {"id": job, "u": user_id, "s": site["id"]},
+        )
+        for src, dst, action in (
+            ("/blog/a", "/pricing", "create"),
+            ("/", "/contact", "create"),
+            ("/contact", "/", "create"),
+            ("/blog/a", "/old", "delete"),
+        ):
+            await db.execute(
+                text(
+                    "insert into link_suggestions (id, user_id, site_id, job_id, from_page_id,"
+                    " to_page_id, action, suggestion) values (:id, :u, :s, :j, :f, :t, :a, 'x')"
+                ),
+                {
+                    "id": f"lks_{uuid.uuid4().hex[:10]}",
+                    "u": user_id,
+                    "s": site["id"],
+                    "j": job,
+                    "f": ids[src],
+                    "t": ids[dst],
+                    "a": action,
+                },
+            )
+    found = await run_checks(site, user_id, None)
+    assert ids["/pricing"] not in found["orphan_pages"].context
+    assert ids["/pricing"] not in found["unlinked_mentions"].context
+    assert not found["site_skeleton"].work
+    assert ids["/old"] not in found["link_cleanup"].context

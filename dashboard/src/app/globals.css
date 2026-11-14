@@ -1,34 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #f8f5eb;
-  --color-panel: #fffdf7;
-  --color-panel2: #f1ede0;
-  --color-edge: #e6e1d1;
-  --color-edge2: #d0c9b4;
-  --color-ink: #1f2d3d;
-  --color-sub: #5b6b7f;
-  --color-faint: #8fa0b3;
-  --color-accent: #2563eb;
-  --color-accent-hi: #1d4ed8;
-  --color-accent-soft: #2563eb14;
-  --color-good: #15803d;
+  --color-bg: #f8fafc;
+  --color-panel: #ffffff;
+  --color-panel2: #f1f5f9;
+  --color-edge: #e2e8f0;
+  --color-edge2: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-sub: #475569;
+  --color-faint: #64748b;
+  --color-accent: #4f46e5;
+  --color-accent-hi: #4338ca;
+  --color-accent-soft: #eef2ff;
+  --color-good: #047857;
   --color-warn: #b45309;
-  --color-bad: #dc2626;
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-fraunces), Georgia, serif;
-
-  --animate-crawl-sweep: crawl-sweep 1.5s ease-in-out infinite;
-
-  @keyframes crawl-sweep {
-    0% {
-      transform: translateX(-110%);
-    }
-    100% {
-      transform: translateX(410%);
-    }
-  }
+  --color-bad: #b91c1c;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-schibsted), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 html {
@@ -49,6 +38,32 @@ body {
   background: var(--color-bg);
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  letter-spacing: -0.01em;
+}
+
+@keyframes meelu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.rise {
+  animation: meelu-rise 0.5s ease-out both;
+}
+
+@keyframes meelu-ring {
+  from {
+    stroke-dashoffset: var(--ring-full);
+  }
+}
+.ring-fill {
+  animation: meelu-ring 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 ::selection {
@@ -73,7 +88,7 @@ body {
 .piece-doc h3,
 .piece-doc h4 {
   font-family: var(--font-display);
-  font-weight: 500;
+  font-weight: 700;
   line-height: 1.3;
   margin-top: 1.8em;
   scroll-margin-top: 24px;
@@ -150,7 +165,7 @@ body {
   border-radius: 2px;
 }
 .issue-mark-active {
-  background: #2563eb2b;
+  background: #4f46e52b;
   box-shadow: 0 2px 0 var(--color-accent);
 }
 .piece-doc[contenteditable="false"] a {

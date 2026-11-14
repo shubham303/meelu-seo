@@ -1,7 +1,7 @@
 from src.agent_scope.lib import AgentScope, SiteRef, desk_guides, desk_tables, fill
+from src.analytics.models.analytics_insights import AnalyticsInsight
+from src.analytics.tools import save_insight
 from src.content.models.content_pieces import ContentPiece
-from src.reports.models.report import Report
-from src.reports.tools import save_report, update_report
 from src.seo.site_search.models.site_page_index_status import SitePageIndexStatus
 from src.seo.site_search.models.site_search_daily import SiteSearchDaily
 from src.seo.site_search.models.site_search_page_daily import SiteSearchPageDaily
@@ -23,7 +23,7 @@ from src.technical_seo.models.site_page_issue import SitePageIssue
 
 DESK = "analytics"
 TABLES = desk_tables(
-    Report,
+    AnalyticsInsight,
     Site,
     SitePage,
     SitePageIndexStatus,
@@ -66,8 +66,15 @@ Search data lags two to three days. Do not extend a range to today and report th
 ## Meelu suggests, the user decides
 End a finding with what it suggests and the evidence behind it: the pages, the dates, the numbers. Do not change pages, content or settings. When a finding calls for an action another desk owns, name the desk.
 
-## Keeping a result
-Nothing is saved unless the user asks. When they want to keep a result, save it with save_report, desk "analytics". Write self-contained HTML: inline CSS and inline SVG charts, real numbers from tool results only, and a short note on where the numbers came from and the date range. The app rejects markup that loads anything over the network. To change a saved report, use update_report with its id from the reports table.
+## Saving findings as insights
+A finding worth keeping is saved as an insight with save_insight, when the user asks or when your task tells you to save what you find. Write it for a founder who knows no analytics words:
+- **title**: one short line that names what happened, with the number.
+- **body**: two or three plain sentences on what happened and why it matters.
+- **how**: one sentence on how you measured it: the tables, the date range, the comparison.
+- **facts**: two to four key numbers, each a value and a short label, all taken from what you read.
+- **metric** and **period**: exactly what was measured and over which dates; **event** and **event_date** when the finding is about a change on a known day.
+- **confidence**: high or moderate only. A finding the tools rate low or decline is not saved.
+Read `analytics_insights` first. When the save says the insight already exists, do not save it again. There are no reports and no charts: insights are text and numbers only. When the task names a background agent key, pass it as agent_key.
 
 ## Voice
 Plain, brief, specific. Lead with the number and the answer, then the method, with the caveat in the same breath. Short markdown tables are fine."""
@@ -81,7 +88,7 @@ scope = AgentScope(
     desk=DESK,
     tables=TABLES,
     guides=GUIDES,
-    writes=[save_report, update_report],
+    writes=[save_insight],
     limits={"maxTurns": 60},
     allow_attachments=False,
     system_prompt=system_prompt,

@@ -1,186 +1,390 @@
 "use client";
 
-import { type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  ArrowUp,
-  BarChart3,
-  FileText,
-  Link2,
-  Search,
-  ShieldCheck,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, LineChart } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import { Card, Spinner } from "@/components/ui";
-import { Sparkline } from "@/components/charts";
+import { Spinner } from "@/components/ui";
+import { Chip, MeeluAvatar, useAskMeelu } from "@/components/page";
+import { HealthRing } from "@/components/health-ring";
+import { SuggestionCard, type SuggestionOutcome } from "@/components/suggestion-card";
+import { useSiteSuggestions, type SiteSuggestion } from "@/components/suggestions";
+import {
+  INSIGHT_KIND_LABEL,
+  INSIGHT_KIND_STYLE,
+  discussInsightMessage,
+  useInsights,
+  type Insight,
+} from "@/components/insights";
+import {
+  NEED_LABEL,
+  useAgentRuns,
+  useSiteDesks,
+  type AgentNeed,
+  type AgentRun,
+  type SiteDesk,
+} from "@/components/agents";
+import { CONNECTIONS_HREF, DESK_LABEL, type DeskId } from "@/components/desks";
+import { useSiteHealth } from "@/components/site-health";
 import { useApi, useCurrentSite } from "@/lib/use-api";
 import { useDraftText } from "@/lib/draft-text";
+import { compact, pctChange, signedPct } from "@/lib/numbers";
 import { cn, formatRelative } from "@/lib/utils";
-import type { PromptChip } from "@/features/prompt-chips/lib";
 import type { SiteProfile } from "@/lib/types";
-import { useAgentTasks } from "./agent-tasks";
-import { WebsiteCard } from "./website-card";
+import type { PromptChip } from "@/features/prompt-chips/lib";
 
-const OVERVIEW_ASK = "/api/agent/ask-overview";
-const WINDOW_DAYS = 28;
+const HOME_ACTION = "ask-overview";
+const WINDOW_MS = 2 * 60 * 1000;
 
-interface Stats {
-  pages: number;
-  lastCrawlAt: string | null;
-  contentPieces: number;
-  reports: number;
-  waiting: {
-    structureSuggestions: number;
-    issuesOpen: number;
-  };
-}
-
-interface SearchTotals {
-  clicks: number;
-  impressions: number;
-  ctr: number | null;
-  position: number | null;
-}
-
-interface SeriesPoint {
-  day: string;
-  clicks: number;
-  impressions: number;
-  ctr: number | null;
-  position: number | null;
-}
-
-interface SeriesResponse {
-  hasData: boolean;
-  lastDay: string | null;
-  series: { page: string | null; points: SeriesPoint[] }[];
-  current?: SearchTotals;
-  previous?: SearchTotals;
-}
-
-interface Mover {
-  kind: string;
-  key: string;
-  clicks: number;
-  prevClicks: number;
-}
-
-interface ChangesResponse {
-  hasData: boolean;
-  up: Mover[];
-  down: Mover[];
-}
-
-const CHIPS: (PromptChip & { icon: LucideIcon })[] = [
-  {
-    icon: Search,
-    label: "Find pages that split one query",
-    prompt: "Find search queries where two or more of my pages compete, and say what each page adds.",
-  },
-  {
-    icon: BarChart3,
-    label: "What changed in Search Console?",
-    prompt: "What changed in my Search Console data over the last 28 days compared with the 28 before, and why?",
-  },
-  {
-    icon: FileText,
-    label: "Draft a page for a keyword",
-    prompt: "Help me pick a keyword worth a new page, then draft it with internal links.",
-  },
+const STARTERS: PromptChip[] = [
+  { label: "What should I do this week?", prompt: "Look at my open suggestions and data. What should I do this week, and why?" },
+  { label: "Write a blog post", prompt: "Help me pick a topic worth a new page on my site, then draft it with me." },
+  { label: "How am I doing vs a competitor?", prompt: "How is my site doing against my competitors in Google search?" },
 ];
 
-function num(n: number | undefined | null): string {
-  return n === undefined || n === null ? "—" : n.toLocaleString();
+interface SearchSeries {
+  hasData: boolean;
+  current?: { clicks: number };
+  previous?: { clicks: number };
 }
 
-function compact(n: number): string {
-  return n >= 10_000 ? `${(n / 1000).toFixed(1)}k` : n.toLocaleString();
+interface TrafficOverview {
+  hasData: boolean;
+  totals: { current: { users: number }; previous: { users: number } };
 }
 
-function pctChange(now: number, before: number): number | null {
-  if (!before) return null;
-  return Math.round(((now - before) / before) * 100);
+interface BacklinkSummary {
+  linkingSites: number;
+  fetchedAt?: string | null;
 }
 
-function pathOf(url: string): string {
-  try {
-    const u = new URL(url);
-    return u.pathname + u.search || "/";
-  } catch {
-    return url;
-  }
+function greeting(): string {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
 }
 
-export default function OverviewPage() {
-  const { data: site, loading: siteLoading } = useApi<SiteProfile | null>("/api/v1/site");
-  const { data: stats, loading: statsLoading, error: statsError } = useApi<Stats>(
-    site ? "/api/v1/stats" : null,
-  );
-  const { data: series } = useApi<SeriesResponse>(
-    site ? `/api/v1/site/search-data/series?days=${WINDOW_DAYS}` : null,
-  );
-  const { data: changes } = useApi<ChangesResponse>(
-    site ? `/api/v1/site/search-data/changes?days=${WINDOW_DAYS}` : null,
-  );
+function within(iso: string | null, run: AgentRun): boolean {
+  if (!iso) return false;
+  const t = new Date(iso).getTime();
+  const start = new Date(run.startedAt ?? run.createdAt).getTime() - WINDOW_MS;
+  const end = new Date(run.finishedAt ?? Date.now()).getTime() + WINDOW_MS;
+  return t >= start && t <= end;
+}
 
-  if (siteLoading || (site && statsLoading)) {
+function nextRun(finishedAt: string | null | undefined, everyDays: number): string {
+  if (!finishedAt) return "first run soon";
+  const next = new Date(new Date(finishedAt).getTime() + everyDays * 86_400_000);
+  const days = Math.ceil((next.getTime() - Date.now()) / 86_400_000);
+  if (days <= 0) return "next run soon";
+  if (days < 7) return `next ${next.toLocaleDateString("en-US", { weekday: "short" })}`;
+  return `next ${next.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+}
+
+export default function HomePage() {
+  const { data: site, loading } = useApi<SiteProfile | null>("/api/v1/site");
+
+  if (loading) {
     return (
       <PageEnter>
         <Spinner />
       </PageEnter>
     );
   }
-
   if (!site) {
     return (
       <PageEnter>
         <div className="mx-auto max-w-xl py-16 text-center">
-          <h1 className="font-display text-3xl text-ink">Good to see you</h1>
+          <h1 className="font-display text-3xl font-bold text-ink">Good to see you</h1>
           <p className="mt-3 text-sm text-sub">
-            Add a website from the picker at the top of the sidebar. Meelu reads it straight away, then this page
-            shows what is waiting on you.
+            Add a website from the picker at the top of the sidebar. Meelu reads it straight away, and your agents start
+            bringing suggestions here.
           </p>
         </div>
       </PageEnter>
     );
   }
+  return <Home site={site} />;
+}
+
+function Home({ site }: { site: SiteProfile }) {
+  const sugg = useSiteSuggestions();
+  const runs = useAgentRuns(30);
+  const desks = useSiteDesks();
+  const insights = useInsights();
+  const [outcomes, setOutcomes] = useState<Record<string, SuggestionOutcome>>({});
+  const [kept, setKept] = useState<Record<string, SiteSuggestion>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actError, setActError] = useState<string | null>(null);
+
+  const remember = (s: SiteSuggestion, outcome: SuggestionOutcome) => {
+    setKept((prev) => ({ ...prev, [s.key]: s }));
+    setOutcomes((prev) => ({ ...prev, [s.key]: outcome }));
+  };
+
+  const act = async (s: SiteSuggestion, outcome: SuggestionOutcome) => {
+    setBusy(s.key);
+    setActError(null);
+    try {
+      if (outcome === "working") await sugg.fixNow(s);
+      else await sugg.discard(s);
+      remember(s, outcome);
+      void sugg.refresh();
+    } catch (e) {
+      setActError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const shown = useMemo(() => {
+    const open = sugg.suggestions;
+    const extra = Object.values(kept).filter((k) => !open.some((s) => s.key === k.key));
+    return [...open, ...extra];
+  }, [sugg.suggestions, kept]);
+
+  const thread = useMemo(() => {
+    const all = (runs.data ?? []).filter((r) => r.status === "done" || r.status === "running");
+    const used = new Set<string>();
+    const items = all.slice(0, 15).map((run) => {
+      const agent = desks.agents.get(run.agentKey);
+      const desk = agent?.desk;
+      const suggestions =
+        run.status === "done" && desk
+          ? shown.filter((s) => s.desk === desk && !used.has(s.key) && within(s.createdAt, run))
+          : [];
+      suggestions.forEach((s) => used.add(s.key));
+      const found =
+        run.status === "done"
+          ? (insights.data?.data ?? []).filter((i) => i.agentKey === run.agentKey && within(i.createdAt, run))
+          : [];
+      return { run, name: agent?.name ?? run.agentKey, desk, suggestions, insights: found };
+    });
+    const loose = shown.filter((s) => !used.has(s.key) && !outcomes[s.key]);
+    return { items, loose };
+  }, [runs.data, desks.agents, shown, insights.data, outcomes]);
+
+  const lastDone = (runs.data ?? []).find((r) => r.status === "done");
+  const waiting = sugg.suggestions.length;
 
   return (
     <PageEnter>
-      <div className="mx-auto flex max-w-6xl flex-col gap-8">
-        <AskBox siteName={site.name} />
+      <div data-full-bleed className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section aria-label="Conversation" className="mx-auto flex w-full min-w-0 max-w-[860px] flex-col">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-[30px] font-bold text-ink">{greeting()}</h1>
+              <p className="mt-1 text-[15px] text-sub">
+                {lastDone?.finishedAt
+                  ? `Meelu checked ${site.domain} ${formatRelative(lastDone.finishedAt)}. `
+                  : `Meelu is getting to know ${site.domain}. `}
+                {waiting > 0 && (
+                  <b className="text-ink">
+                    {waiting} {waiting === 1 ? "thing needs" : "things need"} your OK.
+                  </b>
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/dashboard/report"
+                className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2"
+              >
+                <LineChart size={16} aria-hidden />
+                Progress report
+              </Link>
+              <Link
+                href="/dashboard/suggestions"
+                className="inline-flex min-h-10 items-center rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2"
+              >
+                See all suggestions
+              </Link>
+            </div>
+          </div>
 
-        <WebsiteCard />
+          <div className="flex flex-1 flex-col gap-[22px]">
+            {actError && <p className="text-sm text-bad">{actError}</p>}
+            {runs.error && !runs.data && <p className="text-sm text-bad">{runs.error}</p>}
+            {runs.loading && !runs.data && <Spinner />}
+            {thread.items.length === 0 && !runs.loading && !runs.error && <Welcome />}
+            {thread.items.map(({ run, name, desk, suggestions, insights: found }, i) => (
+              <RunMessage
+                key={run.id}
+                run={run}
+                name={name}
+                desk={desk}
+                delay={i}
+                insights={found}
+                suggestions={suggestions}
+                outcomes={outcomes}
+                busy={busy}
+                onFixNow={(s) => void act(s, "working")}
+                onDiscard={(s) => void act(s, "discarded")}
+                onOpenChat={sugg.openChat}
+              />
+            ))}
+            {thread.loose.length > 0 && (
+              <Said>
+                <p className="text-[15px] text-ink">
+                  Also waiting for you: {thread.loose.length} more suggestion{thread.loose.length === 1 ? "" : "s"} from
+                  earlier runs and chats.{" "}
+                  <Link href="/dashboard/suggestions" className="font-semibold text-accent-hi">
+                    See them all
+                  </Link>
+                </p>
+              </Said>
+            )}
+          </div>
 
-        {statsError && <p className="text-sm text-bad">{statsError}</p>}
+          <AskBox domain={site.domain} />
+        </section>
 
-        <SearchKpis series={series} />
-
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <PagesThatMoved changes={changes} />
-          <WaitingOnYou stats={stats} />
-        </div>
-
-        <Glance stats={stats} />
+        <Rail desks={desks.data} waiting={waiting} highImpact={sugg.highImpact} />
       </div>
     </PageEnter>
   );
 }
 
-function AskBox({ siteName }: { siteName: string }) {
-  const { launchTask } = useAgentTasks();
-  const site = useCurrentSite();
-  const [text, setText] = useDraftText(site ? `overview:${site}` : null);
+function Said({ children, title, when, delay = 0 }: { children: React.ReactNode; title?: string; when?: string; delay?: number }) {
+  return (
+    <div className="rise flex gap-3" style={{ animationDelay: `${Math.min(delay, 6) * 0.08}s` }}>
+      <MeeluAvatar />
+      <div className="min-w-0 flex-1">
+        {title && (
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-ink">{title}</span>
+            {when && <span className="text-[13px] text-faint">{when}</span>}
+          </div>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
 
-  const ask = (prompt: string, label: string) =>
-    launchTask({
-      title: `Overview — ${label.length > 60 ? `${label.slice(0, 57)}…` : label}`,
-      endpoint: OVERVIEW_ASK,
-      emptyHint: "Ask about your pages, search data, content or conversations.",
-      suggestions: CHIPS,
-      draft: {},
+function Welcome() {
+  return (
+    <Said title="Meelu">
+      <p className="text-[15px] text-ink">
+        Your agents work in the background on the desks you switched on. When one finds something worth your time, it
+        shows up here with the evidence, and you decide: Fix now or Discard.
+      </p>
+      <p className="mt-2 text-sub">
+        Nothing has run yet.{" "}
+        <Link href="/dashboard/settings" className="font-semibold text-accent-hi">
+          Check your desks
+        </Link>
+      </p>
+    </Said>
+  );
+}
+
+function RunMessage({
+  run,
+  name,
+  desk,
+  delay,
+  suggestions,
+  insights,
+  outcomes,
+  busy,
+  onFixNow,
+  onDiscard,
+  onOpenChat,
+}: {
+  run: AgentRun;
+  name: string;
+  desk?: DeskId;
+  delay: number;
+  suggestions: SiteSuggestion[];
+  insights: Insight[];
+  outcomes: Record<string, SuggestionOutcome>;
+  busy: string | null;
+  onFixNow: (s: SiteSuggestion) => void;
+  onDiscard: (s: SiteSuggestion) => void;
+  onOpenChat: (s: SiteSuggestion) => void;
+}) {
+  const ask = useAskMeelu();
+  if (run.status === "running") {
+    return (
+      <Said title={name} when="working now" delay={delay}>
+        <span className="inline-flex items-center gap-1.5 text-sub">
+          Looking at your site
+          <span className="inline-flex gap-0.5">
+            {[0, 150, 300].map((d) => (
+              <span key={d} className="h-1 w-1 self-end rounded-full bg-faint animate-bounce" style={{ animationDelay: `${d}ms` }} />
+            ))}
+          </span>
+        </span>
+      </Said>
+    );
+  }
+  const when = `${formatRelative(run.finishedAt ?? run.createdAt)} · ran on its own`;
+  return (
+    <Said title={name} when={when} delay={delay}>
+      {run.summary && <p className="mb-2.5 text-[15px] text-ink">{run.summary}</p>}
+      <div className="flex flex-col gap-3">
+        {suggestions.map((s) => (
+          <SuggestionCard
+            key={s.key}
+            suggestion={s}
+            outcome={outcomes[s.key]}
+            busy={busy === s.key}
+            onFixNow={() => onFixNow(s)}
+            onDiscard={() => onDiscard(s)}
+            onOpenChat={() => onOpenChat(s)}
+          />
+        ))}
+        {insights.map((i) => (
+          <div key={i.id} className="rounded-2xl border border-edge bg-panel p-[18px]">
+            <div className="mb-2 flex flex-wrap gap-2">
+              <Chip className={INSIGHT_KIND_STYLE[i.kind]}>{INSIGHT_KIND_LABEL[i.kind]}</Chip>
+            </div>
+            <h3 className="mb-1 font-display text-[17px] font-bold text-ink">{i.title}</h3>
+            <p className="mb-3 text-sub">{i.body}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  ask({
+                    askAction: "ask-analytics",
+                    askTitle: `Discuss: ${i.title.slice(0, 50)}`,
+                    autoStart: discussInsightMessage(i),
+                    taskKey: `insight:${i.id}`,
+                  })
+                }
+                className="inline-flex min-h-10 items-center rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2 cursor-pointer"
+              >
+                Discuss with Meelu
+              </button>
+              <Link
+                href={`/dashboard/insights?id=${i.id}`}
+                className="inline-flex min-h-10 items-center rounded-[10px] px-4 text-sm font-semibold text-sub hover:bg-panel2"
+              >
+                Open in Insights
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+      {!run.summary && suggestions.length === 0 && insights.length === 0 && (
+        <p className="text-sub">Finished its check{desk ? ` for ${DESK_LABEL[desk]}` : ""}. Nothing new to show.</p>
+      )}
+    </Said>
+  );
+}
+
+function AskBox({ domain }: { domain: string }) {
+  const ask = useAskMeelu();
+  const site = useCurrentSite();
+  const [text, setText] = useDraftText(site ? `home:${site}` : null);
+
+  const start = (prompt: string, label: string) =>
+    ask({
+      askAction: HOME_ACTION,
+      askTitle: label.length > 60 ? `${label.slice(0, 57)}…` : label,
+      askChips: STARTERS,
       autoStart: prompt,
     });
 
@@ -188,268 +392,205 @@ function AskBox({ siteName }: { siteName: string }) {
     e.preventDefault();
     const prompt = text.trim();
     if (!prompt) return;
-    ask(prompt, prompt);
+    start(prompt, prompt);
     setText("");
   };
 
   return (
-    <section aria-labelledby="overview-ask" className="flex flex-col items-center gap-4 pt-4 text-center">
-      <h1 id="overview-ask" className="font-display text-3xl leading-tight text-ink sm:text-4xl">
-        What should we look at on {siteName}?
-      </h1>
+    <div className="sticky bottom-0 mt-4 bg-gradient-to-t from-bg from-70% to-bg/0 py-6">
+      <div className="mb-2.5 flex flex-wrap gap-2">
+        {STARTERS.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            onClick={() => start(c.prompt, c.label)}
+            className="min-h-9 rounded-full border border-[#c7d2fe] bg-panel px-3.5 text-[13px] font-medium text-[#3730a3] hover:bg-accent-soft cursor-pointer"
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
       <form
         onSubmit={submit}
-        className="flex w-full max-w-3xl flex-col gap-2 rounded-2xl border border-edge2 bg-panel px-4 pt-3 pb-2.5 text-left shadow-sm focus-within:border-accent/50"
+        className="flex gap-2 rounded-2xl border border-edge2 bg-panel py-2 pl-4 pr-2 shadow-[0_8px_24px_rgba(15,23,42,.06)] focus-within:border-accent"
       >
-        <label htmlFor="overview-prompt" className="sr-only">
-          Ask your coworker
+        <label htmlFor="home-ask" className="sr-only">
+          Ask Meelu
         </label>
-        <textarea
-          id="overview-prompt"
-          rows={2}
+        <input
+          id="home-ask"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) submit(e);
-          }}
-          placeholder="Ask about your pages, search data or conversations…"
-          className="resize-none bg-transparent text-base text-ink outline-none placeholder:text-faint"
+          placeholder={`Ask Meelu anything about ${domain}…`}
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
         />
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-sub">Meelu suggests; you approve every change.</span>
-          <button
-            type="submit"
-            aria-label="Start task"
-            disabled={!text.trim()}
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-white transition hover:bg-accent-hi disabled:opacity-40"
-          >
-            <ArrowUp size={18} />
-          </button>
-        </div>
+        <button
+          type="submit"
+          aria-label="Send"
+          disabled={!text.trim()}
+          className="inline-flex min-h-10 items-center rounded-[10px] bg-accent px-4 text-white hover:bg-accent-hi disabled:opacity-40 cursor-pointer"
+        >
+          <ArrowRight size={18} />
+        </button>
       </form>
-      <div className="flex max-w-4xl flex-wrap justify-center gap-2">
-        {CHIPS.map((chip) => {
-          const Icon = chip.icon;
-          return (
-            <button
-              key={chip.label}
-              type="button"
-              onClick={() => ask(chip.prompt, chip.label)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-edge bg-panel px-3.5 text-sm text-ink transition hover:border-accent/40 hover:bg-accent-soft"
-            >
-              <Icon size={14} className="text-accent" />
-              {chip.label}
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
-  return (
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <h2 className="font-display text-lg text-ink">{children}</h2>
-      {aside && <span className="text-xs text-sub">{aside}</span>}
     </div>
   );
 }
 
-function SearchKpis({ series }: { series: SeriesResponse | null }) {
-  if (series && !series.hasData) {
-    return (
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-ink">No Search Console data yet</p>
-          <p className="mt-0.5 text-sm text-sub">Connect Search Console to see clicks, impressions and pages that moved.</p>
-        </div>
-        <Link href="/dashboard/seo" className="inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-          Open SEO <ArrowRight size={14} />
-        </Link>
-      </Card>
-    );
-  }
+function Rail({
+  desks,
+  waiting,
+  highImpact,
+}: {
+  desks: SiteDesk[] | null;
+  waiting: number;
+  highImpact: number;
+}) {
+  const health = useSiteHealth();
+  const { data: search } = useApi<SearchSeries>("/api/v1/site/search-data/series?days=28");
+  const { data: traffic } = useApi<TrafficOverview>("/api/v1/site/traffic?days=28");
+  const { data: backlinks } = useApi<BacklinkSummary>("/api/v1/site/backlinks/summary");
 
-  const points = series?.series[0]?.points ?? [];
-  const now = series?.current;
-  const before = series?.previous;
-  const ctrNow = now?.ctr ?? null;
-  const ctrBefore = before?.ctr ?? null;
-  const posNow = now?.position ?? null;
-  const posBefore = before?.position ?? null;
+  const clicksDelta =
+    search?.current && search.previous ? pctChange(search.current.clicks, search.previous.clicks) : null;
+  const usersDelta = traffic?.hasData
+    ? pctChange(traffic.totals.current.users, traffic.totals.previous.users)
+    : null;
 
   const tiles = [
     {
-      label: "Clicks",
-      value: now ? compact(now.clicks) : "—",
-      delta: now && before ? pctChange(now.clicks, before.clicks) : null,
-      unit: "%",
-      better: "up" as const,
-      spark: points.map((p) => p.clicks),
+      label: "Clicks from Google",
+      href: "/dashboard/search",
+      value: search?.hasData && search.current ? compact(search.current.clicks) : "—",
+      line: search?.hasData === false ? "Connect Search Console" : clicksDelta === null ? "last 28 days" : `${signedPct(clicksDelta)} vs month before`,
+      tone: clicksDelta === null ? "text-faint" : clicksDelta >= 0 ? "text-good" : "text-bad",
     },
     {
-      label: "Impressions",
-      value: now ? compact(now.impressions) : "—",
-      delta: now && before ? pctChange(now.impressions, before.impressions) : null,
-      unit: "%",
-      better: "up" as const,
-      spark: points.map((p) => p.impressions),
+      label: "Visitors",
+      href: "/dashboard/traffic",
+      value: traffic?.hasData ? compact(traffic.totals.current.users) : "—",
+      line: traffic && !traffic.hasData ? "Connect Analytics" : usersDelta === null ? "last 28 days" : `${signedPct(usersDelta)} vs month before`,
+      tone: usersDelta === null ? "text-faint" : usersDelta >= 0 ? "text-good" : "text-bad",
     },
     {
-      label: "CTR",
-      value: ctrNow === null ? "—" : `${(ctrNow * 100).toFixed(1)}%`,
-      delta: ctrNow !== null && ctrBefore !== null ? Number(((ctrNow - ctrBefore) * 100).toFixed(1)) : null,
-      unit: " pt",
-      better: "up" as const,
-      spark: points.map((p) => p.ctr ?? 0),
+      label: "Sites linking to you",
+      href: "/dashboard/backlinks",
+      value: backlinks?.fetchedAt ? compact(backlinks.linkingSites) : "—",
+      line: backlinks?.fetchedAt ? `checked ${formatRelative(backlinks.fetchedAt)}` : "not checked yet",
+      tone: "text-faint",
     },
     {
-      label: "Average position",
-      value: posNow === null ? "—" : posNow.toFixed(1),
-      delta: posNow !== null && posBefore !== null ? Number((posNow - posBefore).toFixed(1)) : null,
-      unit: "",
-      better: "down" as const,
-      spark: points.filter((p) => p.position !== null).map((p) => -(p.position as number)),
+      label: "Waiting for you",
+      href: "/dashboard/suggestions",
+      value: String(waiting),
+      line: highImpact > 0 ? `${highImpact} high impact` : "suggestions",
+      tone: "text-accent-hi",
     },
   ];
 
-  return (
-    <section aria-label="Search, last 28 days">
-      <SectionTitle aside="vs the 28 days before · Search Console">Search, last {WINDOW_DAYS} days</SectionTitle>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {tiles.map((t) => {
-          const good = t.delta !== null && t.delta !== 0 && (t.better === "up" ? t.delta > 0 : t.delta < 0);
-          return (
-            <Card key={t.label} className="flex flex-col gap-2 p-4">
-              <span className="text-sm text-sub">{t.label}</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-medium tracking-tight text-ink">{t.value}</span>
-                {t.delta !== null && (
-                  <span className={cn("text-sm font-medium", t.delta === 0 ? "text-sub" : good ? "text-good" : "text-warn")}>
-                    {t.delta > 0 ? "+" : t.delta < 0 ? "−" : "±"}
-                    {Math.abs(t.delta)}
-                    {t.unit}
-                  </span>
-                )}
-              </div>
-              <div className="overflow-hidden">
-                <Sparkline data={t.spark} width={200} height={36} stroke="var(--color-accent)" />
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
+  const enabled = (desks ?? []).filter((d) => d.enabled);
+  const agents = enabled.flatMap((d) => d.agents.map((a) => ({ ...a, desk: d.desk })));
+  const shownAgents = [...agents]
+    .sort((a, b) => (b.lastRun?.finishedAt ?? "").localeCompare(a.lastRun?.finishedAt ?? ""))
+    .slice(0, 6);
 
-function PagesThatMoved({ changes }: { changes: ChangesResponse | null }) {
-  const up = (changes?.up ?? []).filter((m) => m.kind === "page").slice(0, 3);
-  const down = (changes?.down ?? []).filter((m) => m.kind === "page").slice(0, 3);
-  const rows = [...up, ...down];
+  const missing = new Map<AgentNeed, DeskId[]>();
+  for (const a of agents) {
+    for (const need of a.missing) {
+      const list = missing.get(need) ?? [];
+      if (!list.includes(a.desk)) list.push(a.desk);
+      missing.set(need, list);
+    }
+  }
 
   return (
-    <Card className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-medium text-ink">Pages that moved</h2>
-        <Link href="/dashboard/seo/search" className="text-sm text-accent">
-          See search data
-        </Link>
-      </div>
-      {rows.length === 0 ? (
-        <p className="py-6 text-sm text-sub">
-          {changes?.hasData === false ? "Search Console has no data for this site yet." : "No page moved much in the last 28 days."}
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[420px] border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-sub">
-                <th scope="col" className="border-b border-edge py-2 font-medium">Page</th>
-                <th scope="col" className="border-b border-edge py-2 text-right font-medium">Clicks</th>
-                <th scope="col" className="border-b border-edge py-2 text-right font-medium">Change</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((m) => {
-                const delta = m.clicks - m.prevClicks;
-                return (
-                  <tr key={m.key}>
-                    <td className="max-w-0 truncate border-b border-panel2 py-2.5 pr-3 font-mono text-xs text-ink" title={m.key}>
-                      {pathOf(m.key)}
-                    </td>
-                    <td className="border-b border-panel2 py-2.5 text-right text-ink">{num(m.clicks)}</td>
-                    <td className={cn("border-b border-panel2 py-2.5 text-right font-medium", delta >= 0 ? "text-good" : "text-warn")}>
-                      {delta >= 0 ? "+" : "−"}
-                      {Math.abs(delta).toLocaleString()}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function WaitingOnYou({ stats }: { stats: Stats | null }) {
-  const w = stats?.waiting;
-  const rows: { icon: LucideIcon; label: string; count: number | undefined; href: string }[] = [
-    { icon: Link2, label: "Link and pillar suggestions", count: w?.structureSuggestions, href: "/dashboard/internal-links" },
-    { icon: ShieldCheck, label: "Technical issues open", count: w?.issuesOpen, href: "/dashboard/technical-seo" },
-  ];
-  const total = rows.reduce((sum, r) => sum + (r.count ?? 0), 0);
-
-  return (
-    <Card className="flex min-w-0 flex-col gap-1">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-medium text-ink">Waiting on you</h2>
-        <span className="text-sm text-sub">{num(total)} in all</span>
-      </div>
-      {rows.map((r) => {
-        const Icon = r.icon;
-        return (
-          <Link
-            key={r.label}
-            href={r.href}
-            className="-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 text-sm text-ink transition hover:bg-panel2"
-          >
-            <Icon size={16} className="shrink-0 text-accent" />
-            <span className="flex-1">{r.label}</span>
-            <span className="min-w-7 rounded-full bg-panel2 px-2 py-0.5 text-center text-xs font-medium">{num(r.count)}</span>
+    <aside
+      aria-label="Site at a glance"
+      className="flex flex-col gap-6 rounded-2xl border border-edge bg-panel p-6 xl:self-start xl:sticky xl:top-8"
+    >
+      <div className="flex items-center gap-[18px]">
+        <HealthRing score={health.score} />
+        <div>
+          <div className="text-base font-bold text-ink">Site health</div>
+          <div className="text-[13px] font-semibold text-sub">
+            {health.checked
+              ? `${health.problems} problem${health.problems === 1 ? "" : "s"} open${health.serious ? `, ${health.serious} serious` : ""}`
+              : "Not checked yet"}
+          </div>
+          <Link href="/dashboard/site-health" className="text-[13px] font-semibold text-accent-hi">
+            See what&apos;s left
           </Link>
-        );
-      })}
-      <p className="mt-2 text-xs text-sub">Nothing here was decided by an agent.</p>
-    </Card>
-  );
-}
+        </div>
+      </div>
 
-function Glance({ stats }: { stats: Stats | null }) {
-  const items = [
-    {
-      value: num(stats?.pages),
-      label: stats?.lastCrawlAt ? `pages in the last crawl, ${formatRelative(stats.lastCrawlAt)}` : "pages read; no finished crawl yet",
-      href: "/dashboard/technical-seo",
-    },
-    { value: num(stats?.contentPieces), label: "pages written on the Content desk", href: "/dashboard/content" },
-    { value: num(stats?.reports), label: "reports saved", href: "/dashboard/reports" },
-  ];
-  return (
-    <section aria-label="Site at a glance" className="grid gap-3 sm:grid-cols-3">
-      {items.map((g) => (
-        <Link
-          key={g.label}
-          href={g.href}
-          className="flex items-center gap-3.5 rounded-2xl border border-dashed border-edge2 px-4 py-3.5 transition hover:border-accent/40"
-        >
-          <span className="font-display text-2xl text-ink">{g.value}</span>
-          <span className="text-sm leading-snug text-sub">{g.label}</span>
-        </Link>
+      <div className="grid grid-cols-2 gap-2.5">
+        {tiles.map((t) => (
+          <Link key={t.label} href={t.href} className="rounded-2xl border border-edge bg-panel p-3.5 text-ink hover:border-accent/40">
+            <div className="text-xs text-faint">{t.label}</div>
+            <div className="font-display text-[22px] font-bold">{t.value}</div>
+            <div className={cn("text-xs font-semibold", t.tone)}>{t.line}</div>
+          </Link>
+        ))}
+      </div>
+
+      <div>
+        <div className="mb-2.5 flex items-baseline justify-between">
+          <h2 className="font-display text-base font-bold text-ink">Your agents</h2>
+          <Link href="/dashboard/settings" className="text-[13px] font-semibold text-accent-hi">
+            Manage
+          </Link>
+        </div>
+        {shownAgents.length === 0 ? (
+          <p className="text-[13px] text-faint">No desks switched on yet.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {shownAgents.map((a) => {
+              const status = a.lastRun?.status;
+              const running = status === "running" || status === "queued";
+              const failed = status === "failed";
+              const skipped = status === "skipped";
+              return (
+                <div key={a.key} className="flex items-start gap-2.5">
+                  <span
+                    className={cn("mt-[7px] h-2 w-2 shrink-0 rounded-full", running && "animate-pulse")}
+                    style={{
+                      background: running ? "#4f46e5" : failed ? "#ef4444" : skipped || !status ? "#cbd5e1" : "#10b981",
+                    }}
+                    aria-hidden
+                  />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-ink">{a.name}</div>
+                    <div className={cn("text-[13px]", running ? "text-accent-hi" : "text-faint")}>
+                      {running
+                        ? "Working now…"
+                        : a.missing.length > 0
+                          ? `Needs ${a.missing.map((m) => NEED_LABEL[m]).join(" and ")}`
+                          : `${a.lastRun?.finishedAt ? `${formatRelative(a.lastRun.finishedAt)} · ` : ""}${nextRun(a.lastRun?.finishedAt, a.everyDays)}`}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {[...missing.entries()].map(([need, deskIds]) => (
+        <div key={need} className="rounded-[14px] border border-dashed border-[#f59e0b] bg-[#fffbeb] p-4">
+          <div className="mb-1 font-bold text-ink">{deskIds.map((d) => DESK_LABEL[d]).join(" and ")} is waiting</div>
+          <p className="mb-3 text-[13px] text-[#78350f]">
+            {need === "competitors"
+              ? "Add the competitors you want to watch and these agents start comparing your site with theirs."
+              : `Connect ${NEED_LABEL[need]} and these agents start working on it.`}
+          </p>
+          <Link
+            href={need === "competitors" ? "/dashboard/competitors" : CONNECTIONS_HREF}
+            className="inline-flex min-h-9 items-center rounded-[10px] bg-warn px-4 text-sm font-semibold text-white hover:opacity-90"
+          >
+            {need === "competitors" ? "Add competitors" : `Connect ${NEED_LABEL[need]}`}
+          </Link>
+        </div>
       ))}
-    </section>
+    </aside>
   );
 }

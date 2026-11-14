@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import ARRAY, DateTime, ForeignKey, Index, Text, UniqueConstraint
+from sqlalchemy import ARRAY, Boolean, DateTime, ForeignKey, Index, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -65,3 +65,4 @@ class LocalLocation(EntityMixin, SiteScopedMixin, Base):
     sync_error: Mapped[str | None]
     reviews_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     metrics_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    auto_reply: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))

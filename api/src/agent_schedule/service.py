@@ -1,0 +1,260 @@
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+
+from fastapi import HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.agent_schedule.checks import CHECKS, CheckContext, connections
+from src.agent_schedule.constants import ACTIVE_STATUSES, BILLING, DESKS, STALE_RUN_MINUTES
+from src.agent_schedule.definitions import SEED
+from src.agent_schedule.repository import agent_definitions, site_agent_runs, site_desks
+from src.agent_schedule.schemas import (
+    DefinitionRecord,
+    DeskAgent,
+    DeskResponse,
+    LastRun,
+    OffsetPagination,
+    RunChanges,
+    RunFilters,
+    RunOwned,
+    RunPage,
+    RunRecord,
+)
+from src.core.logging import get_logger
+from src.credits.service import SiteDisabledError, credit_service
+from src.sites.repository import sites
+
+log = get_logger()
+
+ACTIVE_SITE = "active"
+
+
+@dataclass(frozen=True)
+class RunPlan:
+    run: RunOwned
+    definition: DefinitionRecord | None = None
+    context: str = ""
+    finished: RunChanges | None = None
+    limited_writes: dict[str, tuple[str, frozenset[str]]] = field(default_factory=dict)
+
+
+def due(
+    every_days: int,
+    last: RunRecord | None,
+    now: datetime,
+) -> bool:
+    if last is None:
+        return True
+    if last.status in ACTIVE_STATUSES:
+        return False
+    finished = last.finished_at or last.created_at
+    return now - finished >= timedelta(days=every_days)
+
+
+def should_queue(
+    definition: DefinitionRecord,
+    desk_enabled: bool,
+    last: RunRecord | None,
+    now: datetime,
+) -> bool:
+    return definition.enabled and desk_enabled and due(definition.every_days, last, now)
+
+
+def missing_needs(needs: list[str], connected: set[str]) -> list[str]:
+    return [n for n in needs if n not in connected]
+
+
+def needs_reason(missing: list[str]) -> str:
+    return f"needs_{missing[0]}"
+
+
+def ended(status: str, **fields) -> RunChanges:
+    return RunChanges(status=status, finished_at=datetime.now(UTC), **fields)
+
+
+class AgentScheduleService:
+    def __init__(self) -> None:
+        self._seeded = False
+
+    async def ensure_seeded(self, db: AsyncSession) -> int:
+        if self._seeded:
+            return 0
+        synced = await agent_definitions.upsert_seed(db, [d.values() for d in SEED])
+        self._seeded = True
+        log.info("agent_schedule.seeded", synced=synced)
+        return synced
+
+    async def definitions(self, db: AsyncSession) -> list[DefinitionRecord]:
+        await self.ensure_seeded(db)
+        return await agent_definitions.all(db)
+
+    async def definition(self, db: AsyncSession, key: str) -> DefinitionRecord:
+        await self.ensure_seeded(db)
+        found = await agent_definitions.get(db, key)
+        if found is None:
+            raise HTTPException(404, f"No agent {key}.")
+        return found
+
+    async def list_desks(self, db: AsyncSession, site_id: str) -> list[DeskResponse]:
+        definitions = [d for d in await self.definitions(db) if d.enabled]
+        enabled = {d.desk: d.enabled for d in await site_desks.for_site(db, site_id)}
+        latest = await site_agent_runs.latest_by_agent(db, site_id)
+        connected = await connections(db, site_id)
+        return [
+            DeskResponse(
+                desk=desk,
+                enabled=enabled.get(desk, False),
+                agents=[
+                    DeskAgent(
+                        key=d.key,
+                        name=d.name,
+                        job=d.job,
+                        every_days=d.every_days,
+                        needs=d.needs,
+                        last_run=None
+                        if d.key not in latest
+                        else LastRun.model_validate(latest[d.key], from_attributes=True),
+                        missing=missing_needs(d.needs, connected),
+                    )
+                    for d in definitions
+                    if d.desk == desk
+                ],
+            )
+            for desk in DESKS
+        ]
+
+    async def set_desk(
+        self, db: AsyncSession, user_id: str, site_id: str, desk: str, enabled: bool
+    ) -> DeskResponse:
+        if desk not in DESKS:
+            raise HTTPException(404, f"No desk {desk}. Desks: {', '.join(DESKS)}.")
+        await site_desks.upsert(db, user_id, site_id, desk, enabled)
+        return next(d for d in await self.list_desks(db, site_id) if d.desk == desk)
+
+    async def set_desks(
+        self, db: AsyncSession, user_id: str, site_id: str, desks: list[str]
+    ) -> list[DeskResponse]:
+        wanted = set(desks)
+        for desk in DESKS:
+            await site_desks.upsert(db, user_id, site_id, desk, desk in wanted)
+        return await self.list_desks(db, site_id)
+
+    async def list_runs(
+        self, db: AsyncSession, site_id: str | None, filters: RunFilters
+    ) -> RunPage:
+        data, total = await site_agent_runs.page(
+            db, site_id, filters.status, filters.limit, filters.offset
+        )
+        return RunPage(
+            data=data,
+            pagination=OffsetPagination(
+                total=total,
+                limit=filters.limit,
+                offset=filters.offset,
+                has_next=filters.offset + len(data) < total,
+            ),
+        )
+
+    async def queue_run(
+        self, db: AsyncSession, user_id: str, site_id: str, agent_key: str
+    ) -> RunRecord:
+        definition = await self.definition(db, agent_key)
+        run = await site_agent_runs.create(db, user_id, site_id, agent_key, definition.version)
+        if run is None:
+            raise HTTPException(409, f"{definition.name} is already queued or running here.")
+        return run
+
+    async def plan_queue(self, db: AsyncSession, now: datetime | None = None) -> int:
+        now = now or datetime.now(UTC)
+        definitions = [d for d in await self.definitions(db) if d.enabled]
+        if not definitions:
+            return 0
+        desks_on = await site_desks.enabled_pairs(db)
+        latest = await site_agent_runs.latest_all(db)
+        queued = 0
+        for site in await sites.list_refs(db, status=ACTIVE_SITE):
+            for definition in definitions:
+                if not should_queue(
+                    definition,
+                    (site.id, definition.desk) in desks_on,
+                    latest.get((site.id, definition.key)),
+                    now,
+                ):
+                    continue
+                created = await site_agent_runs.create(
+                    db, site.user_id, site.id, definition.key, definition.version
+                )
+                queued += int(created is not None)
+        return queued
+
+    async def fail_stalled(self, db: AsyncSession) -> int:
+        cutoff = datetime.now(UTC) - timedelta(minutes=STALE_RUN_MINUTES)
+        return await site_agent_runs.fail_stalled(
+            db, cutoff, "The run stopped reporting progress, so it was ended."
+        )
+
+    async def claim(self, db: AsyncSession) -> RunOwned | None:
+        return await site_agent_runs.claim_next(db)
+
+    async def heartbeat(self, db: AsyncSession, run_id: str) -> None:
+        await site_agent_runs.update(db, run_id, RunChanges(heartbeat_at=datetime.now(UTC)))
+
+    async def finish(self, db: AsyncSession, run_id: str, changes: RunChanges) -> None:
+        await site_agent_runs.update(db, run_id, changes)
+
+    async def prepare(self, db: AsyncSession, run: RunOwned) -> RunPlan:
+        site = await sites.get(db, run.user_id, run.site_id)
+        if site is None:
+            return RunPlan(run=run, finished=ended("failed", error="The website is gone."))
+        try:
+            credit_service.require_active_site(site.id, site.status)
+        except SiteDisabledError:
+            return RunPlan(run=run, finished=ended("skipped", skip_reason=BILLING))
+        definition = await agent_definitions.get(db, run.agent_key)
+        if definition is None:
+            return RunPlan(run=run, finished=ended("failed", error="The agent is gone."))
+        missing = missing_needs(definition.needs, await connections(db, site.id))
+        if missing:
+            return RunPlan(
+                run=run,
+                definition=definition,
+                finished=ended("skipped", skip_reason=needs_reason(missing)),
+            )
+        check = CHECKS.get(definition.check)
+        if check is None:
+            return RunPlan(
+                run=run,
+                definition=definition,
+                finished=ended("failed", error=f"Unknown check {definition.check}."),
+            )
+        previous = await site_agent_runs.last_done(db, site.id, definition.key, run.id)
+        result = await check(
+            db,
+            CheckContext(
+                user_id=run.user_id,
+                site_id=site.id,
+                domain=site.domain,
+                since=previous.started_at if previous else None,
+            ),
+        )
+        if not result.work:
+            return RunPlan(
+                run=run,
+                definition=definition,
+                finished=ended("skipped", skip_reason=result.reason),
+            )
+        if not definition.prompt.strip():
+            return RunPlan(
+                run=run,
+                definition=definition,
+                finished=ended("done", summary=result.summary or "Checked the site."),
+            )
+        return RunPlan(
+            run=run,
+            definition=definition,
+            context=result.context,
+            limited_writes=result.limited_writes,
+        )
+
+
+agent_schedule_service = AgentScheduleService()

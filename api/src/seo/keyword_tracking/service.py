@@ -2,19 +2,22 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.providers.registry import Caller
 from src.providers.seo_data.service import seo_data
-from src.seo.keyword_tracking.constants import HISTORY_MONTHS
+from src.seo.keyword_tracking.constants import HISTORY_MONTHS, KEYWORD_NOT_TRACKED
 from src.seo.keyword_tracking.overview import months_back, stats, tracked_keywords
 from src.seo.keyword_tracking.repositories.volumes import seo_volume_history
 from src.seo.keyword_tracking.schemas import (
+    KeywordUntracked,
     Market,
     TrackedOverview,
     TrackKeywordsRequest,
     VolumeRow,
     VolumesTracked,
+    normalize_keyword,
 )
 from src.seo.keyword_tracking.shape import volume_rows
 from src.seo.market import country_of, markets
@@ -78,6 +81,13 @@ class KeywordTrackingService:
             rows=saved,
             without_data=[k for k in body.keywords if k not in found],
         )
+
+    async def untrack(self, db: AsyncSession, site_id: str, keyword: str) -> KeywordUntracked:
+        cleaned = normalize_keyword(keyword)
+        rows = await seo_volume_history.delete_keyword(db, site_id, cleaned) if cleaned else 0
+        if not rows:
+            raise HTTPException(404, KEYWORD_NOT_TRACKED)
+        return KeywordUntracked(keyword=cleaned, rows=rows)
 
 
 keyword_tracking_service = KeywordTrackingService()

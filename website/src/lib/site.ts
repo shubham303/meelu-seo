@@ -1,8 +1,8 @@
 export const site = {
   name: "Meelu",
-  tagline: "AI CMO",
+  tagline: "Your website's growth team",
   description:
-    "Meelu is a web app with an AI agent that audits your site, finds keywords and drafts pages. It suggests; you approve every change.",
+    "Meelu's agents check your site, your Google data and your competitors every few days, then tell you in plain words what to fix, what to write and who to ask for a link. You approve every change.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.meelu.tech",
   appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "https://ui.meelu.tech",
   docsUrl: process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.meelu.tech",

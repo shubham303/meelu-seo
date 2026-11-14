@@ -4,9 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { Editor } from "@tiptap/react";
-import { ArrowLeft, Check, Copy, Eye, PanelLeft, PanelRight, PencilLine, Sparkles } from "lucide-react";
+import { ArrowLeft, Eye, PanelLeft, PanelRight, PencilLine, Sparkles } from "lucide-react";
 import { Button, Card, ConfirmDelete, Spinner } from "@/components/ui";
-import { siteHeader } from "@/lib/current-site";
 import type { SiteProfile } from "@/lib/types";
 import { api, useApi } from "@/lib/use-api";
 import { cn, formatRelative } from "@/lib/utils";
@@ -21,6 +20,7 @@ import { SectionsPanel } from "./sections";
 import { useAgent } from "./use-agent";
 import { formFrom, useAutosave, type SaveState } from "./use-autosave";
 import { useAgentTasks } from "../../agent-tasks";
+import { ExportMenu } from "./export-menu";
 
 type Panel = "rail" | "checks" | null;
 
@@ -76,7 +76,6 @@ export default function ContentPiecePage() {
 
   const [panel, setPanel] = useState<Panel>(null);
   const [deleting, setDeleting] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [docVersion, setDocVersion] = useState(0);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const { data: site } = useApi<SiteProfile>("/api/v1/site");
@@ -98,7 +97,7 @@ export default function ContentPiecePage() {
   const togglePanel = (next: Exclude<Panel, null>) => setPanel((p) => (p === next ? null : next));
 
   const { data: issueRows, refresh: refreshIssues } = useApi<PieceIssue[]>(
-    `/api/v1/content/pieces/${id}/issues`,
+    `/api/v1/content/pieces/${id}/issues?page_size=100`,
   );
   const issues = useMemo(() => issueRows ?? [], [issueRows]);
   const [activeIssue, setActiveIssue] = useState<string | null>(null);
@@ -108,6 +107,10 @@ export default function ContentPiecePage() {
     openIssuesRef.current = openIssues;
   }, [openIssues]);
   const activeAnchor = issues.find((i) => i.id === activeIssue)?.anchorText ?? null;
+  const openAnchors = useMemo(
+    () => openIssues.map((i) => i.anchorText).filter((a): a is string => Boolean(a)),
+    [openIssues],
+  );
 
   const getDraft = useCallback(() => current(), [current]);
   const getIssues = useCallback(() => openIssuesRef.current, []);
@@ -268,14 +271,34 @@ export default function ContentPiecePage() {
     await refreshIssues();
   };
 
-  const copyMarkdown = async () => {
+  const applyIssue = async (issue: PieceIssue) => {
+    if (!issue.anchorText || issue.suggestion === null) return;
+    const base = current()?.bodyMarkdown ?? "";
+    const at = base.indexOf(issue.anchorText);
+    if (at < 0) return;
+    setActiveIssue(issue.id);
+    propose(
+      base.slice(0, at) + issue.suggestion + base.slice(at + issue.anchorText.length),
+      `Fix for: ${issue.title}`,
+    );
+    await setIssueState(issue, "fixed");
+  };
+
+  const exportTo = async (cms: string) => {
     await flush();
-    const res = await fetch(`/api/v1/content/pieces/${id}/markdown`, { headers: siteHeader() });
-    if (!res.ok) return;
-    const text = await res.text();
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    const live = current();
+    launchTask({
+      key: `content-export:${id}:${cms}`,
+      title: `Export to ${cms}`,
+      endpoint: "/api/agent/ask-content",
+      emptyHint: "Meelu saves this page as a draft in your CMS once you approve it. Nothing goes live.",
+      draft: {},
+      autoStart: [
+        `Save my content piece "${live?.title || "Untitled page"}" (id ${id}) as a draft in my ${cms}.`,
+        "Load the CMS desk to do it. Use the piece exactly as saved, with its title, slug and meta description.",
+        "Show me what you will save and ask me before saving. Do not publish it.",
+      ].join(" "),
+    });
   };
 
   const selectIssue = (issue: PieceIssue) => {
@@ -342,15 +365,7 @@ export default function ContentPiecePage() {
           >
             Save
           </Button>
-          <button
-            type="button"
-            onClick={() => void copyMarkdown()}
-            title="Copy markdown"
-            aria-label="Copy markdown"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-sub transition-colors hover:bg-panel2 hover:text-ink cursor-pointer"
-          >
-            {copied ? <Check size={16} className="text-good" /> : <Copy size={16} />}
-          </button>
+          <ExportMenu onPick={(cms) => void exportTo(cms)} />
           <TopToggle active={panel === "rail"} onClick={() => togglePanel("rail")}>
             <PanelRight size={14} /> Details
           </TopToggle>
@@ -363,7 +378,7 @@ export default function ContentPiecePage() {
             )}
           </TopToggle>
           <TopToggle active={false} onClick={openAgent}>
-            <Sparkles size={14} className="text-accent" /> Agent
+            <Sparkles size={14} className="text-accent" /> Write with Meelu
           </TopToggle>
         </div>
       </div>
@@ -395,7 +410,7 @@ export default function ContentPiecePage() {
                 onChange={(md) => setForm({ bodyMarkdown: md })}
                 onSelectionRequest={agent.rewritePassage}
                 onReplaceSelection={replaceSelection}
-                anchors={activeAnchor ? [activeAnchor] : []}
+                anchors={openAnchors}
                 activeAnchor={activeAnchor}
                 editorRef={editorRef}
                 editable={mode === "edit"}
@@ -415,6 +430,7 @@ export default function ContentPiecePage() {
             onSelect={selectIssue}
             onEdit={selectIssue}
             onFix={(issue) => void fixIssue(issue)}
+            onApply={(issue) => void applyIssue(issue)}
             onState={(issue, state) => void setIssueState(issue, state)}
           />
         )}

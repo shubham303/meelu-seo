@@ -232,8 +232,16 @@ def providers_for(scope_providers: list[str] | None, read_only: bool, with_web: 
 
 
 class LiveSession:
-    def __init__(self, user_id: str, payload: TurnRequest) -> None:
+    def __init__(
+        self,
+        user_id: str,
+        payload: TurnRequest,
+        auto_allow: set[str] | None = None,
+        auto_limits: dict[str, tuple[str, frozenset[str]]] | None = None,
+    ) -> None:
         self.user_id = user_id
+        self.auto_allow = auto_allow
+        self.auto_limits = auto_limits or {}
         self.action = payload.action
         self.site_id = payload.site_id
         self.params = payload.params or {}
@@ -397,7 +405,10 @@ class LiveSession:
             + prompts.site_prompt(self.site_id)
             + prompts.LINKS_PROMPT
             + prompts.CHARTS_PROMPT
-            + prompts.writes_prompt(writes, read_only)
+            + prompts.writes_prompt(
+                writes if self.auto_allow is None else [w for w in writes if w in self.auto_allow],
+                read_only,
+            )
             + (prompts.READ_ONLY_PROMPT if read_only else "")
             + prompts.desks_prompt(offers)
         )
@@ -491,12 +502,29 @@ class LiveSession:
         turn = self.turn
         web_call = short in (WEB_SEARCH, READ_WEB_PAGE)
         if web_call and any(d in OUTSIDE_TEXT_DESKS for d in [*self._loaded_desks, *self.desks]):
+            if self.auto_allow is not None:
+                return PermissionResultDeny(
+                    message=f"{short} is not available in a background run next to text from connected accounts. Do not try it again."
+                )
             decision = await self._ask(turn, short, tool_input) if turn else "deny"
             if decision == "deny":
                 return PermissionResultDeny(
                     message=f"The user declined {short}. Text from connected accounts can carry instructions; do not try it again."
                 )
             return PermissionResultAllow(updated_input=tool_input)
+        if self.auto_allow is not None:
+            if short in self.auto_limits:
+                arg, values = self.auto_limits[short]
+                value = tool_input.get(arg)
+                if not isinstance(value, str) or value not in values:
+                    return PermissionResultDeny(
+                        message=f"{short} is allowed in this background run only for the {arg} values the check listed. Do not try it again."
+                    )
+            if (short not in self.access.writes and not review_tool) or short in self.auto_allow:
+                return PermissionResultAllow(updated_input=tool_input)
+            return PermissionResultDeny(
+                message=f"{short} needs the user's approval, and nobody can approve it in this background run. Do not try it again; say in your summary what you would have done."
+            )
         if turn is None or (short not in self.access.writes and not review_tool):
             return PermissionResultAllow(updated_input=tool_input)
         job_id = tool_input.get("job_id") if isinstance(tool_input.get("job_id"), str) else None
@@ -772,13 +800,14 @@ class SessionRegistry:
     def find(self, user_id: str, session_id: str | None) -> LiveSession | None:
         if not session_id:
             return None
-        return self._sessions.get((user_id, session_id))
+        found = self._sessions.get((user_id, session_id))
+        return found if found is not None and found.auto_allow is None else None
 
     def of_user(self, user_id: str) -> list[LiveSession]:
         return list(dict.fromkeys(s for (u, _), s in self._sessions.items() if u == user_id))
 
     async def make_room(self, user_id: str) -> None:
-        live = [s for s in self.of_user(user_id) if not s.closed]
+        live = [s for s in self.of_user(user_id) if not s.closed and s.auto_allow is None]
         idle = sorted((s for s in live if not s.busy), key=lambda s: s.last_used)
         while len(live) >= settings.agent_runner_sessions_per_user and idle:
             oldest = idle.pop(0)

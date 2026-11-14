@@ -1,125 +1,104 @@
 import {
-  BarChart3,
-  FileText,
-  FileChartColumn,
-  LayoutDashboard,
+  Activity,
+  House,
+  Inbox,
+  Lightbulb,
   Link,
-  Link2,
+  LineChart,
   MapPin,
-  MessageCircleQuestion,
-  NotebookPen,
+  PenLine,
   Search,
-  Megaphone,
   Settings,
+  Share2,
   ShieldCheck,
+  Sparkles,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 
-export interface Desk {
+export type NavCount = "suggestions" | "insights";
+
+export interface NavItem {
   id: string;
   href: string;
   label: string;
   icon: LucideIcon;
   exact?: boolean;
-  blurb: string;
+  count?: NavCount;
 }
 
-export const WEBSITE_DESKS: Desk[] = [
-  {
-    id: "overview",
-    href: "/dashboard",
-    label: "Overview",
-    icon: LayoutDashboard,
-    exact: true,
-    blurb: "What is waiting on you, and what each desk holds.",
-  },
-  {
-    id: "technical-seo",
-    href: "/dashboard/technical-seo",
-    label: "Technical SEO",
-    icon: ShieldCheck,
-    blurb: "Crawl health and every check that can be answered from the pages read or rendered.",
-  },
-  {
-    id: "internal-links",
-    href: "/dashboard/internal-links",
-    label: "Internal links",
-    icon: Link2,
-    blurb: "Suggested links between your pages and pillar pages that tie a topic together.",
-  },
-  {
-    id: "seo",
-    href: "/dashboard/seo",
-    label: "SEO",
-    icon: Search,
-    blurb: "How Google sees the site and what visitors do — Search Console and Analytics.",
-  },
-  {
-    id: "backlinks",
-    href: "/dashboard/backlinks",
-    label: "Backlinks",
-    icon: Link,
-    blurb: "Who links to your competitors, or any site you check, and not to you, why they link, and your own backlinks.",
-  },
-  {
-    id: "social",
-    href: "/dashboard/social",
-    label: "Social",
-    icon: Megaphone,
-    blurb: "Post on your own X and LinkedIn from Meelu, track each post's engagement, and see which posts bring visitors.",
-  },
-  {
-    id: "local-seo",
-    href: "/dashboard/local-seo",
-    label: "Local SEO",
-    icon: MapPin,
-    blurb: "Your Google Business Profile: keep it complete and consistent with your site, answer reviews, post updates and get a review QR code.",
-  },
-  {
-    id: "geo",
-    href: "/dashboard/geo",
-    label: "GEO",
-    icon: MessageCircleQuestion,
-    blurb: "Questions people ask AI search — whether a page answers each one, and what ChatGPT, Claude and AI Overviews cite.",
-  },
-  {
-    id: "content",
-    href: "/dashboard/content",
-    label: "Content",
-    icon: FileText,
-    blurb: "Pages for your website — keyword, internal links, title, H1 and meta description, checked on every save.",
-  },
-  {
-    id: "analytics",
-    href: "/dashboard/analytics",
-    label: "Analytics",
-    icon: BarChart3,
-    blurb: "Ask about your Search Console and Analytics data — answers with charts and evidence; keep the ones that matter as reports.",
-  },
-  {
-    id: "reports",
-    href: "/dashboard/reports",
-    label: "Reports",
-    icon: FileChartColumn,
-    blurb: "Results you asked Meelu to keep, from Analytics, SEO and Technical SEO.",
-  },
-  {
-    id: "notes",
-    href: "/dashboard/notes",
-    label: "Notes",
-    icon: NotebookPen,
-    blurb: "What you have told your coworker once. It reads these before every task.",
-  },
+export const MAIN_NAV: NavItem[] = [
+  { id: "home", href: "/dashboard", label: "Home", icon: House, exact: true },
+  { id: "suggestions", href: "/dashboard/suggestions", label: "Suggestions", icon: Inbox, count: "suggestions" },
+  { id: "insights", href: "/dashboard/insights", label: "Insights", icon: Lightbulb, count: "insights" },
+  { id: "search", href: "/dashboard/search", label: "Search", icon: Search },
+  { id: "competitors", href: "/dashboard/competitors", label: "Competitors", icon: Target },
+  { id: "traffic", href: "/dashboard/traffic", label: "Traffic", icon: LineChart },
+  { id: "site-health", href: "/dashboard/site-health", label: "Site health", icon: Activity },
+  { id: "backlinks", href: "/dashboard/backlinks", label: "Backlinks", icon: Link },
+  { id: "ai-search", href: "/dashboard/ai-search", label: "AI search", icon: Sparkles },
+  { id: "local", href: "/dashboard/local", label: "Local", icon: MapPin },
+  { id: "content", href: "/dashboard/content", label: "Content", icon: PenLine },
+  { id: "social", href: "/dashboard/social", label: "Social", icon: Share2 },
 ];
 
-export const APP_DESKS: Desk[] = [
-  {
-    id: "settings",
-    href: "/dashboard/settings",
-    label: "Settings",
-    icon: Settings,
-    blurb: "Websites, model and connectors.",
-  },
-];
+export const SETTINGS_NAV: NavItem = {
+  id: "settings",
+  href: "/dashboard/settings",
+  label: "Settings",
+  icon: Settings,
+};
+
+export const ADMIN_NAV: NavItem = {
+  id: "admin",
+  href: "/dashboard/admin",
+  label: "Admin",
+  icon: ShieldCheck,
+};
 
 export const WEBSITE_HOME = "/dashboard";
+
+export type DeskId =
+  | "seo"
+  | "technical-seo"
+  | "internal-links"
+  | "analytics"
+  | "backlinks"
+  | "geo"
+  | "local-seo"
+  | "social";
+
+export const DESK_LABEL: Record<DeskId, string> = {
+  seo: "SEO",
+  "technical-seo": "Technical SEO",
+  "internal-links": "Internal links",
+  analytics: "Analytics",
+  backlinks: "Backlinks",
+  geo: "AI search",
+  "local-seo": "Local SEO",
+  social: "Social",
+};
+
+export const DESK_COLOR: Record<DeskId, string> = {
+  seo: "#4f46e5",
+  "technical-seo": "#ef4444",
+  "internal-links": "#10b981",
+  analytics: "#0ea5e9",
+  backlinks: "#f59e0b",
+  geo: "#8b5cf6",
+  "local-seo": "#06b6d4",
+  social: "#ec4899",
+};
+
+export const DESK_ASK_ACTION: Record<DeskId, string> = {
+  seo: "ask-seo",
+  "technical-seo": "ask-technical-seo",
+  "internal-links": "ask-internal-links",
+  analytics: "ask-analytics",
+  backlinks: "ask-backlinks",
+  geo: "ask-geo",
+  "local-seo": "ask-local-seo",
+  social: "ask-social",
+};
+
+export const CONNECTIONS_HREF = "/dashboard/settings?tab=connections";

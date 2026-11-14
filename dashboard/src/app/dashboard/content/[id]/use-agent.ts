@@ -4,24 +4,24 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { streamTurn, usePinnedSite, type RunningTurn } from "@/components/agent";
 import type { PieceForm } from "./use-autosave";
 
-export interface AgentReply {
+interface AgentReply {
   text: string;
   body: string | null;
 }
 
-export interface PassageRequest {
+interface PassageRequest {
   instruction: string;
   passage: string;
 }
 
-export interface Progress {
+interface Progress {
   onText?: (full: string) => void;
   onTool?: (name: string) => void;
 }
 
 const FENCE = /```(?:markdown|md|mdx)?\s*\n?([\s\S]*?)```/;
 
-export interface FlaggedIssue {
+interface FlaggedIssue {
   title: string;
   detail?: string | null;
   anchorText?: string | null;

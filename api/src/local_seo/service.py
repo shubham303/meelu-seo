@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import unit_of_work
+from src.core.fingerprint import fingerprint
 from src.core.logging import get_logger
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.local_seo import gbp
@@ -26,6 +27,7 @@ from src.local_seo.schemas import (
     DraftItem,
     Location,
     LocationAdd,
+    LocationUpdate,
     MetricsDay,
     Post,
     PostCreate,
@@ -54,6 +56,10 @@ LOCATION_NOT_FOUND = "No such business location on this website."
 REVIEW_NOT_FOUND = "No such review on this website."
 POST_NOT_FOUND = "No such profile post on this website."
 SUGGESTION_NOT_FOUND = "No such Local SEO suggestion on this website."
+DUPLICATE_SUGGESTION = (
+    "This suggestion already exists (id {id}, state {state}): same kind, keyword or title "
+    "and pages. It was not saved again."
+)
 NO_REVIEW_LINK = (
     "Google has not shared this profile's review link yet. Sync the profile; a profile that "
     "is not verified has no review link."
@@ -89,6 +95,10 @@ def _previous_month(d: date) -> date:
 
 def _empty_metrics() -> dict[str, int | None]:
     return {c: None for c in gbp.METRICS.values()}
+
+
+def suggestion_fingerprint(kind: str, keyword: str | None, title: str, urls: list[str]) -> str:
+    return fingerprint(kind, keyword or title, urls=urls)
 
 
 class LocalSeoService:
@@ -147,6 +157,15 @@ class LocalSeoService:
         if location is None:
             raise HTTPException(404, LOCATION_NOT_FOUND)
         return location
+
+    async def update_location(
+        self, db: AsyncSession, site_id: str, location_id: str, body: LocationUpdate
+    ) -> Location:
+        location = await self.get(db, site_id, location_id)
+        values = body.changes()
+        if not values:
+            return location
+        return await locations.update(db, location_id, values)
 
     async def remove(self, db: AsyncSession, site_id: str, location_id: str) -> Deleted:
         await self.get(db, site_id, location_id)
@@ -573,7 +592,11 @@ class LocalSeoService:
     ) -> Suggestion:
         if body.location_id:
             await self.get(db, site_id, body.location_id)
-        return await suggestions.create(db, user_id, site_id, body.model_dump())
+        key = suggestion_fingerprint(body.kind, body.keyword, body.title, body.urls)
+        await self._refuse_duplicate_suggestion(db, site_id, key, None)
+        return await suggestions.create(
+            db, user_id, site_id, {**body.model_dump(), "fingerprint": key}
+        )
 
     async def update_suggestion(
         self, db: AsyncSession, site_id: str, suggestion_id: str, body: SuggestionUpdate
@@ -584,6 +607,15 @@ class LocalSeoService:
             if values.get("rejection_reason"):
                 raise HTTPException(400, REASON_ONLY_WHEN_REJECTED)
             values["rejection_reason"] = None
+        key = suggestion_fingerprint(
+            values.get("kind", current.kind),
+            values.get("keyword", current.keyword),
+            values.get("title", current.title),
+            values.get("urls", current.urls),
+        )
+        if key != current.fingerprint:
+            await self._refuse_duplicate_suggestion(db, site_id, key, suggestion_id)
+            values["fingerprint"] = key
         return await suggestions.update(db, site_id, suggestion_id, values)
 
     async def delete_suggestion(
@@ -592,6 +624,15 @@ class LocalSeoService:
         if not await suggestions.delete(db, site_id, suggestion_id):
             raise HTTPException(404, SUGGESTION_NOT_FOUND)
         return Deleted(id=suggestion_id)
+
+    async def _refuse_duplicate_suggestion(
+        self, db: AsyncSession, site_id: str, key: str, own_id: str | None
+    ) -> None:
+        existing = await suggestions.get_by_fingerprint(db, site_id, key)
+        if existing is not None and existing.id != own_id:
+            raise HTTPException(
+                409, DUPLICATE_SUGGESTION.format(id=existing.id, state=existing.state)
+            )
 
 
 local_seo_service = LocalSeoService()

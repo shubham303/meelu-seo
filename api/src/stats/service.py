@@ -2,7 +2,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.content.pieces.repository import content_pieces
 from src.crawl_jobs.repository import site_crawl_jobs
-from src.reports.repository import reports
 from src.site_pages.repositories.pages import site_pages
 from src.site_structure.links.repository import link_suggestions
 from src.site_structure.pillars.repository import pillar_page_suggestions
@@ -21,7 +20,6 @@ class StatsService:
             pages=page_counts.pages,
             last_crawl_at=crawl.finished_at if crawl else None,
             content_pieces=await content_pieces.count(db, site_id),
-            reports=await reports.count(db, user_id, site_id),
             waiting=await self.waiting(db, site_id),
         )
 

@@ -2,9 +2,16 @@ import copy
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
+from sqlalchemy import text
 
+from src.agent.context import AgentContext, reset_context, set_context
+from src.agent_schedule.checks import CHECKS, CheckContext
 from src.connected_apps import composio
 from src.connected_apps.service import connected_app_service
+from src.core.database import unit_of_work
+from src.local_seo.schemas import SuggestionFact
+from src.local_seo.tools import save_local_suggestion
 from src.settings import settings
 from tests.conftest import signup
 
@@ -509,6 +516,8 @@ async def test_suggestions_crud_and_rejection_reason(client, email, fake):
     created = r.json()["data"]
     assert created["urls"] == ["https://example.com/contact"]
     assert created["state"] == "open"
+    assert created["kind"] == "other"
+    assert created["facts"] == []
 
     r = await client.patch(f"{BASE}/suggestions/{created['id']}", json={"rejectionReason": "nope"})
     assert r.status_code == 400
@@ -525,6 +534,77 @@ async def test_suggestions_crud_and_rejection_reason(client, email, fake):
     assert r.status_code == 404
 
 
+async def test_local_suggestions_refuse_duplicates_in_any_state(client, email, fake):
+    await setup_site(client, email)
+    user_id = (await client.get("/api/auth/me")).json()["data"]["id"]
+    site_id = (await client.get("/api/v1/sites")).json()["data"][0]["id"]
+    token = set_context(
+        AgentContext(
+            user_id=user_id,
+            site_id=site_id,
+            site_domain="example.com",
+            site_status="active",
+            role="",
+            schema="",
+            api_key="test",
+        )
+    )
+    try:
+        saved = await save_local_suggestion(
+            kind="profile",
+            area="hours",
+            title="Add holiday hours",
+            suggestion="Add your December holiday hours to the profile.",
+            evidence="The site lists closures on Dec 24-26; the profile has no special hours.",
+            facts=[SuggestionFact(value="3", label="closed days missing")],
+        )
+        assert saved.kind == "profile"
+        assert [f.model_dump() for f in saved.facts] == [
+            {"value": "3", "label": "closed days missing"}
+        ]
+
+        r = await client.patch(
+            f"{BASE}/suggestions/{saved.id}", json={"state": "rejected", "rejectionReason": "No."}
+        )
+        assert r.status_code == 200
+
+        with pytest.raises(HTTPException) as refused:
+            await save_local_suggestion(
+                kind="profile",
+                area="hours",
+                title="  add HOLIDAY hours ",
+                suggestion="Again.",
+                evidence="Same.",
+            )
+        assert refused.value.status_code == 409
+        assert saved.id in refused.value.detail
+
+        review = await save_local_suggestion(
+            kind="review",
+            area="reviews",
+            title="Add holiday hours",
+            suggestion="Different kind.",
+            evidence="E.",
+        )
+        assert review.id != saved.id
+    finally:
+        reset_context(token)
+
+    r = await client.get(f"{BASE}/suggestions", params={"kind": "review"})
+    assert [row["id"] for row in r.json()["data"]] == [review.id]
+    r = await client.post(
+        f"{BASE}/suggestions",
+        json={
+            "kind": "review",
+            "area": "reviews",
+            "title": "add holiday hours",
+            "suggestion": "S",
+            "evidence": "E",
+        },
+    )
+    assert r.status_code == 409
+
+
 async def test_removing_a_location_keeps_the_google_profile(client, email, fake):
     await setup_site(client, email)
     await connect(client)
@@ -534,3 +614,55 @@ async def test_removing_a_location_keeps_the_google_profile(client, email, fake)
     r = await client.get(f"{BASE}/locations")
     assert r.json()["data"] == []
     assert fake.calls("UPDATE_LOCATION") == []
+
+
+async def review_replies_check(location: dict):
+    async with unit_of_work() as db:
+        user_id = (
+            await db.execute(
+                text("select user_id from site where id = :s"), {"s": location["siteId"]}
+            )
+        ).scalar_one()
+        return await CHECKS["review_replies"](
+            db,
+            CheckContext(
+                user_id=user_id, site_id=location["siteId"], domain="example.com", since=None
+            ),
+        )
+
+
+async def test_auto_reply_is_off_by_default_and_switches_what_the_agent_may_post(
+    client, email, fake
+):
+    await setup_site(client, email)
+    await connect(client)
+    location = await add_location(client)
+    assert location["autoReply"] is False
+    await client.post(f"{BASE}/locations/{location['id']}/sync")
+
+    drafted = await review_replies_check(location)
+    assert drafted.work
+    assert drafted.limited_writes == {}
+    assert "saved as drafts only" in drafted.context
+    assert "reply_to_review" not in drafted.context
+
+    r = await client.patch(f"{BASE}/locations/{location['id']}", json={"autoReply": True})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["autoReply"] is True
+    r = await client.get(f"{BASE}/locations/{location['id']}")
+    assert r.json()["data"]["autoReply"] is True
+
+    posted = await review_replies_check(location)
+    unanswered = await client.get(f"{BASE}/reviews", params={"replied": "false"})
+    ids = frozenset(x["id"] for x in unanswered.json()["data"])
+    assert posted.limited_writes == {"reply_to_review": ("review_id", ids)}
+    assert "saved as drafts only" not in posted.context
+    assert "reply_to_review" in posted.context
+
+    r = await client.patch(f"{BASE}/locations/{location['id']}", json={"autoReply": False})
+    assert r.json()["data"]["autoReply"] is False
+    r = await client.patch(f"{BASE}/locations/{location['id']}", json={})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["autoReply"] is False
+    r = await client.patch(f"{BASE}/locations/nope", json={"autoReply": True})
+    assert r.status_code == 404

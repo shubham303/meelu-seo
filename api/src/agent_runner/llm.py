@@ -246,7 +246,7 @@ def json_of_text(text: str) -> dict[str, Any]:
     fenced = raw.find("```")
     if fenced != -1:
         inner = raw[fenced + 3 :]
-        inner = inner[4:] if inner.startswith("json") else inner
+        inner = inner.removeprefix("json")
         end = inner.find("```")
         raw = inner[:end] if end != -1 else inner
     start = raw.find("{")

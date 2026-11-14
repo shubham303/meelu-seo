@@ -118,6 +118,7 @@ services:
       AUTH_JWKS_URL: http://dashboard:3000/auth/jwks
       AUTH_ISSUER: ${BETTER_AUTH_URL:-http://localhost:3000}
       AUTH_AUDIENCE: ${BETTER_AUTH_URL:-http://localhost:3000}
+      MEELU_ADMIN_EMAILS: ${MEELU_ADMIN_EMAILS:-}
       DODO_PAYMENTS_API_KEY: ${DODO_PAYMENTS_API_KEY:-}
       DODO_PAYMENTS_WEBHOOK_SECRET: ${DODO_PAYMENTS_WEBHOOK_SECRET:-}
       DODO_PAYMENTS_BASE_URL: ${DODO_PAYMENTS_BASE_URL:-https://test.dodopayments.com}
@@ -224,6 +225,7 @@ services:
       args:
         MEELU_API_URL: ${MEELU_API_URL:-http://api:8000}
         MEELU_AGENT_RUNNER_URL: ${MEELU_AGENT_RUNNER_URL:-http://agent-runner:8585}
+        NEXT_PUBLIC_CLARITY_PROJECT_ID: ${NEXT_PUBLIC_CLARITY_PROJECT_ID:-}
     image: meelu-dashboard:latest
     container_name: meelu-dashboard
     restart: unless-stopped
@@ -240,6 +242,8 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       AUTH_EMAIL_FROM: ${AUTH_EMAIL_FROM:-}
       AUTH_ALLOWED_EMAILS: ${AUTH_ALLOWED_EMAILS:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     depends_on:
       api:
         condition: service_started

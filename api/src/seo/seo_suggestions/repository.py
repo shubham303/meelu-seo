@@ -10,11 +10,7 @@ from src.core.ids import uid
 from src.core.pagination import PaginatedApiResponse, PaginationParams, PaginationService
 from src.seo.seo_suggestions.constants import SUGGESTION_ID_PREFIX
 from src.seo.seo_suggestions.models.seo_suggestion import SeoSuggestion
-from src.seo.seo_suggestions.schemas import (
-    SuggestionCreateRequest,
-    SuggestionFilters,
-    SuggestionRecord,
-)
+from src.seo.seo_suggestions.schemas import SuggestionFilters, SuggestionRecord
 
 
 class SeoSuggestionRepository:
@@ -24,6 +20,16 @@ class SeoSuggestionRepository:
         row = await db.scalar(
             select(SeoSuggestion).where(
                 SeoSuggestion.site_id == site_id, SeoSuggestion.id == suggestion_id
+            )
+        )
+        return None if row is None else SuggestionRecord.model_validate(row)
+
+    async def get_by_fingerprint(
+        self, db: AsyncSession, site_id: str, fingerprint: str
+    ) -> SuggestionRecord | None:
+        row = await db.scalar(
+            select(SeoSuggestion).where(
+                SeoSuggestion.site_id == site_id, SeoSuggestion.fingerprint == fingerprint
             )
         )
         return None if row is None else SuggestionRecord.model_validate(row)
@@ -40,14 +46,8 @@ class SeoSuggestionRepository:
             query = query.where(SeoSuggestion.state == filters.state)
         if filters.priority:
             query = query.where(SeoSuggestion.priority == filters.priority)
-        if filters.has_report is not None:
-            query = query.where(
-                SeoSuggestion.report_id.is_not(None)
-                if filters.has_report
-                else SeoSuggestion.report_id.is_(None)
-            )
-        if filters.report_id:
-            query = query.where(SeoSuggestion.report_id == filters.report_id)
+        if filters.kind:
+            query = query.where(SeoSuggestion.kind == filters.kind)
         if filters.search:
             like = f"%{filters.search.strip()}%"
             query = query.where(
@@ -67,11 +67,11 @@ class SeoSuggestionRepository:
         )
 
     async def create(
-        self, db: AsyncSession, user_id: str, site_id: str, body: SuggestionCreateRequest
+        self, db: AsyncSession, user_id: str, site_id: str, values: dict[str, Any]
     ) -> SuggestionRecord:
         now = datetime.now(UTC)
         row = SeoSuggestion(
-            **body.model_dump(),
+            **values,
             id=uid(SUGGESTION_ID_PREFIX),
             user_id=user_id,
             site_id=site_id,

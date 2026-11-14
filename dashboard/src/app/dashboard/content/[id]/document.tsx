@@ -34,7 +34,7 @@ interface SelectionRequest {
   passage: string;
 }
 
-export interface DocumentProps {
+interface DocumentProps {
   markdown: string;
   version: number;
   onChange: (markdown: string) => void;

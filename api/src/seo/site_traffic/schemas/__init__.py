@@ -12,7 +12,6 @@ SYNC_END_STATUSES = ("completed", "failed", "cancelled")
 
 RollupKind = Literal["channel", "source", "event", "country", "device", "os", "browser"]
 LandingSort = Literal["sessions", "keyEvents", "revenue", "delta"]
-ContentSort = Literal["views", "users", "keyEvents", "delta"]
 
 
 class TrafficSyncRecord(EntityModel):
@@ -267,27 +266,6 @@ class TrafficLandingPagesResult(EntityModel):
 
 class TrafficLandingPagesResponse(EntityModel):
     pages: list[TrafficLandingPageRow]
-    total: int
-    last_day: str | None
-    days: int
-
-
-class TrafficContentPageRow(EntityModel):
-    page_path: str
-    views: int
-    prev_views: int
-    users: int
-    engagement_seconds: float
-    key_events: float
-
-
-class TrafficContentPagesResult(EntityModel):
-    rows: list[TrafficContentPageRow]
-    total: int
-
-
-class TrafficContentPagesResponse(EntityModel):
-    pages: list[TrafficContentPageRow]
     total: int
     last_day: str | None
     days: int

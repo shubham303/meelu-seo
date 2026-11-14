@@ -96,7 +96,7 @@ def test_scope_response_merges_added_desks():
         "ask-technical-seo", AGENT_SCOPES["ask-technical-seo"], SITE, "content,analytics"
     )
     assert "content_create_piece" in merged.writes
-    assert "save_report" in merged.writes
+    assert "save_insight" in merged.writes
     assert merged.allow_attachments is True
     assert "content_pieces" in merged.system_prompt
     assert [d.name for d in merged.desks] == [
@@ -167,8 +167,6 @@ async def test_endpoint_serves_the_scope(scope_client, email):
         "restore_issue",
         "update_issue",
         "set_page_type",
-        "save_report",
-        "update_report",
         "save_note",
         "update_note",
         "delete_note",
@@ -202,7 +200,7 @@ async def test_endpoint_global_scope_needs_no_site(scope_client, email):
 async def test_endpoint_requires_a_site_for_site_scopes(scope_client, email):
     await signup(scope_client, email)
 
-    r = await scope_client.get("/api/v1/agent/scope", params={"action": "plan"})
+    r = await scope_client.get("/api/v1/agent/scope", params={"action": "ask-seo"})
     assert r.status_code == 400
 
 

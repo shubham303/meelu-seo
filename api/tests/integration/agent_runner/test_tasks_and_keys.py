@@ -20,7 +20,6 @@ TASK_FIELDS = {
     "params",
     "suggestions",
     "global",
-    "promptSurface",
     "siteId",
     "status",
     "done",
@@ -58,7 +57,6 @@ def task_body(site_id, **extra):
         "params": {"clusterId": "c1"},
         "suggestions": [{"label": "Chip", "prompt": "Do it"}],
         "global": False,
-        "promptSurface": "seo",
         "siteId": site_id,
         **extra,
     }

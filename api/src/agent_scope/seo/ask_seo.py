@@ -1,7 +1,5 @@
 from src.agent_scope.ask import AskDesk, ask_prompt
 from src.agent_scope.lib import AgentScope, desk_guides, desk_tables
-from src.reports.models.report import Report
-from src.reports.tools import save_report, update_report
 from src.seo.keyword_clusters.models.seo_keyword_cluster import SeoKeywordCluster
 from src.seo.keyword_clusters.tools import (
     add_keywords_to_clusters,
@@ -51,7 +49,6 @@ TABLES = desk_tables(
     SiteTrafficLandingDaily,
     SiteTrafficPagesDaily,
     SiteTrafficSync,
-    Report,
 )
 GUIDES = desk_guides("workflow", "search-data", "seo")
 
@@ -59,9 +56,7 @@ ASK = AskDesk(
     title="SEO",
     pen="""This desk writes the website's saved SEO lists, its keyword clusters, its tracked search volumes and its SEO suggestions; how each works is in the SEO desk guide below.
 
-When the user asks to keep an answer, **save it as a report** with save_report, desk "seo": self-contained HTML with inline CSS and inline SVG charts, real numbers from what you read, and where they came from and the date range. The app rejects markup that loads anything over the network. To change a saved report, use update_report with its id from the reports table.
-
-When you recommend a change, **save each suggestion** with save_seo_suggestion: what to do and why, the evidence it rests on, the pages and keyword involved, and the id of the report when one was saved. The user approves or rejects it on the SEO desk; read earlier ones from `seo_suggestions` before saving a duplicate. update_seo_suggestion changes one, and delete_seo_suggestion is only for when the user asks.
+When you recommend a change, **save each suggestion** with save_seo_suggestion: its kind, what to do and why in plain words, the evidence it rests on, two or three key numbers as facts, and the pages and keyword involved. The user approves or discards it; read earlier ones from `seo_suggestions` first, and when the save says one already exists in any state, do not save it again. update_seo_suggestion changes one, and delete_seo_suggestion is only for when the user asks.
 
 You can also **write a note for later tasks** with save_note when the user states a rule or corrects you; update_note folds overlap into an existing note, and delete_note is only for when they ask.
 
@@ -94,8 +89,6 @@ scope = AgentScope(
         save_seo_suggestion,
         update_seo_suggestion,
         delete_seo_suggestion,
-        save_report,
-        update_report,
     ],
     providers=["seo-data"],
     limits={"maxTurns": 40},

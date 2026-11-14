@@ -18,7 +18,7 @@ export interface Pagination {
   has_prev: boolean;
 }
 
-export type Paged<T, Extra = object> = Extra & {
+type Paged<T, Extra = object> = Extra & {
   data: T[];
   pagination: Pagination;
   note?: string | null;

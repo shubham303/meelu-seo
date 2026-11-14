@@ -152,3 +152,97 @@ export function VerifyEmailForm({
     </form>
   );
 }
+
+const AUTH_TICKS = [
+  { color: "#34d399", text: "Site health found pages that Google cannot see", pulse: false },
+  { color: "#fbbf24", text: "Search: a search you almost rank on page one for", pulse: false },
+  { color: "#a5b4fc", text: "Backlinks: looking for sites that could link to you…", pulse: true },
+];
+
+export function AuthSplit({
+  title,
+  subtitle,
+  children,
+  footer,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  return (
+    <main className="flex min-h-screen flex-wrap bg-panel">
+      <section className="flex flex-[1_1_480px] flex-col gap-8 bg-[#13112e] p-8 text-white sm:p-12">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#6366f1] font-display text-[17px] font-extrabold">
+            m
+          </div>
+          <span className="font-display text-[22px] font-extrabold">meelu</span>
+        </div>
+        <div className="mt-auto">
+          <h2 className="mb-3.5 max-w-[460px] font-display text-[32px] font-bold leading-tight sm:text-[38px]">
+            Your website&apos;s growth team.
+          </h2>
+          <p className="mb-7 max-w-[440px] text-base text-[#c7d2fe]">
+            Meelu&apos;s agents check your site, your Google data and your competitors every few days, and
+            tell you what to do next. You decide.
+          </p>
+          <div className="flex max-w-[440px] flex-col gap-2.5">
+            {AUTH_TICKS.map((t) => (
+              <div
+                key={t.text}
+                className="flex items-center gap-3 rounded-[14px] border border-white/10 bg-white/5 px-3.5 py-3 text-[#e0e7ff]"
+              >
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${t.pulse ? "animate-pulse" : ""}`}
+                  style={{ background: t.color }}
+                />
+                {t.text}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section className="flex flex-[1_1_420px] items-center justify-center px-6 py-12">
+        <Reveal className="flex w-full max-w-[380px] flex-col gap-4">
+          <h1 className="font-display text-[30px] font-bold text-ink">{title}</h1>
+          {subtitle && <p className="-mt-2 mb-2 text-sub">{subtitle}</p>}
+          {children}
+          {footer && <div className="mt-2 space-y-2 text-sm text-sub">{footer}</div>}
+        </Reveal>
+      </section>
+    </main>
+  );
+}
+
+function GoogleMark() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z" />
+      <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z" />
+      <path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z" />
+      <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z" />
+    </svg>
+  );
+}
+
+export function GoogleButton({ onClick, busy }: { onClick: () => void; busy: boolean }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={busy}
+        className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-edge2 bg-panel px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-bg disabled:opacity-60"
+      >
+        <GoogleMark />
+        {busy ? "Opening Google…" : "Continue with Google"}
+      </button>
+      <div className="flex items-center gap-3 text-[13px] text-faint">
+        <span className="h-px flex-1 bg-edge" />
+        or
+        <span className="h-px flex-1 bg-edge" />
+      </div>
+    </>
+  );
+}

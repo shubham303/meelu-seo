@@ -35,7 +35,7 @@ interface TurnFile {
   data: string;
 }
 
-export interface AgentBridge {
+interface AgentBridge {
   runTurn: (
     payload: TurnPayload & { files?: TurnFile[] },
   ) => Promise<{ turnId?: string; error?: string }>;
@@ -289,7 +289,7 @@ interface TurnResult {
   error?: string;
 }
 
-export interface StreamOptions extends Omit<TurnPayload, "siteId"> {
+interface StreamOptions extends Omit<TurnPayload, "siteId"> {
   siteId?: string | null;
   onText?: (chunk: string, full: string) => void;
   onTool?: (name: string) => void;

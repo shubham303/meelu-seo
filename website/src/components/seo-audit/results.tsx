@@ -24,6 +24,7 @@ import {
   scoreTone,
   shortUrl,
 } from "./shared";
+import { ContinueWithGoogle } from "./continue-cta";
 
 function download(name: string, body: string) {
   const blob = new Blob([`\uFEFF${body}`], { type: "text/csv;charset=utf-8;" });
@@ -118,19 +119,12 @@ export function AuditResults({
     <div className="mt-8">
       <section className="rounded-2xl border border-edge bg-panel p-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
-          <div className="flex items-center gap-5">
-            <div className="text-center">
-              <p className={`font-display text-5xl leading-none ${scoreTone(summary.score)}`}>
-                {summary.score}
-              </p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-faint">
-                Health
-              </p>
-            </div>
-            <div>
-              <p className="text-sm font-medium text-ink">
-                {new URL(origin).hostname}
-              </p>
+          <div className="flex flex-wrap items-center gap-6">
+            <ScoreRing score={summary.score} />
+            <div className="min-w-0 flex-[1_1_18rem]">
+              <h2 className="font-display text-2xl font-bold tracking-tight text-ink text-balance">
+                {headline(summary.score, summary.counts.critical)}
+              </h2>
               <p className="mt-1 text-sm text-sub">
                 {summary.pagesCrawled - summary.pagesBlocked} page
                 {summary.pagesCrawled - summary.pagesBlocked === 1 ? "" : "s"} read
@@ -320,7 +314,7 @@ export function AuditResults({
                           </tr>
                         </thead>
                         <tbody>
-                          {list.slice(0, 100).map((finding, i) => (
+                          {list.map((finding, i) => (
                             <tr key={`${finding.url}-${i}`} className="border-b border-edge/60">
                               <td className="py-2 pr-4 align-top">
                                 {finding.url ? (
@@ -344,11 +338,6 @@ export function AuditResults({
                           ))}
                         </tbody>
                       </table>
-                      {list.length > 100 && (
-                        <p className="mt-3 text-xs text-faint">
-                          Showing the first 100. The CSV has all {list.length}.
-                        </p>
-                      )}
                     </div>
                   </div>
                 )}
@@ -373,7 +362,7 @@ export function AuditResults({
                 </tr>
               </thead>
               <tbody>
-                {filtered.slice(0, 500).map((finding, i) => (
+                {filtered.map((finding, i) => (
                   <tr key={`${finding.id}-${finding.url}-${i}`} className="border-b border-edge/60">
                     <td className="px-5 py-3 align-top">
                       <SeverityPill severity={finding.severity} />
@@ -399,11 +388,6 @@ export function AuditResults({
               </tbody>
             </table>
           )}
-          {filtered.length > 500 && (
-            <p className="px-5 py-3 text-xs text-faint">
-              Showing the first 500 rows. The CSV has all {filtered.length}.
-            </p>
-          )}
         </div>
       )}
 
@@ -422,7 +406,7 @@ export function AuditResults({
               </tr>
             </thead>
             <tbody>
-              {filteredPages.slice(0, 200).map((page) => (
+              {filteredPages.map((page) => (
                 <tr key={page.url} className="border-b border-edge/60 align-top">
                   <td className="px-5 py-3">
                     <a
@@ -483,15 +467,50 @@ export function AuditResults({
               ))}
             </tbody>
           </table>
-          {filteredPages.length > 200 && (
-            <p className="px-5 py-3 text-xs text-faint">
-              Showing the first 200 pages. The CSV has all {filteredPages.length}.
-            </p>
-          )}
         </div>
       )}
 
       <CrawlerAccess result={result} />
+
+      <ContinueWithGoogle host={new URL(origin).hostname} />
+    </div>
+  );
+}
+
+function headline(score: number, serious: number): string {
+  if (serious > 0) {
+    const start = score >= 60 ? "Good start" : "Work to do";
+    return `${start} — ${serious} serious problem${serious === 1 ? " is" : "s are"} costing you visitors`;
+  }
+  if (score >= 85) return "In good shape — nothing serious is holding your pages back";
+  return "No serious problems, but a few things are worth fixing";
+}
+
+function ScoreRing({ score }: { score: number }) {
+  const circumference = 440;
+  const stroke = score >= 85 ? "#10b981" : score >= 60 ? "#f59e0b" : "#ef4444";
+  const track = score >= 85 ? "#d1fae5" : score >= 60 ? "#fef3c7" : "#fee2e2";
+  return (
+    <div className="relative size-[150px] shrink-0">
+      <svg width="150" height="150" viewBox="0 0 160 160" role="img" aria-label={`SEO score ${score} of 100`}>
+        <circle cx="80" cy="80" r="70" fill="none" stroke={track} strokeWidth="14" />
+        <circle
+          cx="80"
+          cy="80"
+          r="70"
+          fill="none"
+          stroke={stroke}
+          strokeWidth="14"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - Math.max(0, Math.min(100, score)) / 100)}
+          transform="rotate(-90 80 80)"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className={`font-display text-5xl font-extrabold leading-none ${scoreTone(score)}`}>{score}</span>
+        <span className="mt-1 text-xs text-faint">out of 100</span>
+      </div>
     </div>
   );
 }
@@ -557,7 +576,7 @@ function CrawlerAccess({ result }: { result: SlimResult }) {
         </dl>
         {result.sitemapsUsed.length > 0 && (
           <p className="mt-3 break-all font-mono text-[11px] text-faint">
-            {result.sitemapsUsed.slice(0, 3).join(", ")}
+            {result.sitemapsUsed.join(", ")}
           </p>
         )}
       </div>

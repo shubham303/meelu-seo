@@ -114,6 +114,12 @@ class Settings(EnvSettings):
     agent_runner_tasks_kept: int = 30
     agent_runner_tasks_max_age_days: int = 7
 
+    meelu_admin_emails: str = ""
+    meelu_agent_schedule_enabled: bool = True
+    meelu_agent_schedule_minutes: int = 5
+    meelu_agent_schedule_concurrency: int = 2
+    meelu_agent_schedule_first_seconds: int = 90
+
     @field_validator("cors_origins")
     @classmethod
     def _no_wildcard_origin(cls, origins: list[str]) -> list[str]:

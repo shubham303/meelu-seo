@@ -22,7 +22,7 @@ faq:
 
 Profound is built for enterprise marketing, content and PR teams. It tracks up to nine answer engines, shows prompt volumes, and reports on AI crawler traffic to your site. You can try it free for 7 days, and its Enterprise plan is sold through a demo.
 
-Meelu is built for a founder or a small SaaS team. Its GEO desk checks the questions your customers ask. For each one, it reads your closest pages, asks ChatGPT and Claude with web search on, reads Google's AI Overview, and tells you whether you are cited and what to do next. You can start today, and the price is on the website.
+Meelu is built for a founder or a small SaaS team. Its AI search desk checks the questions your customers ask. For each one, it reads your closest pages, asks ChatGPT and Claude with web search on, reads Google's AI Overview, and tells you whether you are cited and what to do next. You can start today, and the price is on the website.
 
 GEO is one part of Meelu. The same app does SEO, content writing and data analytics.
 

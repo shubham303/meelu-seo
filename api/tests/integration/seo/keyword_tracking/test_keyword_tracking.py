@@ -194,3 +194,21 @@ async def test_track_volumes_route_covers_the_site_markets(client, email, vendor
     [tracked] = r.json()["data"]["keywords"]
     assert tracked["keyword"] == "espresso machine"
     assert "position" not in tracked
+
+
+async def test_untrack_removes_every_month_and_market_of_a_keyword(client, email, vendor):
+    await make_site(client, email)
+    r = await client.post(
+        "/api/v1/site/seo/tracked/volumes", json={"keywords": ["espresso machine", "grinder"]}
+    )
+    assert r.status_code == 200, r.text
+
+    r = await client.delete("/api/v1/site/seo/tracked/Espresso%20%20Machine")
+    assert r.status_code == 200, r.text
+    assert r.json()["data"] == {"keyword": "espresso machine", "rows": 3}
+
+    r = await client.get("/api/v1/site/seo/tracked")
+    assert [k["keyword"] for k in r.json()["data"]["keywords"]] == ["grinder"]
+
+    r = await client.delete("/api/v1/site/seo/tracked/espresso%20machine")
+    assert r.status_code == 404

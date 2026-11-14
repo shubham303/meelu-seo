@@ -1,5 +1,4 @@
 export {
-  bridge,
   streamTurn,
   usePinnedSite,
   type RunningTurn,

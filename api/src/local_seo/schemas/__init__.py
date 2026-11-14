@@ -21,6 +21,7 @@ SuggestionArea = Literal[
     "photos",
     "other",
 ]
+SuggestionKind = Literal["profile", "review", "post", "other"]
 SuggestionState = Literal["open", "approved", "rejected", "done"]
 SuggestionPriority = Literal["p0", "p1", "p2", "p3"]
 ChangeSource = Literal["meelu", "outside"]
@@ -29,6 +30,7 @@ REPLY_MAX_CHARS = 4000
 POST_MAX_CHARS = 1500
 DESCRIPTION_MAX_CHARS = 750
 MAX_URLS = 50
+MAX_FACTS = 4
 WRITE_REVIEW_URL = "https://search.google.com/local/writereview?placeid="
 QrFormat = Literal["svg", "png"]
 
@@ -67,6 +69,17 @@ class LocationAdd(RequestModel):
     connection_id: str | None = None
 
 
+class LocationUpdate(RequestModel):
+    auto_reply: bool | None = None
+
+    def changes(self) -> dict[str, Any]:
+        return {
+            key: getattr(self, key)
+            for key in self.model_fields_set
+            if getattr(self, key) is not None
+        }
+
+
 class Location(EntityModel):
     id: str
     site_id: str
@@ -101,6 +114,7 @@ class Location(EntityModel):
     sync_error: str | None
     reviews_synced_at: JsDateTime | None
     metrics_synced_at: JsDateTime | None
+    auto_reply: bool
     created_at: JsDateTime
     updated_at: JsDateTime
 
@@ -292,11 +306,23 @@ class Deleted(EntityModel):
     deleted: bool = True
 
 
+class SuggestionFact(RequestModel):
+    value: str
+    label: str
+
+    @field_validator("value", "label", mode="before")
+    @classmethod
+    def _text(cls, value: Any, info) -> str:
+        return _required(value, info.field_name)
+
+
 class SuggestionCreate(RequestModel):
+    kind: SuggestionKind = "other"
     area: SuggestionArea
     title: str
     suggestion: str
     evidence: str
+    facts: list[SuggestionFact] = Field(default_factory=list, max_length=MAX_FACTS)
     location_id: str | None = None
     urls: list[str] = Field(default_factory=list)
     keyword: str | None = None
@@ -319,10 +345,12 @@ class SuggestionCreate(RequestModel):
 
 
 class SuggestionUpdate(RequestModel):
+    kind: SuggestionKind | None = None
     area: SuggestionArea | None = None
     title: str | None = None
     suggestion: str | None = None
     evidence: str | None = None
+    facts: list[SuggestionFact] | None = Field(default=None, max_length=MAX_FACTS)
     urls: list[str] | None = None
     keyword: str | None = None
     priority: SuggestionPriority | None = None
@@ -352,32 +380,44 @@ class SuggestionUpdate(RequestModel):
 
     def changes(self) -> dict[str, Any]:
         nullable = {"keyword", "rejection_reason"}
-        return {
+        values = {
             key: getattr(self, key)
             for key in self.model_fields_set
             if getattr(self, key) is not None or key in nullable
         }
+        if self.facts is not None:
+            values["facts"] = [fact.model_dump() for fact in self.facts]
+        return values
 
 
 class SuggestionFilters(RequestModel):
     state: SuggestionState | None = None
+    kind: SuggestionKind | None = None
     area: SuggestionArea | None = None
     location_id: str | None = None
     search: str | None = None
+
+
+class SuggestionFactRecord(EntityModel):
+    value: str
+    label: str
 
 
 class Suggestion(EntityModel):
     id: str
     site_id: str
     location_id: str | None = None
+    kind: str
     area: str
     title: str
     suggestion: str
     evidence: str
+    facts: list[SuggestionFactRecord]
     urls: list[str]
     keyword: str | None = None
     priority: str
     state: str
     rejection_reason: str | None = None
+    fingerprint: str
     created_at: JsDateTime
     updated_at: JsDateTime

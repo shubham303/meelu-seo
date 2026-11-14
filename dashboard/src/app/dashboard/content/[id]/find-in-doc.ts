@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { TextRange } from "./issue-highlights";
 
-export interface FindState {
+interface FindState {
   query: string;
   active: number;
 }

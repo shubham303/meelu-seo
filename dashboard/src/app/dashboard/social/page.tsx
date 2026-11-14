@@ -1,54 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Cable, ExternalLink, RefreshCw, Send, Sparkles, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ExternalLink } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import {
-  Badge,
-  Button,
-  Card,
-  ConfirmDelete,
-  Modal,
-  PageHeader,
-  Select,
-  Spinner,
-  Tabs,
-  Textarea,
-} from "@/components/ui";
+import { FilterChip, Page, useAskMeelu } from "@/components/page";
+import { PlainButton, Section } from "@/components/view-tiles";
+import { ConfirmDelete, Modal, Spinner } from "@/components/ui";
 import { api, useApi, usePagedApi } from "@/lib/use-api";
-import { formatRelative } from "@/lib/utils";
-import * as chips from "@/features/prompt-chips/social";
-import { AskButton } from "../ask-button";
-import { useAgentTasks } from "../agent-tasks";
+import { compact } from "@/lib/numbers";
+import { cn, formatRelative } from "@/lib/utils";
+import { plainChips } from "@/features/prompt-chips/lib";
 import type { Platform, SocialAccount, SocialPost } from "./types";
 
-const SOCIAL_ASK = "/api/agent/ask-social";
-const PAGE_SIZE = 25;
+const ASK_ACTION = "ask-social";
+const STARTERS = plainChips([
+  "Which of my posts did best?",
+  "Did my posts bring visitors to my site?",
+  "Write a LinkedIn post about my latest page",
+]);
 const FRESH_MS = 15 * 60 * 1000;
 const RECHECK_MS = 6000;
+const PAGE_SIZE = 20;
 
-const PLATFORMS: Record<Platform, { label: string; limit: number }> = {
-  twitter: { label: "X", limit: 280 },
-  linkedin: { label: "LinkedIn", limit: 3000 },
+const PLATFORMS: Record<Platform, { label: string; mark: string; bg: string; limit: number; blurb: string }> = {
+  linkedin: { label: "LinkedIn", mark: "in", bg: "#0a66c2", limit: 3000, blurb: "Post as yourself" },
+  twitter: { label: "X", mark: "X", bg: "#0f172a", limit: 280, blurb: "Post from your X account" },
 };
+const ORDER: Platform[] = ["linkedin", "twitter"];
 
 function isStale(p: SocialPost): boolean {
   return !p.metricsRefreshedAt || Date.now() - new Date(p.metricsRefreshedAt).getTime() > FRESH_MS;
 }
 
-function activeConnections(accounts: SocialAccount[] | null, platform: Platform) {
-  return (accounts ?? [])
-    .find((a) => a.app === platform)
-    ?.connections.filter((c) => c.status === "ACTIVE") ?? [];
+function activeOf(accounts: SocialAccount[] | null, platform: Platform) {
+  return (accounts ?? []).find((a) => a.app === platform)?.connections.filter((c) => c.status === "ACTIVE") ?? [];
+}
+
+function useStaleRecheck(posts: SocialPost[] | undefined, refresh: () => Promise<void>, key: string) {
+  const rechecked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!posts?.some(isStale) || rechecked.current === key) return;
+    rechecked.current = key;
+    const timer = window.setTimeout(() => void refresh(), RECHECK_MS);
+    return () => window.clearTimeout(timer);
+  }, [posts, refresh, key]);
 }
 
 export default function SocialPage() {
   const accounts = useApi<SocialAccount[]>("/api/v1/social/accounts");
-  const [platform, setPlatform] = useState<Platform>("twitter");
-  const [page, setPage] = useState(1);
-  const posts = usePagedApi<SocialPost>(`/api/v1/social/${platform}/posts?page=${page}&page_size=${PAGE_SIZE}`);
+  const [size, setSize] = useState(PAGE_SIZE);
+  const linkedin = usePagedApi<SocialPost>(`/api/v1/social/linkedin/posts?page=1&page_size=${size}`);
+  const twitter = usePagedApi<SocialPost>(`/api/v1/social/twitter/posts?page=1&page_size=${size}`);
   const refreshAccounts = accounts.refresh;
-  const refreshPosts = posts.refresh;
 
   useEffect(() => {
     const onFocus = () => void refreshAccounts();
@@ -56,63 +59,63 @@ export default function SocialPage() {
     return () => window.removeEventListener("focus", onFocus);
   }, [refreshAccounts]);
 
-  const rechecked = useRef<string | null>(null);
-  const loaded = posts.data;
-  useEffect(() => {
-    const key = `${platform}:${page}`;
-    if (!loaded?.data.some(isStale) || rechecked.current === key) return;
-    rechecked.current = key;
-    const timer = window.setTimeout(() => void refreshPosts(), RECHECK_MS);
-    return () => window.clearTimeout(timer);
-  }, [loaded, platform, page, refreshPosts]);
+  useStaleRecheck(linkedin.data?.data, linkedin.refresh, `linkedin:${size}`);
+  useStaleRecheck(twitter.data?.data, twitter.refresh, `twitter:${size}`);
+
+  const connected = ORDER.filter((p) => activeOf(accounts.data, p).length > 0);
+  const reload = () => {
+    void linkedin.refresh();
+    void twitter.refresh();
+  };
 
   return (
     <PageEnter>
-      <PageHeader
+      <Page
         title="Social"
-        description="Post on your own X and LinkedIn accounts from Meelu. Every post made here is tracked: its engagement (on LinkedIn, reactions only) and the visits it sends to your site."
-        actions={
-          <AskButton
-            title="Ask — Social"
-            endpoint={SOCIAL_ASK}
-            hint="Ask which posts brought visitors, which platform works better, or for help drafting a post."
-            suggestions={chips.insights()}
-            onRan={() => void refreshPosts()}
-          />
-        }
-      />
+        subtitle="Your X and LinkedIn posts in one place. Write them with Meelu — nothing is posted until you approve it."
+        askAction={ASK_ACTION}
+        askTitle="Ask Meelu — Social"
+        askChips={STARTERS}
+        askHint="Ask which posts brought visitors, which platform works better, or for help writing a post."
+      >
+        {accounts.error && !accounts.data ? (
+          <p className="text-sm text-bad">{accounts.error}</p>
+        ) : (
+          <Accounts accounts={accounts.data} loading={accounts.loading && !accounts.data} onChanged={() => void refreshAccounts()} />
+        )}
 
-      <Accounts accounts={accounts.data} loading={accounts.loading && !accounts.data} onChanged={() => void refreshAccounts()} />
-
-      <Composer
-        accounts={accounts.data}
-        onPublished={(p) => {
-          setPlatform(p);
-          setPage(1);
-          void refreshPosts();
-        }}
-      />
-
-      <InsightCards onRan={() => void refreshPosts()} />
-
-      <Tabs
-        active={platform}
-        onChange={(k) => {
-          setPlatform(k as Platform);
-          setPage(1);
-        }}
-        tabs={[
-          { key: "twitter", label: "X posts" },
-          { key: "linkedin", label: "LinkedIn posts" },
-        ]}
-      />
-      <Posts
-        platform={platform}
-        paged={posts}
-        onPage={setPage}
-        onChanged={() => void refreshPosts()}
-      />
+        {accounts.data && connected.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-edge2 p-6 text-center text-sub">
+            Connect X or LinkedIn to see your posts and write new ones with Meelu.
+          </div>
+        ) : connected.length > 0 ? (
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <Composer accounts={accounts.data} platforms={connected} onPublished={reload} />
+            <Posts
+              linkedin={linkedin.data?.data ?? []}
+              twitter={twitter.data?.data ?? []}
+              loading={(linkedin.loading && !linkedin.data) || (twitter.loading && !twitter.data)}
+              more={Boolean(linkedin.data?.pagination.has_next || twitter.data?.pagination.has_next)}
+              onMore={() => setSize((n) => n + PAGE_SIZE)}
+              onChanged={reload}
+            />
+          </div>
+        ) : null}
+      </Page>
     </PageEnter>
+  );
+}
+
+function Mark({ platform, size = 36 }: { platform: Platform; size?: number }) {
+  const p = PLATFORMS[platform];
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center rounded-[10px] font-bold text-white"
+      style={{ background: p.bg, width: size, height: size, fontSize: Math.round(size * 0.4) }}
+      aria-hidden
+    >
+      {p.mark}
+    </div>
   );
 }
 
@@ -128,7 +131,7 @@ function Accounts({
   const [busy, setBusy] = useState<Platform | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function connect(app: Platform) {
+  const connect = async (app: Platform) => {
     setBusy(app);
     setError(null);
     try {
@@ -143,382 +146,323 @@ function Accounts({
     } finally {
       setBusy(null);
     }
-  }
+  };
 
-  if (loading) return <Spinner className="py-6" />;
+  if (loading) return <Spinner />;
 
   return (
-    <section className="mb-6">
-      {error && <p className="mb-3 text-sm text-bad">{error}</p>}
+    <div className="flex flex-col gap-2">
       <div className="grid gap-3 sm:grid-cols-2">
-        {(accounts ?? []).map((a) => {
-          const active = a.connections.filter((c) => c.status === "ACTIVE");
-          const waiting = a.connections.some((c) => c.status !== "ACTIVE");
+        {ORDER.map((platform) => {
+          const account = (accounts ?? []).find((a) => a.app === platform);
+          const active = account?.connections.filter((c) => c.status === "ACTIVE") ?? [];
+          const waiting = account?.connections.some((c) => c.status !== "ACTIVE") ?? false;
           return (
-            <Card key={a.app} className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="min-w-0">
-                <p className="font-medium text-ink">{a.name}</p>
-                <p className="truncate text-xs text-sub">
+            <div key={platform} className="flex items-center gap-3 rounded-2xl border border-edge bg-panel p-4">
+              <Mark platform={platform} />
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold text-ink">{PLATFORMS[platform].label}</div>
+                <div className="truncate text-[13px] text-sub">
                   {active.length
-                    ? active.map((c) => c.label ?? c.connectionId).join(", ")
+                    ? active.map((c) => c.label ?? "Connected account").join(", ")
                     : waiting
-                      ? "Waiting for sign-in"
-                      : "Not connected"}
-                </p>
+                      ? "Waiting for the sign-in to finish"
+                      : PLATFORMS[platform].blurb}
+                </div>
               </div>
-              <span className="flex items-center gap-2">
-                {active.length > 0 && <Badge tone="good">Connected</Badge>}
-                <Button
-                  size="sm"
-                  variant={active.length ? "outline" : undefined}
-                  disabled={busy !== null}
-                  onClick={() => void connect(a.app)}
-                >
-                  <Cable size={13} /> {busy === a.app ? "Opening sign-in…" : active.length ? "Connect another" : "Connect"}
-                </Button>
-              </span>
-            </Card>
+              {active.length > 0 ? (
+                <span className="rounded-full bg-[#ecfdf5] px-2.5 text-xs font-semibold leading-6 text-good">Connected</span>
+              ) : (
+                <PlainButton variant="primary" disabled={busy !== null} onClick={() => void connect(platform)}>
+                  {busy === platform ? "Opening…" : `Connect ${PLATFORMS[platform].label}`}
+                </PlainButton>
+              )}
+            </div>
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-faint">
-        Disconnect an account on the Connections screen. Posts made outside Meelu are not tracked.
-      </p>
-    </section>
+      {error && <p className="text-sm text-bad">{error}</p>}
+      <p className="text-xs text-faint">Disconnect an account in Settings. Posts made outside Meelu are not tracked.</p>
+    </div>
   );
 }
 
 function Composer({
   accounts,
+  platforms,
   onPublished,
 }: {
   accounts: SocialAccount[] | null;
-  onPublished: (platform: Platform) => void;
+  platforms: Platform[];
+  onPublished: () => void;
 }) {
-  const [platform, setPlatform] = useState<Platform>("twitter");
+  const ask = useAskMeelu();
+  const [picked, setPicked] = useState<Platform | null>(null);
+  const platform = picked && platforms.includes(picked) ? picked : platforms[0];
   const [text, setText] = useState("");
+  const [connectionId, setConnectionId] = useState("");
   const [visibility, setVisibility] = useState<"PUBLIC" | "CONNECTIONS">("PUBLIC");
-  const [connectionId, setConnectionId] = useState<string>("");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<SocialPost | null>(null);
 
-  const connections = activeConnections(accounts, platform);
+  const connections = activeOf(accounts, platform);
+  const chosen = connections.length > 1 ? connectionId || null : null;
   const limit = PLATFORMS[platform].limit;
   const length = [...text.trim()].length;
-  const chosen = connections.length > 1 ? connectionId || null : null;
-  const ready = length > 0 && connections.length > 0 && (connections.length === 1 || chosen !== null);
+  const ready =
+    length > 0 &&
+    (platform === "twitter" || length <= limit) &&
+    connections.length > 0 &&
+    (connections.length === 1 || chosen !== null);
+  const label = PLATFORMS[platform].label;
 
-  async function publish() {
+  const publish = async () => {
     setBusy(true);
     setError(null);
     try {
       const post = await api<SocialPost>(`/api/v1/social/${platform}/posts`, {
         method: "POST",
-        body: {
-          text: text.trim(),
-          connectionId: chosen,
-          ...(platform === "linkedin" ? { visibility } : {}),
-        },
+        body: { text: text.trim(), connectionId: chosen, ...(platform === "linkedin" ? { visibility } : {}) },
       });
       setDone(post);
       setText("");
-      setConfirming(false);
-      onPublished(platform);
+      onPublished();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not publish the post");
-      setConfirming(false);
+      setError(e instanceof Error ? e.message : "Could not post");
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
-  }
+  };
+
+  const writeWithMeelu = () =>
+    ask({
+      askAction: ASK_ACTION,
+      askTitle: `Write a ${label} post`,
+      askHint: "Say what the post is about. Meelu writes it in your voice; you post it.",
+      autoStart: [
+        `Help me write a ${label} post (at most ${limit} characters).`,
+        text.trim() ? `Start from my draft:\n"""${text.trim()}"""` : "Ask me what it should be about if it is not clear from my site.",
+        "Show me the text. Do not publish it; I will post it myself from the Social page.",
+      ].join("\n"),
+    });
 
   return (
-    <Card className="mb-6 p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-lg text-ink">New post</h2>
-        <span className="flex gap-1">
-          {(Object.keys(PLATFORMS) as Platform[]).map((p) => (
-            <Button
-              key={p}
-              size="sm"
-              variant={platform === p ? undefined : "ghost"}
-              onClick={() => {
-                setPlatform(p);
-                setConnectionId("");
-                setConfirming(false);
-              }}
-            >
-              {PLATFORMS[p].label}
-            </Button>
-          ))}
-        </span>
-      </div>
-      {connections.length === 0 ? (
-        <p className="py-4 text-sm text-sub">
-          Connect your {PLATFORMS[platform].label} account above to post from Meelu.
-        </p>
-      ) : (
-        <>
-          <label className="sr-only" htmlFor="social-text">Post text</label>
-          <Textarea
-            id="social-text"
-            rows={5}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
+    <section className="flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-5">
+      <h2 className="font-display text-lg font-bold text-ink">Write a post</h2>
+      <div role="group" aria-label="Post to" className="flex flex-wrap gap-2">
+        {platforms.map((p) => (
+          <FilterChip
+            key={p}
+            active={p === platform}
+            onClick={() => {
+              setPicked(p);
+              setConnectionId("");
               setConfirming(false);
               setDone(null);
             }}
-            placeholder={`What do you want to say on ${PLATFORMS[platform].label}? Text only; links are fine.`}
-          />
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            <span className="flex flex-wrap items-center gap-2">
-              {connections.length > 1 && (
-                <Select
-                  className="w-48"
-                  aria-label="Account"
-                  value={connectionId}
-                  onChange={(e) => setConnectionId(e.target.value)}
-                >
-                  <option value="">Pick an account</option>
-                  {connections.map((c) => (
-                    <option key={c.connectionId} value={c.connectionId}>
-                      {c.label ?? c.connectionId}
-                    </option>
-                  ))}
-                </Select>
-              )}
-              {platform === "linkedin" && (
-                <Select
-                  className="w-44"
-                  aria-label="Who can see it"
-                  value={visibility}
-                  onChange={(e) => setVisibility(e.target.value as "PUBLIC" | "CONNECTIONS")}
-                >
-                  <option value="PUBLIC">Anyone</option>
-                  <option value="CONNECTIONS">Connections only</option>
-                </Select>
-              )}
-              <span className={`text-xs tabular-nums ${length > limit ? "text-bad" : "text-faint"}`}>
-                {length} / {limit}
-                {platform === "twitter" && length > limit && " — only X Premium accounts can post this long"}
-              </span>
-            </span>
-            {confirming ? (
-              <span className="flex items-center gap-2">
-                <span className="text-xs text-sub">Posts publicly now, under your account.</span>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
-                  Cancel
-                </Button>
-                <Button size="sm" disabled={busy} onClick={() => void publish()}>
-                  {busy ? "Publishing…" : `Publish on ${PLATFORMS[platform].label}`}
-                </Button>
-              </span>
-            ) : (
-              <Button size="sm" disabled={!ready} onClick={() => setConfirming(true)}>
-                <Send size={13} /> Publish
-              </Button>
-            )}
+          >
+            {PLATFORMS[p].label}
+          </FilterChip>
+        ))}
+      </div>
+      <label className="sr-only" htmlFor="post-text">
+        Post text
+      </label>
+      <textarea
+        id="post-text"
+        rows={7}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setConfirming(false);
+          setDone(null);
+        }}
+        placeholder={`What do you want to say on ${label}? Text only; links are fine.`}
+        className="w-full rounded-[10px] border border-edge2 bg-panel p-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        {connections.length > 1 && (
+          <select
+            aria-label="Account"
+            value={connectionId}
+            onChange={(e) => setConnectionId(e.target.value)}
+            className="h-9 rounded-[10px] border border-edge2 bg-panel px-2 text-[13px] text-ink"
+          >
+            <option value="">Pick an account</option>
+            {connections.map((c) => (
+              <option key={c.connectionId} value={c.connectionId}>
+                {c.label ?? c.connectionId}
+              </option>
+            ))}
+          </select>
+        )}
+        {platform === "linkedin" && (
+          <select
+            aria-label="Who can see it"
+            value={visibility}
+            onChange={(e) => setVisibility(e.target.value as "PUBLIC" | "CONNECTIONS")}
+            className="h-9 rounded-[10px] border border-edge2 bg-panel px-2 text-[13px] text-ink"
+          >
+            <option value="PUBLIC">Anyone</option>
+            <option value="CONNECTIONS">Connections only</option>
+          </select>
+        )}
+        <span className={cn("text-xs tabular-nums", length > limit ? "text-bad" : "text-faint")}>
+          {length} / {limit}
+          {platform === "twitter" && length > limit && " — only X Premium accounts can post this long"}
+        </span>
+        <span className="ml-auto flex flex-wrap gap-2">
+          <PlainButton onClick={writeWithMeelu}>Write it with Meelu</PlainButton>
+          <PlainButton variant="primary" disabled={!ready || busy} onClick={() => setConfirming(true)}>
+            Post to {label}
+          </PlainButton>
+        </span>
+      </div>
+      {confirming && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-3 py-2.5">
+          <div className="mr-auto">
+            <div className="text-[14px] font-semibold text-ink">Post this to {label} now?</div>
+            <div className="text-[13px] text-sub">It goes live on your account as written.</div>
           </div>
-        </>
+          <PlainButton variant="primary" disabled={busy} onClick={() => void publish()}>
+            {busy ? "Posting…" : "Post it"}
+          </PlainButton>
+          <PlainButton variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
+            Cancel
+          </PlainButton>
+        </div>
       )}
-      {error && <p className="mt-2 text-sm text-bad">{error}</p>}
+      {error && <p className="text-sm text-bad">{error}</p>}
       {done && (
-        <p className="mt-2 text-sm text-good">
-          Published.{" "}
+        <p className="text-[13px] text-good">
+          Posted to {label}. Likes and comments show below within 15 minutes.{" "}
           {done.url && (
-            <a href={done.url} target="_blank" rel="noreferrer" className="text-accent hover:text-accent-hi">
+            <a href={done.url} target="_blank" rel="noreferrer" className="font-semibold text-accent-hi">
               Open the post
             </a>
           )}
         </p>
       )}
-    </Card>
-  );
-}
-
-function InsightCards({ onRan }: { onRan: () => void }) {
-  const { launchTask } = useAgentTasks();
-  const prompts = chips.insights();
-  return (
-    <section className="mb-6">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xs uppercase tracking-wide text-sub">Learn from your posts</h2>
-        <span className="text-xs text-faint">Posts next to your Google Analytics visits.</span>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {prompts.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() =>
-              launchTask({
-                title: `Social — ${p.label}`,
-                endpoint: SOCIAL_ASK,
-                emptyHint: p.blurb ?? p.label,
-                suggestions: prompts,
-                draft: {},
-                autoStart: p.prompt,
-                onCreated: onRan,
-              })
-            }
-            className="group flex items-start gap-3 rounded-lg border border-edge bg-panel p-3 text-left transition hover:border-accent/40 hover:bg-accent-soft/40"
-          >
-            <span className="mt-0.5 rounded-md bg-accent-soft p-1.5 text-accent">
-              <Sparkles size={14} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-sm font-medium text-ink">
-                {p.label}
-                <ArrowRight
-                  size={12}
-                  className="opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
-                />
-              </span>
-              <span className="mt-0.5 block text-xs text-sub">{p.blurb}</span>
-            </span>
-          </button>
-        ))}
-      </div>
     </section>
   );
 }
 
-function count(value?: number) {
-  return value === undefined || value === null ? "—" : value.toLocaleString();
+type Filter = "all" | Platform;
+
+interface Row {
+  platform: Platform;
+  post: SocialPost;
 }
 
 function Posts({
-  platform,
-  paged,
-  onPage,
+  linkedin,
+  twitter,
+  loading,
+  more,
+  onMore,
   onChanged,
 }: {
-  platform: Platform;
-  paged: ReturnType<typeof usePagedApi<SocialPost>>;
-  onPage: (update: (p: number) => number) => void;
+  linkedin: SocialPost[];
+  twitter: SocialPost[];
+  loading: boolean;
+  more: boolean;
+  onMore: () => void;
   onChanged: () => void;
 }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<SocialPost | null>(null);
-  const rows = paged.data?.data ?? [];
-  const pagination = paged.data?.pagination;
-  const isX = platform === "twitter";
-
-  if (paged.loading && !paged.data) return <Spinner className="py-12" />;
+  const [filter, setFilter] = useState<Filter>("all");
+  const [open, setOpen] = useState<Row | null>(null);
+  const rows = useMemo(() => {
+    const all: Row[] = [
+      ...linkedin.map((post) => ({ platform: "linkedin" as const, post })),
+      ...twitter.map((post) => ({ platform: "twitter" as const, post })),
+    ];
+    return all
+      .filter((r) => filter === "all" || r.platform === filter)
+      .sort((a, b) => b.post.postedAt.localeCompare(a.post.postedAt));
+  }, [linkedin, twitter, filter]);
 
   return (
-    <Card className="overflow-hidden p-0">
-      {paged.error && <p className="px-4 pt-3 text-sm text-bad">{paged.error}</p>}
-      {rows.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-sub">
-          No {PLATFORMS[platform].label} posts yet. Posts you publish from Meelu show up here with their numbers.
-        </p>
+    <Section
+      title="Your posts"
+      aside={
+        <span role="group" aria-label="Filter posts" className="inline-flex gap-1.5">
+          {(["all", "linkedin", "twitter"] as Filter[]).map((f) => (
+            <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)}>
+              {f === "all" ? "All" : PLATFORMS[f].label}
+            </FilterChip>
+          ))}
+        </span>
+      }
+    >
+      <p className="-mt-1 text-xs text-faint">Numbers refresh when you open this page, at most every 15 minutes.</p>
+      {loading ? (
+        <Spinner />
+      ) : rows.length === 0 ? (
+        <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
+          No posts yet. Posts you make from Meelu show up here with their numbers.
+        </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-sub">
-                <th className="px-4 py-2.5 font-medium">Post</th>
-                <th className="px-3 py-2.5 font-medium">Posted</th>
-                {isX && <th className="px-3 py-2.5 text-right font-medium">Impressions</th>}
-                <th className="px-3 py-2.5 text-right font-medium">{isX ? "Likes" : "Reactions"}</th>
-                {isX && <th className="px-3 py-2.5 text-right font-medium">Replies</th>}
-                {isX && <th className="px-3 py-2.5 text-right font-medium">Reposts</th>}
-                <th className="px-4 py-2.5 font-medium">Updated</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => (
-                <tr
-                  key={p.id}
-                  className="cursor-pointer border-t border-edge align-top hover:bg-panel2/50"
-                  onClick={() => setOpen(p.id)}
-                >
-                  <td className="max-w-sm px-4 py-3">
-                    <span className="line-clamp-2 text-ink">{p.text}</span>
-                    {p.accountLabel && <span className="mt-0.5 block text-xs text-faint">{p.accountLabel}</span>}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-sub">{formatRelative(p.postedAt)}</td>
-                  {isX && <td className="px-3 py-3 text-right tabular-nums">{count(p.impressions)}</td>}
-                  <td className="px-3 py-3 text-right tabular-nums">{count(p.likes)}</td>
-                  {isX && <td className="px-3 py-3 text-right tabular-nums">{count(p.comments)}</td>}
-                  {isX && <td className="px-3 py-3 text-right tabular-nums">{count(p.reposts)}</td>}
-                  <td className="whitespace-nowrap px-4 py-3 text-xs text-sub">
-                    {p.metricsError ? (
-                      <Badge tone="warn">could not update</Badge>
-                    ) : p.metricsRefreshedAt ? (
-                      formatRelative(p.metricsRefreshedAt)
-                    ) : (
-                      "updating…"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="flex flex-col gap-2">
+          {rows.map((r) => (
+            <button
+              key={`${r.platform}:${r.post.id}`}
+              type="button"
+              onClick={() => setOpen(r)}
+              className="flex items-start gap-3 rounded-2xl border border-edge bg-panel p-4 text-left transition-colors hover:border-edge2 cursor-pointer"
+            >
+              <Mark platform={r.platform} size={30} />
+              <div className="min-w-0 flex-1">
+                <div className="line-clamp-2 text-[14px] text-ink">{r.post.text}</div>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-faint">
+                  <span>{formatRelative(r.post.postedAt)}</span>
+                  {r.platform === "twitter" && r.post.impressions != null && <span>{compact(r.post.impressions)} views</span>}
+                  {r.post.likes != null && (
+                    <span>
+                      {compact(r.post.likes)} {r.platform === "twitter" ? "likes" : "reactions"}
+                    </span>
+                  )}
+                  {r.platform === "twitter" && r.post.comments != null && <span>{compact(r.post.comments)} replies</span>}
+                  {r.platform === "twitter" && r.post.reposts != null && <span>{compact(r.post.reposts)} reposts</span>}
+                  {r.post.metricsError ? (
+                    <span className="text-warn">numbers could not update</span>
+                  ) : !r.post.metricsRefreshedAt ? (
+                    <span>updating…</span>
+                  ) : null}
+                </div>
+              </div>
+            </button>
+          ))}
+          {more && (
+            <PlainButton className="w-fit" onClick={onMore}>
+              Show more
+            </PlainButton>
+          )}
         </div>
       )}
-      {pagination && pagination.total_pages > 1 && (
-        <div className="flex items-center justify-between border-t border-edge px-4 py-3 text-xs text-sub">
-          <span>
-            Page {pagination.page} of {pagination.total_pages}
-          </span>
-          <span className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={!pagination.has_prev} onClick={() => onPage((n) => n - 1)}>
-              Previous
-            </Button>
-            <Button variant="outline" size="sm" disabled={!pagination.has_next} onClick={() => onPage((n) => n + 1)}>
-              Next
-            </Button>
-          </span>
-        </div>
-      )}
-
       {open && (
         <PostDetail
-          platform={platform}
-          postId={open}
+          platform={open.platform}
+          postId={open.post.id}
           onClose={() => {
             setOpen(null);
             onChanged();
           }}
-          onRemove={(p) => setRemoving(p)}
         />
       )}
-
-      <ConfirmDelete
-        open={removing !== null}
-        onClose={() => setRemoving(null)}
-        what={`Meelu's record of this post (the post stays on ${PLATFORMS[platform].label})`}
-        onConfirm={async () => {
-          if (!removing) return;
-          await api(`/api/v1/social/${platform}/posts/${removing.id}`, { method: "DELETE" });
-          setOpen(null);
-          onChanged();
-        }}
-      />
-    </Card>
+    </Section>
   );
 }
 
-function PostDetail({
-  platform,
-  postId,
-  onClose,
-  onRemove,
-}: {
-  platform: Platform;
-  postId: string;
-  onClose: () => void;
-  onRemove: (post: SocialPost) => void;
-}) {
+function PostDetail({ platform, postId, onClose }: { platform: Platform; postId: string; onClose: () => void }) {
   const { data: post, error, refresh } = useApi<SocialPost>(`/api/v1/social/${platform}/posts/${postId}`);
   const [busy, setBusy] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
   const rechecked = useRef(false);
+  const label = PLATFORMS[platform].label;
 
   useEffect(() => {
     if (!post || rechecked.current || !isStale(post)) return;
@@ -527,7 +471,7 @@ function PostDetail({
     return () => window.clearTimeout(timer);
   }, [post, refresh]);
 
-  async function refreshNow() {
+  const refreshNow = async () => {
     setBusy(true);
     setRefreshError(null);
     try {
@@ -538,14 +482,14 @@ function PostDetail({
     } finally {
       setBusy(false);
     }
-  }
+  };
 
   const isX = platform === "twitter";
   const stats = !post
     ? []
     : isX
       ? [
-          { label: "Impressions", value: post.impressions },
+          { label: "Views", value: post.impressions },
           { label: "Likes", value: post.likes },
           { label: "Replies", value: post.comments },
           { label: "Reposts", value: post.reposts },
@@ -555,11 +499,11 @@ function PostDetail({
       : [{ label: "Reactions", value: post.likes }];
 
   return (
-    <Modal open onClose={onClose} title={`${PLATFORMS[platform].label} post`}>
+    <Modal open onClose={onClose} title={`${label} post`}>
       {!post ? (
-        error ? <p className="text-sm text-bad">{error}</p> : <Spinner className="py-8" />
+        error ? <p className="text-sm text-bad">{error}</p> : <Spinner />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           <p className="whitespace-pre-wrap text-sm text-ink">{post.text}</p>
           <p className="text-xs text-sub">
             Posted {new Date(post.postedAt).toLocaleString()}
@@ -568,42 +512,54 @@ function PostDetail({
           </p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {stats.map((s) => (
-              <div key={s.label} className="rounded-lg border border-edge p-3">
-                <div className="text-xs uppercase tracking-wide text-sub">{s.label}</div>
-                <div className="mt-1 text-xl font-semibold tabular-nums text-ink">{count(s.value)}</div>
+              <div key={s.label} className="rounded-xl border border-edge p-3">
+                <div className="text-xs text-sub">{s.label}</div>
+                <div className="mt-1 text-xl font-semibold tabular-nums text-ink">
+                  {s.value == null ? "—" : s.value.toLocaleString()}
+                </div>
               </div>
             ))}
           </div>
           <p className="text-xs text-faint">
-            {post.metricsRefreshedAt ? `Numbers from ${formatRelative(post.metricsRefreshedAt)}.` : "Fetching the numbers…"}
-            {!isX && " LinkedIn shares only the reaction count of a personal post; comments, reposts and impressions are open to its approved partners only."}
+            {post.metricsRefreshedAt ? `Numbers from ${formatRelative(post.metricsRefreshedAt)}.` : "Getting the numbers…"}
+            {!isX && " LinkedIn shares only the reaction count of a personal post."}
           </p>
           {post.metricsError && <p className="text-xs text-warn">Last update failed: {post.metricsError}</p>}
           {refreshError && <p className="text-xs text-bad">{refreshError}</p>}
           <div className="flex flex-wrap items-center justify-between gap-2">
+            {post.url ? (
+              <a
+                href={post.url}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-accent-hi"
+              >
+                Open on {label} <ExternalLink size={12} />
+              </a>
+            ) : (
+              <span />
+            )}
             <span className="flex gap-2">
-              {post.url && (
-                <a
-                  href={post.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-accent hover:text-accent-hi"
-                >
-                  Open on {PLATFORMS[platform].label} <ExternalLink size={12} />
-                </a>
-              )}
-            </span>
-            <span className="flex gap-2">
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => void refreshNow()}>
-                <RefreshCw size={13} /> {busy ? "Updating…" : "Update numbers"}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => onRemove(post)}>
-                <Trash2 size={13} /> Stop tracking
-              </Button>
+              <PlainButton disabled={busy} onClick={() => void refreshNow()}>
+                {busy ? "Updating…" : "Update numbers"}
+              </PlainButton>
+              <PlainButton variant="ghost" onClick={() => setRemoving(true)}>
+                Stop tracking
+              </PlainButton>
             </span>
           </div>
         </div>
       )}
+      <ConfirmDelete
+        open={removing}
+        onClose={() => setRemoving(false)}
+        what={`Meelu's record of this post (the post stays on ${label})`}
+        onConfirm={async () => {
+          await api(`/api/v1/social/${platform}/posts/${postId}`, { method: "DELETE" });
+          setRemoving(false);
+          onClose();
+        }}
+      />
     </Modal>
   );
 }

@@ -6,6 +6,8 @@ import { Button, IconButton } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { toolLabel, type PieceIssue } from "../types";
 
+const SCORE_TOOLS = ["readability", "similarity", "page_rules", "ai_detector"];
+
 export function CheckIcon() {
   return (
     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -23,6 +25,7 @@ export function ChecksPanel({
   onSelect,
   onEdit,
   onFix,
+  onApply,
   onState,
 }: {
   issues: PieceIssue[];
@@ -32,6 +35,7 @@ export function ChecksPanel({
   onSelect: (issue: PieceIssue) => void;
   onEdit: (issue: PieceIssue) => void;
   onFix: (issue: PieceIssue) => void;
+  onApply: (issue: PieceIssue) => void;
   onState: (issue: PieceIssue, state: PieceIssue["state"]) => void;
 }) {
   const [tool, setTool] = useState<string | null>(null);
@@ -53,6 +57,20 @@ export function ChecksPanel({
         <IconButton onClick={onClose} aria-label="Close">
           <X size={14} />
         </IconButton>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 px-5 pt-3">
+        {SCORE_TOOLS.map((t) => {
+          const n = issues.filter((i) => i.tool === t && i.state === "open").length;
+          return (
+            <div key={t} className="rounded-xl border border-edge bg-panel px-3 py-2">
+              <div className="text-[11px] font-medium text-faint">{toolLabel(t)}</div>
+              <div className={cn("text-sm font-semibold", n ? "text-warn" : "text-good")}>
+                {n ? `${n} to look at` : "All good"}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {tools.length > 1 && (
@@ -106,15 +124,21 @@ export function ChecksPanel({
                       Edit
                     </Button>
                   )}
-                  {issue.anchorText && onFix && (
-                    <Button
-                      size="sm"
-                      className="bg-accent-soft text-accent hover:bg-accent/20"
-                      disabled={agentBusy}
-                      onClick={() => onFix(issue)}
-                    >
-                      <Sparkles size={12} /> Fix with agent
+                  {issue.anchorText && issue.suggestion ? (
+                    <Button size="sm" onClick={() => onApply(issue)}>
+                      <Check size={12} /> Apply fix
                     </Button>
+                  ) : (
+                    issue.anchorText && (
+                      <Button
+                        size="sm"
+                        className="bg-accent-soft text-accent hover:bg-accent/20"
+                        disabled={agentBusy}
+                        onClick={() => onFix(issue)}
+                      >
+                        <Sparkles size={12} /> Fix with Meelu
+                      </Button>
+                    )
                   )}
                   <button
                     type="button"

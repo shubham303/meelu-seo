@@ -4,7 +4,6 @@ from src.content.models.content_pieces import ContentPiece
 from src.core.database import unit_of_work
 from src.core.ids import uid
 from src.profile.models.user import User
-from src.reports.models.report import Report
 from src.site_pages.models.site_page import SitePage
 from tests.conftest import signup
 
@@ -17,7 +16,6 @@ EMPTY = {
     "pages": 0,
     "lastCrawlAt": None,
     "contentPieces": 0,
-    "reports": 0,
     "waiting": WAITING_NONE,
 }
 
@@ -32,17 +30,6 @@ async def seed_rows(user_id, site_id):
     async with unit_of_work() as db:
         for _ in range(5):
             db.add(ContentPiece(id=uid("cpc"), user_id=user_id, site_id=site_id, title="Launch"))
-        for i in range(2):
-            db.add(
-                Report(
-                    id=uid("rpt"),
-                    user_id=user_id,
-                    site_id=site_id,
-                    desk="analytics",
-                    title=f"Report {i}",
-                    html="<p>r</p>",
-                )
-            )
         await db.flush()
 
         for i, blocked in enumerate([False, False, False, True]):
@@ -85,7 +72,6 @@ async def test_stats_rollups(client, email):
         **EMPTY,
         "pages": 3,
         "contentPieces": 5,
-        "reports": 2,
         "waiting": WAITING_NONE,
     }
 

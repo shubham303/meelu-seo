@@ -3,6 +3,10 @@ import { ArrowRight } from "lucide-react";
 import { site } from "@/lib/site";
 
 export const signUpUrl = `${site.appUrl}/signup`;
+
+export function signUpUrlForSite(domain: string): string {
+  return `${signUpUrl}?site=${encodeURIComponent(domain)}`;
+}
 const signInUrl = `${site.appUrl}/login`;
 
 export function GetStarted({

@@ -76,7 +76,7 @@ export const useCases: UseCase[] = [
       "Is a page of mine close to owning this cluster?",
       "Which sites link to my competitors but not to me?",
     ],
-    docsHref: `${site.docsUrl}/seo`,
+    docsHref: `${site.docsUrl}/search`,
     freeTools: [
       { href: "/tools/keyword-clustering-tool", name: "Keyword clustering tool", body: "Paste a list of keywords and group them by the Google results they share." },
     ],
@@ -153,7 +153,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Fix what matters first",
-        body: "Each problem gets a severity, from Fix now to Polish, with the pages it affects. You fix it on your site, or turn it down if it does not apply to you.",
+        body: "Each problem is marked serious, worth fixing or minor, with the pages it affects. Every check rebuilds the list, so fixed problems drop off. You fix it on your site, or discard it if it does not apply to you.",
       },
     ],
     outcomes: [
@@ -170,7 +170,7 @@ export const useCases: UseCase[] = [
       "Which pages hide their text behind JavaScript?",
       "Why is this page not indexed?",
     ],
-    docsHref: `${site.docsUrl}/site/technical-seo`,
+    docsHref: `${site.docsUrl}/site-health`,
     freeTools: [
       { href: "/tools/seo-audit", name: "SEO audit", body: "Check any site for common technical SEO problems, free." },
       { href: "/tools/broken-link-checker", name: "Broken link checker", body: "Find dead links and 404 pages on a site." },
@@ -202,11 +202,11 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Suggest links",
-        body: "Choose a strategy, such as linking related articles. Meelu suggests links to add or remove, each with the source page, the target page and the reason. You make the change in your own editor.",
+        body: "In the background, Meelu suggests links to add or remove, each with the source page, the target page and the reason. Click Fix now to work on one with Meelu, or Discard it. You make the change in your own editor.",
       },
     ],
     outcomes: [
-      "Orphan, unreachable and deep pages, with a chart of how deep your pages sit",
+      "Orphan, unreachable and deep pages, counted on Site health with the list of each",
       "Links from your strongest pages to the product and pricing pages that earn",
       "Places where you mention a topic but do not link to its page yet",
       "Links between related articles, so every reader has a next page",
@@ -218,7 +218,7 @@ export const useCases: UseCase[] = [
       "Suggest internal links to my most important pages",
       "Which topics need a pillar page?",
     ],
-    docsHref: `${site.docsUrl}/site/structure`,
+    docsHref: `${site.docsUrl}/concepts/desks`,
     freeTools: [
       { href: "/tools/broken-link-checker", name: "Broken link checker", body: "Find internal links that point to dead pages." },
     ],
@@ -249,7 +249,7 @@ export const useCases: UseCase[] = [
       },
       {
         title: "Check it and publish",
-        body: "Meelu checks the page every time you save it. You copy the page to your site, or save it as a draft in Webflow, Contentful or WordPress.com.",
+        body: "Meelu checks the page every time you save it. You put the page on your site yourself, or use Export to CMS to save it as a draft in Webflow, Contentful or WordPress.com.",
       },
     ],
     outcomes: [
@@ -275,29 +275,29 @@ export const useCases: UseCase[] = [
     slug: "data-analysis",
     name: "Data analysis",
     summary:
-      "Ask questions about your Search Console and Google Analytics data, and get answers with charts.",
+      "Background agents read your Search Console and Google Analytics data and tell you what changed and why.",
     title:
-      "SEO analytics: ask your Search Console and GA4 data anything.",
+      "SEO analytics that tells you what changed, and why.",
     description:
-      "Ask a question about your traffic in plain words. Meelu analyzes your Search Console and Google Analytics data, and answers with the number, a chart and the pages behind it.",
+      "Meelu's analytics agents read your Search Console and Google Analytics data every few days. When something changes, they write an insight in plain words, with the numbers and pages behind it. Ask Meelu about any insight to dig deeper.",
     metaTitle:
       "SEO analytics for Search Console and Google Analytics | Meelu",
     metaDescription:
-      "Analyze Search Console and GA4 data by asking questions in plain English. Compare periods, spot sudden changes, see seasonality and forecast clicks, with charts and evidence.",
+      "Background agents analyze your Search Console and GA4 data, spot real changes, link them to page changes and explain them in plain English. Ask follow-up questions in chat.",
     problem:
       "Search Console and Google Analytics hold the answers, but getting them means exports and spreadsheets. It is also hard to tell whether a drop is real or just normal ups and downs.",
     steps: [
       {
-        title: "Ask a question",
-        body: "For example, \"which queries gain impressions but lose clicks?\". You do not need to know which method to use.",
+        title: "Switch on the Analytics desk",
+        body: "Its agents run on a schedule Meelu sets. A quick check runs first, so the AI only works when there is something new.",
       },
       {
-        title: "Meelu runs the analysis",
-        body: "It works on your own data: Search Console, Google Analytics, your crawled pages, your site audit and your content.",
+        title: "The agents look at your data",
+        body: "They work on your own data: Search Console, Google Analytics, your crawled pages and the changes the crawl saw on them, and your social posts.",
       },
       {
-        title: "Read the answer",
-        body: "The answer starts with the number. It says how Meelu got it, how far to trust it, and which pages and dates are behind it. Save it as a report if you want to keep it.",
+        title: "Read the insight",
+        body: "Each insight says what happened, how Meelu found it and how sure it is, with the period and numbers behind it. Click Discuss with Meelu to ask why, or mark it useful or not.",
       },
     ],
     outcomes: [
@@ -305,14 +305,14 @@ export const useCases: UseCase[] = [
       "The day a trend changed, and the pages or queries that stand out",
       "Weekly and yearly patterns, and forecasts with a range",
       "What moves together, such as position and click-through rate",
-      "Charts and reports you can save, export and share",
+      "Insights in plain words, each with Discuss with Meelu and Useful or Not useful",
     ],
     prompts: [
       "Where did clicks change in the last 28 days, and which pages drove it?",
       "Which queries gain impressions but lose clicks?",
       "Forecast organic clicks for the next 8 weeks",
     ],
-    docsHref: `${site.docsUrl}/analytics`,
+    docsHref: `${site.docsUrl}/concepts/insights`,
   },
 ];
 

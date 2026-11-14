@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUp, Bookmark, Paperclip, Sparkles, Square } from "lucide-react";
+import { ArrowUp, Paperclip, Sparkles, Square } from "lucide-react";
 import { IconButton } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { TaskModelPicker } from "@/features/llm-models/task-model-picker";
@@ -17,22 +17,12 @@ function Said({ children }: { children: ReactNode }) {
   );
 }
 
-function ChatBubble({ children, onSave }: { children: ReactNode; onSave?: () => void }) {
+function ChatBubble({ children }: { children: ReactNode }) {
   return (
-    <div className="group flex flex-col items-end gap-1">
-      <div className="max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
+    <div className="flex flex-col items-end gap-1">
+      <div data-clarity-mask="true" className="max-w-[85%] rounded-2xl rounded-br-md bg-accent-soft px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-ink">
         {children}
       </div>
-      {onSave && (
-        <button
-          type="button"
-          onClick={onSave}
-          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-faint opacity-0 transition hover:text-accent focus:opacity-100 group-hover:opacity-100 cursor-pointer"
-        >
-          <Bookmark size={11} />
-          Save as prompt
-        </button>
-      )}
     </div>
   );
 }
@@ -47,7 +37,7 @@ function Dot({ delay }: { delay: string }) {
   );
 }
 
-export interface ChatChip {
+interface ChatChip {
   label: string;
   hint?: string;
   tier?: "L" | "M" | "H";
@@ -91,12 +81,11 @@ function ChatChips<TChip extends ChatChip>({
 }
 
 export type AgentChatItem =
-  | { kind: "user"; key: string | number; text: string; files?: string[]; savable?: boolean }
+  | { kind: "user"; key: string | number; text: string; files?: string[] }
   | { kind: "assistant"; key: string | number; text: string }
-  | { kind: "tool"; key: string | number; text: string }
   | { kind: "custom"; key: string | number; render: ReactNode };
 
-export interface AgentChatProps<TChip extends ChatChip = ChatChip> {
+interface AgentChatProps<TChip extends ChatChip = ChatChip> {
   items: AgentChatItem[];
   busy?: boolean;
   thinkingLabel?: string;
@@ -104,7 +93,6 @@ export interface AgentChatProps<TChip extends ChatChip = ChatChip> {
   chips?: TChip[];
   chipsRoomy?: boolean;
   onPickChip?: (chip: TChip) => void;
-  onSaveUserText?: (text: string) => void;
   onSend: (text: string) => void;
   onStop?: () => void;
   allowEmptySend?: boolean;
@@ -135,7 +123,6 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
   chips = [],
   chipsRoomy,
   onPickChip,
-  onSaveUserText,
   onSend,
   onStop,
   allowEmptySend,
@@ -201,12 +188,7 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
         {items.map((item) => {
           if (item.kind === "user") {
             return (
-              <ChatBubble
-                key={item.key}
-                onSave={
-                  onSaveUserText && item.savable ? () => onSaveUserText(item.text) : undefined
-                }
-              >
+              <ChatBubble key={item.key}>
                 {(item.files ?? []).length > 0 && (
                   <span className="flex flex-wrap gap-1.5 mb-1.5">
                     {(item.files ?? []).map((name, j) => (
@@ -231,16 +213,6 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
                   <ChatMarkdown text={item.text} />
                 </div>
               </Said>
-            );
-          }
-          if (item.kind === "tool") {
-            return (
-              <p
-                key={item.key}
-                className="flex items-center gap-1.5 text-[11px] text-faint font-mono"
-              >
-                {item.text}
-              </p>
             );
           }
           return <div key={item.key}>{item.render}</div>;

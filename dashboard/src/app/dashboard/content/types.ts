@@ -17,10 +17,10 @@ export interface PieceIssue {
 }
 
 const TOOL_LABELS: Record<string, string> = {
-  readability: "Readability",
-  similarity: "Similarity",
-  seo: "SEO",
-  ai_detector: "AI detector",
+  readability: "Reading ease",
+  similarity: "Overlap with your pages",
+  seo: "Search basics",
+  ai_detector: "Reads as AI-written",
   page_rules: "Page rules",
 };
 

@@ -81,8 +81,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>Work you create in the app.</strong> Content drafts, notes,
-          saved reports, analytics chats, plans and the suggestions Meelu makes for your
-          website, and whether you approved or rejected them.
+          chats, the insights and suggestions Meelu makes for your website, and whether you
+          fixed or discarded each suggestion.
         </p>
         <p>
           <strong className={strong}>Keyword data.</strong> Keywords and competitor domains you
@@ -101,7 +101,10 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>On this website.</strong> We use Google Analytics to count
-          visits and see which pages are read. Most free tools keep nothing you submit: they run in your browser, or fetch a
+          visits and see which pages are read, and Microsoft Clarity to record how visitors use
+          the website and the web app (clicks, scrolls and page views) so we can find what is
+          confusing or broken. Clarity masks what you type, and in the app it also masks your
+          chat messages. Most free tools keep nothing you submit: they run in your browser, or fetch a
           page once and discard it. The SEO audit is the exception. It saves each report, which
           holds only what it read from the public pages of the site you audited, under a private
           link so the report can be shared. Anyone with the link can open it, and search engines
@@ -280,6 +283,10 @@ export default function PrivacyPage() {
           <li>
             <strong className={strong}>Google Analytics</strong> &mdash; visit statistics for
             this website only, not for the app.
+          </li>
+          <li>
+            <strong className={strong}>Microsoft Clarity</strong> &mdash; session recordings and
+            heatmaps of how the website and the web app are used.
           </li>
         </LegalList>
         <p>

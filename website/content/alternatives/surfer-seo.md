@@ -15,7 +15,7 @@ faq:
   - question: "Is Meelu cheaper than Surfer?"
     answer: "Surfer starts at $49 a month billed yearly. Meelu costs 0.5 credits (50 US cents) a day for one website, about $15 a month (with 2 to 10 websites, 0.3 a day each; with 11 or more, 0.2), plus the AI model and keyword data it uses at cost. If you use your own Anthropic key, the agent's AI model calls are not charged. Keyword data and page classification still use credits."
   - question: "Does Meelu publish to WordPress?"
-    answer: "Not on its own. You copy the finished page to your site, or have Meelu save it as a draft in Webflow, Contentful or WordPress.com for you to publish. In Webflow it can also publish the page live when you ask."
+    answer: "Not on its own. You put the page on your site, or use Export to CMS to save it as a draft in Webflow, Contentful or WordPress.com for you to publish. In Webflow it can also publish the page live when you ask."
 ---
 
 ## The short answer

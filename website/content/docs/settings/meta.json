@@ -1,9 +1,8 @@
 {
   "title": "Settings",
   "pages": [
-    "your-profile",
-    "websites",
+    "desks",
     "connections",
-    "your-prompts"
+    "websites"
   ]
 }

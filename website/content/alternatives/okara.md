@@ -11,7 +11,7 @@ date: "2026-10-24"
 checked: "2026-10-24"
 faq:
   - question: "Is Meelu an Okara alternative?"
-    answer: "Yes, for SEO, GEO and articles. Both read your site, Search Console and Analytics, suggest SEO and GEO fixes and write articles. Okara also finds Reddit threads, writes and posts X and LinkedIn content and makes UGC videos. Meelu does not find threads or write social posts, never publishes on its own, and starts at a lower price."
+    answer: "Yes, for SEO, GEO and articles. Both read your site, Search Console and Analytics, suggest SEO and GEO fixes and write articles. Okara also finds Reddit threads, writes and posts X and LinkedIn content and makes UGC videos. Meelu does not find threads. It drafts X and LinkedIn text posts with you and publishes only the text you approved. It never changes your site on its own, and it starts at a lower price."
   - question: "How much does Okara cost?"
     answer: "Okara has a free plan with 5 one-time credits for analysis and strategy. AI CMO Lite is $129 a month and AI CMO Pro is $249 a month, each with 2,000 credits a month. Reddit thread discovery, articles, LinkedIn posts and auto-publishing are on Pro."
   - question: "How much does Meelu cost?"
@@ -32,7 +32,7 @@ Meelu is a web app for founders and marketers that covers SEO, AI search and con
 | SEO and site audit | Crawl of up to 10,000 pages with JavaScript rendering checks | Daily audit of every sub-page on paid plans; home page only on Free |
 | AI search (GEO) | ChatGPT, Claude, Google's AI Overview, checked against your pages | Up to 15 prompts on ChatGPT, Perplexity, Google AI and Claude |
 | Articles | Drafts pages for your site | Writer agent, 30 or more articles a month on Pro |
-| Social | Does not find threads or write social posts | Reddit thread discovery; writes and posts X and LinkedIn content |
+| Social | Drafts X and LinkedIn text posts with you and publishes only what you approved; does not find threads | Reddit thread discovery; writes and posts X and LinkedIn content |
 | Publishing | Never on its own | Auto-publish to CMS and auto-post to X and LinkedIn on Pro |
 | Runs as | Web app, nothing to install | Web app, plus chat in WhatsApp and Telegram |
 | Starting price | About $15 a month for one website, plus usage at cost | Free plan; Lite $129 a month; Pro $249 a month |

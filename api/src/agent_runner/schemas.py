@@ -21,7 +21,6 @@ class AgentTaskRecord(EntityModel):
     suggestions: list[Any]
     is_global: bool
     auto_start: str | None
-    prompt_surface: str | None
     status: str
     done: bool
     sdk_session_id: str | None
@@ -43,7 +42,6 @@ class AgentTaskResponse(EntityModel):
     suggestions: list[Any]
     global_: bool = Field(validation_alias="is_global", serialization_alias="global")
     auto_start: str | None = None
-    prompt_surface: str | None = None
     site_id: str | None
     status: str
     done: bool
@@ -67,7 +65,6 @@ class AgentTaskCreateRequest(RequestModel):
     suggestions: list[Any] = Field(default_factory=list)
     global_: bool = Field(default=False, alias="global")
     auto_start: str | None = Field(default=None, max_length=20000)
-    prompt_surface: str | None = Field(default=None, max_length=100)
     site_id: str | None = None
 
 
@@ -120,4 +117,3 @@ class OkResponse(EntityModel):
 
 class StartedResponse(EntityModel):
     started: bool
-

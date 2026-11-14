@@ -5,7 +5,7 @@ from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
-from src.seo.seo_suggestions.constants import SuggestionPriority, SuggestionState
+from src.seo.seo_suggestions.constants import SuggestionKind, SuggestionPriority, SuggestionState
 from src.seo.seo_suggestions.schemas import (
     SuggestionCreateRequest,
     SuggestionDeleted,
@@ -22,16 +22,13 @@ router = APIRouter()
 async def list_suggestions(
     state: SuggestionState | None = Query(None),
     priority: SuggestionPriority | None = Query(None),
-    has_report: bool | None = Query(None, alias="hasReport"),
-    report_id: str | None = Query(None, alias="reportId"),
+    kind: SuggestionKind | None = Query(None),
     search: str | None = Query(None),
     paging: PaginationParams = Depends(get_pagination_params),
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> PaginatedApiResponse[SuggestionRecord]:
-    filters = SuggestionFilters(
-        state=state, priority=priority, has_report=has_report, report_id=report_id, search=search
-    )
+    filters = SuggestionFilters(state=state, priority=priority, kind=kind, search=search)
     return await seo_suggestion_service.list(db, ctx.site_id, filters, paging)
 
 

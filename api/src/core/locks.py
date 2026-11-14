@@ -10,6 +10,7 @@ from src.core.database import engine
 async def skip_if_locked(key: str) -> AsyncIterator[bool]:
     lock_id = func.hashtextextended(key, 0)
     async with engine.connect() as conn:
+        await conn.execution_options(isolation_level="AUTOCOMMIT")
         held = bool(await conn.scalar(select(func.pg_try_advisory_lock(lock_id))))
         try:
             yield held

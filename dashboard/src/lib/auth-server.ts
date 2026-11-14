@@ -60,6 +60,21 @@ async function sendOtpEmail(email: string, otp: string, type: OtpType): Promise<
   if (!res.ok) throw new Error(`Resend refused the ${type} email: ${res.status} ${await res.text()}`);
 }
 
+export function googleSignInEnabled(): boolean {
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+}
+
+function googleProvider() {
+  if (!googleSignInEnabled()) return {};
+  return {
+    google: {
+      clientId: required("GOOGLE_CLIENT_ID"),
+      clientSecret: required("GOOGLE_CLIENT_SECRET"),
+      prompt: "select_account" as const,
+    },
+  };
+}
+
 function buildOptions() {
   const baseURL = required("BETTER_AUTH_URL");
   const pool = new Pool({ connectionString: required("AUTH_DATABASE_URL"), max: 5 });
@@ -98,6 +113,21 @@ function buildOptions() {
       minPasswordLength: 8,
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
+    },
+    socialProviders: googleProvider(),
+    account: {
+      accountLinking: { enabled: true, trustedProviders: [], requireLocalEmailVerified: true },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user, ctx) => {
+            const allowed = allowedEmails();
+            if (allowed.size > 0 && !allowed.has(user.email.toLowerCase())) return false;
+            if (!user.emailVerified && ctx?.path !== "/sign-up/email") return false;
+          },
+        },
+      },
     },
     emailVerification: {
       sendOnSignIn: true,

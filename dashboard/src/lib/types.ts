@@ -111,31 +111,13 @@ export interface SiteDiscovery {
 }
 
 type PageStage = "pending" | "blocked" | "failed" | "skipped" | "crawled" | "indexed";
-export const NOTE_KINDS = ["note", "feedback"] as const;
-
-export type NoteKind = (typeof NOTE_KINDS)[number];
-
-export interface Note extends BaseEntity, SiteScoped {
-  note: string;
-  kind: NoteKind;
-}
-
-export interface NoteHit extends Note {
-  score: number;
-  similarity?: number | null;
-}
-
-export const SITE_ISSUE_STATES = ["open", "rejected"] as const;
-
-export type SiteIssueState = (typeof SITE_ISSUE_STATES)[number];
+export type SiteIssueState = "open" | "rejected";
 
 export const SITE_ISSUE_SEVERITIES = ["p0", "p1", "p2", "p3"] as const;
 
 export type SiteIssueSeverity = (typeof SITE_ISSUE_SEVERITIES)[number];
 
-export const SITE_ISSUE_TYPES = ["static", "desktop", "mobile"] as const;
-
-export type SiteIssueType = (typeof SITE_ISSUE_TYPES)[number];
+export type SiteIssueType = "static" | "desktop" | "mobile";
 
 export type SiteIssueKind =
   | "robots-missing"
@@ -380,18 +362,7 @@ export type SuggestionState =
   | "review_rejected"
   | "user_rejected";
 
-export interface SuggestionSummary {
-  draft: number;
-  screeningRejected: number;
-  screeningApproved: number;
-  reviewApproved: number;
-  reviewRejected: number;
-  userRejected: number;
-}
-
-export const LINK_SUGGESTION_ACTIONS = ["create", "delete"] as const;
-
-export type LinkSuggestionAction = (typeof LINK_SUGGESTION_ACTIONS)[number];
+export type LinkSuggestionAction = "create" | "delete";
 
 export interface LinkSuggestion extends BaseEntity, SiteScoped {
   jobId: string;
@@ -445,11 +416,6 @@ export interface SiteIssueGroup {
   reason?: string | null;
   issueType: SiteIssueType;
 }
-export interface SiteIssueSummary {
-  site: { open: number; rejected: number };
-  pages: { open: number; rejected: number };
-}
-
 export type SiteRenderDevice = "desktop" | "mobile";
 
 export interface SiteRenderStatus {
@@ -514,37 +480,6 @@ export interface ContentPiece extends ContentPieceSlim {
   metaDescription: string;
   bodyMarkdown: string;
   createdBy: "agent" | "user";
-}
-
-export const REPORT_DESKS = ["analytics", "seo", "technical-seo"] as const;
-
-export type ReportDesk = (typeof REPORT_DESKS)[number];
-
-export interface Report extends BaseEntity, SiteScoped {
-  desk: ReportDesk;
-  title: string;
-  html: string;
-  createdBy: "agent" | "user";
-}
-
-export type ReportSummary = Omit<Report, "html"> & { htmlBytes: number };
-
-export interface AnalyticsChat {
-  id: string;
-  siteId: string;
-  title: string;
-  sdkSessionId?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type AnalyticsChatSummary = Pick<AnalyticsChat, "id" | "title" | "updatedAt">;
-
-export interface AnalyticsChatMessage {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  createdAt: string;
 }
 
 export type GeoIntent = "informational" | "commercial" | "transactional" | "navigational";

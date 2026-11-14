@@ -19,7 +19,7 @@ const retiredPosts = [
 const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.meelu.tech";
 const onDocsHost = [{ type: "host" as const, value: new URL(docsUrl).hostname }];
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.meelu.tech";
-const docsPage = "/docs/:path((?!screens/).*)";
+const docsPage = "/docs/:path(.*)";
 
 const nextConfig: NextConfig = {
   output: "standalone",

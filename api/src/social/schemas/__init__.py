@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Literal
 
 from pydantic import Field, field_validator
@@ -94,15 +93,3 @@ class MetricsRefreshed(EntityModel):
     platform: Platform
     refreshed: int
     failed: int
-
-
-class SocialPostDeleted(EntityModel):
-    id: str
-    deleted: bool
-
-
-class PublishedPost(EntityModel):
-    external_id: str | None
-    url: str | None
-    author_urn: str | None = None
-    posted_at: datetime

@@ -18,6 +18,8 @@ from src.local_seo.schemas import (
     Suggestion,
     SuggestionArea,
     SuggestionCreate,
+    SuggestionFact,
+    SuggestionKind,
     SuggestionPriority,
     SuggestionState,
     SuggestionUpdate,
@@ -147,23 +149,29 @@ async def publish_business_post(
 
 @tool(writes=True, desk=DESK)
 async def save_local_suggestion(
+    kind: SuggestionKind,
     area: SuggestionArea,
     title: str,
     suggestion: str,
     evidence: str,
+    facts: list[SuggestionFact] | None = None,
     location_id: str | None = None,
     priority: SuggestionPriority = "p2",
     urls: list[str] | None = None,
     keyword: str | None = None,
 ) -> Suggestion:
-    """Save one Local SEO suggestion for the user to approve or reject: what to change and why
-    in `suggestion`, the data it rests on in `evidence`, the pages involved in `urls`."""
+    """Save one Local SEO suggestion for the user to approve or discard: what to change and why
+    in plain words in `suggestion`, the data it rests on in `evidence`, two to four key numbers
+    in `facts`, the pages in `urls`. Refused when the same kind, keyword or title and pages
+    already exist in any state."""
     ctx = require_site()
     body = SuggestionCreate(
+        kind=kind,
         area=area,
         title=title,
         suggestion=suggestion,
         evidence=evidence,
+        facts=facts or [],
         location_id=location_id,
         priority=priority,
         urls=urls or [],
@@ -176,10 +184,12 @@ async def save_local_suggestion(
 @tool(writes=True, desk=DESK)
 async def update_local_suggestion(
     suggestion_id: str,
+    kind: SuggestionKind | None = None,
     area: SuggestionArea | None = None,
     title: str | None = None,
     suggestion: str | None = None,
     evidence: str | None = None,
+    facts: list[SuggestionFact] | None = None,
     priority: SuggestionPriority | None = None,
     urls: list[str] | None = None,
     keyword: str | None = None,
@@ -192,10 +202,12 @@ async def update_local_suggestion(
     passed = {
         k: v
         for k, v in {
+            "kind": kind,
             "area": area,
             "title": title,
             "suggestion": suggestion,
             "evidence": evidence,
+            "facts": facts,
             "priority": priority,
             "urls": urls,
             "keyword": keyword,

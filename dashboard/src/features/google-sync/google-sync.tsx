@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Cable, Loader2, Trash2 } from "lucide-react";
-import { Badge, Button, Card, ConfirmDelete, Spinner } from "@/components/ui";
+import { Badge, Card, Spinner } from "@/components/ui";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
 
 export type GoogleSource = "search-console" | "analytics";
@@ -40,7 +39,7 @@ const SOURCES_PATH = "/api/v1/site/google";
 const SOURCE_POLL_MS = 3000;
 const SYNC_POLL_MS = 4000;
 
-function isWaitingForSignIn(source: GoogleSourceStatus | null): boolean {
+export function isWaitingForSignIn(source: GoogleSourceStatus | null): boolean {
   return !!source && !source.connected && (source.status === "INITIATED" || source.status === "INITIALIZING");
 }
 
@@ -74,12 +73,12 @@ export function useGoogleSources() {
   return { sources, error, refresh, find };
 }
 
-async function openGoogleSignIn(source: GoogleSource): Promise<void> {
+export async function openGoogleSignIn(source: GoogleSource): Promise<void> {
   const link = await api<{ url: string }>(`${SOURCES_PATH}/${source}/connect`, { method: "POST" });
   window.open(link.url, "_blank", "noopener");
 }
 
-async function disconnectGoogle(source: GoogleSource): Promise<void> {
+export async function disconnectGoogle(source: GoogleSource): Promise<void> {
   await api(`${SOURCES_PATH}/${source}`, { method: "DELETE" });
 }
 
@@ -150,81 +149,6 @@ export function useSyncJobs(base: string, onSettled: () => void) {
     stop,
     refresh,
   };
-}
-
-export function ConnectGoogleCard({
-  source,
-  status,
-  title,
-  reason,
-  onStarted,
-}: {
-  source: GoogleSource;
-  status: GoogleSourceStatus;
-  title: string;
-  reason: string;
-  onStarted: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const waiting = isWaitingForSignIn(status);
-  return (
-    <Card className="border-warn/40 bg-warn/5 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-ink">{title}</p>
-          <p className="mt-0.5 text-sm text-sub">
-            {waiting
-              ? "Finish the Google sign-in in the tab that opened. This updates on its own once Google confirms."
-              : reason}
-          </p>
-          {error && <p className="mt-1 text-sm text-bad">{error}</p>}
-        </div>
-        <Button
-          disabled={busy}
-          variant={waiting ? "outline" : undefined}
-          onClick={async () => {
-            setBusy(true);
-            setError(null);
-            try {
-              await openGoogleSignIn(source);
-              onStarted();
-            } catch (e) {
-              setError(messageOf(e, "Could not start the Google sign-in"));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Cable size={14} />}
-          {busy ? "Opening Google…" : waiting ? "Open sign-in again" : `Connect ${status.name}`}
-        </Button>
-      </div>
-    </Card>
-  );
-}
-
-export function SyncButton({
-  sync,
-  hasData,
-  disabled,
-}: {
-  sync: ReturnType<typeof useSyncJobs>;
-  hasData: boolean;
-  disabled?: boolean;
-}) {
-  const running = sync.active !== null;
-  const label = running ? "Syncing…" : hasData ? "Sync now" : "Import 16 months";
-  return (
-    <Button
-      variant={hasData ? "outline" : undefined}
-      disabled={disabled || running || sync.starting || !sync.loaded}
-      onClick={() => void sync.start()}
-    >
-      {(running || sync.starting) && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-      {label}
-    </Button>
-  );
 }
 
 function progressLabel(job: SyncJob, noun: string): string {
@@ -333,115 +257,5 @@ export function PropertyOption({
       </span>
       <Badge>{badge}</Badge>
     </button>
-  );
-}
-
-const SOURCE_BLURB: Record<GoogleSource, string> = {
-  "search-console":
-    "Clicks, impressions, queries and index status for this site. Meelu syncs them every day and keeps the history.",
-  analytics:
-    "Sessions, channels, landing pages and key events for this site. Meelu syncs them every day once you pick the property.",
-};
-
-function sourceBadge(source: GoogleSourceStatus) {
-  if (source.connected) return <Badge tone="good">Connected</Badge>;
-  if (isWaitingForSignIn(source)) return <Badge tone="warn">Waiting for sign-in</Badge>;
-  if (source.status) return <Badge tone="bad">{source.status.toLowerCase()}</Badge>;
-  return <Badge tone="neutral">Not connected</Badge>;
-}
-
-export function GoogleConnectionsSection() {
-  const site = useCurrentSite();
-  const google = useGoogleSources();
-  const [busy, setBusy] = useState<GoogleSource | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [disconnecting, setDisconnecting] = useState<GoogleSourceStatus | null>(null);
-
-  if (!site) return null;
-
-  const connect = async (source: GoogleSource) => {
-    setBusy(source);
-    setActionError(null);
-    try {
-      await openGoogleSignIn(source);
-      await google.refresh();
-    } catch (e) {
-      setActionError(messageOf(e, "Could not start the Google sign-in"));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <section className="mt-8">
-      <h2 className="text-base font-medium text-ink mb-1">Google</h2>
-      <p className="text-sm text-sub mb-4">
-        Connect this website&apos;s Search Console and Google Analytics. You sign in with Google in a new
-        tab through Composio, which keeps the login. Meelu only reads: it syncs the data every day on its own
-        and never changes anything in your Google account.
-      </p>
-      {(google.error || actionError) && (
-        <p className="text-sm text-bad mb-4">{actionError ?? google.error}</p>
-      )}
-      {!google.sources && !google.error ? (
-        <Spinner />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(google.sources ?? []).map((s) => (
-            <Card key={s.source}>
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-medium text-ink truncate">{s.name}</p>
-                {sourceBadge(s)}
-              </div>
-              <p className="text-sm text-sub mt-2">{SOURCE_BLURB[s.source]}</p>
-              {(s.label || s.property) && (
-                <div className="mt-3 space-y-1">
-                  {s.label && <p className="text-xs text-faint font-mono truncate">{s.label}</p>}
-                  {s.property && (
-                    <p className="text-xs text-faint font-mono truncate">property: {s.property}</p>
-                  )}
-                </div>
-              )}
-              <div className="flex items-center gap-2 mt-4">
-                <Button
-                  size="sm"
-                  variant={s.connected ? "outline" : undefined}
-                  disabled={busy === s.source}
-                  onClick={() => void connect(s.source)}
-                >
-                  <Cable size={13} />{" "}
-                  {busy === s.source
-                    ? "Opening Google…"
-                    : s.connected
-                      ? "Reconnect"
-                      : isWaitingForSignIn(s)
-                        ? "Open sign-in again"
-                        : "Connect"}
-                </Button>
-                {s.status && (
-                  <Button size="sm" variant="ghost" onClick={() => setDisconnecting(s)}>
-                    <Trash2 size={13} /> {s.connected ? "Disconnect" : "Cancel"}
-                  </Button>
-                )}
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-      <ConfirmDelete
-        open={disconnecting !== null}
-        onClose={() => setDisconnecting(null)}
-        what={disconnecting ? `the ${disconnecting.name} connection` : "connection"}
-        onConfirm={async () => {
-          if (!disconnecting) return;
-          try {
-            await disconnectGoogle(disconnecting.source);
-          } catch (e) {
-            setActionError(messageOf(e, "Could not disconnect"));
-          }
-          await google.refresh();
-        }}
-      />
-    </section>
   );
 }

@@ -13,13 +13,13 @@ export function Rail({ piece, onDelete }: { piece: ContentPiece; onDelete: () =>
           <p className="text-xs font-medium text-sub mb-1.5">Where it goes</p>
           <p className="text-sm text-ink">Your website</p>
           <p className="mt-1 text-xs leading-relaxed text-faint">
-            Meelu keeps the page and checks it. Copy the markdown out and publish it on your site
-            yourself.
+            Meelu keeps the page and checks it. Export it to your CMS as a draft, then publish it
+            there yourself.
           </p>
         </div>
         <div>
           <p className="text-xs font-medium text-sub mb-1.5">Written by</p>
-          <p className="text-sm text-ink">{piece.createdBy === "agent" ? "The agent" : "You"}</p>
+          <p className="text-sm text-ink">{piece.createdBy === "agent" ? "Meelu" : "You"}</p>
         </div>
         {piece.checks.length > 0 && (
           <div>

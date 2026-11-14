@@ -25,7 +25,6 @@ from src.seo.site_traffic.schemas import (
     TrafficBreakdownResponse,
     TrafficChannelComparison,
     TrafficChannelTotals,
-    TrafficContentPagesResponse,
     TrafficLandingPageRow,
     TrafficLandingPagesResponse,
     TrafficOverviewResponse,
@@ -470,37 +469,6 @@ class SiteTrafficService:
                 )
             )
         return enriched
-
-    async def content_pages(
-        self,
-        db: AsyncSession,
-        user_id: str,
-        site_id: str,
-        days: int | None = None,
-        search: str | None = None,
-        sort: str | None = None,
-        limit: int | None = None,
-        offset: int | None = None,
-    ) -> TrafficContentPagesResponse:
-        await site_service.get(db, user_id, site_id)
-        span = _clamp_days(days)
-        day_range = await site_traffic_totals_dailies.day_range(db, site_id)
-        if not day_range.last_day:
-            return TrafficContentPagesResponse(pages=[], total=0, last_day=None, days=span)
-
-        result = await site_traffic_pages_dailies.by_page_path(
-            db,
-            site_id,
-            day_range.last_day,
-            span,
-            search=search,
-            sort=sort,
-            limit=limit,
-            offset=offset,
-        )
-        return TrafficContentPagesResponse(
-            pages=result.rows, total=result.total, last_day=day_range.last_day, days=span
-        )
 
 
 site_traffic_service = SiteTrafficService()

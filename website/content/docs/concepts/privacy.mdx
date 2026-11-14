@@ -10,10 +10,10 @@ Meelu keeps only what it needs to work for you. This page is a plain summary. Th
 | Data | What it includes |
 | --- | --- |
 | **Your account** | Your email, your name and your password. The password is stored only as a one-way hash, so nobody can read it. |
-| **Your profile** | The "who Meelu writes as" details you fill in, such as your role, sign-off and voice. |
+| **Your profile** | The details you fill in under **Settings**, **About your site**, such as your name, role, company, sign-off and how you want to come across. |
 | **Your websites** | The domain, name, target country and settings you enter, plus what the crawl reads from your public pages: addresses, titles, headings, text, links and technical issues. |
 | **Google data** | Your Search Console and Analytics reports, if you connect them. |
-| **Your work** | Content drafts, notes, saved prompts, saved reports, analytics chats and the suggestions Meelu makes, with whether you approved or turned them down. |
+| **Your work** | Content drafts, chats, insights and the suggestions Meelu makes, with whether you fixed or discarded them. |
 | **Keyword data** | Keywords and competitors you track. |
 | **Billing** | Your balance, your credit history and a record of each payment. Card details go to the payment provider and never reach Meelu. |
 
@@ -21,13 +21,13 @@ Each account's data is kept separate in the database, so one account cannot read
 
 ## Google data
 
-Meelu asks Google for **read-only** access to Search Console and Analytics. It cannot change anything there. A Google Business Profile you connect on the Local SEO desk is different: Meelu reads the profile, its reviews and its numbers, and writes to it only the changes, replies and posts you approve. Meelu uses this data to show you how your site performs, to answer your questions about it, and to ground its suggestions in your real numbers.
+Meelu asks Google for **read-only** access to Search Console and Analytics. It cannot change anything there. A Google Business Profile you connect on the Local page is different: Meelu reads the profile, its reviews and its numbers, and writes to it only the changes, replies and posts you approve. Meelu uses this data to show you how your site performs, to answer your questions about it, and to ground its suggestions in your real numbers.
 
 Meelu does not sell Google data, does not use it for advertising, and does not use it to train AI models.
 
 ## When you ask the agent something
 
-What you type, and the data the agent needs to answer (such as your pages, keywords or reports), is sent to the AI model you selected. If you use your own Anthropic key, it goes straight to Anthropic under your account. Meelu does not use your data to train models.
+What you type, and the data the agent needs to answer (such as your pages or keywords), is sent to the AI model you selected. If you use your own Anthropic or OpenRouter key, it goes straight to that provider under your account. Meelu does not use your data to train models.
 
 For each AI request, Meelu logs the model, the number of tokens, the cost and whether it worked, so it can charge credits correctly. It does not keep the text of your conversations in those logs.
 
@@ -41,8 +41,7 @@ For each AI request, Meelu logs the model, the number of tokens, the cost and wh
 
 | To remove | Do this |
 | --- | --- |
-| A Google connection | Click **Disconnect** on its card in **Connections**. You can also remove Meelu at [myaccount.google.com/permissions](https://myaccount.google.com/permissions). |
+| A Google connection | Click **Disconnect** on its card under **Settings**, **Connections**. You can also remove Meelu at [myaccount.google.com/permissions](https://myaccount.google.com/permissions). |
 | A website and everything in it | Delete it from the website switcher. See [Websites](/settings/websites). |
-| Your own model key | Click **Remove** next to it in **Connections**. |
-| A note or a saved prompt | Delete it from the Notes desk, or from **Your prompts** on the desk where you saved it. |
+| Your own model key | Click **Remove** next to it under **Settings**, **AI model**. |
 | Your whole account | Email the address in the [Privacy Policy](https://www.meelu.tech/privacy) from your account email. Requests are handled within 30 days. |

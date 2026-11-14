@@ -4,7 +4,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.providers.registry import Caller
-from src.seo.keyword_tracking.schemas import TrackedOverview, TrackKeywordsRequest, VolumesTracked
+from src.seo.keyword_tracking.schemas import (
+    KeywordUntracked,
+    TrackedOverview,
+    TrackKeywordsRequest,
+    VolumesTracked,
+)
 from src.seo.keyword_tracking.service import keyword_tracking_service
 from src.seo.market import markets
 from src.sites.service import site_service
@@ -37,3 +42,12 @@ async def track_volumes(
         body,
         markets(site.markets, site.language),
     )
+
+
+@router.delete("/site/seo/tracked/{keyword}")
+async def untrack_keyword(
+    keyword: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> KeywordUntracked:
+    return await keyword_tracking_service.untrack(db, ctx.site_id, keyword)

@@ -6,8 +6,10 @@ from pydantic import Field, field_validator, model_validator
 
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 from src.seo.seo_suggestions.constants import (
+    MAX_FACTS,
     MAX_URLS,
     NOTHING_TO_UPDATE,
+    SuggestionKind,
     SuggestionPriority,
     SuggestionState,
 )
@@ -32,21 +34,32 @@ def _urls(value: Any) -> list[str]:
     return cleaned
 
 
+class SuggestionFact(RequestModel):
+    value: str
+    label: str
+
+    @field_validator("value", "label", mode="before")
+    @classmethod
+    def _text(cls, value: Any, info) -> str:
+        return _required(value, info.field_name)
+
+
 class SuggestionCreateRequest(RequestModel):
+    kind: SuggestionKind = "other"
     title: str
     suggestion: str
     evidence: str
+    facts: list[SuggestionFact] = Field(default_factory=list, max_length=MAX_FACTS)
     urls: list[str] = Field(default_factory=list)
     keyword: str | None = None
     priority: SuggestionPriority = "p2"
-    report_id: str | None = None
 
     @field_validator("title", "suggestion", "evidence", mode="before")
     @classmethod
     def _text(cls, value: Any, info) -> str:
         return _required(value, info.field_name)
 
-    @field_validator("keyword", "report_id", mode="before")
+    @field_validator("keyword", mode="before")
     @classmethod
     def _optional_text(cls, value: Any) -> str | None:
         return _optional(value)
@@ -58,22 +71,23 @@ class SuggestionCreateRequest(RequestModel):
 
 
 class SuggestionUpdateRequest(RequestModel):
+    kind: SuggestionKind | None = None
     title: str | None = None
     suggestion: str | None = None
     evidence: str | None = None
+    facts: list[SuggestionFact] | None = Field(default=None, max_length=MAX_FACTS)
     urls: list[str] | None = None
     keyword: str | None = None
     priority: SuggestionPriority | None = None
     state: SuggestionState | None = None
     rejection_reason: str | None = None
-    report_id: str | None = None
 
     @field_validator("title", "suggestion", "evidence", mode="before")
     @classmethod
     def _text(cls, value: Any, info) -> str | None:
         return None if value is None else _required(value, info.field_name)
 
-    @field_validator("keyword", "rejection_reason", "report_id", mode="before")
+    @field_validator("keyword", "rejection_reason", mode="before")
     @classmethod
     def _optional_text(cls, value: Any) -> str | None:
         return _optional(value)
@@ -90,34 +104,43 @@ class SuggestionUpdateRequest(RequestModel):
         return self
 
     def changes(self) -> dict[str, Any]:
-        nullable = {"keyword", "rejection_reason", "report_id"}
-        return {
+        nullable = {"keyword", "rejection_reason"}
+        values = {
             key: getattr(self, key)
             for key in self.model_fields_set
             if getattr(self, key) is not None or key in nullable
         }
+        if self.facts is not None:
+            values["facts"] = [fact.model_dump() for fact in self.facts]
+        return values
 
 
 class SuggestionFilters(RequestModel):
     state: SuggestionState | None = None
     priority: SuggestionPriority | None = None
-    has_report: bool | None = None
-    report_id: str | None = None
+    kind: SuggestionKind | None = None
     search: str | None = None
+
+
+class SuggestionFactRecord(EntityModel):
+    value: str
+    label: str
 
 
 class SuggestionRecord(EntityModel):
     id: str
     site_id: str
+    kind: str
     title: str
     suggestion: str
     evidence: str
+    facts: list[SuggestionFactRecord]
     urls: list[str]
     keyword: str | None = None
     priority: str
     state: str
     rejection_reason: str | None = None
-    report_id: str | None = None
+    fingerprint: str
     created_at: JsDateTime
     updated_at: JsDateTime
 

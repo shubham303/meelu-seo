@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { KeyRound, Mail } from "lucide-react";
 import {
   AuthShell,
@@ -14,10 +14,11 @@ import {
 } from "@/components/auth-screen";
 import { Button, Field, Input } from "@/components/ui";
 import { requestPasswordReset, resetPasswordWithCode } from "@/lib/auth";
+import { landingAfterSignIn, siteParam, withSite } from "@/lib/after-sign-in";
 
 const linkClass = "text-accent hover:text-accent-hi transition-colors";
 
-function ResetForm({ email }: { email: string }) {
+function ResetForm({ email, site }: { email: string; site: string | null }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -34,7 +35,7 @@ function ResetForm({ email }: { email: string }) {
     setBusy(true);
     try {
       const session = await resetPasswordWithCode(email, code, password);
-      router.push(session.created ? "/onboarding" : "/dashboard");
+      router.push(await landingAfterSignIn(session, site));
     } catch (err) {
       setError(errorText(err, "Could not set the new password. Please try again."));
       setBusy(false);
@@ -89,7 +90,8 @@ function ResetForm({ email }: { email: string }) {
   );
 }
 
-export default function ForgotPasswordPage() {
+function ForgotPassword() {
+  const site = siteParam(useSearchParams().get("site"));
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +117,7 @@ export default function ForgotPasswordPage() {
       subtitle={sent ? undefined : "We will email you a code to set a new password."}
       footer={
         <p>
-          <Link href="/login" className={linkClass}>
+          <Link href={withSite("/login", site)} className={linkClass}>
             Back to sign in
           </Link>
         </p>
@@ -123,7 +125,7 @@ export default function ForgotPasswordPage() {
     >
       {sent ? (
         <div className="mt-6">
-          <ResetForm email={email} />
+          <ResetForm email={email} site={site} />
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -144,5 +146,13 @@ export default function ForgotPasswordPage() {
         </form>
       )}
     </AuthShell>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense>
+      <ForgotPassword />
+    </Suspense>
   );
 }

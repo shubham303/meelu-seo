@@ -12,7 +12,6 @@ class StatsRecord(EntityModel):
     pages: int = 0
     last_crawl_at: JsDateTime | None = None
     content_pieces: int = 0
-    reports: int = 0
     waiting: WaitingCounts = WaitingCounts()
 
 
