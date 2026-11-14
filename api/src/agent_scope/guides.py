@@ -114,6 +114,63 @@ it. To rank what works across many posts, put one row per post (platform,
 posted_at, weekday, length, has link, engagement counts, the visits lift) in
 a workspace table and compare groups there.
 """,
+    "local-seo": """\
+## Local SEO desk
+
+- `local_locations`: one row per Google Business Profile location the user added to this
+  website. The profile as Google holds it: `title`, `primary_category` (+ `_id`),
+  `additional_categories`, `phone`, `additional_phones`, `website_uri`, `address` (Google's
+  PostalAddress JSON) and `address_text`, `service_area`, `regular_hours`, `special_hours`
+  (Google's JSON), `description`, `services` (Google's serviceItems JSON), `open_status`,
+  `average_rating` and `review_count`, `maps_uri`, `new_review_uri`. `profile` holds the whole
+  location JSON as last read. `synced_at` and `sync_error` say how fresh it is.
+- `local_reviews`: every review read from Google: `rating` 1-5, `text`, `reviewer`,
+  `posted_at`, `reply` and `replied_at` (null reply = unanswered), `reply_draft` (a draft
+  saved in Meelu, not public).
+- `local_metrics_daily`: per day, profile views on Maps and Search by device, `calls`,
+  `directions`, `website_clicks`, `conversations`, `bookings`. Google reports with a delay of
+  a few days; null is unknown.
+- `local_search_terms_monthly`: per month, the searches the profile showed for, with
+  `impressions`, or only `below_threshold` when Google hides counts under 15.
+- `local_posts`: profile updates published through Meelu. `local_profile_changes`: every
+  change to the profile, `source` meelu (approved here) or outside (made on Google, by the
+  owner or by Google itself), with `before` and `after`. `local_suggestions`: saved
+  suggestions and their state.
+
+### Auditing a profile
+Sync first. Then compare the profile with what the website and the user's other records say,
+and save one suggestion per finding with its evidence:
+- **Consistency (NAP).** Business name, address and phone in `local_locations` against the
+  website: `site_pages.body_text`, `schema_nodes` (LocalBusiness / Organization `name`,
+  `address`, `telephone`, `openingHours`) and the contact and footer pages. Normalise phone
+  numbers to digits and addresses to street, city and postcode before calling them different.
+  Hours on the site against `regular_hours`. `website_uri` must point at a live page of this
+  site (`site_pages.status`).
+- **Missing fields.** No phone, no description or a thin one, no hours, no secondary
+  categories, no services, no website link.
+- **Social handles.** The profile record (`profile.x_url`, `profile.linkedin_url`), the social
+  links the site's pages carry (`site_pages.external_links`, `social_meta`) and the accounts
+  the Social desk posts from (`account_label` in `social_twitter_posts`,
+  `social_linkedin_posts`). A handle the business uses but the site does not link, or a site
+  link to a handle that is not the business's, is a finding.
+- **Services and categories.** Ground new services in demand: the profile's own
+  `local_search_terms_monthly`, Search Console queries, and keyword research on the SEO desk
+  (search suggestions, volumes). Name the keyword and its evidence. Say which page on the site
+  covers each service and which service has no page.
+- **Reviews.** Unanswered reviews, especially low ratings; how fast replies come; topics that
+  repeat in reviews.
+- **Activity.** Days since the last post in `local_posts`; profile views, calls, directions
+  and website clicks trend in `local_metrics_daily`.
+
+### Writing to Google
+Every public change waits for the user: draft it, show it, and call the write only with the
+exact text the user approved. Review replies: thank the reviewer by name, answer what they
+said, never reveal private details, never argue; for a complaint, apologise once and offer a
+way to talk offline. Save several replies as drafts when the user wants to go through them
+on the desk. Profile updates send only the fields that change, in Google's JSON shape as
+stored; read the categories' ids before changing them. The review QR code and link live on
+the Local SEO screen (`new_review_uri`).
+""",
     "technical-seo": """\
 ## Technical SEO issues
 

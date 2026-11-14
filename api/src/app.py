@@ -31,6 +31,7 @@ from src.google_sync.endpoints import router as google_sync_router
 from src.identity import cron as identity_cron
 from src.keys.endpoints import router as keys_router
 from src.llm.endpoints import router as llm_router
+from src.local_seo.endpoints import router as local_seo_router
 from src.notes.endpoints import router as notes_router
 from src.page_renders.endpoints import router as page_renders_router
 from src.payments.endpoints import router as payments_router
@@ -121,6 +122,7 @@ for desk in (
     notes_router,
     reports_router,
     social_router,
+    local_seo_router,
     user_prompts_router,
     geo_router,
     connected_apps_router,

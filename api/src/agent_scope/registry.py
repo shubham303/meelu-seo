@@ -14,6 +14,7 @@ from src.agent_scope.content import ACTIONS as CONTENT_ACTIONS
 from src.agent_scope.geo import ACTIONS as GEO_ACTIONS
 from src.agent_scope.internal_links import ACTIONS as INTERNAL_LINKS_ACTIONS
 from src.agent_scope.lib import AgentScope
+from src.agent_scope.local_seo import ACTIONS as LOCAL_SEO_ACTIONS
 from src.agent_scope.overview import ACTIONS as OVERVIEW_ACTIONS
 from src.agent_scope.plan import scope as plan
 from src.agent_scope.profile import ACTIONS as PROFILE_ACTIONS
@@ -42,6 +43,7 @@ AGENT_SCOPES: dict[str, AgentScope] = {
     **GEO_ACTIONS,
     **REPORTS_ACTIONS,
     **SOCIAL_ACTIONS,
+    **LOCAL_SEO_ACTIONS,
 }
 
 
@@ -58,6 +60,7 @@ DESK_BLURBS: dict[str, str] = {
     "content": "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
     "geo": "Questions people ask AI search — whether a page on the site answers each one, what ChatGPT, Claude and AI Overviews say and cite; add, remove and check tracked questions.",
     "social": "The user's own X and LinkedIn posts published through Meelu — publish an approved text post, refresh each post's engagement, and relate posts to Analytics visits.",
+    "local-seo": "The user's own Google Business Profile — set up a location, sync and update the profile, read reviews and reply, publish profile posts, and save Local SEO suggestions from comparing the profile with the website, social handles and keyword research.",
     "analytics": "Analysis over this website's Search Console, Analytics and page data in the database — profiling, clustering, forecasting, period comparison, metric drivers; save reports.",
     **{d.name: d.blurb for d in CONNECTED_APP_DESKS.values()},
 }

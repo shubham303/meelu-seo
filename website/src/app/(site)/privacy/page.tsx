@@ -12,7 +12,7 @@ import {
 const title = "Privacy Policy";
 const path = "/privacy";
 const description =
-  "What the Meelu web app and website collect, why, where it is stored, who it is shared with, and how to delete it. Includes how Meelu handles Google Search Console and Google Analytics data.";
+  "What the Meelu web app and website collect, why, where it is stored, who it is shared with, and how to delete it. Includes how Meelu handles Google Search Console, Google Analytics and Google Business Profile data.";
 
 const EFFECTIVE = "2026-10-25";
 
@@ -76,8 +76,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>Google data you connect.</strong> Search Console and Google
-          Analytics reports for your website, if you choose to connect them. Section 3 covers this
-          in detail.
+          Analytics reports for your website, and your Google Business Profile, if you choose to
+          connect them. Section 3 covers this in detail.
         </p>
         <p>
           <strong className={strong}>Work you create in the app.</strong> Content drafts, notes,
@@ -111,9 +111,10 @@ export default function PrivacyPage() {
 
       <LegalSection id="google" heading="3. Google user data">
         <p>
-          You can connect Google Search Console and Google Analytics to Meelu. Connecting is
-          optional, and you choose which Google account and which property to use. Meelu asks
-          for read-only access:
+          You can connect Google Search Console, Google Analytics and Google Business Profile to
+          Meelu. Connecting is optional, and you choose which Google account, property and
+          business location to use. Meelu asks for read-only access to Search Console and
+          Google Analytics:
         </p>
         <LegalList>
           <li>
@@ -130,6 +131,15 @@ export default function PrivacyPage() {
             country, device and browser. These are totals, not records of individual visitors.
           </li>
         </LegalList>
+        <p>
+          <strong className={strong}>Google Business Profile</strong> (
+          <code className="font-mono text-sm">business.manage</code>): the profile of the business
+          location you pick (name, address, phone, website, hours, categories, services and
+          description), its reviews and your replies, the posts on it, daily performance totals
+          (profile views, calls, direction requests, website clicks) and the monthly searches it
+          showed for. Meelu writes to the profile only when you approve a change, a review reply
+          or a post in the app; it never changes the profile on its own.
+        </p>
         <p>
           <strong className={strong}>Why we use it.</strong> To show you how your website
           performs in search and in traffic, to let the Meelu assistant answer your questions
@@ -167,7 +177,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           <strong className={strong}>Revoking access and deleting the data.</strong> You can
-          disconnect Search Console or Google Analytics at any time on the Connections screen in
+          disconnect Search Console, Google Analytics or Google Business Profile at any time on
+          the Connections screen in
           the app, which deletes the token. You can also revoke Meelu&rsquo;s
           access at{" "}
           <a

@@ -331,6 +331,55 @@ SOCIAL = Desk(
     ),
 )
 
-LISTED: tuple[Desk, ...] = (*DESKS.values(), SOCIAL)
+BUSINESS_PROFILE = "google_business_profile"
+GBP_ACCOUNTS = "GOOGLE_BUSINESS_PROFILE_GET_ACCOUNTS"
+GBP_LOCATIONS = "GOOGLE_BUSINESS_PROFILE_LIST_LOCATIONS"
+GBP_LOCATION = "GOOGLE_BUSINESS_PROFILE_GET_LOCATION"
+GBP_REVIEWS = "GOOGLE_BUSINESS_PROFILE_GET_REVIEWS"
+GBP_DAILY_METRICS = "GOOGLE_BUSINESS_PROFILE_GET_DAILY_METRICS"
+GBP_SEARCH_KEYWORDS = "GOOGLE_BUSINESS_PROFILE_LIST_SEARCH_KEYWORD_IMPRESSIONS"
+GBP_CATEGORIES = "GOOGLE_BUSINESS_PROFILE_GET_CATEGORIES"
+GBP_UPDATE_LOCATION = "GOOGLE_BUSINESS_PROFILE_UPDATE_LOCATION"
+GBP_REPLY = "GOOGLE_BUSINESS_PROFILE_UPDATE_REVIEW_REPLY"
+GBP_DELETE_REPLY = "GOOGLE_BUSINESS_PROFILE_DELETE_REVIEW_REPLY"
+GBP_CREATE_POST = "GOOGLE_BUSINESS_PROFILE_CREATE_LOCAL_POST"
+GBP_DELETE_POST = "GOOGLE_BUSINESS_PROFILE_DELETE_LOCAL_POST"
 
-CONNECTABLE: dict[str, Desk] = {**DESKS, SOCIAL.name: SOCIAL, SOURCES.name: SOURCES}
+LOCAL_SEO = Desk(
+    name="local-seo",
+    noun="business profile",
+    blurb="The user's own Google Business Profile — read and update the profile, read reviews and reply to them, and publish profile posts the user approved.",
+    rule="Changes the public profile only with the exact change the user approved; replies to a review and publishes a post only with the exact text the user approved.",
+    apps=(
+        App(
+            toolkit=BUSINESS_PROFILE,
+            name="Google Business Profile",
+            auth="managed",
+            reads=(
+                GBP_ACCOUNTS,
+                GBP_LOCATIONS,
+                GBP_LOCATION,
+                GBP_REVIEWS,
+                GBP_DAILY_METRICS,
+                GBP_SEARCH_KEYWORDS,
+                GBP_CATEGORIES,
+            ),
+            writes=(
+                GBP_UPDATE_LOCATION,
+                GBP_REPLY,
+                GBP_DELETE_REPLY,
+                GBP_CREATE_POST,
+                GBP_DELETE_POST,
+            ),
+        ),
+    ),
+)
+
+LISTED: tuple[Desk, ...] = (*DESKS.values(), SOCIAL, LOCAL_SEO)
+
+CONNECTABLE: dict[str, Desk] = {
+    **DESKS,
+    SOCIAL.name: SOCIAL,
+    LOCAL_SEO.name: LOCAL_SEO,
+    SOURCES.name: SOURCES,
+}

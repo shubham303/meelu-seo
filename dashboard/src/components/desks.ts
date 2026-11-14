@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   Link,
   Link2,
+  MapPin,
   MessageCircleQuestion,
   NotebookPen,
   Search,
@@ -66,6 +67,13 @@ export const WEBSITE_DESKS: Desk[] = [
     label: "Social",
     icon: Megaphone,
     blurb: "Post on your own X and LinkedIn from Meelu, track each post's engagement, and see which posts bring visitors.",
+  },
+  {
+    id: "local-seo",
+    href: "/dashboard/local-seo",
+    label: "Local SEO",
+    icon: MapPin,
+    blurb: "Your Google Business Profile: keep it complete and consistent with your site, answer reviews, post updates and get a review QR code.",
   },
   {
     id: "geo",

@@ -9,6 +9,7 @@ from src.credits import models as credits_models
 from src.geo import models as geo_models
 from src.keys import models as keys_models
 from src.llm import models as llm_models
+from src.local_seo import models as local_seo_models
 from src.notes import models as notes_models
 from src.page_renders import models as page_renders_models
 from src.payments import models as payments_models
@@ -42,11 +43,12 @@ __all__ = [
     "keyword_clusters_models",
     "keyword_tracking_models",
     "llm_models",
+    "local_seo_models",
     "notes_models",
+    "page_renders_models",
     "payments_models",
     "profile_models",
     "providers_models",
-    "page_renders_models",
     "reports_models",
     "seo_suggestions_models",
     "site_pages_models",

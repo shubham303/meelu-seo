@@ -30,6 +30,7 @@ const DESK_LABEL: Record<string, string> = {
   docs: "Docs",
   community: "Community",
   social: "Social",
+  "local-seo": "Local SEO",
   issues: "Issue tracker",
 };
 
@@ -40,6 +41,7 @@ const DESK_BLURB: Record<string, string> = {
   docs: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
   community: "Meelu publishes a post or reply you approved on Reddit, from your own account.",
   social: "Post on X and LinkedIn from the Social desk. Meelu publishes only the text you approved and tracks each post's numbers.",
+  "local-seo": "Manage your Google Business Profile from the Local SEO desk. Meelu changes the profile, replies to a review or publishes a post only after you approve it.",
   issues: "Meelu files the issues and comments you approve in the repository or project you picked. It never edits or closes an issue.",
 };
 
@@ -96,7 +98,7 @@ export function ConnectedAppsSection() {
         </Button>
       </div>
       <p className="text-sm text-sub mb-4">
-        Connect this website&apos;s own email, CMS, CRM, docs, community, social and issue tracker accounts. Each website
+        Connect this website&apos;s own email, CMS, CRM, docs, community, social, Google Business Profile and issue tracker accounts. Each website
         connects its own accounts, so an account connected on another website does not show here. Sign-in runs
         through Composio, which keeps the account&apos;s login; Meelu asks before every write.
       </p>
