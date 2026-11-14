@@ -5,7 +5,8 @@ import src.providers.seo_data.tools
 import src.providers.web_search.tools
 import src.seo.search_suggestions.tools
 import src.seo.serp_history.tools
-import src.seo.serp_results.tools  # noqa: F401
+import src.seo.serp_results.tools
+import src.social.tools  # noqa: F401
 from src.agent import server
 from src.agent_scope.analytics import ACTIONS as ANALYTICS_ACTIONS
 from src.agent_scope.backlinks import ACTIONS as BACKLINKS_ACTIONS
@@ -18,6 +19,7 @@ from src.agent_scope.plan import scope as plan
 from src.agent_scope.profile import ACTIONS as PROFILE_ACTIONS
 from src.agent_scope.reports import ACTIONS as REPORTS_ACTIONS
 from src.agent_scope.seo import ACTIONS as SEO_ACTIONS
+from src.agent_scope.social import ACTIONS as SOCIAL_ACTIONS
 from src.agent_scope.technical_seo import ACTIONS as TECHNICAL_SEO_ACTIONS
 from src.connected_apps.catalog import DESKS as CONNECTED_APP_DESKS
 from src.notes.tools import delete_note, save_note, update_note
@@ -39,6 +41,7 @@ AGENT_SCOPES: dict[str, AgentScope] = {
     **ANALYTICS_ACTIONS,
     **GEO_ACTIONS,
     **REPORTS_ACTIONS,
+    **SOCIAL_ACTIONS,
 }
 
 
@@ -49,11 +52,12 @@ DESK_NAMES = frozenset(scope.desk for scope in AGENT_SCOPES.values())
 DESK_BLURBS: dict[str, str] = {
     "profile": "The business profile record — who the user is, what they sell, voice and positioning; save or clear its fields.",
     "seo": "Keyword research and search competition — build keyword clusters (with intent and importance), read live and past Google results and search suggestions, track search volume, and curate competitors over Search Console and Analytics.",
-    "backlinks": "Backlinks of this website and its competitors — fetch them, read backlink opportunities, dismiss or remove linking domains.",
+    "backlinks": "Backlinks of this website, its competitors and any domain the user checks — fetch them, read backlink opportunities, dismiss or remove linking domains.",
     "technical-seo": "The technical audit — open issues, turn-downs, record, reject, restore or correct findings, fix briefs.",
     "internal-links": "Internal link and pillar page suggestions — run a link strategy through the generate, screen, review and rank pipeline.",
     "content": "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
     "geo": "Questions people ask AI search — whether a page on the site answers each one, what ChatGPT, Claude and AI Overviews say and cite; add, remove and check tracked questions.",
+    "social": "The user's own X and LinkedIn posts published through Meelu — publish an approved text post, refresh each post's engagement, and relate posts to Analytics visits.",
     "analytics": "Analysis over this website's Search Console, Analytics and page data in the database — profiling, clustering, forecasting, period comparison, metric drivers; save reports.",
     **{d.name: d.blurb for d in CONNECTED_APP_DESKS.values()},
 }

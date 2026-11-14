@@ -53,6 +53,8 @@ READABLE_TABLES = frozenset(
         "site_traffic_syncs",
         "site_traffic_tech_daily",
         "site_traffic_totals_daily",
+        "social_linkedin_posts",
+        "social_twitter_posts",
         "structure_jobs",
     }
 )

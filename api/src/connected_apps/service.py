@@ -8,7 +8,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.connected_apps import composio
-from src.connected_apps.catalog import CONNECTABLE, DESKS, SOURCES, ActionKind, App, Desk
+from src.connected_apps.catalog import CONNECTABLE, LISTED, SOURCES, ActionKind, App, Desk
 from src.connected_apps.repository import connected_apps
 from src.connected_apps.schemas import (
     ActionResult,
@@ -76,7 +76,7 @@ class ConnectedAppService:
                     if r.desk == desk.name and r.toolkit == app.toolkit
                 ],
             )
-            for desk in DESKS.values()
+            for desk in LISTED
             for app in desk.apps
         ]
 
@@ -224,6 +224,21 @@ class ConnectedAppService:
         if app is None:
             raise ValueError(f"{toolkit!r} is not a data source Meelu connects.")
         return await self._connection(db, user_id, site_id, SOURCES, app, None)
+
+    async def account(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        site_id: str,
+        desk_name: str,
+        toolkit: str,
+        connection_id: str | None,
+    ) -> ConnectedAppRecord:
+        desk = self.desk(desk_name)
+        app = desk.app(toolkit)
+        if app is None:
+            raise ValueError(f"{toolkit!r} is not a {desk.noun} app Meelu connects.")
+        return await self._connection(db, user_id, site_id, desk, app, connection_id)
 
     async def sources_connected(self, db: AsyncSession, toolkit: str) -> list[ConnectedAppRecord]:
         return await connected_apps.list_active(db, SOURCES.name, toolkit, ACTIVE)

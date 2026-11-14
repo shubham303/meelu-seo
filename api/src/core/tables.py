@@ -24,6 +24,7 @@ from src.seo.site_traffic import models as site_traffic_models
 from src.site_pages import models as site_pages_models
 from src.site_structure import models as site_structure_models
 from src.sites import models as sites_models
+from src.social import models as social_models
 from src.technical_seo import models as technical_seo_models
 from src.user_prompts import models as user_prompts_models
 
@@ -54,6 +55,7 @@ __all__ = [
     "site_structure_models",
     "site_traffic_models",
     "sites_models",
+    "social_models",
     "technical_seo_models",
     "user_prompts_models",
 ]

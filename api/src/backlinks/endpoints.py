@@ -53,12 +53,13 @@ async def list_targets(
 
 @router.get("/opportunities")
 async def list_opportunities(
+    links_to: str | None = None,
     paging: PaginationParams = Depends(get_pagination_params),
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> PaginatedApiResponse[BacklinkOpportunity]:
     site = await site_service.get(db, ctx.user_id, ctx.site_id)
-    return await backlink_service.opportunities(db, ctx.site_id, site.domain, paging)
+    return await backlink_service.opportunities(db, ctx.site_id, site.domain, paging, links_to)
 
 
 @router.post("/opportunities/dismiss")

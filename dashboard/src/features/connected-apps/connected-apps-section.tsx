@@ -29,6 +29,7 @@ const DESK_LABEL: Record<string, string> = {
   crm: "CRM",
   docs: "Docs",
   community: "Community",
+  social: "Social",
   issues: "Issue tracker",
 };
 
@@ -37,7 +38,8 @@ const DESK_BLURB: Record<string, string> = {
   cms: "Meelu reads your collections, entries and posts and saves pages as drafts. In Webflow it publishes a page live only when you ask.",
   crm: "Meelu adds the contacts you approve.",
   docs: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
-  community: "Meelu publishes a post or reply you approved on Reddit or LinkedIn, from your own account.",
+  community: "Meelu publishes a post or reply you approved on Reddit, from your own account.",
+  social: "Post on X and LinkedIn from the Social desk. Meelu publishes only the text you approved and tracks each post's numbers.",
   issues: "Meelu files the issues and comments you approve in the repository or project you picked. It never edits or closes an issue.",
 };
 
@@ -94,7 +96,7 @@ export function ConnectedAppsSection() {
         </Button>
       </div>
       <p className="text-sm text-sub mb-4">
-        Connect this website&apos;s own email, CMS, CRM, docs, community and issue tracker accounts. Each website
+        Connect this website&apos;s own email, CMS, CRM, docs, community, social and issue tracker accounts. Each website
         connects its own accounts, so an account connected on another website does not show here. Sign-in runs
         through Composio, which keeps the account&apos;s login; Meelu asks before every write.
       </p>

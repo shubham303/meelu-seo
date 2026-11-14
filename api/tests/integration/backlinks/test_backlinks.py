@@ -299,3 +299,16 @@ def test_spam_paid_and_weak_links_are_never_kept():
         link("blog.net", "rival.com"), "rival.com", {"blog.net": 70}, set()
     )
     assert spammy_domain is None
+
+
+async def test_opportunities_filter_to_one_linked_domain_of_any_kind(client, email, vendor):
+    await make_site(client, email)
+    await fetch(client, ["rival.com", "other.io"])
+
+    r = await client.get(f"{BASE}/opportunities", params={"links_to": "other.io"})
+    assert r.status_code == 200, r.text
+    assert [o["domain"] for o in r.json()["data"]] == ["news.org"]
+    assert r.json()["pagination"]["total"] == 1
+
+    r = await client.get(f"{BASE}/opportunities", params={"links_to": "https://www.rival.com/"})
+    assert [o["domain"] for o in r.json()["data"]] == ["news.org", "blog.net"]

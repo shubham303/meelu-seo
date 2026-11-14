@@ -89,6 +89,7 @@ def test_scope_response_merges_added_desks():
         "issues",
         "profile",
         "seo",
+        "social",
     ]
     merged = agent_scope_service.scope_response(
         "ask-technical-seo", AGENT_SCOPES["ask-technical-seo"], SITE, "content,analytics"
@@ -109,6 +110,7 @@ def test_scope_response_merges_added_desks():
         "issues",
         "profile",
         "seo",
+        "social",
     ]
     with pytest.raises(HTTPException):
         agent_scope_service.scope_response(

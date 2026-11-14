@@ -214,7 +214,7 @@ DOCS = Desk(
 COMMUNITY = Desk(
     name="community",
     noun="community",
-    blurb="Communities the user takes part in (Reddit, LinkedIn) — connect the account, read a thread, and publish a post or reply the user wrote or approved.",
+    blurb="Communities the user takes part in (Reddit) — connect the account, read a thread, and publish a post or reply the user wrote or approved.",
     rule="Posts publicly under the user's name: a new post or a reply only where the user picked, with the exact text they approved. Edit only the user's own Reddit post or comment, when they ask.",
     apps=(
         App(
@@ -231,18 +231,6 @@ COMMUNITY = Desk(
                 "REDDIT_EDIT_REDDIT_COMMENT_OR_POST",
                 "REDDIT_POST_REDDIT_COMMENT",
             ),
-        ),
-        App(
-            toolkit="linkedin",
-            name="LinkedIn",
-            auth="managed",
-            reads=(
-                "LINKEDIN_GET_MY_INFO",
-                "LINKEDIN_GET_PERSON",
-                "LINKEDIN_GET_POST_CONTENT",
-                "LINKEDIN_LIST_REACTIONS",
-            ),
-            writes=("LINKEDIN_CREATE_COMMENT_ON_POST", "LINKEDIN_CREATE_LINKED_IN_POST"),
         ),
     ),
 )
@@ -310,4 +298,39 @@ SOURCES = Desk(
     ),
 )
 
-CONNECTABLE: dict[str, Desk] = {**DESKS, SOURCES.name: SOURCES}
+TWITTER = "twitter"
+LINKEDIN = "linkedin"
+TWITTER_CREATE_POST = "TWITTER_CREATION_OF_A_POST"
+TWITTER_LOOKUP_POST = "TWITTER_POST_LOOKUP_BY_POST_ID"
+TWITTER_ME = "TWITTER_USER_LOOKUP_ME"
+LINKEDIN_CREATE_POST = "LINKEDIN_CREATE_LINKED_IN_POST"
+LINKEDIN_ME = "LINKEDIN_GET_MY_INFO"
+LINKEDIN_REACTIONS = "LINKEDIN_LIST_REACTIONS"
+
+SOCIAL = Desk(
+    name="social",
+    noun="social account",
+    blurb="The user's own X (Twitter) and LinkedIn accounts — publish the text posts the user approved and track each post's engagement.",
+    rule="Publishes publicly under the user's name, only the exact text the user approved, and records the post for tracking.",
+    apps=(
+        App(
+            toolkit=TWITTER,
+            name="X (Twitter)",
+            auth="managed",
+            reads=(TWITTER_ME, TWITTER_LOOKUP_POST),
+            writes=(TWITTER_CREATE_POST,),
+        ),
+        App(
+            toolkit=LINKEDIN,
+            name="LinkedIn",
+            auth="managed",
+            reads=(LINKEDIN_ME, LINKEDIN_REACTIONS),
+            writes=(LINKEDIN_CREATE_POST,),
+            fixed_arguments={LINKEDIN_CREATE_POST: {"lifecycleState": "PUBLISHED"}},
+        ),
+    ),
+)
+
+LISTED: tuple[Desk, ...] = (*DESKS.values(), SOCIAL)
+
+CONNECTABLE: dict[str, Desk] = {**DESKS, SOCIAL.name: SOCIAL, SOURCES.name: SOURCES}

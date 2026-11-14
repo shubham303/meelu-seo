@@ -136,7 +136,13 @@ class BacklinkRepository:
         return sorted(set(rows))
 
     async def opportunities(
-        self, db: AsyncSession, site_id: str, own_domain: str, offset: int, limit: int
+        self,
+        db: AsyncSession,
+        site_id: str,
+        own_domain: str,
+        offset: int,
+        limit: int,
+        links_to: str | None = None,
     ) -> tuple[list[dict[str, Any]], int]:
         theirs = SiteBacklink
         ours = aliased(SiteBacklink)
@@ -208,6 +214,15 @@ class BacklinkRepository:
             added.c.domain.is_not(None).label("added"),
             added.c.note,
         ).select_from(computed.join(added, computed.c.domain == added.c.domain, full=True))
+        if links_to is not None:
+            linking = aliased(SiteBacklink)
+            query = query.where(
+                computed.c.domain.in_(
+                    select(linking.backlinking_domain).where(
+                        linking.site_id == site_id, linking.site_domain == links_to
+                    )
+                )
+            )
         total = await db.scalar(select(func.count()).select_from(query.subquery()))
         rows = await db.execute(
             query.order_by(

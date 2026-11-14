@@ -53,6 +53,7 @@ from src.site_pages.endpoints import router as site_pages_router
 from src.site_structure import cron as site_structure_cron
 from src.site_structure.endpoints import router as site_structure_router
 from src.sites.endpoints import router as sites_router
+from src.social.endpoints import router as social_router
 from src.stats.endpoints import router as stats_router
 from src.technical_seo.endpoints import router as technical_seo_router
 from src.user_prompts.endpoints import router as user_prompts_router
@@ -119,6 +120,7 @@ for desk in (
     analytics_router,
     notes_router,
     reports_router,
+    social_router,
     user_prompts_router,
     geo_router,
     connected_apps_router,

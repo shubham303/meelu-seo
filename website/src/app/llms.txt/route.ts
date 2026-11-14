@@ -33,14 +33,15 @@ Meelu is in development. Meelu runs in the browser at ${site.appUrl}; nothing to
 - Technical SEO: crawl the site, find broken, orphaned and buried pages, missing tags and pages that render differently on mobile
 - Internal links: suggest links between the site's pages and pillar pages that tie a topic together, for the user to add
 - SEO: Search Console and Google Analytics next to keyword volumes, Google's top 10 and competitors; keyword clusters with one page per search
-- Backlinks: sites that link to the user's competitors but not to them, why they link, and the user's own backlinks; Meelu suggests, the user decides who to ask
+- Backlinks: sites that link to the user's competitors, or to any domain the user checks, but not to them, why they link, and the user's own backlinks; Meelu suggests, the user decides who to ask
+- Social: publish the text posts the user approved on their own X and LinkedIn accounts, track each post's engagement (on X: impressions, likes, replies and reposts; on LinkedIn: reactions), and relate posts to the visits Google Analytics recorded from each platform
 - GEO: track questions people ask AI search, check whether a page answers each one and what ChatGPT, Claude and Google's AI Overview say and cite
 - Content: write web pages for the user's own site (title, H1, meta description, slug, target keyword, body), checked on every save
 - Analytics and Reports: ask questions about Search Console and Analytics data, answered with charts and evidence, and keep the ones that matter
 
 ## Integrations
 
-Per website, through Composio: Gmail, Mailchimp and Kit (drafts only), Outlook (drafts, and sends a draft the user approved), Resend (sends only email the user approved), Webflow, Contentful and WordPress.com (draft pages; Webflow can also publish an item live when the user asks; WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites), HubSpot, Attio and Pipedrive (adds the contacts the user approves), Notion and Google Docs (new pages), Reddit and LinkedIn (publishes only a post or reply the user approved), GitHub Issues, Linear and Jira (files only the issues and comments the user approved, in the repository or project they picked). Google Search Console and Google Analytics 4 connect from the app.
+Per website, through Composio: Gmail, Mailchimp and Kit (drafts only), Outlook (drafts, and sends a draft the user approved), Resend (sends only email the user approved), Webflow, Contentful and WordPress.com (draft pages; Webflow can also publish an item live when the user asks; WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites), HubSpot, Attio and Pipedrive (adds the contacts the user approves), Notion and Google Docs (new pages), Reddit (publishes only a post or reply the user approved), X and LinkedIn (publish only the text post the user approved, from the Social desk, and track it), GitHub Issues, Linear and Jira (files only the issues and comments the user approved, in the repository or project they picked). Google Search Console and Google Analytics 4 connect from the app.
 
 ## Pricing
 

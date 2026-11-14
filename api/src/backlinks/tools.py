@@ -20,9 +20,9 @@ DESK = "backlinks"
 
 @tool(writes=True, desk=DESK)
 async def fetch_backlinks(domains: list[str]) -> BacklinksFetched:
-    """Fetch the genuine backlinks of these competitor domains into `site_backlinks`, replacing
-    earlier ones, plus this website's own the first time. Only for the domains the user names;
-    it spends vendor credit per domain."""
+    """Fetch the genuine backlinks of these domains (saved competitors or any domain the user
+    names) into `site_backlinks`, replacing earlier ones, plus this website's own the first time.
+    Only for the domains the user names; it spends vendor credit per domain."""
     ctx = require_site()
     body = DomainsRequest(domains=domains)
     async with unit_of_work() as db:
@@ -40,7 +40,7 @@ async def fetch_backlinks(domains: list[str]) -> BacklinksFetched:
 async def list_backlink_opportunities(
     page: int = 1, page_size: int = 50
 ) -> list[BacklinkOpportunity]:
-    """Domains linking to fetched competitors but not to this website and not dismissed, most competitors linked first, as the Backlinks desk shows them.
+    """Domains linking to fetched domains but not to this website and not dismissed, most competitors linked first, as the Backlinks desk shows them.
     At most 100 per page."""
     ctx = require_site()
     async with unit_of_work() as db:

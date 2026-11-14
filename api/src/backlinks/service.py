@@ -141,11 +141,21 @@ class BacklinkService:
         return [BacklinkTarget.model_validate(t) for t in await site_backlinks.targets(db, site_id)]
 
     async def opportunities(
-        self, db: AsyncSession, site_id: str, site_domain: str, paging: PaginationParams
+        self,
+        db: AsyncSession,
+        site_id: str,
+        site_domain: str,
+        paging: PaginationParams,
+        links_to: str | None = None,
     ) -> PaginatedApiResponse[BacklinkOpportunity]:
         params = paging.validate()
         rows, total = await site_backlinks.opportunities(
-            db, site_id, own_domain(site_domain), params.offset, params.page_size
+            db,
+            site_id,
+            own_domain(site_domain),
+            params.offset,
+            params.page_size,
+            own_domain(links_to) if links_to else None,
         )
         return page_of(
             [BacklinkOpportunity.model_validate(r) for r in rows],

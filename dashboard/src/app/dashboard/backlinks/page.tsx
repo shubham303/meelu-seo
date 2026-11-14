@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ExternalLink, X } from "lucide-react";
+import { ExternalLink, RefreshCw, Trash2, X } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import { Badge, Button, Card, Input, PageHeader, Spinner, Tabs } from "@/components/ui";
+import { Badge, Button, Card, Input, PageHeader, Select, Spinner, Tabs } from "@/components/ui";
 import { api, useApi, usePagedApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
 import * as chips from "@/features/prompt-chips/backlinks";
 import { AskButton } from "../ask-button";
 import { BACKLINKS_ASK, PromptCards } from "./prompt-cards";
+import type { Competitor } from "../seo/types";
 import type { BacklinkOpportunity, BacklinkSummary, BacklinkTarget, OwnBacklink } from "./types";
 
 const PAGE_SIZE = 25;
 
-type Tab = "opportunities" | "yours";
+type Tab = "opportunities" | "domains" | "yours";
 
 interface Paging {
   page: number;
@@ -27,9 +28,13 @@ export default function BacklinksPage() {
   const [tab, setTab] = useState<Tab>("opportunities");
   const [oppPage, setOppPage] = useState(1);
   const [ownPage, setOwnPage] = useState(1);
+  const [linksTo, setLinksTo] = useState<string | null>(null);
   const opportunities = usePagedApi<BacklinkOpportunity>(
-    `/api/v1/site/backlinks/opportunities?page=${oppPage}&page_size=${PAGE_SIZE}`,
+    `/api/v1/site/backlinks/opportunities?page=${oppPage}&page_size=${PAGE_SIZE}${
+      linksTo ? `&links_to=${encodeURIComponent(linksTo)}` : ""
+    }`,
   );
+  const competitors = useApi<Competitor[]>("/api/v1/site/seo/competitors");
   const own = usePagedApi<OwnBacklink>(`/api/v1/site/backlinks/own?page=${ownPage}&page_size=${PAGE_SIZE}`);
   const summary = useApi<BacklinkSummary>("/api/v1/site/backlinks/summary");
   const targets = useApi<BacklinkTarget[]>("/api/v1/site/backlinks/targets");
@@ -39,6 +44,16 @@ export default function BacklinksPage() {
     void own.refresh();
     void summary.refresh();
     void targets.refresh();
+    void competitors.refresh();
+  };
+
+  const ownDomain = summary.data?.domain;
+  const checked = (targets.data ?? []).filter((t) => t.domain !== ownDomain);
+  const competitorDomains = new Set((competitors.data ?? []).map((c) => c.domain));
+  const filterBy = (domain: string | null) => {
+    setLinksTo(domain);
+    setOppPage(1);
+    setTab("opportunities");
   };
 
   return (
@@ -61,7 +76,12 @@ export default function BacklinksPage() {
         active={tab}
         onChange={(k) => setTab(k as Tab)}
         tabs={[
-          { key: "opportunities", label: "Opportunities", count: opportunities.data?.pagination.total },
+          { key: "opportunities", label: "Opportunities", count: linksTo ? undefined : opportunities.data?.pagination.total },
+          {
+            key: "domains",
+            label: "Competitors & domains",
+            count: new Set([...competitorDomains, ...checked.map((t) => t.domain)]).size,
+          },
           { key: "yours", label: "Your backlinks", count: summary.data?.linkingSites },
         ]}
       />
@@ -69,8 +89,21 @@ export default function BacklinksPage() {
       {tab === "opportunities" ? (
         <Opportunities
           paged={opportunities}
-          fetchedAny={(targets.data ?? []).some((t) => t.domain !== summary.data?.domain)}
+          fetchedAny={checked.length > 0}
+          checked={checked.map((t) => t.domain)}
+          competitorDomains={competitorDomains}
+          linksTo={linksTo}
+          onFilter={filterBy}
           onPage={setOppPage}
+          onChanged={reload}
+          onShowDomains={() => setTab("domains")}
+        />
+      ) : tab === "domains" ? (
+        <Domains
+          competitors={competitors.data ?? []}
+          targets={checked}
+          loading={(competitors.loading && !competitors.data) || (targets.loading && !targets.data)}
+          onFilter={filterBy}
           onChanged={reload}
         />
       ) : (
@@ -83,13 +116,23 @@ export default function BacklinksPage() {
 function Opportunities({
   paged,
   fetchedAny,
+  checked,
+  competitorDomains,
+  linksTo,
+  onFilter,
   onPage,
   onChanged,
+  onShowDomains,
 }: {
   paged: ReturnType<typeof usePagedApi<BacklinkOpportunity>>;
   fetchedAny: boolean;
+  checked: string[];
+  competitorDomains: Set<string>;
+  linksTo: string | null;
+  onFilter: (domain: string | null) => void;
   onPage: (update: (p: number) => number) => void;
   onChanged: () => void;
+  onShowDomains: () => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,8 +169,31 @@ function Opportunities({
             <div>
               <h2 className="font-display text-lg text-ink">Opportunities</h2>
               <p className="text-xs text-sub">
-                {total} sites. The ones you added come first, then those linking to the most competitors.
+                {linksTo
+                  ? `${total} sites link to ${linksTo} and not to you.`
+                  : `${total} sites. The ones you added come first, then those linking to the most competitors and checked domains.`}
               </p>
+              {checked.length > 0 && (
+                <div className="mt-2 flex items-center gap-2">
+                  <label className="text-xs text-sub" htmlFor="opportunities-links-to">
+                    Links to
+                  </label>
+                  <Select
+                    id="opportunities-links-to"
+                    className="w-56"
+                    value={linksTo ?? ""}
+                    onChange={(e) => onFilter(e.target.value || null)}
+                  >
+                    <option value="">Any domain</option>
+                    {checked.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                        {competitorDomains.has(d) ? " (competitor)" : ""}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              )}
             </div>
             <AddSite onAdded={onChanged} />
           </div>
@@ -137,10 +203,10 @@ function Opportunities({
                 "No opportunities left. Every site on the list links you already, or was dismissed."
               ) : (
                 <>
-                  Add a site above, or fetch a competitor&apos;s backlinks on the{" "}
-                  <Link href="/dashboard/seo/competitors" className="text-accent hover:text-accent-hi">
-                    Competitors screen
-                  </Link>{" "}
+                  Add a site above, or fetch the backlinks of a competitor or any other domain under{" "}
+                  <button type="button" onClick={onShowDomains} className="text-accent hover:text-accent-hi">
+                    Competitors &amp; domains
+                  </button>{" "}
                   to see who links to them.
                 </>
               )}
@@ -174,7 +240,14 @@ function Opportunities({
                         {o.linksTo.length ? (
                           <span className="flex flex-wrap gap-1">
                             {o.linksTo.map((d) => (
-                              <Badge key={d}>{d}</Badge>
+                              <button
+                                key={d}
+                                type="button"
+                                title={`Only sites linking to ${d}`}
+                                onClick={() => onFilter(d)}
+                              >
+                                <Badge tone={competitorDomains.has(d) ? "accent" : "neutral"}>{d}</Badge>
+                              </button>
                             ))}
                           </span>
                         ) : (
@@ -321,6 +394,176 @@ function Yours({
         </Card>
       )}
     </>
+  );
+}
+
+function Domains({
+  competitors,
+  targets,
+  loading,
+  onFilter,
+  onChanged,
+}: {
+  competitors: Competitor[];
+  targets: BacklinkTarget[];
+  loading: boolean;
+  onFilter: (domain: string) => void;
+  onChanged: () => void;
+}) {
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fetched = new Map(targets.map((t) => [t.domain, t]));
+  const ranks = new Map(competitors.map((c) => [c.domain, c.domainRank]));
+  const domains = [
+    ...competitors.map((c) => c.domain),
+    ...targets.map((t) => t.domain).filter((d) => !ranks.has(d)),
+  ];
+
+  async function run(key: string, work: () => Promise<unknown>) {
+    setBusy(key);
+    setError(null);
+    try {
+      await work();
+      onChanged();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const fetchBacklinks = (domain: string) =>
+    run(`fetch:${domain}`, () => api("/api/v1/site/backlinks/fetch", { method: "POST", body: { domains: [domain] } }));
+
+  if (loading) return <Spinner className="py-12" />;
+
+  return (
+    <Card className="overflow-hidden p-0">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-edge px-4 py-4">
+        <div className="max-w-md">
+          <h2 className="font-display text-lg text-ink">Competitors &amp; checked domains</h2>
+          <p className="text-xs text-sub">
+            Your saved competitors from the{" "}
+            <Link href="/dashboard/seo/competitors" className="text-accent hover:text-accent-hi">
+              SEO desk
+            </Link>
+            , plus any other domain whose backlinks you checked. Their links become your opportunities. Each fetch uses
+            credits.
+          </p>
+        </div>
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const domain = draft.trim();
+            if (!domain) return;
+            void run(`fetch:${domain}`, async () => {
+              await api("/api/v1/site/backlinks/fetch", { method: "POST", body: { domains: [domain] } });
+              setDraft("");
+            });
+          }}
+        >
+          <label className="sr-only" htmlFor="backlinks-check-domain">
+            Domain to check
+          </label>
+          <Input
+            id="backlinks-check-domain"
+            className="w-56"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="any-site.com"
+          />
+          <Button type="submit" disabled={!draft.trim() || busy !== null}>
+            {busy === `fetch:${draft.trim()}` ? "Checking…" : "Check backlinks"}
+          </Button>
+        </form>
+      </div>
+      {busy?.startsWith("fetch:") && <p className="px-4 pt-3 text-sm text-sub">Fetching backlinks. This can take a minute.</p>}
+      {error && <p className="px-4 pt-3 text-sm text-bad">{error}</p>}
+      {domains.length === 0 ? (
+        <p className="px-4 py-8 text-center text-sm text-sub">
+          No competitors saved and no domain checked yet. Check any domain above, or save competitors on the SEO desk.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] border-collapse text-sm">
+            <thead>
+              <tr className="text-left text-xs uppercase tracking-wide text-sub">
+                <th className="px-4 py-2.5 font-medium">Domain</th>
+                <th className="px-3 py-2.5 text-right font-medium">Domain rank</th>
+                <th className="px-3 py-2.5 text-right font-medium">Backlinks</th>
+                <th className="px-3 py-2.5 font-medium">Fetched</th>
+                <th className="px-4 py-2.5">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {domains.map((d) => {
+                const target = fetched.get(d);
+                const isCompetitor = ranks.has(d);
+                return (
+                  <tr key={d} className="border-t border-edge">
+                    <td className="px-4 py-3">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <SiteLink domain={d} />
+                        <Badge tone={isCompetitor ? "accent" : "neutral"}>{isCompetitor ? "Competitor" : "Checked"}</Badge>
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-right tabular-nums text-sub">{ranks.get(d) ?? "—"}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-sub">{target ? target.backlinks.toLocaleString() : "—"}</td>
+                    <td className="px-3 py-3 text-sub">{target ? formatRelative(target.fetchedAt) : "not fetched"}</td>
+                    <td className="px-4 py-3">
+                      <span className="flex flex-wrap items-center justify-end gap-2">
+                        {target && (
+                          <Button variant="ghost" size="sm" onClick={() => onFilter(d)}>
+                            Opportunities
+                          </Button>
+                        )}
+                        <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void fetchBacklinks(d)}>
+                          <RefreshCw size={12} />{" "}
+                          {busy === `fetch:${d}` ? "Fetching…" : target ? "Refetch" : "Fetch backlinks"}
+                        </Button>
+                        {!isCompetitor && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={busy !== null}
+                            onClick={() =>
+                              void run(`save:${d}`, () =>
+                                api("/api/v1/site/seo/competitors", { method: "POST", body: { domains: [d] } }),
+                              )
+                            }
+                          >
+                            {busy === `save:${d}` ? "Saving…" : "Save as competitor"}
+                          </Button>
+                        )}
+                        {target && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            title="Remove the stored backlinks of this domain"
+                            disabled={busy !== null}
+                            onClick={() =>
+                              void run(`remove:${d}`, () =>
+                                api(`/api/v1/site/backlinks/domains/${encodeURIComponent(d)}`, { method: "DELETE" }),
+                              )
+                            }
+                          >
+                            <Trash2 size={12} /> Links
+                          </Button>
+                        )}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }
 

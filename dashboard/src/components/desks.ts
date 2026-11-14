@@ -8,6 +8,7 @@ import {
   MessageCircleQuestion,
   NotebookPen,
   Search,
+  Megaphone,
   Settings,
   ShieldCheck,
   type LucideIcon,
@@ -57,7 +58,14 @@ export const WEBSITE_DESKS: Desk[] = [
     href: "/dashboard/backlinks",
     label: "Backlinks",
     icon: Link,
-    blurb: "Who links to your competitors and not to you, why they link, and your own backlinks.",
+    blurb: "Who links to your competitors, or any site you check, and not to you, why they link, and your own backlinks.",
+  },
+  {
+    id: "social",
+    href: "/dashboard/social",
+    label: "Social",
+    icon: Megaphone,
+    blurb: "Post on your own X and LinkedIn from Meelu, track each post's engagement, and see which posts bring visitors.",
   },
   {
     id: "geo",

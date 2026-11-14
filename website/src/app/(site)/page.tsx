@@ -14,6 +14,7 @@ import {
   House,
   Lightbulb,
   Link2,
+  Megaphone,
   MessagesSquare,
   NotebookPen,
   RotateCcw,
@@ -67,6 +68,7 @@ const deskNav: { label: string; icon: LucideIcon; active?: boolean }[] = [
   { label: "Technical SEO", icon: Wrench },
   { label: "SEO", icon: Search },
   { label: "Backlinks", icon: Link2 },
+  { label: "Social", icon: Megaphone },
   { label: "GEO", icon: Sparkles },
   { label: "Content", icon: FileText },
   { label: "Analytics", icon: ChartColumn },
@@ -137,11 +139,12 @@ const stack: { title: string; examples: string; items: Brand[] }[] = [
     ],
   },
   {
-    title: "Community",
-    examples: "Reddit, LinkedIn",
+    title: "Social",
+    examples: "X, LinkedIn, Reddit",
     items: [
-      { name: "Reddit", color: "#FF4500" },
+      { name: "X", color: "#14171A" },
       { name: "LinkedIn", color: "#0A66C2" },
+      { name: "Reddit", color: "#FF4500" },
     ],
   },
 ];
@@ -565,7 +568,7 @@ export default function Home() {
               Connect your marketing stack.
             </h2>
             <p className="mt-2 text-sm text-sub text-pretty">
-              Bring your CMS, email and community accounts into Meelu. It saves drafts there for you to approve.
+              Bring your CMS, email and social accounts into Meelu. It saves drafts there and posts only what you approve.
             </p>
           </div>
           <div className="grid gap-8 sm:grid-cols-3">

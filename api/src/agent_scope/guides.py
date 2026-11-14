@@ -82,9 +82,37 @@ To see how people phrase a search, get_search_suggestions returns, for each keyw
     "backlinks": """\
 ## Backlinks desk
 
-`site_backlinks` holds genuine backlinks only, one per linking domain: `site_domain` is the domain linked to (a competitor whose backlinks were fetched, or this website), `backlinking_domain` and `backlinking_url` say where the link sits, and the other columns are the link's and the linking page's properties from the vendor. Links that look spammy (spam scores, link farms, IP domains), paid (sponsored, guest or sponsored posts, sitewide links) or too weak to help (low domain rank, dead or non-content links) are dropped when fetched and never stored. `dismissed` marks linking domains the user waved off. A backlink opportunity is a not dismissed backlink to another domain whose `backlinking_domain` has no row with `site_domain` equal to this website's domain. `site_backlink_prospects` holds sites the user added by hand, one per domain, with an optional `page_url` and `note`; they join the opportunities with an "added by you" flag until dismissed or until the site links this website. list_backlink_opportunities returns that list as the desk shows it; for anything else, answer with SQL over `site_backlinks` and `site_backlink_prospects`.
+`site_backlinks` holds genuine backlinks only, one per linking domain: `site_domain` is the domain linked to (a competitor or any other domain whose backlinks the user fetched, or this website); join it with `site_competitors.domain` to tell saved competitors from other checked domains, `backlinking_domain` and `backlinking_url` say where the link sits, and the other columns are the link's and the linking page's properties from the vendor. Links that look spammy (spam scores, link farms, IP domains), paid (sponsored, guest or sponsored posts, sitewide links) or too weak to help (low domain rank, dead or non-content links) are dropped when fetched and never stored. `dismissed` marks linking domains the user waved off. A backlink opportunity is a not dismissed backlink to another domain whose `backlinking_domain` has no row with `site_domain` equal to this website's domain. `site_backlink_prospects` holds sites the user added by hand, one per domain, with an optional `page_url` and `note`; they join the opportunities with an "added by you" flag until dismissed or until the site links this website. list_backlink_opportunities returns that list as the desk shows it; for anything else, answer with SQL over `site_backlinks` and `site_backlink_prospects`.
 
-fetch_backlinks fetches the backlinks of the competitor domains the user names, and this website's the first time; it spends vendor credit per domain, so fetch only the ones the user asks for. dismiss_backlink_opportunities hides linking domains the user does not want to pursue, and remove_backlink_domain deletes every stored backlink from or to one domain when the user wants it gone. Before recommending an opportunity, judge whether a real editor could plausibly link this website for the same reason they link the competitor: read the linking page, say why it links the competitor and which page on this website would deserve the same link. Meelu does not find people to contact or write outreach; it says who links, why, and what to offer.
+fetch_backlinks fetches the backlinks of the domains the user names, competitors or not, and this website's the first time; it spends vendor credit per domain, so fetch only the ones the user asks for. dismiss_backlink_opportunities hides linking domains the user does not want to pursue, and remove_backlink_domain deletes every stored backlink from or to one domain when the user wants it gone. Before recommending an opportunity, judge whether a real editor could plausibly link this website for the same reason they link the competitor: read the linking page, say why it links the competitor and which page on this website would deserve the same link. Meelu does not find people to contact or write outreach; it says who links, why, and what to offer.
+""",
+    "social": """\
+## Social desk
+
+- `social_twitter_posts` and `social_linkedin_posts`: one row per post the user
+  published on X or LinkedIn through Meelu, and only those. `posted_at` is
+  when it went out, `text` what it said, `links` the URLs in the text, `url`
+  the post itself, `account_label` the account. Engagement counts are the
+  latest as of `metrics_refreshed_at`: on X `impressions`, `likes`,
+  `comments` (replies), `reposts`, `quotes` and `bookmarks`; on LinkedIn only
+  `likes`, which counts every reaction, because LinkedIn shares nothing else
+  about a member's posts. `metrics_error` says why the last refresh failed.
+  Null counts are unknown, not zero.
+- Visits come from Google Analytics: `site_traffic_channels_daily` per (day,
+  channel, source, medium) and `site_traffic_landing_daily` per (day, landing
+  page, channel). X visits arrive with source `t.co`, `x.com` or
+  `twitter.com`; LinkedIn visits with `linkedin.com`, `lnkd.in` or
+  `com.linkedin.android`; match sources with ILIKE. Social visits sit in the
+  channel `Organic Social`. Check `site_traffic_syncs` and max(day) for
+  coverage before claiming anything about recent days.
+
+To judge whether a post brought visitors, compare that platform's sessions
+on the post day and the two days after it with the same span before it, and
+the landing pages its `links` point to over the same days. Posts closer
+together than that window share their effect; say so instead of splitting
+it. To rank what works across many posts, put one row per post (platform,
+posted_at, weekday, length, has link, engagement counts, the visits lift) in
+a workspace table and compare groups there.
 """,
     "technical-seo": """\
 ## Technical SEO issues
