@@ -67,11 +67,6 @@ const nextConfig: NextConfig = {
           destination: "/docs/robots.txt",
         },
         {
-          source: "/sitemap.xml",
-          has: onDocsHost,
-          destination: "/docs/sitemap.xml",
-        },
-        {
           source:
             "/:path((?!_next/|api/|docs/|icon|apple-icon|favicon|manifest|opengraph-image)[^.]*)",
           has: onDocsHost,
@@ -81,6 +76,15 @@ const nextConfig: NextConfig = {
       afterFiles: [],
       fallback: [],
     };
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        has: onDocsHost,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+    ];
   },
   async redirects() {
     return [
