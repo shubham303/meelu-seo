@@ -7,8 +7,10 @@ from src.agent_schedule.admin.repository import admin_repository
 from src.agent_schedule.admin.schemas import (
     AddCreditsRequest,
     AdminRun,
+    AdminRunEventsPage,
     AdminRunFilters,
     AdminRunPage,
+    AdminRunScope,
     AdminSite,
     AdminSitePage,
     AdminUser,
@@ -21,10 +23,12 @@ from src.agent_schedule.admin.schemas import (
     VendorSpend,
 )
 from src.agent_schedule.checks import CHECKS
-from src.agent_schedule.repository import agent_definitions, site_desks
-from src.agent_schedule.schemas import DefinitionChanges, OffsetPagination
+from src.agent_schedule.constants import ACTIVE_STATUSES
+from src.agent_schedule.repository import agent_definitions, site_agent_run_events, site_desks
+from src.agent_schedule.schemas import DefinitionChanges, OffsetPagination, RunSummary
 from src.agent_schedule.service import agent_schedule_service
 from src.profile.repository import users
+from src.providers.errors import NoCreditsError
 from src.settings import settings
 from src.subscription.service import subscription_service
 
@@ -98,13 +102,54 @@ class AdminService:
         return next(a for a in await self.agents(db) if a.key == key)
 
     async def runs(self, db: AsyncSession, filters: AdminRunFilters) -> AdminRunPage:
-        found, total = await admin_repository.runs(
-            db, filters.status, filters.limit, filters.offset
-        )
+        found, total = await admin_repository.runs(db, filters)
         return AdminRunPage(
             data=[AdminRun.model_validate(r) for r in found],
             pagination=page(total, filters.limit, filters.offset, len(found)),
         )
+
+    async def summarize_runs(self, db: AsyncSession, scope: AdminRunScope) -> RunSummary:
+        counts = await admin_repository.run_status_counts(db, scope)
+        return RunSummary(
+            total=sum(counts.values()),
+            done=counts.get("done", 0),
+            skipped=counts.get("skipped", 0),
+            failed=counts.get("failed", 0),
+            active=sum(counts.get(s, 0) for s in ACTIVE_STATUSES),
+        )
+
+    async def run(self, db: AsyncSession, run_id: str) -> AdminRun:
+        found = await admin_repository.run(db, run_id)
+        if found is None:
+            raise HTTPException(404, f"No agent run {run_id}.")
+        return AdminRun.model_validate(found)
+
+    async def run_events(
+        self, db: AsyncSession, run_id: str, after_seq: int, limit: int
+    ) -> AdminRunEventsPage:
+        run = await self.run(db, run_id)
+        events = await site_agent_run_events.after(db, run_id, after_seq, limit + 1)
+        return AdminRunEventsPage(run=run, events=events[:limit], has_more=len(events) > limit)
+
+    async def queue_run(self, db: AsyncSession, site_id: str, agent_key: str) -> AdminRun:
+        owner = await admin_repository.site_owner(db, site_id)
+        if owner is None:
+            raise HTTPException(404, f"No website {site_id}.")
+        try:
+            queued = await agent_schedule_service.queue_run(db, owner, site_id, agent_key)
+        except NoCreditsError as e:
+            raise HTTPException(
+                409,
+                "The site owner has no credits left, so Meelu cannot run this agent on their site.",
+            ) from e
+        except HTTPException as e:
+            if e.status_code != 402:
+                raise
+            raise HTTPException(
+                409,
+                "This agent is not part of the site owner's plan, so Meelu cannot run it on their site.",
+            ) from e
+        return await self.run(db, queued.id)
 
     async def users(self, db: AsyncSession, limit: int, offset: int) -> AdminUserPage:
         since = datetime.now(UTC) - timedelta(days=STATS_DAYS)
@@ -127,9 +172,11 @@ class AdminService:
         plans = await subscription_service.account_plans(db, [user_id])
         return AdminUser.model_validate({**found, **plans[user_id]})
 
-    async def sites(self, db: AsyncSession, limit: int, offset: int) -> AdminSitePage:
+    async def sites(
+        self, db: AsyncSession, q: str | None, limit: int, offset: int
+    ) -> AdminSitePage:
         since = datetime.now(UTC) - timedelta(days=STATS_DAYS)
-        found, total = await admin_repository.sites(db, since, limit, offset)
+        found, total = await admin_repository.sites(db, since, q, limit, offset)
         return AdminSitePage(
             data=[AdminSite.model_validate(r) for r in found],
             pagination=page(total, limit, offset, len(found)),

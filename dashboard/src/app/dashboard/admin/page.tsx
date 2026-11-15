@@ -1,41 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { DESK_LABEL, type DeskId } from "@/components/desks";
-import { NEED_LABEL, type AgentNeed, type AgentRunStatus } from "@/components/agents";
+import { NEED_LABEL, type AgentNeed } from "@/components/agents";
 import { Button, Select, Spinner, Switch, Textarea } from "@/components/ui";
-import { DESK_ORDER, everyText, skipText } from "@/features/desks/desk-info";
+import { DESK_ORDER, everyText } from "@/features/desks/desk-info";
 import { api, useApi } from "@/lib/use-api";
-import type { SiteProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import {
   AdminPage,
-  Pager,
   Pill,
-  RunChip,
+  RunNowForm,
   Stat,
   StatRow,
   TD,
   TH,
-  duration,
   percent,
   useOffsetPage,
-  when,
   type AdminAgent,
   type AdminRun,
 } from "./admin-shared";
 
 const EVERY_CHOICES = [1, 2, 3, 7, 14, 30, 90];
-const RUN_FILTERS: { key: AgentRunStatus | "all"; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "running", label: "Running" },
-  { key: "queued", label: "Queued" },
-  { key: "failed", label: "Failed" },
-  { key: "skipped", label: "Skipped" },
-  { key: "done", label: "Done" },
-];
-const RUN_PAGE = 50;
-const POLL_MS = 10000;
 
 const DESK_CHIP: Record<string, string> = {
   seo: "bg-accent-soft text-accent-hi",
@@ -63,25 +49,10 @@ function rateLabel(a: AdminAgent): string {
   return a.desk === "analytics" ? "Marked useful" : "Approved";
 }
 
-async function queueOnSite(siteId: string, agentKey: string): Promise<void> {
-  const res = await fetch("/api/v1/site/agent-runs", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-meelu-site": siteId },
-    body: JSON.stringify({ agentKey }),
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => null);
-    throw new Error(body?.error?.message ?? `Could not queue the run (${res.status})`);
-  }
-}
-
 function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminAgent) => void }) {
   const [prompt, setPrompt] = useState(agent.prompt);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const { data: sites } = useApi<SiteProfile[]>("/api/v1/sites?page_size=100");
-  const [siteId, setSiteId] = useState("");
-  const [queueing, setQueueing] = useState(false);
   const words = prompt.trim() ? prompt.trim().split(/\s+/).length : 0;
   const changed = prompt !== agent.prompt;
 
@@ -98,8 +69,6 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
       setSaving(false);
     }
   }
-
-  const chosenSite = siteId || sites?.[0]?.id || "";
 
   return (
     <aside className="sticky top-4 flex min-w-0 flex-[2_1_420px] flex-col gap-4 rounded-2xl border border-edge bg-panel p-5">
@@ -212,38 +181,10 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
         )}
       </div>
 
-      {sites && sites.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] text-sub">Run now on</span>
-          <span className="min-w-0 flex-1">
-            <Select aria-label="Site to run on" value={chosenSite} onChange={(e) => setSiteId(e.target.value)}>
-              {sites.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.domain}
-                </option>
-              ))}
-            </Select>
-          </span>
-          <Button
-            variant="outline"
-            disabled={queueing || !chosenSite}
-            onClick={async () => {
-              setQueueing(true);
-              setMessage(null);
-              try {
-                await queueOnSite(chosenSite, agent.key);
-                setMessage({ ok: true, text: "Queued. You will see it under Runs." });
-              } catch (e) {
-                setMessage({ ok: false, text: e instanceof Error ? e.message : "Could not queue the run." });
-              } finally {
-                setQueueing(false);
-              }
-            }}
-          >
-            Run now
-          </Button>
-        </div>
-      )}
+      <div className="flex flex-col gap-1.5 border-t border-edge pt-3.5">
+        <div className="text-xs font-bold uppercase tracking-wide text-faint">Run it now on any site</div>
+        <RunNowForm agents={[{ key: agent.key, name: agent.name }]} />
+      </div>
     </aside>
   );
 }
@@ -335,92 +276,11 @@ function AgentsTab({
   );
 }
 
-function runResult(r: AdminRun): string {
-  if (r.status === "skipped") return skipText(r.skipReason);
-  if (r.status === "failed") return r.error ?? "Did not finish";
-  if (r.status === "queued") return "Waiting for a slot";
-  if (r.status === "running") return "Working…";
-  return r.summary ?? "Finished";
-}
-
-function RunsTab() {
-  const [status, setStatus] = useState<AgentRunStatus | "all">("all");
-  const [offset, setOffset] = useState(0);
-  const params = new URLSearchParams({ limit: String(RUN_PAGE), offset: String(offset) });
-  if (status !== "all") params.set("status", status);
-  const runs = useOffsetPage<AdminRun>(`/api/v1/admin/runs?${params}`);
-  const refresh = runs.refresh;
-
-  useEffect(() => {
-    const timer = setInterval(() => void refresh(), POLL_MS);
-    return () => clearInterval(timer);
-  }, [refresh]);
-
-  return (
-    <section className="rounded-2xl border border-edge bg-panel px-1.5 pb-0.5 pt-1.5">
-      <div className="flex flex-wrap gap-2 p-2.5">
-        {RUN_FILTERS.map((f) => (
-          <Pill
-            key={f.key}
-            active={status === f.key}
-            onClick={() => {
-              setStatus(f.key);
-              setOffset(0);
-            }}
-          >
-            {f.label}
-          </Pill>
-        ))}
-      </div>
-      {runs.error && <p className="px-3 pb-2 text-sm text-bad">{runs.error}</p>}
-      {!runs.page ? (
-        <Spinner className="py-10" />
-      ) : runs.page.data.length === 0 ? (
-        <p className="px-3 py-8 text-center text-sm text-sub">No runs here.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="border-b border-edge">
-                <th className={TH}>Status</th>
-                <th className={TH}>Agent</th>
-                <th className={TH}>Site</th>
-                <th className={TH}>When</th>
-                <th className={cn(TH, "text-right")}>Duration</th>
-                <th className={TH}>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {runs.page.data.map((r) => (
-                <tr key={r.id} className="border-b border-panel2">
-                  <td className={TD}>
-                    <RunChip status={r.status} />
-                  </td>
-                  <td className={cn(TD, "font-semibold text-ink")}>
-                    {r.agentName ?? r.agentKey}
-                    <span className="ml-1 text-xs font-normal text-faint">v{r.definitionVersion}</span>
-                  </td>
-                  <td className={TD}>{r.domain}</td>
-                  <td className={cn(TD, "whitespace-nowrap text-sub")}>{when(r.startedAt ?? r.createdAt)}</td>
-                  <td className={cn(TD, "text-right tabular-nums")}>{duration(r.startedAt, r.finishedAt)}</td>
-                  <td className={cn(TD, "text-[#334155]")}>{runResult(r)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Pager pagination={runs.page?.pagination} onOffset={setOffset} />
-    </section>
-  );
-}
-
 export default function AdminAgentsPage() {
   const agents = useApi<AdminAgent[]>("/api/v1/admin/agents");
   const running = useOffsetPage<AdminRun>("/api/v1/admin/runs?status=running&limit=1");
   const queued = useOffsetPage<AdminRun>("/api/v1/admin/runs?status=queued&limit=1");
   const [edits, setEdits] = useState<Record<string, AdminAgent>>({});
-  const [tab, setTab] = useState<"agents" | "runs">("agents");
 
   const list = useMemo(
     () => (agents.data ?? []).map((a) => edits[a.key] ?? a),
@@ -464,39 +324,12 @@ export default function AdminAgentsPage() {
         <Stat label="Failed runs, 7 days" value={totals.failed} tone={totals.failed ? "bad" : undefined} />
       </StatRow>
 
-      <div className="flex flex-wrap gap-1 border-b border-edge" role="tablist">
-        {(
-          [
-            ["agents", `Agents · ${list.length}`],
-            ["runs", "Runs"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={cn(
-              "-mb-px min-h-11 cursor-pointer border-b-2 px-3.5 text-sm font-semibold",
-              tab === key ? "border-accent text-accent-hi" : "border-transparent text-faint hover:text-ink",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "agents" ? (
-        agents.error ? (
-          <p className="text-sm text-bad">{agents.error}</p>
-        ) : !agents.data ? (
-          <Spinner />
-        ) : (
-          <AgentsTab agents={list} onChange={(a) => setEdits((prev) => ({ ...prev, [a.key]: a }))} />
-        )
+      {agents.error ? (
+        <p className="text-sm text-bad">{agents.error}</p>
+      ) : !agents.data ? (
+        <Spinner />
       ) : (
-        <RunsTab />
+        <AgentsTab agents={list} onChange={(a) => setEdits((prev) => ({ ...prev, [a.key]: a }))} />
       )}
     </AdminPage>
   );

@@ -22,6 +22,18 @@ const POLL_MS = 1500;
 const RETRY_MS = 5000;
 const PAGE = 500;
 
+export interface RunViewSource {
+  eventsPath: (runId: string) => string;
+  agentOf?: (agentKey: string) => { name: string; desk: DeskId | null } | undefined;
+  context?: string;
+  canAsk: boolean;
+}
+
+export const SITE_RUN_SOURCE: RunViewSource = {
+  eventsPath: (runId) => `/api/v1/site/agent-runs/${encodeURIComponent(runId)}/events`,
+  canAsk: true,
+};
+
 export interface RunAskInit {
   agentName: string;
   desk: DeskId | null;
@@ -29,7 +41,7 @@ export interface RunAskInit {
   finishedAt: string | null;
 }
 
-function useRunFeed(runId: string) {
+function useRunFeed(eventsPath: string) {
   const [run, setRun] = useState<AgentRun | null>(null);
   const [events, setEvents] = useState<AgentRunEvent[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -41,9 +53,7 @@ function useRunFeed(runId: string) {
 
     const tick = async () => {
       try {
-        const page = await api<AgentRunEventsPage>(
-          `/api/v1/site/agent-runs/${encodeURIComponent(runId)}/events?after=${after}&limit=${PAGE}`,
-        );
+        const page = await api<AgentRunEventsPage>(`${eventsPath}?after=${after}&limit=${PAGE}`);
         if (cancelled) return;
         const fresh = page.events.filter((e) => e.seq > after);
         if (fresh.length > 0) {
@@ -65,7 +75,7 @@ function useRunFeed(runId: string) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [runId]);
+  }, [eventsPath]);
 
   return { run, events, error };
 }
@@ -193,6 +203,7 @@ export function AgentRunView({
   onMaximizedChange,
   onOpenChange,
   onAsk,
+  source = SITE_RUN_SOURCE,
 }: {
   runId: string;
   open: boolean;
@@ -201,11 +212,12 @@ export function AgentRunView({
   maximized: boolean;
   onMaximizedChange: (maximized: boolean) => void;
   onOpenChange: (open: boolean) => void;
-  onAsk: (init: RunAskInit) => void;
+  onAsk?: (init: RunAskInit) => void;
+  source?: RunViewSource;
 }) {
-  const { run, events, error } = useRunFeed(runId);
+  const { run, events, error } = useRunFeed(source.eventsPath(runId));
   const { agents } = useSiteDesks();
-  const agent = run ? agents.get(run.agentKey) : undefined;
+  const agent = run ? (source.agentOf?.(run.agentKey) ?? agents.get(run.agentKey)) : undefined;
   const name = agent?.name ?? (run ? run.agentKey.replace(/[-_]+/g, " ") : "Agent run");
   const desk = agent?.desk ?? null;
   const live = run?.status === "running";
@@ -243,7 +255,7 @@ export function AgentRunView({
         <Check size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
         <span>{run.summary || "The agent finished without a summary."}</span>
       </p>
-      {desk && run.summary && (
+      {source.canAsk && onAsk && desk && run.summary && (
         <Button
           size="sm"
           variant="outline"
@@ -275,7 +287,7 @@ export function AgentRunView({
       onOpenChange={onOpenChange}
       icon={<Bot size={16} className="shrink-0 text-accent" aria-hidden />}
       title={name}
-      subtitle={`${desk ? `${DESK_LABEL[desk]} desk · ` : ""}${statusLine(run)}`}
+      subtitle={`${source.context ? `${source.context} · ` : ""}${desk ? `${DESK_LABEL[desk]} desk · ` : ""}${statusLine(run)}`}
       closeLabel="Close agent run"
     >
       <AgentChat

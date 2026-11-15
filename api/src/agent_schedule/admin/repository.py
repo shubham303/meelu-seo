@@ -4,9 +4,55 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.admin.schemas import AdminRunFilters, AdminRunScope
+
 
 async def _rows(db: AsyncSession, sql: str, **params: Any) -> list[dict[str, Any]]:
     return [dict(r) for r in (await db.execute(text(sql), params)).mappings()]
+
+
+RUN_FROM = """
+    from site_agent_runs r
+    join site s on s.id = r.site_id
+    join "user" u on u.id = r.user_id
+    left join agent_definitions d on d.key = r.agent_key
+"""
+
+RUN_ROWS = f"""
+    select r.*, u.email, s.domain, d.name as agent_name, d.desk
+    {RUN_FROM}
+"""
+
+
+def _run_where(scope: AdminRunScope) -> tuple[list[str], dict[str, Any]]:
+    where: list[str] = []
+    params: dict[str, Any] = {}
+    if scope.q and scope.q.strip():
+        where.append("(u.email ilike :q or s.domain ilike :q)")
+        params["q"] = f"%{scope.q.strip()}%"
+    if scope.user_id:
+        where.append("r.user_id = :user_id")
+        params["user_id"] = scope.user_id
+    if scope.site_id:
+        where.append("r.site_id = :site_id")
+        params["site_id"] = scope.site_id
+    if scope.agent:
+        where.append("r.agent_key = any(:agent)")
+        params["agent"] = list(scope.agent)
+    if scope.desk:
+        where.append("d.desk = any(:desk)")
+        params["desk"] = list(scope.desk)
+    if scope.created_after is not None:
+        where.append("r.created_at >= :created_after")
+        params["created_after"] = scope.created_after
+    if scope.created_before is not None:
+        where.append("r.created_at < :created_before")
+        params["created_before"] = scope.created_before
+    return where, params
+
+
+def _joined(where: list[str]) -> str:
+    return f"where {' and '.join(where)}" if where else ""
 
 
 USER_ROWS = """
@@ -80,27 +126,39 @@ class AdminRepository:
         return {r["agent_key"]: r["yes"] / r["decided"] for r in found if r["decided"]}
 
     async def runs(
-        self, db: AsyncSession, status: str | None, limit: int, offset: int
+        self, db: AsyncSession, filters: AdminRunFilters
     ) -> tuple[list[dict[str, Any]], int]:
-        where = "where r.status = :status" if status else ""
-        total = (
-            await _rows(db, f"select count(*) as n from site_agent_runs r {where}", status=status)
-        )[0]["n"]
+        where, params = _run_where(filters)
+        if filters.status:
+            where.append("r.status = any(:status)")
+            params["status"] = list(filters.status)
+        clause = _joined(where)
+        total = (await _rows(db, f"select count(*) as n {RUN_FROM} {clause}", **params))[0]["n"]
         found = await _rows(
             db,
-            f"""
-            select r.*, s.domain, d.name as agent_name
-            from site_agent_runs r
-            join site s on s.id = r.site_id
-            left join agent_definitions d on d.key = r.agent_key
-            {where}
-            order by r.seq desc limit :limit offset :offset
-            """,
-            status=status,
-            limit=limit,
-            offset=offset,
+            f"{RUN_ROWS} {clause} order by r.seq desc limit :limit offset :offset",
+            **params,
+            limit=filters.limit,
+            offset=filters.offset,
         )
         return found, int(total)
+
+    async def run_status_counts(self, db: AsyncSession, scope: AdminRunScope) -> dict[str, int]:
+        where, params = _run_where(scope)
+        found = await _rows(
+            db,
+            f"select r.status, count(*) as n {RUN_FROM} {_joined(where)} group by r.status",
+            **params,
+        )
+        return {r["status"]: int(r["n"]) for r in found}
+
+    async def run(self, db: AsyncSession, run_id: str) -> dict[str, Any] | None:
+        found = await _rows(db, f"{RUN_ROWS} where r.id = :run_id", run_id=run_id)
+        return found[0] if found else None
+
+    async def site_owner(self, db: AsyncSession, site_id: str) -> str | None:
+        found = await _rows(db, "select user_id from site where id = :site_id", site_id=site_id)
+        return found[0]["user_id"] if found else None
 
     async def users(
         self, db: AsyncSession, since: datetime, limit: int, offset: int
@@ -121,25 +179,35 @@ class AdminRepository:
         )[0]
 
     async def sites(
-        self, db: AsyncSession, since: datetime, limit: int, offset: int
+        self, db: AsyncSession, since: datetime, q: str | None, limit: int, offset: int
     ) -> tuple[list[dict[str, Any]], int]:
-        total = (await _rows(db, "select count(*) as n from site"))[0]["n"]
+        search = q.strip() if q else ""
+        where = "where s.domain ilike :q or u.email ilike :q" if search else ""
+        total = (
+            await _rows(
+                db,
+                f'select count(*) as n from site s join "user" u on u.id = s.user_id {where}',
+                q=f"%{search}%",
+            )
+        )[0]["n"]
         found = await _rows(
             db,
-            """
+            f"""
             select s.id, s.domain, s.name, u.email as owner_email, s.created_at,
                    s.last_crawled_at,
                    coalesce((select array_agg(d.desk order by d.desk) from site_desks d
-                     where d.site_id = s.id and d.enabled), '{}') as desks,
+                     where d.site_id = s.id and d.enabled), '{{}}') as desks,
                    (select count(*) from site_agent_runs r
                      where r.site_id = s.id and r.created_at > :since) as recent_runs,
                    (select max(coalesce(r.finished_at, r.created_at)) from site_agent_runs r
                      where r.site_id = s.id) as last_run_at
             from site s join "user" u on u.id = s.user_id
+            {where}
             order by s.created_at desc
             limit :limit offset :offset
             """,
             since=since,
+            q=f"%{search}%",
             limit=limit,
             offset=offset,
         )

@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { AgentRunStatus } from "@/components/agents";
+import type { AgentRun, AgentRunStatus } from "@/components/agents";
 import { Page } from "@/components/page";
-import { usePagedApi } from "@/lib/use-api";
+import { Button, Input, Select } from "@/components/ui";
+import { api, usePagedApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 
 interface OffsetPagination {
@@ -44,24 +45,27 @@ export interface AdminAgent {
   updatedAt: string;
 }
 
-export interface AdminRun {
-  id: string;
+export interface AdminRun extends AgentRun {
   siteId: string;
-  agentKey: string;
-  agentName?: string | null;
+  userId: string;
+  email: string;
   domain: string;
+  agentName?: string | null;
+  desk?: string | null;
   definitionVersion: number;
-  status: AgentRunStatus;
-  skipReason?: string | null;
-  summary?: string | null;
-  startedAt?: string | null;
-  finishedAt?: string | null;
-  error?: string | null;
-  createdAt: string;
+  tokensIn: number;
+  tokensOut: number;
+}
+
+interface AdminSiteChoice {
+  id: string;
+  domain: string;
+  ownerEmail: string;
 }
 
 const NAV = [
   { href: "/dashboard/admin", label: "Agents", exact: true },
+  { href: "/dashboard/admin/runs", label: "Agent runs" },
   { href: "/dashboard/admin/users", label: "Users" },
   { href: "/dashboard/admin/sites", label: "Sites" },
   { href: "/dashboard/admin/spend", label: "Spend" },
@@ -234,4 +238,94 @@ export const TD = "px-3 py-2.5 align-top text-sm";
 export function useOffsetPage<T>(path: string | null) {
   const result = usePagedApi<T>(path);
   return { ...result, page: result.data as unknown as OffsetPage<T> | null };
+}
+
+const SITE_SEARCH_MS = 300;
+const SITE_CHOICES = 20;
+
+export function RunNowForm({
+  agents,
+  onQueued,
+}: {
+  agents: { key: string; name: string }[];
+  onQueued?: (run: AdminRun) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [siteId, setSiteId] = useState("");
+  const [agentKey, setAgentKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(search.trim()), SITE_SEARCH_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const params = new URLSearchParams({ limit: String(SITE_CHOICES) });
+  if (query) params.set("q", query);
+  const sites = useOffsetPage<AdminSiteChoice>(`/api/v1/admin/sites?${params}`);
+  const choices = sites.page?.data ?? [];
+  const chosenSite = choices.some((s) => s.id === siteId) ? siteId : (choices[0]?.id ?? "");
+  const chosenAgent = agentKey || agents[0]?.key || "";
+
+  const queue = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const run = await api<AdminRun>(`/api/v1/admin/sites/${encodeURIComponent(chosenSite)}/agent-runs`, {
+        method: "POST",
+        body: { agentKey: chosenAgent },
+      });
+      setMessage({ ok: true, text: `The run is queued on ${run.domain}, and it will show up in Agent runs.` });
+      onQueued?.(run);
+    } catch (e) {
+      setMessage({ ok: false, text: e instanceof Error ? e.message : "Meelu could not queue the run." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="min-w-[180px] flex-1">
+          <Input
+            aria-label="Search sites"
+            placeholder="Search sites by domain or owner email"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </span>
+        <span className="min-w-[180px] flex-1">
+          <Select
+            aria-label="Site to run on"
+            value={chosenSite}
+            onChange={(e) => setSiteId(e.target.value)}
+            disabled={choices.length === 0}
+          >
+            {choices.length === 0 && <option value="">No site matches this search</option>}
+            {choices.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.domain} · {s.ownerEmail}
+              </option>
+            ))}
+          </Select>
+        </span>
+        {agents.length > 1 && (
+          <span className="min-w-[160px] flex-1">
+            <Select aria-label="Agent to run" value={chosenAgent} onChange={(e) => setAgentKey(e.target.value)}>
+              {agents.map((a) => (
+                <option key={a.key} value={a.key}>
+                  {a.name}
+                </option>
+              ))}
+            </Select>
+          </span>
+        )}
+        <Button variant="outline" disabled={busy || !chosenSite || !chosenAgent} onClick={() => void queue()}>
+          {busy ? "Queueing…" : "Run now"}
+        </Button>
+      </div>
+      {message && <p className={cn("text-sm", message.ok ? "text-good" : "text-bad")}>{message.text}</p>}
+    </div>
+  );
 }

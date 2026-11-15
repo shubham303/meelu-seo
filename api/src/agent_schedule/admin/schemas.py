@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from pydantic import Field
 
-from src.agent_schedule.constants import RUN_LIMIT_MAX, RunStatus
-from src.agent_schedule.schemas import DefinitionRecord, OffsetPagination, RunRecord
+from src.agent_schedule.constants import RUN_LIMIT_MAX, DeskName, RunStatus
+from src.agent_schedule.schemas import DefinitionRecord, OffsetPagination, RunEvent, RunRecord
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 from src.subscription.schemas import AccountPlan, CreditsView
 
@@ -28,15 +30,34 @@ class AgentPatchRequest(RequestModel):
     check: str | None = Field(default=None, min_length=1, max_length=100)
 
 
-class AdminRunFilters(RequestModel):
-    status: RunStatus | None = None
+class AdminRunScope(RequestModel):
+    q: str | None = Field(default=None, max_length=200)
+    user_id: str | None = None
+    site_id: str | None = None
+    desk: list[DeskName] | None = None
+    agent: list[str] | None = None
+    created_after: datetime | None = None
+    created_before: datetime | None = None
+
+
+class AdminRunFilters(AdminRunScope):
+    status: list[RunStatus] | None = None
     limit: int = Field(default=50, ge=1, le=RUN_LIMIT_MAX)
     offset: int = Field(default=0, ge=0)
 
 
 class AdminRun(RunRecord):
+    user_id: str
+    email: str
     domain: str
     agent_name: str | None
+    desk: str | None
+
+
+class AdminRunEventsPage(EntityModel):
+    run: AdminRun
+    events: list[RunEvent]
+    has_more: bool
 
 
 class AdminRunPage(EntityModel):
