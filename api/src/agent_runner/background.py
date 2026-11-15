@@ -3,6 +3,7 @@ import contextlib
 import re
 from typing import Any
 
+from src.agent_runner.api_client import ApiError
 from src.agent_runner.hub import hub
 from src.agent_runner.schemas import TurnRequest
 from src.agent_runner.session import LiveSession, Turn, TurnError, new_turn_id
@@ -17,6 +18,7 @@ from src.settings import settings
 log = get_logger()
 
 SCHEDULE_LOCK = "agent_schedule"
+API_DOWN = 502
 HEARTBEAT_SECONDS = 60.0
 RUN_SECONDS = 20 * 60
 SUMMARY_PREFIX = "Summary:"
@@ -119,6 +121,15 @@ async def execute(run: RunOwned) -> RunChanges:
         async with unit_of_work() as db:
             plan = await agent_schedule_service.prepare(db, run)
         changes = plan.finished or await run_session(plan)
+    except ApiError as exc:
+        if exc.status >= API_DOWN:
+            log.warning("agent_schedule.api_down", run_id=run.id, agent=run.agent_key)
+            changes = RunChanges(status="queued")
+        else:
+            log.error(
+                "agent_schedule.run_failed", run_id=run.id, agent=run.agent_key, error=str(exc)
+            )
+            changes = ended("failed", error=str(exc) or "The run failed.")
     except Exception as exc:
         log.error("agent_schedule.run_failed", run_id=run.id, agent=run.agent_key, error=str(exc))
         changes = ended("failed", error=str(exc) or "The run failed.")
@@ -143,8 +154,10 @@ async def work_queue() -> int:
             run = await agent_schedule_service.claim(db)
         if run is None:
             return handled
-        await execute(run)
+        changes = await execute(run)
         handled += 1
+        if changes.status == "queued":
+            return handled
 
 
 async def tick() -> int:

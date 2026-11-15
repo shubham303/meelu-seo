@@ -295,3 +295,19 @@ async def test_every_check_runs_against_real_tables(client, email):
     assert results[("patterns", True)].reason == "not_enough_history"
     assert not results[("review_replies", True)].work
     assert results[("competitor_gaps", True)].reason == "needs_competitors"
+
+
+async def test_a_run_goes_back_to_the_queue_when_the_api_is_down(client, email, monkeypatch):
+    from src.agent_runner.api_client import ApiError
+
+    site = await new_site(client, email)
+
+    async def api_down(db, run):
+        raise ApiError(502, "The Meelu api is unreachable")
+
+    monkeypatch.setattr(background.agent_schedule_service, "prepare", api_down)
+    changes = await run_now(client, site, "striking-distance")
+    assert changes.status == "queued"
+    async with unit_of_work() as db:
+        runs, _ = await site_agent_runs.page(db, site["id"], "queued", 10, 0)
+    assert [r.agent_key for r in runs] == ["striking-distance"]
