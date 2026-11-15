@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useApi } from "@/lib/use-api";
 import type { SiteIssueSeverity } from "@/lib/types";
 
@@ -44,6 +44,12 @@ export function healthScore(summary: AuditSummary, livePages: number): number {
 export function useSiteHealth() {
   const summary = useApi<AuditSummary>("/api/v1/site/technical-seo/summary");
   const stats = useApi<PageStats>("/api/v1/site/pages/stats");
+  const refreshSummary = summary.refresh;
+  const refreshStats = stats.refresh;
+  const refresh = useCallback(
+    () => Promise.all([refreshSummary(), refreshStats()]).then(() => undefined),
+    [refreshSummary, refreshStats],
+  );
   return useMemo(() => {
     const live = stats.data ? stats.data.pages - stats.data.gone : 0;
     const s = summary.data;
@@ -60,6 +66,9 @@ export function useSiteHealth() {
       livePages: live,
       lastCrawledAt: stats.data?.lastCrawledAt ?? null,
       checkedAt: s ? (s.run.finishedAt ?? s.run.createdAt) : null,
+      runId: s?.run.id ?? null,
+      error: summary.error && !/not been audited/.test(summary.error) ? summary.error : null,
+      refresh,
     };
-  }, [summary.data, summary.loading, stats.data, stats.loading]);
+  }, [summary.data, summary.loading, summary.error, stats.data, stats.loading, refresh]);
 }
