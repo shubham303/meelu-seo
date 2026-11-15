@@ -10,7 +10,6 @@ from src.site_pages.schemas.llm_extraction import (
 
 MAX_BODY_CHARS = 8000
 MIN_CONFIDENCE = 0.7
-REVIEWED_CONFIDENCE = 1.0
 
 
 QUESTIONS: dict[str, Question] = {
@@ -57,20 +56,4 @@ def read_answers(answers: dict[str, Any]) -> dict[str, Any]:
         "broad_page_type": broad_page_type,
         "broad_page_type_confidence": broad_confidence,
         "use_large_llm_review": page_type is None or broad_page_type is None,
-    }
-
-
-def invalid_review_answers(answers: dict[str, str]) -> list[str]:
-    return [
-        key for key, question in QUESTIONS.items() if answers.get(key) not in question["criteria"]
-    ]
-
-
-def read_review_answers(answers: dict[str, str]) -> dict[str, Any]:
-    return {
-        "page_type": answers["page_type"],
-        "confidence": REVIEWED_CONFIDENCE,
-        "broad_page_type": answers["broad_page_type"],
-        "broad_page_type_confidence": REVIEWED_CONFIDENCE,
-        "use_large_llm_review": False,
     }

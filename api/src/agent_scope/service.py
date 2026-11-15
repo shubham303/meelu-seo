@@ -16,7 +16,7 @@ from src.connected_apps.catalog import DESKS as ACCOUNT_DESKS
 from src.core.orm import Base
 from src.notes.models.notes import Note
 from src.sites.repository import sites
-from src.subscription.access import account_plan
+from src.subscription.access import account_plan, ai_refusal
 from src.subscription.plans import ALL_DESKS
 
 ACCOUNTS_PROMPT = """
@@ -44,9 +44,13 @@ class AgentScopeService:
         desks: str,
     ) -> AgentScopeResponse:
         scope = self.resolve_scope(action)
-        allowed = (await account_plan(db, user_id)).desks
+        current = await account_plan(db, user_id)
+        allowed = current.desks
         if scope.desk not in allowed:
             raise HTTPException(402, self.not_in_plan(scope.desk))
+        refused = ai_refusal(current, scope.desk)
+        if refused:
+            raise HTTPException(402, refused)
         if not site_id and not scope.is_global:
             raise HTTPException(400, "This action needs a website — send x-meelu-site.")
         site_ref = None

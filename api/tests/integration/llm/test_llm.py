@@ -251,15 +251,7 @@ async def latest_call(client):
     return (await client.get("/api/v1/llm/calls")).json()["data"][0]
 
 
-PRICEY = LlmModelResponse(
-    id="x/pricey",
-    name="Pricey",
-    provider="x",
-    tier="other",
-    input_usd_per_million=1.0,
-    output_usd_per_million=600.0,
-    context_length=0,
-)
+PRICEY = LlmModelResponse(id="x/pricey", context_length=0)
 
 
 async def start_call(user_id, model=None):

@@ -8,6 +8,20 @@ from src.subscription.schemas import SubscriptionRecord
 
 GRANTING = ("active", "past_due")
 CANCELLED = "cancelled"
+WRITER_DESK = "content"
+AI_UPGRADE = (
+    "Chat, AI writing and SEO data are part of the paid plans. Upgrade to use them with Meelu."
+)
+WRITER_UPGRADE = (
+    "Writing with Meelu is part of the paid plans. "
+    "Upgrade to let Meelu write and edit pages for you."
+)
+
+
+def ai_refusal(current: Plan, desk: str | None = None) -> str | None:
+    if current.ai:
+        return None
+    return WRITER_UPGRADE if desk == WRITER_DESK else AI_UPGRADE
 
 
 def live(record: SubscriptionRecord | None, now: datetime | None = None) -> bool:
@@ -42,11 +56,3 @@ async def background_ai_users(db: AsyncSession) -> list[str]:
         for r in await account_subscriptions.with_paid_plan(db)
         if plan_of(r).background_ai
     ]
-
-
-async def account_desks(db: AsyncSession, user_id: str) -> list[str]:
-    return list((await account_plan(db, user_id)).desks)
-
-
-async def has_desk(db: AsyncSession, user_id: str, desk: str) -> bool:
-    return desk in (await account_plan(db, user_id)).desks

@@ -11,8 +11,6 @@ from tests.integration.site_structure.helpers import (
 )
 from tests.integration.technical_seo.conftest import seed_pages
 
-__all__ = ["seed_embedded_chunk"]
-
 ORIGIN = "https://pillars.example.com"
 
 

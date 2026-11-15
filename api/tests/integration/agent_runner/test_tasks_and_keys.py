@@ -160,9 +160,3 @@ async def test_runner_workspace_key_is_reused_and_reminted(client, email):
     async with unit_of_work() as db:
         assert await api_keys.find_owner(db, first) is None
         assert (await api_keys.find_owner(db, fresh)).user_id == user_id
-
-
-async def test_own_llm_key_routes_are_gone(client, email):
-    await signup(client, email)
-    for path in ("/api/v1/llm/own-keys", "/api/v1/llm/preference", "/api/v1/llm/models"):
-        assert (await client.get(path)).status_code == 404

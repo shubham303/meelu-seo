@@ -83,7 +83,7 @@ The agent runner is the `agent-runner` compose service — the api image started
 with `src.agent_runner.app`. It runs every agent task the dashboard launches
 (one Claude Agent SDK session per task) and streams it to the browser; the
 dashboard proxies `/api/v1/agent/runner/*` to `MEELU_AGENT_RUNNER_URL`. It
-needs `ENCRYPTION_KEY` (also set on the api) and reaches the api and the agent
+needs `ENCRYPTION_KEY` and reaches the api and the agent
 server inside the network. From source:
 
 ```bash

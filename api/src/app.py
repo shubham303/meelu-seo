@@ -51,7 +51,6 @@ from src.site_structure import cron as site_structure_cron
 from src.site_structure.endpoints import router as site_structure_router
 from src.sites.endpoints import router as sites_router
 from src.social.endpoints import router as social_router
-from src.stats.endpoints import router as stats_router
 from src.subscription.endpoints import router as subscription_router
 from src.subscription.errors import SiteLimitError
 from src.technical_seo.endpoints import router as technical_seo_router
@@ -96,7 +95,6 @@ for desk in (
     keys_router,
     profile_router,
     sites_router,
-    stats_router,
     site_pages_router,
     site_structure_router,
     crawl_jobs_router,

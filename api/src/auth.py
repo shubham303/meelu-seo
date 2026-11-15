@@ -66,6 +66,7 @@ class UserResponse(EntityModel):
     image: str | None
     plan: str
     desks: list[str]
+    ai: bool
 
 
 async def user_response(db: AsyncSession, user: UserRecord) -> UserResponse:
@@ -77,6 +78,7 @@ async def user_response(db: AsyncSession, user: UserRecord) -> UserResponse:
         image=user.image,
         plan=current.key,
         desks=list(current.desks),
+        ai=current.ai,
     )
 
 
@@ -213,17 +215,3 @@ async def optional_site(
             return OptionalSiteContext(user_id=user_id, site_id=None)
         raise
     return OptionalSiteContext(user_id=user_id, site_id=site_id)
-
-
-async def require_superuser(request: Request, db: AsyncSession = Depends(get_db)) -> str:
-    api_key = request.headers.get("x-api-key")
-    user = (
-        await api_key_user(db, api_key)
-        if api_key
-        else await session_user(db, request.cookies.get(settings.session_cookie_name))
-    )
-    if user is None:
-        raise HTTPException(401, "Not authenticated. Sign in or pass an x-api-key header.")
-    if not user.is_superuser:
-        raise HTTPException(403, "This endpoint is for Meelu operators only.")
-    return user.id

@@ -51,6 +51,9 @@ PLAN_CRAWL = "plan_started"
 NOT_CONFIGURED = "Payments are not set up on this server yet."
 SAVE_FAILED = "The change could not be saved. Try again."
 PACKS_NOT_CONFIGURED = "Credit packs are not set up on this server yet."
+PACKS_NEED_A_PLAN = (
+    "Extra credits are for the paid plans. Pick a plan first, and then you can buy more credits."
+)
 PAYMENT_SUCCEEDED = "payment.succeeded"
 PAYMENT_FAILED = (
     "The upgrade did not go through because the payment failed. Check your payment method "
@@ -89,7 +92,7 @@ class SubscriptionService:
             current=self._current(record),
             credits=account_credits,
             credit_pack=CreditPackOffer(
-                available=dodo.packs_configured(),
+                available=dodo.packs_configured() and current.ai,
                 credits=settings.plan_credit_pack_credits,
                 cents=settings.plan_credit_pack_cents,
             ),
@@ -160,10 +163,12 @@ class SubscriptionService:
     ) -> CheckoutResponse:
         if not dodo.packs_configured():
             raise HTTPException(503, PACKS_NOT_CONFIGURED)
+        record = await account_subscriptions.ensure(db, user_id)
+        if not plan_of(record).ai:
+            raise HTTPException(402, PACKS_NEED_A_PLAN)
         user = await users.get(db, user_id)
         if user is None:
             raise HTTPException(404, "Not found")
-        record = await account_subscriptions.ensure(db, user_id)
         customer = (
             {"customer_id": record.dodo_customer_id}
             if record.dodo_customer_id

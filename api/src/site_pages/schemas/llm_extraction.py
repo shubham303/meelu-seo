@@ -125,16 +125,6 @@ class PageLlmExtractionPageTypeRequest(RequestModel):
     page_type: PageType
 
 
-class PageLlmExtractionReviewRequest(RequestModel):
-    content_hash: str
-    model: str = Field(min_length=1)
-    answers: dict[str, str]
-
-
-class PageLlmExtractionReviewQueueQuery(RequestModel):
-    limit: int = Field(default=20, ge=1, le=100)
-
-
 class PageLlmExtractionListQuery(RequestModel):
     page_type: PageType | None = None
     page: int = Field(default=1, ge=1)
@@ -183,22 +173,6 @@ class PendingPageRecord(EntityModel):
     body_text: str | None
 
 
-class ReviewPageRecord(EntityModel):
-    page_id: str
-    url: str
-    title: str | None
-    h1: list[str]
-    meta_description: str | None
-    content_hash: str
-    body_text: str
-
-
-class ReviewQueueRecord(EntityModel):
-    questions: dict[str, Any]
-    pages: list[ReviewPageRecord]
-    total: int
-
-
 class ExtractionState(EntityModel):
     page_type: str | None
     extracted_from_hash: str | None
@@ -222,10 +196,6 @@ class PageLlmExtractionListResponse(PaginatedApiResponse[PageLlmExtractionRespon
 
 class PageLlmExtractionStatsResponse(EntityModel):
     stats: PageLlmExtractionStatsRecord
-
-
-class PageLlmExtractionReviewQueueResponse(ReviewQueueRecord):
-    pass
 
 
 class PageLlmExtractionDeleteResponse(EntityModel):

@@ -9,7 +9,7 @@ from src.core.logging import get_logger
 from src.llm.repositories.calls import llm_calls
 from src.providers.repository import provider_calls
 from src.settings import settings
-from src.subscription.access import live, plan_of
+from src.subscription.access import ai_refusal, live, plan_of
 from src.subscription.plans import FREE_PLAN, MICROS_PER_CREDIT, Plan
 from src.subscription.repository import account_subscriptions, credit_grants
 from src.subscription.schemas import CreditsView, SubscriptionRecord
@@ -163,6 +163,8 @@ async def grant_plan_credits(
     current: Plan,
     period_start: datetime,
 ) -> int | None:
+    if credits <= 0:
+        return None
     await account_subscriptions.ensure(db, user_id)
     if await credit_grants.exists(db, user_id, ref):
         return None
@@ -227,6 +229,8 @@ async def ensure_monthly(db: AsyncSession, user_id: str) -> SubscriptionRecord:
     last = await credit_grants.latest_period_start(db, user_id, MONTHLY)
     granted = False
     for period_start, period_plan in monthly_periods(record, last):
+        if period_plan.monthly_credits <= 0:
+            continue
         ref = monthly_ref(period_start)
         if await credit_grants.exists(db, user_id, ref):
             continue
@@ -259,7 +263,7 @@ async def balance(db: AsyncSession, user_id: str) -> Balance:
 
 async def refusal(db: AsyncSession, user_id: str) -> str | None:
     current = await balance(db, user_id)
-    return current.message if current.empty else None
+    return ai_refusal(current.plan) or (current.message if current.empty else None)
 
 
 async def view(db: AsyncSession, user_id: str) -> CreditsView:

@@ -46,6 +46,7 @@ class Plan:
     monthly_credits: int
     desks: tuple[str, ...]
     background_ai: bool
+    ai: bool
 
     @property
     def rollover_credits(self) -> int:
@@ -54,15 +55,12 @@ class Plan:
     def price_cents(self, period: str) -> int:
         return self.yearly_cents if period == "yearly" else self.monthly_cents
 
-    def monthly_equivalent_cents(self, period: str) -> float:
-        return self.yearly_cents / 12 if period == "yearly" else self.monthly_cents
-
 
 PLANS: tuple[Plan, ...] = (
-    Plan(FREE, "Free", 0, 0, 0, 1, 1_000, 100, FREE_DESKS, False),
-    Plan("starter", "Starter", 1, 3_900, 39_000, 1, 5_000, 1_500, ALL_DESKS, True),
-    Plan("growth", "Growth", 2, 9_900, 99_000, 3, 10_000, 5_000, ALL_DESKS, True),
-    Plan("pro", "Pro", 3, 19_900, 199_000, 10, 25_000, 10_000, ALL_DESKS, True),
+    Plan(FREE, "Free", 0, 0, 0, 1, 1_000, 0, FREE_DESKS, False, False),
+    Plan("starter", "Starter", 1, 3_900, 39_000, 1, 5_000, 1_500, ALL_DESKS, True, True),
+    Plan("growth", "Growth", 2, 9_900, 99_000, 3, 10_000, 5_000, ALL_DESKS, True, True),
+    Plan("pro", "Pro", 3, 19_900, 199_000, 10, 25_000, 10_000, ALL_DESKS, True, True),
 )
 
 PLANS_BY_KEY: dict[str, Plan] = {p.key: p for p in PLANS}
@@ -103,7 +101,3 @@ def is_upgrade(current: Plan, current_period: str, target: Plan, target_period: 
     if target.rank != current.rank:
         return target.rank > current.rank
     return current_period == "monthly" and target_period == "yearly"
-
-
-def desk_allowed(desk: str, current: Plan) -> bool:
-    return desk in current.desks

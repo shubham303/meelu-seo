@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,12 +55,6 @@ class GeoQueryRepository:
             select(GeoQuery.text).where(GeoQuery.site_id == site_id, GeoQuery.text.in_(texts))
         )
         return set(result.scalars().all())
-
-    async def count(self, db: AsyncSession, site_id: str) -> int:
-        result = await db.execute(
-            select(func.count()).select_from(GeoQuery).where(GeoQuery.site_id == site_id)
-        )
-        return int(result.scalar_one())
 
     async def upsert_many(
         self, db: AsyncSession, user_id: str, site_id: str, items: list[dict[str, Any]]

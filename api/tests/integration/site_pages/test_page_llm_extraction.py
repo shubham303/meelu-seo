@@ -263,7 +263,7 @@ def unsure_broad_jev(monkeypatch):
     return fake
 
 
-async def test_low_confidence_is_queued_for_large_llm_review(client, site, unsure_broad_jev):
+async def test_low_confidence_is_flagged_for_large_llm_review(client, site, unsure_broad_jev):
     sure = await add_page(
         site, "https://extract.example.com/pricing", bodyText="Pricing", contentHash="h1"
     )
@@ -282,77 +282,3 @@ async def test_low_confidence_is_queued_for_large_llm_review(client, site, unsur
     r = await client.get(f"/api/v1/site/page-llm-extractions/by-page/{unsure['id']}")
     assert r.json()["data"]["useLargeLlmReview"] is True
     assert r.json()["data"].get("broadPageType") is None
-
-    r = await client.get("/api/v1/site/page-llm-extractions/review-queue")
-    assert r.status_code == 200, r.text
-    queue = r.json()["data"]
-    assert queue["total"] == 1
-    assert [p["pageId"] for p in queue["pages"]] == [unsure["id"]]
-    assert queue["pages"][0]["contentHash"] == "h2"
-    assert queue["pages"][0]["bodyText"] == "Hard to tell"
-    assert set(queue["questions"]) == {"page_type", "broad_page_type"}
-    assert "guide" in queue["questions"]["broad_page_type"]["criteria"]
-
-    r = await client.post(
-        f"/api/v1/site/page-llm-extractions/by-page/{unsure['id']}/review",
-        json={"contentHash": "h2", "model": "claude-haiku", "answers": {"page_type": "money"}},
-    )
-    assert r.status_code == 422, r.text
-    r = await client.post(
-        f"/api/v1/site/page-llm-extractions/by-page/{unsure['id']}/review",
-        json={
-            "contentHash": "h2",
-            "model": "claude-haiku",
-            "answers": {"page_type": "informational", "broad_page_type": "nonsense"},
-        },
-    )
-    assert r.status_code == 422, r.text
-    r = await client.post(
-        f"/api/v1/site/page-llm-extractions/by-page/{unsure['id']}/review",
-        json={
-            "contentHash": "stale",
-            "model": "claude-haiku",
-            "answers": {"page_type": "informational", "broad_page_type": "guide"},
-        },
-    )
-    assert r.status_code == 409, r.text
-
-    r = await client.post(
-        f"/api/v1/site/page-llm-extractions/by-page/{unsure['id']}/review",
-        json={
-            "contentHash": "h2",
-            "model": "claude-haiku",
-            "answers": {"page_type": "informational", "broad_page_type": "guide"},
-        },
-    )
-    assert r.status_code == 200, r.text
-    saved = r.json()["data"]
-    assert saved["pageType"] == "informational"
-    assert saved["broadPageType"] == "guide"
-    assert saved["confidence"] == 1.0
-    assert saved["broadPageTypeConfidence"] == 1.0
-    assert saved["model"] == "claude-haiku"
-    assert saved["useLargeLlmReview"] is False
-
-    r = await client.get("/api/v1/site/page-llm-extractions/review-queue")
-    assert r.json()["data"]["total"] == 0
-    r = await client.post(
-        f"/api/v1/site/page-llm-extractions/by-page/{unsure['id']}/review",
-        json={
-            "contentHash": "h2",
-            "model": "claude-haiku",
-            "answers": {"page_type": "informational", "broad_page_type": "guide"},
-        },
-    )
-    assert r.status_code == 409, r.text
-
-
-async def test_review_queue_skips_pages_that_changed(client, site, unsure_broad_jev):
-    unsure = await add_page(
-        site, "https://extract.example.com/unsure", bodyText="x", contentHash="h1"
-    )
-    assert await site_page_classifier.run_extraction_pass(site["id"]) == 1
-    r = await client.patch(f"/api/v1/site/pages/{unsure['id']}", json={"contentHash": "h1-new"})
-    assert r.status_code == 200, r.text
-    r = await client.get("/api/v1/site/page-llm-extractions/review-queue")
-    assert r.json()["data"]["total"] == 0

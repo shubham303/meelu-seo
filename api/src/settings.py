@@ -62,11 +62,6 @@ class Settings(EnvSettings):
     openrouter_model: str = "deepseek/deepseek-v4.1-flash"
 
     llm_default_model: str = "anthropic/claude-haiku-5.5"
-    llm_featured_models: list[str] = [
-        "anthropic/claude-haiku-5.5",
-        "deepseek/deepseek-v4-flash",
-        "openai/gpt-6-luna",
-    ]
     llm_catalog_ttl_seconds: int = 6 * 60 * 60
     llm_stream_timeout_seconds: float = 600.0
     llm_stream_max_seconds: float = 1200.0

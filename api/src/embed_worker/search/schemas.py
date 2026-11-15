@@ -2,7 +2,6 @@ from typing import Literal
 
 from src.core.schemas import EntityModel
 
-SEARCH_MODES = ("keyword", "semantic", "hybrid")
 SearchMode = Literal["keyword", "semantic", "hybrid"]
 
 

@@ -21,7 +21,7 @@ from src.core.database import get_db
 from src.providers.errors import NoCreditsError
 from src.sites.repository import sites
 from src.subscription import credits
-from src.subscription.access import account_plan
+from src.subscription.access import account_plan, ai_refusal
 
 router = APIRouter(prefix="/agent/runner")
 
@@ -39,6 +39,9 @@ async def start_turn(
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(current_user_id),
 ) -> StreamingResponse:
+    not_in_plan = ai_refusal(await account_plan(db, user_id))
+    if not_in_plan:
+        raise HTTPException(402, not_in_plan)
     refused = await credits.refusal(db, user_id)
     if refused:
         raise NoCreditsError(refused)

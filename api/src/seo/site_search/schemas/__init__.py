@@ -14,7 +14,6 @@ MAX_TEXT_CHARS = 2048
 DEVICES = ("desktop", "mobile", "tablet")
 UNKNOWN_COUNTRY_ALPHA_3 = "ZZZ"
 UNKNOWN_COUNTRY = "ZZ"
-SYNC_END_STATUSES = ("completed", "failed", "cancelled")
 
 
 def _count(value: Any) -> int:

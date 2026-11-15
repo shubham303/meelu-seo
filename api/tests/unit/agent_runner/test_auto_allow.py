@@ -5,8 +5,6 @@ from src.agent_runner.review import REVIEW_SERVER
 from src.agent_runner.schemas import TurnRequest
 from src.agent_runner.session import Access, LiveSession, registry
 
-WRITES = ["save_seo_suggestion", "delete_seo_suggestion", "review_link_suggestions"]
-
 
 def session(
     auto_allow: set[str] | None,

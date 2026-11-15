@@ -33,5 +33,3 @@ scope = AgentScope(
     is_global=True,
     system_prompt=system_prompt,
 )
-
-ACTIONS = {"profile-setup": scope}

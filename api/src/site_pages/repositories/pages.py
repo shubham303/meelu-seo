@@ -159,16 +159,12 @@ STATUS_SQL = {
     "redirect": SitePage.status.between(300, 399),
 }
 
-STATUS_CLASSES = tuple(STATUS_SQL)
-
 MISSING_SQL = {
     "title": or_(SitePage.title.is_(None), SitePage.title == ""),
     "metaDescription": or_(SitePage.meta_description.is_(None), SitePage.meta_description == ""),
     "h1": func.coalesce(func.array_length(SitePage.h1, 1), 0) == 0,
     "bodyText": or_(SitePage.body_text.is_(None), SitePage.body_text == ""),
 }
-
-MISSING_FIELDS = tuple(MISSING_SQL)
 
 ORDER = {
     "url": (SitePage.url, "asc"),
@@ -180,8 +176,6 @@ ORDER = {
     "crawled": (func.coalesce(SitePage.last_crawled_at, func.to_timestamp(0)), "asc"),
     "changed": (SitePage.content_changed_at, "asc"),
 }
-
-PAGE_SORTS = tuple(ORDER)
 
 
 VIEW_COLUMNS = {"export": EXPORT, "text": TEXT_VIEW, "slim": SLIM}

@@ -24,7 +24,6 @@ SuggestionArea = Literal[
 SuggestionKind = Literal["profile", "review", "post", "other"]
 SuggestionState = Literal["open", "approved", "rejected", "done"]
 SuggestionPriority = Literal["p0", "p1", "p2", "p3"]
-ChangeSource = Literal["meelu", "outside"]
 
 REPLY_MAX_CHARS = 4000
 POST_MAX_CHARS = 1500

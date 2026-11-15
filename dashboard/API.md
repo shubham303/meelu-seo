@@ -100,7 +100,6 @@ the website the request is about.
 | GET, POST | `/sites` | List websites (paged, with filters and search); add a website. The domain is normalized. A duplicate is 409. |
 | GET, PUT, PATCH, DELETE | `/sites/{site_id}` | Get or update a website. DELETE removes it and all its data, with no undo. |
 | GET, PUT, PATCH, DELETE | `/site` | Get (null if none), update or delete the current website. |
-| GET | `/stats` | Counts for the dashboard home, for the current website. |
 
 ## Pages
 
@@ -125,16 +124,14 @@ writes here.
 ## Page classification
 
 The answers a server-side LLM gives about each page (page type and other
-fixed questions), and the human review of those answers.
+fixed questions).
 
 | Method | Path | Purpose |
 |---|---|---|
 | GET, POST | `/site/page-llm-extractions` | List extractions; save an extraction. |
 | GET | `/site/page-llm-extractions/stats` | Extraction counts. |
-| GET | `/site/page-llm-extractions/review-queue` | Pages waiting for review. |
 | GET | `/site/page-llm-extractions/by-page/{page_id}` | The extraction for one page. |
 | POST | `/site/page-llm-extractions/by-page/{page_id}/page-type` | Set the page type by hand. |
-| POST | `/site/page-llm-extractions/by-page/{page_id}/review` | Save a review of the extraction. |
 | GET, DELETE | `/site/page-llm-extractions/{extraction_id}` | Get or delete an extraction. |
 
 ## Crawl jobs

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Select, delete, func, or_, select, update
+from sqlalchemy import Select, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.content.models.content_pieces import ContentPiece
@@ -12,12 +12,6 @@ from src.core.pagination import PaginatedApiResponse, PaginationParams, Paginati
 
 class ContentPieceRepository:
     ID_PREFIX = "cpc"
-
-    async def count(self, db: AsyncSession, site_id: str) -> int:
-        total = await db.scalar(
-            select(func.count()).select_from(ContentPiece).where(ContentPiece.site_id == site_id)
-        )
-        return int(total or 0)
 
     async def get(self, db: AsyncSession, site_id: str, piece_id: str) -> ContentPieceRecord | None:
         row = (

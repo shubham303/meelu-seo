@@ -6,7 +6,6 @@ from src.core.schemas import EntityModel, JsDateTime, RequestModel
 
 INTENTS = ("informational", "commercial", "transactional", "navigational")
 POINT_STATUSES = ("answers", "partly", "missing")
-VERDICTS = ("no_page", "partial", "low_rank", "covered")
 QUERY_SOURCES = ("user", "suggested")
 GOOD_POSITION = 10.0
 MAX_QUERY_CHARS = 300

@@ -22,12 +22,13 @@ from src.providers.registry import Caller
 from src.settings import settings
 from src.site_pages.llm_extraction.service import site_page_llm_extraction_service
 from src.subscription import credits, dodo
+from src.subscription.access import AI_UPGRADE, WRITER_UPGRADE
 from src.subscription.credits import add_months, monthly_periods, usage_window
 from src.subscription.models.credit_grant import CreditGrant
 from src.subscription.plans import MICROS_PER_CREDIT, PLANS_BY_KEY
 from src.subscription.repository import account_subscriptions, credit_grants
 from src.subscription.schemas import SubscriptionRecord
-from src.subscription.service import subscription_service
+from src.subscription.service import PACKS_NEED_A_PLAN, subscription_service
 from tests.conftest import clear_crawls, signup
 from tests.integration.plan_helpers import set_balance, user_id_of
 from tests.integration.providers.test_providers import StableAdapter, ThingFacade
@@ -201,23 +202,24 @@ async def test_me_and_plan_report_the_plan_its_desks_and_credits(client, email):
     me = (await client.get("/api/auth/me")).json()["data"]
     assert me["plan"] == "free"
     assert sorted(me["desks"]) == ["content", "technical-seo"]
+    assert me["ai"] is False
 
     plan = await current_plan(client)
     assert plan["current"]["plan"] == "free"
     assert plan["current"]["period"] is None
     assert [p["key"] for p in plan["plans"]] == ["free", "starter", "growth", "pro"]
-    assert [p["rolloverCredits"] for p in plan["plans"]] == [300, 4_500, 15_000, 30_000]
+    assert [p["monthlyCredits"] for p in plan["plans"]] == [0, 1_500, 5_000, 10_000]
+    assert [p["rolloverCredits"] for p in plan["plans"]] == [0, 4_500, 15_000, 30_000]
     credits_view = plan["credits"]
-    assert credits_view["balance"] == 100
-    assert credits_view["planCredits"] == 100
+    assert credits_view["balance"] == 0
+    assert credits_view["planCredits"] == 0
     assert credits_view["extraCredits"] == 0
-    assert credits_view["monthlyGrant"] == 100
-    assert credits_view["grantedThisMonth"] == 100
+    assert credits_view["monthlyGrant"] == 0
+    assert credits_view["grantedThisMonth"] == 0
     assert credits_view["usedThisMonth"] == 0
-    assert credits_view["rolloverMonths"] == 3
-    assert credits_view["rolloverCap"] == 300
-    assert credits_view["empty"] is False
+    assert credits_view["rolloverCap"] == 0
     assert plan["creditPack"] == {"available": False, "credits": 1000, "cents": 1500}
+    assert await monthly_grants(me["id"]) == []
 
     async with unit_of_work() as db:
         now = datetime.now(UTC)
@@ -226,10 +228,11 @@ async def test_me_and_plan_report_the_plan_its_desks_and_credits(client, email):
         )
     me = (await client.get("/api/auth/me")).json()["data"]
     assert me["plan"] == "growth"
+    assert me["ai"] is True
     assert {"geo", "social", "local-seo", "seo"} <= set(me["desks"])
     plan = await current_plan(client)
     assert plan["current"]["period"] == "yearly"
-    assert plan["credits"]["balance"] == 5_100
+    assert plan["credits"]["balance"] == 5_000
     assert plan["credits"]["monthlyGrant"] == 5_000
     assert plan["maxSites"] == 3
 
@@ -299,31 +302,81 @@ async def test_the_scope_hides_desks_outside_the_plan(client, email):
     r = await client.get("/api/v1/agent/scope", params={"action": "ask-seo"}, headers=headers)
     assert r.status_code == 402, r.text
 
+    for action in ("content-draft", "ask-content"):
+        r = await client.get("/api/v1/agent/scope", params={"action": action}, headers=headers)
+        assert r.status_code == 402, r.text
+        assert r.json()["error"]["message"] == WRITER_UPGRADE
+
+
+async def test_the_scope_offers_only_plan_desks(client, email):
+    await signup(client, email, plan="starter")
+    site = (await add_site(client)).json()["data"]
+    headers = {"x-meelu-site": site["id"]}
     r = await client.get("/api/v1/agent/scope", params={"action": "content-draft"}, headers=headers)
     assert r.status_code == 200, r.text
-    offered = {d["name"] for d in r.json()["data"]["desks"]}
-    assert offered <= {"technical-seo"}
     assert "internal-links" not in r.json()["data"]["loadedDesks"]
 
-    r = await client.get(
-        "/api/v1/agent/scope",
-        params={"action": "content-draft", "desks": "seo"},
+
+async def runner_client(client):
+    return AsyncClient(
+        transport=ASGITransport(app=runner_app), base_url="https://test", cookies=client.cookies
+    )
+
+
+async def test_free_has_no_ai_and_keeps_writing_by_hand(client, email, monkeypatch):
+    site = await free_site(client, email)
+    user_id = await user_id_of(client)
+    headers = {"x-meelu-site": site["id"]}
+
+    r = await client.post(
+        "/api/v1/content/pieces",
+        json={"title": "A page I wrote", "bodyMarkdown": "# A page I wrote\n\nHello."},
         headers=headers,
     )
-    assert r.status_code == 402
+    assert r.status_code == 201, r.text
+    piece_id = r.json()["data"]["id"]
+    r = await client.patch(
+        f"/api/v1/content/pieces/{piece_id}",
+        json={"metaDescription": "A page about something I care about."},
+        headers=headers,
+    )
+    assert r.status_code == 200, r.text
+    r = await client.get(f"/api/v1/content/pieces/{piece_id}/markdown", headers=headers)
+    assert r.status_code == 200
+    assert "Hello." in r.text
+
+    async def no_stream(user_id, body):
+        yield b": ok\n\n"
+
+    monkeypatch.setattr(live_endpoints, "stream_turn", no_stream)
+    async with await runner_client(client) as runner:
+        for action in ("content-draft", "ask-content"):
+            r = await runner.post(
+                "/api/v1/agent/runner/turns",
+                json={"action": action, "siteId": site["id"], "message": "write it"},
+            )
+            assert r.status_code == 402, r.text
+            assert r.json()["error"]["message"] == AI_UPGRADE
+
+    await set_balance(user_id, 0, 500)
+    async with unit_of_work() as db:
+        assert await credits.refusal(db, user_id) == AI_UPGRADE
+    stable = StableAdapter(cost=30_000)
+    with pytest.raises(NoCreditsError, match="paid plans"):
+        await ThingFacade([stable]).get(Caller(user_id=user_id), uuid.uuid4().hex)
+    assert stable.calls == 0
 
 
 async def test_chat_refuses_when_credits_run_out(client, email, monkeypatch):
-    site = await free_site(client, email)
+    await signup(client, email, plan="starter")
+    site = (await add_site(client)).json()["data"]
     await set_balance(await user_id_of(client), 0)
 
     async def no_stream(user_id, body):
         yield b": ok\n\n"
 
     monkeypatch.setattr(live_endpoints, "stream_turn", no_stream)
-    async with AsyncClient(
-        transport=ASGITransport(app=runner_app), base_url="https://test", cookies=client.cookies
-    ) as runner:
+    async with await runner_client(client) as runner:
         r = await runner.post(
             "/api/v1/agent/runner/turns",
             json={
@@ -339,6 +392,10 @@ async def test_chat_refuses_when_credits_run_out(client, email, monkeypatch):
         assert error["message"].startswith("You have no credits left. Your plan adds more on ")
         assert error["message"].endswith(". Upgrade or buy more credits.")
 
+
+async def test_a_free_site_is_never_described_by_a_model(client, email, monkeypatch):
+    site = await free_site(client, email)
+    async with await runner_client(client) as runner:
         started: list[str] = []
         monkeypatch.setattr(
             live_endpoints, "start_describe", lambda u, s: started.append(s) or True
@@ -349,13 +406,13 @@ async def test_chat_refuses_when_credits_run_out(client, email, monkeypatch):
 
 
 async def test_paid_data_uses_credits_and_stops_when_they_run_out(client, email):
-    await signup(client, email, plan="free")
+    await signup(client, email, plan="starter")
     user_id = await user_id_of(client)
     stable = StableAdapter(cost=30_000)
     facade = ThingFacade([stable])
 
     await facade.get(Caller(user_id=user_id), uuid.uuid4().hex)
-    assert (await credits_of(client))["balance"] == 97
+    assert (await credits_of(client))["balance"] == 1_497
 
     await set_balance(user_id, 1)
     await facade.get(Caller(user_id=user_id), uuid.uuid4().hex)
@@ -833,31 +890,18 @@ def month_start(at: datetime) -> datetime:
     return at.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
 
-async def test_idle_free_months_are_backfilled_oldest_first_up_to_the_cap(client, email):
-    await signup(client, email, plan="free")
+async def test_free_months_after_a_paid_plan_add_no_grants(client, email):
+    await signup(client, email, plan="starter")
     user_id = await user_id_of(client)
-    assert (await credits_of(client))["balance"] == 100
-    await idle(user_id, 2)
-
-    view = await credits_of(client)
-    assert (view["balance"], view["grantedThisMonth"]) == (300, 100)
-    this_month = month_start(datetime.now(UTC))
-    assert await monthly_grants(user_id) == [
-        (add_months(this_month, -2), "free", 100, 0),
-        (add_months(this_month, -1), "free", 100, 0),
-        (this_month, "free", 100, 0),
-    ]
-
+    assert (await credits_of(client))["balance"] == 1_500
+    async with unit_of_work() as db:
+        await account_subscriptions.update(db, user_id, {"status": "expired"})
     await idle(user_id, 3)
+
     view = await credits_of(client)
-    assert view["balance"] == 300
+    assert (view["balance"], view["grantedThisMonth"], view["monthlyGrant"]) == (1_500, 0, 0)
     grants = await monthly_grants(user_id)
-    assert [g[2:] for g in grants[3:]] == [(0, 100), (0, 100), (0, 100)]
-    assert [g[0] for g in grants[3:]] == [
-        add_months(this_month, -2),
-        add_months(this_month, -1),
-        this_month,
-    ]
+    assert [(g[1], g[2]) for g in grants] == [("starter", 1_500)]
 
 
 async def test_idle_paid_months_are_backfilled_on_next_use(client, email):
@@ -954,6 +998,16 @@ def test_a_free_gap_before_a_new_subscription_is_backfilled_as_free():
     assert monthly_periods(None, None, now) == [
         (datetime(2026, 11, 1, tzinfo=UTC), PLANS_BY_KEY["free"])
     ]
+
+
+async def test_credit_packs_are_not_sold_on_free(client, email, fake_dodo):
+    calls, _ = fake_dodo
+    await signup(client, email, plan="free")
+    assert (await current_plan(client))["creditPack"]["available"] is False
+    r = await client.post("/api/v1/plan/credits/checkout", json={"quantity": 1})
+    assert r.status_code == 402
+    assert r.json()["error"]["message"] == PACKS_NEED_A_PLAN
+    assert not [c for c in calls if c[0] == "pack_checkout"]
 
 
 async def test_credit_packs_need_a_pack_product(client, email, dodo_config, monkeypatch):

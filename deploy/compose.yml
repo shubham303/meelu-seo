@@ -16,7 +16,6 @@ x-backend-env: &backend-env
   MEELU_ONNX_THREADS: ${MEELU_ONNX_THREADS:-}
   SENTRY_DSN: ${SENTRY_DSN:-}
   SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
-  ENCRYPTION_KEY: ${ENCRYPTION_KEY}
 
 services:
   migrate:
@@ -112,7 +111,6 @@ services:
     shm_size: 1gb
     environment:
       <<: *backend-env
-      MEELU_CRAWL_MAX_PAGES: ${MEELU_CRAWL_MAX_PAGES:-10000}
       MEELU_CRAWL_PARALLEL_SITES: ${MEELU_CRAWL_PARALLEL_SITES:-2}
     depends_on:
       migrate:
@@ -141,6 +139,7 @@ services:
       AGENT_RUNNER_API_URL: ${AGENT_RUNNER_API_URL:-http://api:8000}
       AGENT_RUNNER_MCP_URL: ${AGENT_RUNNER_MCP_URL:-http://agent:8484/mcp/}
       AGENT_RUNNER_DATA_DIR: /app/runner-data
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
     volumes:
       - runnerdata:/app/runner-data
     depends_on:
@@ -170,6 +169,8 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL}
       RESEND_API_KEY: ${RESEND_API_KEY}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     depends_on:
       api:
         condition: service_healthy
