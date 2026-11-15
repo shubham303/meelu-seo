@@ -182,7 +182,7 @@ export function PlanTab() {
   };
 
   const choose = async (offer: PlanOffer) => {
-    if (!paid) {
+    if (!paid || !plan.data?.current.billed) {
       await go(
         `pick:${offer.key}`,
         async () => (await startCheckout(offer.key, shownPeriod)).checkoutUrl,

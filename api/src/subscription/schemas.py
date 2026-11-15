@@ -62,6 +62,7 @@ class CurrentPlan(EntityModel):
     scheduled_plan: str | None
     scheduled_period: str | None
     renewal_cents: int | None
+    billed: bool
 
 
 class CreditsView(EntityModel):

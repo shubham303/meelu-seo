@@ -117,6 +117,7 @@ class SubscriptionService:
                 scheduled_plan=None,
                 scheduled_period=None,
                 renewal_cents=None,
+                billed=False,
             )
         renews_as = plan(record.scheduled_plan or record.plan)
         renews_period = record.scheduled_period or record.period or "monthly"
@@ -131,6 +132,7 @@ class SubscriptionService:
             renewal_cents=None
             if record.cancel_at_period_end
             else renews_as.price_cents(renews_period),
+            billed=record.dodo_subscription_id is not None,
         )
 
     async def checkout(self, db: AsyncSession, user_id: str, body: PlanChoice) -> CheckoutResponse:

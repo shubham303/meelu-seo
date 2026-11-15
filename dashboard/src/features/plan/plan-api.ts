@@ -27,6 +27,7 @@ interface CurrentPlan {
   scheduledPlan: PlanKey | null;
   scheduledPeriod: BillingPeriod | null;
   renewalCents: number | null;
+  billed: boolean;
 }
 
 export interface Credits {
