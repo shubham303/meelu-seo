@@ -201,7 +201,7 @@ export default function AdminUsersPage() {
         />
         <Stat
           label="Out of credits"
-          value={rows.filter((u) => u.credits.empty).length}
+          value={rows.filter((u) => u.plan.key !== "free" && u.credits.empty).length}
           hint={partial ? "of the users on this page" : undefined}
         />
       </StatRow>

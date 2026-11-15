@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
 
-export interface AppConnection {
+interface AppConnection {
   connectionId: string;
   status: string;
   label?: string | null;

@@ -20,7 +20,7 @@ export default async function OnboardingPage({
   }
   const step = STEPS.find((s) => s === params.step) ?? "site";
   return (
-    <PlanProvider plan={user.plan} desks={user.desks}>
+    <PlanProvider plan={user.plan} desks={user.desks} ai={user.ai}>
       <Onboarding step={step} site={site} />
     </PlanProvider>
   );

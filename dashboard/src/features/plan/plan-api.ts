@@ -18,7 +18,7 @@ export interface PlanOffer {
   desks: string[];
 }
 
-export interface CurrentPlan {
+interface CurrentPlan {
   plan: PlanKey;
   period: BillingPeriod | null;
   status: string;
@@ -42,13 +42,13 @@ export interface Credits {
   empty: boolean;
 }
 
-export interface CreditPack {
+interface CreditPack {
   available: boolean;
   credits: number;
   cents: number;
 }
 
-export type CreditGrantKind = "monthly" | "upgrade" | "pack" | "admin";
+type CreditGrantKind = "monthly" | "upgrade" | "pack" | "admin";
 
 export interface CreditGrant {
   id: string;
@@ -82,9 +82,9 @@ export interface ChangePreview {
   effectiveAt: string | null;
 }
 
-export const PLAN_PATH = "/api/v1/plan";
+const PLAN_PATH = "/api/v1/plan";
 
-export const CREDIT_GRANTS_PATH = `${PLAN_PATH}/credits/grants?page=1&pageSize=6`;
+const CREDIT_GRANTS_PATH = `${PLAN_PATH}/credits/grants?page=1&pageSize=6`;
 
 export function usePlanDetails() {
   return useApi<Plan>(PLAN_PATH);

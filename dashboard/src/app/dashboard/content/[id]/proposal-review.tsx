@@ -41,7 +41,7 @@ export function ProposalReview({
         </div>
       </div>
 
-      <div className="piece-doc-diff whitespace-pre-wrap text-[17px] leading-[1.7] text-ink">
+      <div className="whitespace-pre-wrap text-[17px] leading-[1.7] text-ink">
         {proposal.segments.map((s, i) =>
           s.kind === "same" ? (
             <span key={i}>{s.text}</span>

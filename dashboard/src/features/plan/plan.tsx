@@ -34,7 +34,7 @@ function routeDesks(href: string): string[] | null {
   return hit ? hit.desks : null;
 }
 
-export function deskOfEndpoint(endpoint: string): string | null {
+function deskOfEndpoint(endpoint: string): string | null {
   const action = endpoint.split("/").pop() ?? "";
   if (ACTION_DESK[action]) return ACTION_DESK[action];
   return action.startsWith("ask-") ? action.slice(4) : null;
@@ -44,35 +44,48 @@ export interface PlanAccess {
   plan: PlanKey;
   desks: string[];
   free: boolean;
+  ai: boolean;
   hasDesk: (desk: string) => boolean;
   canOpen: (href: string) => boolean;
   canAsk: (endpoint: string) => boolean;
 }
 
-function access(plan: PlanKey, desks: string[]): PlanAccess {
+function access(plan: PlanKey, desks: string[], ai: boolean): PlanAccess {
   const deskSet = new Set(desks);
   const hasDesk = (desk: string) => deskSet.has(desk);
   return {
     plan,
     desks,
     free: plan === "free",
+    ai,
     hasDesk,
     canOpen: (href) => {
       const needed = routeDesks(href);
       return needed === null || needed.some(hasDesk);
     },
     canAsk: (endpoint) => {
+      if (!ai) return false;
       const desk = deskOfEndpoint(endpoint);
       return desk === null || hasDesk(desk);
     },
   };
 }
 
-const PlanContext = createContext<PlanAccess>(access("free", []));
+const PlanContext = createContext<PlanAccess>(access("free", [], false));
 
-export function PlanProvider({ plan, desks, children }: { plan: PlanKey; desks: string[]; children: ReactNode }) {
+export function PlanProvider({
+  plan,
+  desks,
+  ai,
+  children,
+}: {
+  plan: PlanKey;
+  desks: string[];
+  ai: boolean;
+  children: ReactNode;
+}) {
   const deskKey = desks.join(",");
-  const value = useMemo(() => access(plan, deskKey ? deskKey.split(",") : []), [plan, deskKey]);
+  const value = useMemo(() => access(plan, deskKey ? deskKey.split(",") : [], ai), [plan, deskKey, ai]);
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;
 }
 

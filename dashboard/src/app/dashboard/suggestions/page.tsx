@@ -20,9 +20,10 @@ import {
   type SuggestionDesk,
   type SuggestionType,
 } from "@/components/suggestions";
-import type { SuggestionOutcome } from "@/components/suggestion-card";
 import { cn, formatRelative } from "@/lib/utils";
 import { plainChips } from "@/features/prompt-chips/lib";
+
+type SuggestionOutcome = "working" | "discarded";
 
 const TYPES: SuggestionType[] = ["fix", "write", "improve", "link"];
 

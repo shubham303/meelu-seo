@@ -111,15 +111,13 @@ export interface SiteDiscovery {
 }
 
 type PageStage = "pending" | "blocked" | "failed" | "skipped" | "crawled" | "indexed";
-export type SiteIssueState = "open" | "rejected";
+type SiteIssueState = "open" | "rejected";
 
-export const SITE_ISSUE_SEVERITIES = ["p0", "p1", "p2", "p3"] as const;
+export type SiteIssueSeverity = "p0" | "p1" | "p2" | "p3";
 
-export type SiteIssueSeverity = (typeof SITE_ISSUE_SEVERITIES)[number];
+type SiteIssueType = "static" | "desktop" | "mobile";
 
-export type SiteIssueType = "static" | "desktop" | "mobile";
-
-export type SiteIssueKind =
+type SiteIssueKind =
   | "robots-missing"
   | "robots-unreadable"
   | "robots-blocks-assets"
@@ -355,7 +353,7 @@ export interface SitePageIssue extends SiteIssue {
   url?: string;
 }
 
-export type SuggestionState =
+type SuggestionState =
   | "draft"
   | "screening_rejected"
   | "screening_approved"
@@ -363,7 +361,7 @@ export type SuggestionState =
   | "review_rejected"
   | "user_rejected";
 
-export type LinkSuggestionAction = "create" | "delete";
+type LinkSuggestionAction = "create" | "delete";
 
 export interface LinkSuggestion extends BaseEntity, SiteScoped {
   jobId: string;
@@ -382,7 +380,7 @@ export interface LinkSuggestion extends BaseEntity, SiteScoped {
   anchor?: string | null;
 }
 
-export type PillarSuggestionAction = "create" | "expand";
+type PillarSuggestionAction = "create" | "expand";
 
 interface PillarMember {
   id: string;
@@ -418,7 +416,7 @@ export interface SiteIssueGroup {
   reason?: string | null;
   issueType: SiteIssueType;
 }
-export type SiteRenderDevice = "desktop" | "mobile";
+type SiteRenderDevice = "desktop" | "mobile";
 
 export interface SiteRenderStatus {
   siteId: string;

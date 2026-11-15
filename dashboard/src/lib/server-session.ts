@@ -7,6 +7,7 @@ export interface SessionUser {
   id: string;
   plan: PlanKey;
   desks: string[];
+  ai: boolean;
 }
 
 const PLAN_KEYS: PlanKey[] = ["free", "starter", "growth", "pro"];
@@ -23,10 +24,10 @@ export async function sessionUser(token: string | null | undefined): Promise<Ses
       cache: "no-store",
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { data?: { id?: string; plan?: unknown; desks?: unknown } };
+    const body = (await res.json()) as { data?: { id?: string; plan?: unknown; desks?: unknown; ai?: unknown } };
     if (!body.data?.id) return null;
     const plan = PLAN_KEYS.find((k) => k === body.data?.plan) ?? "free";
-    return { id: body.data.id, plan, desks: strings(body.data.desks) };
+    return { id: body.data.id, plan, desks: strings(body.data.desks), ai: body.data.ai === true };
   } catch {
     return null;
   }

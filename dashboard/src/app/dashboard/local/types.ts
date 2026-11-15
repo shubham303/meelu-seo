@@ -1,4 +1,4 @@
-export interface LocalConnection {
+interface LocalConnection {
   connectionId: string;
   status: string;
   label?: string | null;
@@ -25,7 +25,7 @@ export interface CategoryRef {
   display_name?: string;
 }
 
-export interface TimeOfDay {
+interface TimeOfDay {
   hours?: number;
   minutes?: number;
 }

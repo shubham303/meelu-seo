@@ -16,9 +16,9 @@ export type SuggestionType = "fix" | "write" | "improve" | "link";
 
 export type SuggestionImpact = "High" | "Medium" | "Low";
 
-export type SuggestionSource = "seo" | "local" | "link" | "pillar" | "prospect" | "issue";
+type SuggestionSource = "seo" | "local" | "link" | "pillar" | "prospect" | "issue";
 
-export interface SuggestionFact {
+interface SuggestionFact {
   value: string;
   label: string;
 }

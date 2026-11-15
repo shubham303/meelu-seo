@@ -290,7 +290,13 @@ export function PlanTab() {
 
       </Card>
 
-      <CreditsCard plan={data} onError={setError} />
+      {paid ? (
+        <CreditsCard plan={data} onError={setError} />
+      ) : (
+        <p className="text-sm text-sub">
+          Paid plans include credits every month, which pay for the AI writing, chat and SEO data Meelu uses for you.
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-bold text-ink">Plans</h2>
@@ -407,11 +413,17 @@ function PeriodToggle({ period, onChange }: { period: BillingPeriod; onChange: (
 
 function PlanCard({ offer, period, action }: { offer: PlanOffer; period: BillingPeriod; action: ReactNode }) {
   const saving = offer.monthlyCents * 12 - offer.yearlyCents;
+  const withCredits = offer.monthlyCredits > 0;
   const facts = [
     `${count(offer.maxSites)} ${offer.maxSites === 1 ? "website" : "websites"}`,
     `${count(offer.pagesPerSite)} pages per website`,
-    `${count(offer.monthlyCredits)} credits a month`,
-    `Unused credits carry over, up to ${count(offer.rolloverCredits)}`,
+    ...(withCredits
+      ? [
+          `${count(offer.monthlyCredits)} credits a month`,
+          `Unused credits carry over, up to ${count(offer.rolloverCredits)}`,
+          includedText(offer),
+        ]
+      : ["A Technical SEO audit of your site", "Write your pages by hand"]),
   ];
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-4">
@@ -432,10 +444,6 @@ function PlanCard({ offer, period, action }: { offer: PlanOffer; period: Billing
             {f}
           </li>
         ))}
-        <li className="flex items-start gap-2">
-          <Check size={13} className="mt-0.5 shrink-0 text-good" />
-          {includedText(offer)}
-        </li>
       </ul>
       <div className="mt-auto pt-1">{action}</div>
     </div>

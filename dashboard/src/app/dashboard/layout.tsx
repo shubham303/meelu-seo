@@ -13,7 +13,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   if ((await sessionSiteCount(token)) === 0 && !(await sessionIsAdmin(token))) redirect("/onboarding");
 
   return (
-    <PlanProvider plan={user.plan} desks={user.desks}>
+    <PlanProvider plan={user.plan} desks={user.desks} ai={user.ai}>
       <AgentTasksProvider>
         <div className="flex min-h-screen">
           <Sidebar />

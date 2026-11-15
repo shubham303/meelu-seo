@@ -1,6 +1,6 @@
 export type Platform = "twitter" | "linkedin";
 
-export interface SocialConnection {
+interface SocialConnection {
   connectionId: string;
   status: string;
   label?: string | null;

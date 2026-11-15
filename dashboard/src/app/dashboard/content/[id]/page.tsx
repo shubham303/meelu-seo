@@ -21,6 +21,8 @@ import { useAgent } from "./use-agent";
 import { formFrom, useAutosave, type SaveState } from "./use-autosave";
 import { useAgentTasks } from "../../agent-tasks";
 import { ExportMenu } from "./export-menu";
+import { usePlan } from "@/features/plan/plan";
+import { WriterUpgrade } from "../writer-upgrade";
 
 type Panel = "rail" | "checks" | null;
 
@@ -63,6 +65,7 @@ function readingTime(words: number): string {
 export default function ContentPiecePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { ai } = usePlan();
   const { data: fetched, loading, error } = useApi<ContentPiece>(`/api/v1/content/pieces/${id}`);
   const [saved, setSaved] = useState<ContentPiece | null>(null);
   const piece = saved ?? fetched;
@@ -365,21 +368,27 @@ export default function ContentPiecePage() {
           >
             Save
           </Button>
-          <ExportMenu onPick={(cms) => void exportTo(cms)} />
+          {ai && <ExportMenu onPick={(cms) => void exportTo(cms)} />}
           <TopToggle active={panel === "rail"} onClick={() => togglePanel("rail")}>
             <PanelRight size={14} /> Details
           </TopToggle>
-          <TopToggle active={panel === "checks"} onClick={() => togglePanel("checks")}>
-            <CheckIcon /> Checks
-            {openIssues.length > 0 && (
-              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warn/10 px-1.5 text-[11px] text-warn">
-                {openIssues.length}
-              </span>
-            )}
-          </TopToggle>
-          <TopToggle active={false} onClick={openAgent}>
-            <Sparkles size={14} className="text-accent" /> Write with Meelu
-          </TopToggle>
+          {ai && (
+            <TopToggle active={panel === "checks"} onClick={() => togglePanel("checks")}>
+              <CheckIcon /> Checks
+              {openIssues.length > 0 && (
+                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warn/10 px-1.5 text-[11px] text-warn">
+                  {openIssues.length}
+                </span>
+              )}
+            </TopToggle>
+          )}
+          {ai ? (
+            <TopToggle active={false} onClick={openAgent}>
+              <Sparkles size={14} className="text-accent" /> Write with Meelu
+            </TopToggle>
+          ) : (
+            <WriterUpgrade className="text-xs" />
+          )}
         </div>
       </div>
 
@@ -408,8 +417,8 @@ export default function ContentPiecePage() {
                 markdown={form.bodyMarkdown}
                 version={docVersion}
                 onChange={(md) => setForm({ bodyMarkdown: md })}
-                onSelectionRequest={agent.rewritePassage}
-                onReplaceSelection={replaceSelection}
+                onSelectionRequest={ai ? agent.rewritePassage : undefined}
+                onReplaceSelection={ai ? replaceSelection : undefined}
                 anchors={openAnchors}
                 activeAnchor={activeAnchor}
                 editorRef={editorRef}
@@ -421,7 +430,7 @@ export default function ContentPiecePage() {
         </div>
 
         {panel === "rail" && <Rail piece={piece} onDelete={() => setDeleting(true)} />}
-        {panel === "checks" && (
+        {ai && panel === "checks" && (
           <ChecksPanel
             issues={issues}
             activeId={activeIssue}

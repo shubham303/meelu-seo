@@ -23,10 +23,3 @@ export function formatRelative(iso: string | null | undefined): string {
   if (days < 7) return `${days}d ago`;
   return formatDate(iso);
 }
-
-export function formatUsd(value: number): string {
-  const sign = value < 0 ? "-" : "";
-  const size = Math.abs(value);
-  const digits = size > 0 && size < 0.01 ? 6 : size < 1 ? 4 : 2;
-  return `${sign}$${size.toFixed(digits)}`;
-}

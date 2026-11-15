@@ -12,9 +12,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import {
-  ChevronDown,
-  ChevronUp,
-  ChevronsUpDown,
   X,
   Loader2,
   Trash2,
@@ -114,7 +111,7 @@ export function StatCard({
   hint?: string;
 }) {
   return (
-    <Card className="stagger-item">
+    <Card>
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs text-sub uppercase tracking-wide">{label}</p>
@@ -435,137 +432,6 @@ export function Dialog({
       </div>
     </div>,
     document.body,
-  );
-}
-
-export function Tabs({
-  tabs,
-  active,
-  onChange,
-}: {
-  tabs: Array<{ key: string; label: string; count?: number }>;
-  active: string;
-  onChange: (key: string) => void;
-}) {
-  return (
-    <div className="flex items-center gap-1 border-b border-edge mb-5">
-      {tabs.map((t) => (
-        <button
-          key={t.key}
-          onClick={() => onChange(t.key)}
-          className={cn(
-            "px-3 py-2 text-sm -mb-px border-b-2 transition-colors cursor-pointer",
-            active === t.key
-              ? "border-accent text-ink"
-              : "border-transparent text-sub hover:text-ink",
-          )}
-        >
-          {t.label}
-          {t.count !== undefined && (
-            <span className="ml-1.5 text-xs text-faint">{t.count}</span>
-          )}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-export function Table({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={cn("bg-panel border border-edge rounded-2xl overflow-x-auto", className)}>
-      <table className="w-full text-sm">{children}</table>
-    </div>
-  );
-}
-
-type SortState = { col: string; dir: "asc" | "desc" };
-
-export function THead({
-  cols,
-  sortable,
-  sort,
-  onSort,
-}: {
-  cols: string[];
-  sortable?: string[];
-  sort?: SortState | null;
-  onSort?: (col: string) => void;
-}) {
-  return (
-    <thead>
-      <tr className="border-b border-edge">
-        {cols.map((c, i) => {
-          const active = sort?.col === c ? sort : null;
-          return (
-            <th
-              key={i}
-              aria-sort={active ? (active.dir === "asc" ? "ascending" : "descending") : undefined}
-              className="text-left text-xs font-medium text-sub uppercase tracking-wide px-4 py-3"
-            >
-              {onSort && sortable?.includes(c) ? (
-                <button
-                  onClick={() => onSort(c)}
-                  className={cn(
-                    "group inline-flex cursor-pointer items-center gap-1 transition-colors hover:text-ink",
-                    active && "text-ink",
-                  )}
-                >
-                  {c}
-                  {active ? (
-                    active.dir === "asc" ? (
-                      <ChevronUp size={13} />
-                    ) : (
-                      <ChevronDown size={13} />
-                    )
-                  ) : (
-                    <ChevronsUpDown
-                      size={13}
-                      className="text-faint opacity-0 transition-opacity group-hover:opacity-100"
-                    />
-                  )}
-                </button>
-              ) : (
-                c
-              )}
-            </th>
-          );
-        })}
-      </tr>
-    </thead>
-  );
-}
-
-export function TRow({
-  children,
-  onClick,
-}: {
-  children: ReactNode;
-  onClick?: () => void;
-}) {
-  return (
-    <tr
-      onClick={onClick}
-      className={cn(
-        "border-b border-edge last:border-0",
-        onClick && "cursor-pointer hover:bg-panel2 transition-colors",
-      )}
-    >
-      {children}
-    </tr>
-  );
-}
-
-export function TCell({
-  children,
-  className,
-}: {
-  children?: ReactNode;
-  className?: string;
-}) {
-  return (
-    <td className={cn("px-4 py-3 text-ink align-top", className)}>
-      {children}
-    </td>
   );
 }
 

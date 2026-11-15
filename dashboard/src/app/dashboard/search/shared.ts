@@ -1,4 +1,4 @@
-export interface SearchTotals {
+interface SearchTotals {
   clicks: number;
   impressions: number;
   ctr: number | null;
@@ -35,7 +35,7 @@ export interface SeriesResponse {
   previous?: SearchTotals;
 }
 
-export interface QueryRow {
+interface QueryRow {
   query: string;
   page: string | null;
   inlinks: number | null;
@@ -51,7 +51,7 @@ export interface QueriesResponse {
   total: number;
 }
 
-export interface TrackedKeyword {
+interface TrackedKeyword {
   keyword: string;
   position?: number | null;
   change?: number | null;
