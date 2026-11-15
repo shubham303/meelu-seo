@@ -93,7 +93,7 @@ export default function SearchPage() {
     <PageEnter>
       <Page
         title="Search"
-        subtitle={`How people find ${site?.domain ?? "your site"} on Google. Updated every day from Search Console.`}
+        subtitle={`See how people find ${site?.domain ?? "your site"} on Google. Meelu updates this every day from Search Console.`}
         askAction="ask-seo"
         askTitle="Ask Meelu — Search"
         askChips={ASK_CHIPS}
@@ -139,8 +139,8 @@ export default function SearchPage() {
             title={connected ? "Your search data is on its way" : "Connect Search Console to see this page"}
             hint={
               connected
-                ? "The first sync brings in 16 months of Google search data. After that Meelu updates it every day on its own."
-                : "Search Console is Google's record of the searches that show your site. Connect it in Settings and Meelu brings in 16 months of it."
+                ? "The first sync brings in 16 months of Google search data, and after that Meelu updates it every day."
+                : "Search Console records the Google searches that show your site. Connect it in Settings and Meelu will bring in 16 months of data."
             }
             action={
               connected ? undefined : (
@@ -159,8 +159,8 @@ export default function SearchPage() {
           <>
             {overview.operatingBlind && (
               <div className="rounded-2xl border border-warn/40 bg-[#fffbeb] p-3 text-sm text-ink">
-                Google shows this site very rarely so far, so the numbers below are small. Treat ups and downs as noise
-                until there is more data.
+                Google rarely shows this site so far, so the numbers below are small. Ignore the ups and downs until more
+                data comes in.
               </div>
             )}
             <ChartCard range={range} onRange={setRange} selected={selected} />
@@ -335,7 +335,7 @@ function AlmostPageOne() {
         <Chip className="bg-accent-soft text-accent-hi">Quickest wins</Chip>
       </div>
       <p className="mb-3.5 text-sub">
-        Google shows you around position 8 to 15 for these searches, at the bottom of page 1 or the top of page 2.
+        Google shows you at about position 8 to 15 for these searches, which is the bottom of page 1 or the top of page 2.
       </p>
       {!data ? (
         <Spinner />
@@ -420,7 +420,7 @@ function CompetitorsCard() {
       ) : counts && site ? (
         <>
           <p className="mb-4 text-sub">
-            How many of your {total} tracked searches each site shows up for on Google&apos;s first page.{" "}
+            This counts how many of your {total} tracked searches show each site on Google&apos;s first page.{" "}
             <Link href="/dashboard/competitors">All competitors →</Link>
           </p>
           <div className="flex flex-col gap-3.5">
@@ -445,7 +445,7 @@ function CompetitorsCard() {
       ) : (
         <>
           <p className="mb-3 text-sub">
-            {list.length} saved. Compare them with you on your tracked searches on the{" "}
+            {list.length} saved. Compare your tracked searches with theirs on the{" "}
             <Link href="/dashboard/competitors" className="font-semibold">
               Competitors page →
             </Link>
@@ -486,9 +486,9 @@ function SearchPropertyPicker({
   const hint = !data
     ? "Loading the properties this Google account can see…"
     : data.matching.length > 1
-      ? "Search Console has more than one property for this site, and they can report different numbers. Pick the one you trust."
+      ? "Search Console has more than one property for this site, and they can report different numbers, so pick the one you trust."
       : data.matching.length === 1
-        ? "One property matches this site. Pick it to start."
+        ? "One property matches this site, so pick it to start."
         : "No property matches this site's address. Pick the one that reports on this site, or connect a different Google account in Settings.";
   return (
     <PickerShell

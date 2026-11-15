@@ -61,7 +61,7 @@ export default function ContentPage() {
       });
       router.push(`/dashboard/content/${created.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start a new page.");
+      setError(e instanceof Error ? e.message : "The new page did not start.");
       setCreating(false);
     }
   };
@@ -72,11 +72,11 @@ export default function ContentPage() {
     <PageEnter>
       <Page
         title="Content"
-        subtitle="Pages worth writing and pages worth improving, picked from your Google data. You write with Meelu; you publish."
+        subtitle="Meelu uses your Google data to suggest pages to write and pages to improve, and you write them together before you publish them yourself."
         askAction="ask-content"
         askTitle="Ask Meelu — Content"
         askChips={STARTERS}
-        askHint="Ask what to write next, or say what the page is about and Meelu drafts it here."
+        askHint="Ask what to write next, or tell Meelu what the page is about and it will draft it here."
         actions={
           <PlainButton disabled={creating} onClick={() => void createBlank()} className="min-h-10">
             {creating ? "Starting…" : "New page"}
@@ -92,7 +92,7 @@ export default function ContentPage() {
             <p className="text-sm text-bad">{pieces.error}</p>
           ) : drafts.length === 0 ? (
             <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-              No drafts yet. Pick an idea below, or ask Meelu to write a page and it lands here.
+              You have no drafts yet. Pick an idea below or ask Meelu to write a page, and the draft will show up here.
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -125,7 +125,7 @@ export default function ContentPage() {
             <Spinner />
           ) : ideas.length === 0 ? (
             <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-              No new page ideas right now. Your SEO agents add them here when they find a search you have no page for.
+              There are no new page ideas right now. Your SEO agents look for searches you have no page for and add each one here.
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
@@ -143,7 +143,7 @@ export default function ContentPage() {
           )}
         </Section>
 
-        <Section title="Pages to improve" aside="Pages that already get seen on Google but could get more clicks">
+        <Section title="Pages to improve" aside="People see these pages on Google, but they could get more clicks">
           {sugg.loading && improve.length === 0 ? (
             <Spinner />
           ) : improve.length === 0 ? (

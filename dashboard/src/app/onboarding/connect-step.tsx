@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { BrandIcon } from "@/features/connected-apps/brand";
 import { appState, connectApp, useConnectedApps } from "@/features/connected-apps/connections";
@@ -11,10 +11,10 @@ import {
   useGoogleSources,
   type GoogleSource,
 } from "@/features/google-sync/google-sync";
-import { getOwnKeys, saveOwnKey } from "@/features/llm-models/models";
 import { cn } from "@/lib/utils";
+import { usePlan } from "@/features/plan/plan";
 
-type ItemId = "gsc" | "ga" | "gbp" | "key";
+type ItemId = "gsc" | "ga" | "gbp";
 type ItemState = "connected" | "waiting" | "off";
 
 function Chip({ tone, children }: { tone: "good" | "warn" | "neutral"; children: ReactNode }) {
@@ -78,7 +78,7 @@ function ConnectCard({
         <div className="mb-1.5 mt-0.5 text-sub">{unlocks}</div>
         <div className="text-[13px] text-faint">
           {state === "waiting"
-            ? "Finish signing in in the tab that opened. This updates on its own."
+            ? "Finish signing in on the new tab, and this card will update on its own."
             : note}
         </div>
         {children}
@@ -119,25 +119,14 @@ function ConnectCard({
 }
 
 export function ConnectStep({ onDone }: { onDone: () => void }) {
+  const { hasDesk } = usePlan();
+  const withGoogle = hasDesk("seo") || hasDesk("analytics");
+  const withProfile = hasDesk("local-seo");
   const google = useGoogleSources();
   const apps = useConnectedApps();
   const [skipped, setSkipped] = useState<Set<ItemId>>(() => new Set());
   const [busy, setBusy] = useState<ItemId | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [keySaved, setKeySaved] = useState(false);
-  const [apiKey, setApiKey] = useState("");
-
-  useEffect(() => {
-    let live = true;
-    void getOwnKeys()
-      .then((v) => {
-        if (live && v.anthropic?.saved) setKeySaved(true);
-      })
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, []);
 
   const gsc = google.find("search-console");
   const ga = google.find("analytics");
@@ -164,7 +153,7 @@ export function ConnectStep({ onDone }: { onDone: () => void }) {
     try {
       await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof Error ? e.message : "Something went wrong, so please try again.");
     } finally {
       setBusy(null);
     }
@@ -172,10 +161,8 @@ export function ConnectStep({ onDone }: { onDone: () => void }) {
 
   const gaState = googleState("analytics");
   const states: ItemState[] = [
-    googleState("search-console"),
-    gaState,
-    appState(gbp),
-    keySaved ? "connected" : "off",
+    ...(withGoogle ? [googleState("search-console"), gaState] : []),
+    ...(withProfile ? [appState(gbp)] : []),
   ];
   const connected = states.filter((s) => s === "connected").length;
 
@@ -187,120 +174,90 @@ export function ConnectStep({ onDone }: { onDone: () => void }) {
             Give Meelu more to work with
           </h1>
           <p className="text-base text-sub">
-            Each connection turns on more of what Meelu can do. Skip any of them — you can connect later
-            from Settings. Meelu only reads; it never changes anything without asking.
+            Each connection lets Meelu do more. You can skip any of them and connect it later in Settings.
+            Meelu only reads your data and never changes anything without asking you.
           </p>
         </div>
 
         {error && <p className="text-sm text-bad">{error}</p>}
 
-        <ConnectCard
-          icon="search-console"
-          name="Google Search Console"
-          unlocks="Turns on: searches you almost rank for, pages to write, titles that get few clicks."
-          note="What people search to find you, and where you show up."
-          state={googleState("search-console")}
-          skipped={skipped.has("gsc")}
-          busy={busy === "gsc" || !gsc}
-          cta="Connect"
-          onConnect={() =>
-            void run("gsc", async () => {
-              await openGoogleSignIn("search-console");
-              await google.refresh();
-            })
-          }
-          onSkip={() => skip("gsc")}
-          onUndo={() => undo("gsc")}
-        />
+        {withGoogle && (
+          <ConnectCard
+            icon="search-console"
+            name="Google Search Console"
+            unlocks="Meelu can then find searches you almost win, pages worth writing, and titles that get few clicks."
+            note="It shows what people search for to find you and where you appear in the results."
+            state={googleState("search-console")}
+            skipped={skipped.has("gsc")}
+            busy={busy === "gsc" || !gsc}
+            cta="Connect"
+            onConnect={() =>
+              void run("gsc", async () => {
+                await openGoogleSignIn("search-console");
+                await google.refresh();
+              })
+            }
+            onSkip={() => skip("gsc")}
+            onUndo={() => undo("gsc")}
+          />
+        )}
 
-        <ConnectCard
-          icon="analytics"
-          name="Google Analytics"
-          unlocks="Turns on: what changed and why, visitors and signups per page."
-          note={ga?.property ? `Property: ${ga.property}` : "Meelu will ask which property to use."}
-          state={gaState}
-          skipped={skipped.has("ga")}
-          busy={busy === "ga" || !ga}
-          cta="Connect"
-          onConnect={() =>
-            void run("ga", async () => {
-              await openGoogleSignIn("analytics");
-              await google.refresh();
-            })
-          }
-          onSkip={() => skip("ga")}
-          onUndo={() => undo("ga")}
-        >
-          {gaState === "connected" && !ga?.property && (
-            <div className="mt-3">
-              <AnalyticsPropertyPicker current={null} onPicked={() => google.refresh()} />
-            </div>
-          )}
-        </ConnectCard>
+        {withGoogle && (
+          <ConnectCard
+            icon="analytics"
+            name="Google Analytics"
+            unlocks="Meelu can then explain what changed and why, and see the visitors and signups on each page."
+            note={ga?.property ? `Property: ${ga.property}` : "Meelu asks you which property to use."}
+            state={gaState}
+            skipped={skipped.has("ga")}
+            busy={busy === "ga" || !ga}
+            cta="Connect"
+            onConnect={() =>
+              void run("ga", async () => {
+                await openGoogleSignIn("analytics");
+                await google.refresh();
+              })
+            }
+            onSkip={() => skip("ga")}
+            onUndo={() => undo("ga")}
+          >
+            {gaState === "connected" && !ga?.property && (
+              <div className="mt-3">
+                <AnalyticsPropertyPicker current={null} onPicked={() => google.refresh()} />
+              </div>
+            )}
+          </ConnectCard>
+        )}
 
-        <ConnectCard
-          icon="google_business_profile"
-          name="Google Business Profile"
-          unlocks="Turns on: review replies, profile checks, local searches."
-          note="Only if people find you on Google Maps. Pick the location on the Local page afterwards."
-          state={appState(gbp)}
-          skipped={skipped.has("gbp")}
-          busy={busy === "gbp" || !gbp}
-          cta="Connect"
-          onConnect={
-            gbp
-              ? () =>
-                  void run("gbp", async () => {
-                    await connectApp(gbp.desk, gbp.app);
-                    await apps.refresh();
-                  })
-              : undefined
-          }
-          onSkip={() => skip("gbp")}
-          onUndo={() => undo("gbp")}
-        />
-
-        <ConnectCard
-          icon="anthropic"
-          name="Your Claude API key"
-          unlocks="Optional. Your agents and chat run on your own Anthropic account."
-          note="Stored encrypted. Without it, Meelu uses its own AI and charges your credits."
-          state={keySaved ? "connected" : "off"}
-          skipped={skipped.has("key")}
-          busy={busy === "key" || !apiKey.trim()}
-          cta="Save key"
-          onConnect={() =>
-            void run("key", async () => {
-              await saveOwnKey("anthropic", { apiKey: apiKey.trim() });
-              setApiKey("");
-              setKeySaved(true);
-            })
-          }
-          onSkip={() => skip("key")}
-          onUndo={() => undo("key")}
-        >
-          {!keySaved && !skipped.has("key") && (
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              <label htmlFor="own-key" className="sr-only">
-                Claude API key
-              </label>
-              <input
-                id="own-key"
-                type="password"
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="sk-ant-…"
-                className="min-h-10 flex-[1_1_240px] rounded-[10px] border border-edge2 bg-panel px-3 text-sm text-ink outline-none focus:border-accent"
-              />
-            </div>
-          )}
-        </ConnectCard>
+        {withProfile && (
+          <ConnectCard
+            icon="google_business_profile"
+            name="Google Business Profile"
+            unlocks="Meelu can then reply to reviews, check your profile and track local searches."
+            note="Connect it only if people find you on Google Maps, then pick your location on the Local page."
+            state={appState(gbp)}
+            skipped={skipped.has("gbp")}
+            busy={busy === "gbp" || !gbp}
+            cta="Connect"
+            onConnect={
+              gbp
+                ? () =>
+                    void run("gbp", async () => {
+                      await connectApp(gbp.desk, gbp.app);
+                      await apps.refresh();
+                    })
+                : undefined
+            }
+            onSkip={() => skip("gbp")}
+            onUndo={() => undo("gbp")}
+          />
+        )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <span className="text-sub">
             {connected === 0
-              ? "Meelu can still check your site, backlinks and AI search without any of these."
-              : `${connected} connected. More agents will run on the first look.`}
+              ? "Without these, Meelu still checks your site and starts the agents that need nothing more."
+              : `${connected} connected, so more agents will run in the first look.`}
           </span>
           <button
             type="button"

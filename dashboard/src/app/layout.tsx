@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: "%s · Meelu",
   },
   description:
-    "Meelu's agents watch your website, search and traffic data, and bring you suggestions you approve before anything changes.",
+    "Meelu's agents watch your website and its data. They bring you suggestions. Nothing changes until you approve.",
 };
 
 export default function RootLayout({

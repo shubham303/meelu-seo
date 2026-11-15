@@ -44,12 +44,12 @@ export async function landingAfterSignIn(session: MeeluSession, site: string | n
 export function googleErrorText(code: string | null): string | null {
   if (!code) return null;
   if (code === "unable_to_create_user" || code === "signup_disabled") {
-    return "Google could not create a Meelu account for this email. It is not on this server's list, or Google has not confirmed it.";
+    return "Google could not create a Meelu account for this email, either because it is not on this server's list or because Google has not confirmed it.";
   }
   if (code === "account_not_linked") {
-    return "An account with this email exists but its address is not confirmed yet. Sign in with your password to confirm it, then use Google.";
+    return "An account with this email exists, but you have not confirmed the address yet. Sign in with your password to confirm it, and then you can use Google.";
   }
-  return "Google sign-in did not finish. Please try again.";
+  return "Google sign-in did not finish, so please try again.";
 }
 
 export function googleCallbacks(site: string | null, from: "/login" | "/signup") {

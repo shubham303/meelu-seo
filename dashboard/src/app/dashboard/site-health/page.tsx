@@ -8,6 +8,7 @@ import { Chip, Page } from "@/components/page";
 import { HealthRing } from "@/components/health-ring";
 import { healthScore, useSiteHealth, type AuditSummary } from "@/components/site-health";
 import { useSiteSuggestions, type SiteSuggestion } from "@/components/suggestions";
+import { usePlan } from "@/features/plan/plan";
 import { useSiteDesks } from "@/components/agents";
 import { Spinner } from "@/components/ui";
 import { plainChips } from "@/features/prompt-chips/lib";
@@ -87,8 +88,8 @@ export default function SiteHealthPage() {
   const health = useSiteHealth();
   const groups = useApi<SiteIssueGroup[]>("/api/v1/site/technical-seo/groups?state=open");
   const { data: mobile } = useApi<{ status: SiteRenderStatus }>("/api/v1/site/page-renders/status?device=mobile");
-  const { agents } = useSiteDesks();
-  const audit = agents.get("site-audit");
+  const { audit } = useSiteDesks();
+  const { hasDesk } = usePlan();
   const suggestions = useSiteSuggestions();
   const [downloading, setDownloading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -128,7 +129,7 @@ export default function SiteHealthPage() {
     setProblem(null);
     try {
       const res = await fetch("/api/v1/site/technical-seo/download?state=open", { headers: siteHeader() });
-      if (!res.ok) throw new Error("The CSV could not be built.");
+      if (!res.ok) throw new Error("Meelu could not build the CSV.");
       const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "site-health.csv";
       const href = URL.createObjectURL(await res.blob());
       const link = document.createElement("a");
@@ -137,7 +138,7 @@ export default function SiteHealthPage() {
       link.click();
       URL.revokeObjectURL(href);
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "The CSV could not be built.");
+      setProblem(e instanceof Error ? e.message : "Meelu could not build the CSV.");
     } finally {
       setDownloading(false);
     }
@@ -147,11 +148,11 @@ export default function SiteHealthPage() {
     <PageEnter>
       <Page
         title="Site health"
-        subtitle="Meelu reads every page of your site like Google does, on its own, every few days. No buttons to press."
+        subtitle="Meelu reads every page of your site the way Google does, and it checks again on its own every few days without you pressing anything."
         askAction="ask-technical-seo"
         askTitle="Ask Meelu — Site health"
         askChips={ASK_CHIPS}
-        askHint="Ask about any problem, or which one to fix first."
+        askHint="Ask about any problem, or ask which one to fix first."
         wide
       >
         <div className="flex flex-wrap gap-5">
@@ -169,10 +170,10 @@ export default function SiteHealthPage() {
                 )}
                 {nextCheck ? (
                   <span>Next check: around {formatDate(nextCheck.toISOString())}</span>
-                ) : audit && !audit.deskEnabled ? (
+                ) : audit && !audit.deskEnabled && hasDesk("technical-seo") ? (
                   <span>
-                    Checks run on their own once the Technical SEO desk is on in{" "}
-                    <Link href="/dashboard/settings">Settings</Link>.
+                    Turn on the Technical SEO desk in{" "}
+                    <Link href="/dashboard/settings">Settings</Link> and checks will run on their own.
                   </span>
                 ) : null}
               </div>
@@ -217,8 +218,8 @@ export default function SiteHealthPage() {
               <Chip>{minor} minor</Chip>
             </div>
             <p className="w-full text-[13px] text-faint">
-              This list is rebuilt on every check, so it always shows what is on your site today. Problems you fixed
-              disappear; problems you discarded stay discarded.
+              Meelu rebuilds this list on every check, so it always shows your site as it is today. Problems you
+              fix disappear, and problems you discard stay hidden.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 px-1 pb-3">
@@ -232,7 +233,7 @@ export default function SiteHealthPage() {
               {downloading ? "Building…" : "Download CSV"}
             </button>
             <span className="text-[13px] text-faint">
-              One row per page and problem, with what it means. Hand it to a developer or a coding agent.
+              Each row lists one page with one problem and what it means, so you can hand it to a developer or a coding agent.
             </span>
           </div>
           {(problem || groups.error) && <p className="px-1 pb-2 text-sm text-bad">{problem ?? groups.error}</p>}
@@ -240,7 +241,7 @@ export default function SiteHealthPage() {
             <Spinner />
           ) : sorted.length === 0 ? (
             <p className="px-1 py-6 text-sub">
-              {health.checked ? "No open problems. Nice." : "Meelu has not checked this site yet. The first check runs on its own soon."}
+              {health.checked ? "There are no open problems right now." : "Meelu has not checked this site yet, but the first check will start on its own soon."}
             </p>
           ) : (
             sorted.map((g) => (
@@ -339,7 +340,7 @@ function IssueRow({
                   {pages === null ? (
                     "Loading pages…"
                   ) : pages.length === 0 ? (
-                    "Applies to the whole site."
+                    "This affects the whole site."
                   ) : (
                     <>
                       Pages:{" "}
@@ -418,7 +419,7 @@ function Reach() {
   const deepFrom = discovery?.deepFrom ?? 4;
   const items: { list: ReachList; n: number; hint: string }[] = [
     { list: "sitemap-dead", n: stats.sitemapMissing, hint: "listed in your sitemap but gone" },
-    { list: "broken", n: stats.gone, hint: "answer with an error" },
+    { list: "broken", n: stats.gone, hint: "return an error" },
     { list: "not-in-sitemap", n: stats.notInSitemap, hint: "missing from your sitemap" },
     ...(discovery
       ? [
@@ -433,7 +434,7 @@ function Reach() {
   return (
     <section className="rounded-2xl border border-edge bg-panel p-5">
       <h2 className="mb-1 font-display text-lg font-bold text-ink">Pages Google may miss</h2>
-      <p className="mb-3 text-[13px] text-sub">From the last read of your site. Click a number to see the pages.</p>
+      <p className="mb-3 text-[13px] text-sub">These numbers come from the last read of your site, and you can click any number to see the pages.</p>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-3">
         {shown.map((i) => (
           <Link

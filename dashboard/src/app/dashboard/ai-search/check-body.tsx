@@ -6,6 +6,7 @@ import { ExternalLink } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import type { GeoAiAnswer, GeoCheck, GeoPage } from "@/lib/types";
 import { cn, formatRelative } from "@/lib/utils";
+import { usePlan } from "@/features/plan/plan";
 import { INTENT, PLATFORM, POINT, VERDICT, pathOf } from "./lib";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -80,7 +81,8 @@ function AnswerBlock({ answer }: { answer: GeoAiAnswer }) {
 }
 
 export function PrimaryAction({ check }: { check: GeoCheck }) {
-  if (check.verdict === "low_rank") {
+  const { canOpen } = usePlan();
+  if (check.verdict === "low_rank" && canOpen("/dashboard/search")) {
     return (
       <Link href="/dashboard/search">
         <Button>See it in Search</Button>
@@ -199,8 +201,8 @@ export function CheckBody({ check }: { check: GeoCheck }) {
       {check.pages.length > 0 && (
         <Section title="Pages judged">
           <p className="text-[12.5px] text-sub">
-            Your picked page, then the three closest pages by site search: meaning match, keyword match and the
-            reranker&apos;s order, combined. Pick one to see its points.
+            The page you picked comes first, followed by the three closest pages that site search found by
+            meaning and keywords. Pick a page to see how it covers each point.
           </p>
           <ul className="space-y-1.5">
             {check.pages.map((p) => (

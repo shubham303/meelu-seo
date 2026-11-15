@@ -205,8 +205,8 @@ export default function ContentPiecePage() {
       title: `Edit: ${form?.title || "Untitled piece"}`,
       endpoint: "/api/agent/content-draft",
       emptyHint:
-        "Say what you want and it lands in the draft as marked changes you keep or discard. Ask a question and it answers instead of writing." +
-        (openIssues.length > 0 ? " It can see every open issue the checks flagged." : ""),
+        "Tell Meelu what you want, and it marks its changes in the draft so you can keep or discard each one. If you only ask a question, Meelu answers without changing the draft." +
+        (openIssues.length > 0 ? " Meelu can also see every open issue the checks found." : ""),
       draft: taskDraft(),
       getDraft: taskDraft,
       suggestions: [
@@ -291,7 +291,7 @@ export default function ContentPiecePage() {
       key: `content-export:${id}:${cms}`,
       title: `Export to ${cms}`,
       endpoint: "/api/agent/ask-content",
-      emptyHint: "Meelu saves this page as a draft in your CMS once you approve it. Nothing goes live.",
+      emptyHint: "Once you approve the page, Meelu saves it as a draft in your CMS, so nothing goes live.",
       draft: {},
       autoStart: [
         `Save my content piece "${live?.title || "Untitled page"}" (id ${id}) as a draft in my ${cms}.`,
@@ -318,7 +318,7 @@ export default function ContentPiecePage() {
     return (
       <div>
         <Back />
-        <Card className="text-sm text-sub">{error ?? "That piece is not here any more."}</Card>
+        <Card className="text-sm text-sub">{error ?? "This piece no longer exists."}</Card>
       </div>
     );
   }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Loader2, MessageCircle } from "lucide-react";
 import { useAskMeelu } from "@/components/page";
 import { DESK_LABEL } from "@/components/desks";
+import { usePlan } from "@/features/plan/plan";
 import { useSiteSuggestions, type SiteSuggestion } from "@/components/suggestions";
 import { discussInsightMessage, setInsightState, useInsights, type Insight } from "@/components/insights";
 import { Spinner } from "@/components/ui";
@@ -39,7 +40,7 @@ const SLOT_TONE: Record<Slot, string> = {
 
 const OUTCOME_TEXT: Record<Outcome, { text: string; tone: string }> = {
   working: {
-    text: "Meelu is on it. The steps are in the chat. Nothing changes on your site until you approve.",
+    text: "Meelu is working on it in the chat, and nothing on your site changes until you approve it.",
     tone: "text-accent-hi",
   },
   discarded: { text: "Discarded.", tone: "text-faint" },
@@ -209,7 +210,7 @@ export function BriefList({ brief, quickWin }: { brief: Brief; quickWin?: boolea
         <div className="rise flex items-center gap-3 rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] px-[22px] py-[18px]">
           <Check size={22} className="shrink-0 text-good" strokeWidth={2.4} aria-hidden />
           <div className="text-[#065f46]">
-            <b>You&apos;re done for today.</b> Your agents keep working, and new findings show up here.
+            <b>You&apos;re done for today.</b> Your agents keep working, and anything new they find will show up here.
           </div>
         </div>
       )}
@@ -217,8 +218,7 @@ export function BriefList({ brief, quickWin }: { brief: Brief; quickWin?: boolea
         <div className="rounded-[18px] border border-edge bg-panel px-6 py-5">
           <div className="font-semibold text-ink">Nothing needs you today.</div>
           <p className="mt-1 text-sub">
-            Your agents found no open fix, opportunity or new insight. When they find one, it shows up here with the
-            evidence.
+            Your agents have found nothing new. When they do, it will show up here with the data behind it.
           </p>
         </div>
       )}
@@ -327,15 +327,18 @@ function BriefCard({ item, n, brief, quickWin }: { item: BriefItem; n: number; b
 }
 
 export function MoreLinks({ brief }: { brief: Brief }) {
+  const { canOpen } = usePlan();
   const cls =
     "flex min-h-11 flex-[1_1_200px] items-center justify-between gap-2.5 rounded-[14px] border border-edge bg-panel px-[18px] py-3.5 font-semibold text-ink hover:border-[#a5b4fc]";
   return (
     <nav aria-label="Everything else" className="flex flex-wrap gap-2.5">
-      <Link href="/dashboard/suggestions" className={cls}>
-        {brief.moreSuggestions > 0 ? `${brief.moreSuggestions} more in Suggestions` : "Open Suggestions"}
-        <span className="text-accent-hi">Open →</span>
-      </Link>
-      {brief.moreInsights > 0 && (
+      {canOpen("/dashboard/suggestions") && (
+        <Link href="/dashboard/suggestions" className={cls}>
+          {brief.moreSuggestions > 0 ? `${brief.moreSuggestions} more in Suggestions` : "Open Suggestions"}
+          <span className="text-accent-hi">Open →</span>
+        </Link>
+      )}
+      {brief.moreInsights > 0 && canOpen("/dashboard/insights") && (
         <Link href="/dashboard/insights" className={cls}>
           {brief.moreInsights} more in Insights
           <span className="text-accent-hi">Open →</span>

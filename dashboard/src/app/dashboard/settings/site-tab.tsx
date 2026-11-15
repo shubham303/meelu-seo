@@ -12,6 +12,9 @@ import { signOut, useSession } from "@/lib/session";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
 import type { SiteProfile, UserProfile } from "@/lib/types";
 import { useAgentTasks } from "../agent-tasks";
+import { usePlan } from "@/features/plan/plan";
+
+const PROFILE_SETUP = "/api/agent/profile-setup";
 
 const COUNTRY_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
 const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
@@ -28,7 +31,7 @@ function SiteCard() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!siteId) return <p className="text-sub">Add a website first, from the website menu.</p>;
+  if (!siteId) return <p className="text-sub">Add a website from the website menu first.</p>;
   if (!site) return <Spinner className="py-8" />;
 
   const startEdit = () => {
@@ -59,8 +62,8 @@ function SiteCard() {
       <div className="flex items-center gap-2.5">
         <MeeluAvatar size={24} />
         <span className="text-sub">
-          Meelu wrote this from your website when you added it. Edit anything that is wrong — every agent
-          reads it.
+          Meelu wrote this from your website when you added it, and every agent reads it, so fix anything
+          that is wrong.
         </span>
       </div>
       {editing ? (
@@ -75,7 +78,7 @@ function SiteCard() {
               onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
             />
           </Field>
-          <Field label="Where your customers are" hint="Search volumes and results are looked up for this country.">
+          <Field label="Where your customers are" hint="Meelu looks up search volumes and results for this country.">
             <CountrySelect value={form.country} onChange={(country) => setForm((f) => ({ ...f, country }))} />
           </Field>
           {error && <p className="text-sm text-bad">{error}</p>}
@@ -93,7 +96,7 @@ function SiteCard() {
           <div>
             <Label>{`What ${site.domain} does`}</Label>
             <p className="mt-1 text-ink">
-              {site.summary || "Meelu has not written this yet. It reads your homepage shortly after you add the site."}
+              {site.summary || "Meelu has not written this yet, but it will read your homepage soon after you add the site."}
             </p>
           </div>
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(200px,1fr))]">
@@ -151,6 +154,7 @@ function fromProfile(p: UserProfile | null): ProfileForm {
 
 function ProfileCard() {
   const { launchTask } = useAgentTasks();
+  const { canAsk } = usePlan();
   const { data, loading, refresh } = useApi<UserProfile | null>("/api/v1/profile");
   const [draft, setDraft] = useState<ProfileForm | null>(null);
   const [saving, setSaving] = useState(false);
@@ -195,8 +199,8 @@ function ProfileCard() {
   const openAsk = () =>
     launchTask({
       title: "Set up your profile",
-      endpoint: "/api/agent/profile-setup",
-      emptyHint: "Tell Meelu who you are, or press a suggestion and it will ask.",
+      endpoint: PROFILE_SETUP,
+      emptyHint: "Tell Meelu who you are, or press a suggestion and Meelu will ask you.",
       suggestions: chips.setup,
       draft: {},
       global: true,
@@ -209,18 +213,20 @@ function ProfileCard() {
         <div>
           <h2 className="font-display text-lg font-bold text-ink">You</h2>
           <p className="mt-1 max-w-2xl text-sm text-sub">
-            Who Meelu writes as. Your voice steers the emails and pages it drafts. This is the same for all
-            your websites.
+            Meelu writes as you, so your voice shapes the emails and pages it drafts on all your
+            websites.
           </p>
         </div>
-        <IconButton
-          title="Set this up with Meelu"
-          aria-label="Set this up with Meelu"
-          className="shrink-0 border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
-          onClick={openAsk}
-        >
-          <Sparkles size={16} />
-        </IconButton>
+        {canAsk(PROFILE_SETUP) && (
+          <IconButton
+            title="Set this up with Meelu"
+            aria-label="Set this up with Meelu"
+            className="shrink-0 border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
+            onClick={openAsk}
+          >
+            <Sparkles size={16} />
+          </IconButton>
+        )}
       </div>
       {loading ? (
         <Spinner className="py-6" />
@@ -230,7 +236,7 @@ function ProfileCard() {
             <Field label="Your name">
               <Input value={form.fullName} onChange={(e) => set("fullName")(e.target.value)} placeholder="e.g. Ada Lovelace" />
             </Field>
-            <Field label="Role" hint="How you're introduced.">
+            <Field label="Role" hint="Meelu uses this to introduce you.">
               <Input value={form.role} onChange={(e) => set("role")(e.target.value)} placeholder="e.g. Founder" />
             </Field>
             <Field label="Company">
@@ -241,7 +247,7 @@ function ProfileCard() {
             </Field>
           </div>
           <div className="mt-4 space-y-4">
-            <Field label="Sign-off" hint="Used word for word at the bottom of emails Meelu drafts.">
+            <Field label="Sign-off" hint="Meelu puts this, word for word, at the end of its draft emails.">
               <Textarea rows={3} value={form.signature} onChange={(e) => set("signature")(e.target.value)} />
             </Field>
             <Field label="How you want to come across" hint="In your own words.">
@@ -252,7 +258,7 @@ function ProfileCard() {
                 placeholder="e.g. Plain and direct. Short sentences, no jargon, never salesy."
               />
             </Field>
-            <Field label="Short bio" hint="A line or two a stranger reading your email would want to know.">
+            <Field label="Short bio" hint="Write a line or two that tells a stranger reading your email what they should know.">
               <Textarea rows={3} value={form.bio} onChange={(e) => set("bio")(e.target.value)} />
             </Field>
           </div>
@@ -263,7 +269,7 @@ function ProfileCard() {
             <Field label="X">
               <Input value={form.xUrl} onChange={(e) => set("xUrl")(e.target.value)} placeholder="x.com/you" />
             </Field>
-            <Field label="Your own site" hint="Personal, not the business.">
+            <Field label="Your own site" hint="Your personal site, not the business site.">
               <Input value={form.websiteUrl} onChange={(e) => set("websiteUrl")(e.target.value)} placeholder="you.com" />
             </Field>
           </div>
@@ -328,8 +334,8 @@ function CrawlTokenCard() {
     <Card className="flex flex-col gap-3 p-6">
       <h2 className="font-display text-lg font-bold text-ink">Let Meelu past your firewall</h2>
       <p className="text-sm text-sub">
-        Every page Meelu checks carries this header. If your firewall or bot protection blocks
-        Meelu, allow requests that send it.
+        Meelu sends this header with every page it checks. If your firewall or bot protection blocks Meelu,
+        allow requests that send this header.
       </p>
       <div className="flex items-center gap-2 rounded-lg border border-edge bg-panel2 px-3 py-2">
         <code className="min-w-0 flex-1 truncate text-sm text-ink">{header}</code>

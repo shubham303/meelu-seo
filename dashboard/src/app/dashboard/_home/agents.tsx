@@ -42,6 +42,7 @@ export function AgentsStrip({
   const since = previousVisit ?? addedAt;
   const entries = (runs ?? [])
     .filter((r) => {
+      if (!agents.has(r.agentKey)) return false;
       if (r.status === "running") return true;
       const at = r.finishedAt ?? r.createdAt;
       if (at <= since) return false;
@@ -79,7 +80,7 @@ export function AgentsStrip({
         <p className="text-sm text-bad">{error}</p>
       ) : entries.length === 0 ? (
         <div className="rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
-          No agent has finished a run since then. They keep checking on their own schedule.
+          No agent has finished a run since then, because each one runs on its own schedule.
         </div>
       ) : (
         <div className="flex gap-[22px] overflow-x-auto whitespace-nowrap rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
@@ -108,7 +109,7 @@ export function WaitingForHistory({ agents, addedAt, now }: { agents: HomeAgent[
     <section aria-label="Agents waiting for more history" className="flex flex-col gap-2">
       <h2 className="font-display text-[17px] font-bold text-ink">Waiting for more history</h2>
       <p className="text-sm text-sub">
-        Some agents compare weeks, so they need several weeks of daily data first. They start on their own.
+        Some agents compare one week with another, so they need several weeks of daily data first. They will start on their own.
       </p>
       {waiting.map((a) => {
         const days = HISTORY_DAYS[a.lastRun!.skipReason!];
@@ -150,7 +151,9 @@ export function FirstLook({
   const crawlFailed = crawl?.state === "failed";
   const crawled = !!crawl && !crawl.active && crawl.pages > 0 && (crawl.lastCrawlComplete || !!crawl.lastCrawledAt);
   const scored = health.score !== null;
-  const active = (runs ?? []).filter((r) => r.status === "running" || r.status === "queued");
+  const active = (runs ?? []).filter(
+    (r) => (r.status === "running" || r.status === "queued") && agents.some((a) => a.key === r.agentKey),
+  );
   const nameOf = (key: string) => agents.find((a) => a.key === key)?.name ?? key;
   const waitFor = (["search_console", "analytics", "business_profile"] as AgentNeed[])
     .map((need) => ({ need, names: agents.filter((a) => a.missing.includes(need)).map((a) => a.name) }))
@@ -169,11 +172,11 @@ export function FirstLook({
       name: "Checking pages",
       state: crawled ? "done" : crawl?.active ? "running" : "waiting",
       text: crawled
-        ? `${plural(crawl!.pages, "page")} checked, the way Google reads them.`
+        ? `Meelu checked ${plural(crawl!.pages, "page")} and read them the way Google does.`
         : crawl?.active
           ? `Checked ${crawl.fetched.toLocaleString("en-US")} of ${Math.max(crawl.discovered, crawl.fetched).toLocaleString("en-US")} pages…`
           : crawlFailed
-            ? "The first page check stopped. Meelu tries again on its next run."
+            ? "The first page check stopped, so Meelu will try again on the next run."
             : "Starts in a moment",
     },
     {
@@ -182,8 +185,8 @@ export function FirstLook({
       text: scored
         ? `${health.score} out of 100 · ${plural(health.problems, "problem")}, ${health.serious} serious`
         : crawled
-          ? "Scoring what the check found…"
-          : "Ready when every page is checked",
+          ? "Meelu is scoring the results…"
+          : "Starts once Meelu has checked every page",
     },
     {
       name: "Agents queued to run next",
@@ -208,7 +211,7 @@ export function FirstLook({
         <div className="flex flex-wrap items-baseline justify-between gap-2.5">
           <h2 className="font-display text-lg font-bold text-ink">First look</h2>
           <span className="text-[13px] text-faint">
-            {scored ? "Pages checked. The other agents start next." : "Takes a few minutes for most sites"}
+            {scored ? "Meelu has checked your pages, and the other agents start next." : "This takes a few minutes for most sites"}
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-[3px] bg-[#e0e7ff]" aria-hidden>
@@ -248,10 +251,10 @@ export function FirstLook({
         <Clock size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden />
         <div>
           <div className="text-base font-semibold text-ink">
-            Your first brief will be ready after the first checks, usually within an hour.
+            Your first brief will be ready after the first checks, which usually take less than an hour.
           </div>
           <div className="mt-0.5 text-sub">
-            You can close this page. Your agents keep working, and the brief will be here when you come back.
+            You can close this page while your agents keep working, and the brief will be waiting here for you.
           </div>
         </div>
       </div>

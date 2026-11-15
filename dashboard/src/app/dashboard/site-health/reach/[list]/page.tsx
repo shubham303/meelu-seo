@@ -57,7 +57,7 @@ export default function ReachListPage() {
           )}
           {error && <p className="text-sm text-bad">{error}</p>}
           {data && data.data.length === 0 && (
-            <p className="text-sm text-sub">No pages in this list after the last crawl.</p>
+            <p className="text-sm text-sub">The last crawl found no pages for this list.</p>
           )}
           {data && data.data.length > 0 && (
             <div className="overflow-hidden rounded-2xl border border-edge bg-panel">

@@ -92,11 +92,11 @@ export default function LocalPage() {
     <PageEnter>
       <Page
         title="Local"
-        subtitle="Your Google Business Profile — the card people see on Google Maps. Meelu checks it against your website and drafts replies to your reviews."
+        subtitle="This is the Google Business Profile people see on Google Maps. Meelu checks it against your website and drafts replies to your reviews."
         askAction={ready ? LOCAL_ACTION : undefined}
         askTitle="Ask Meelu — Local"
         askChips={STARTERS}
-        askHint="Ask what people search before finding you, what is missing from your profile, or for review replies."
+        askHint="Ask what people search before they find you, what your profile is missing, or for help replying to reviews."
       >
         {loading ? (
           <Spinner />
@@ -186,7 +186,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
     ask({
       askAction: LOCAL_ACTION,
       askTitle: "Draft review replies",
-      askHint: "Meelu drafts a reply to each review. Nothing is posted until you approve it here.",
+      askHint: "Meelu drafts a reply to each review, and you approve each one here before it posts.",
       autoStart: DRAFT_REPLIES,
       taskKey: `local:draft-replies:${location.id}`,
     });
@@ -200,7 +200,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
             {[location.primaryCategory, location.addressText ?? "No shop address"].filter(Boolean).join(" · ")}
           </div>
           <div className="mt-0.5 text-xs text-faint">
-            {location.syncedAt ? `Updated from Google ${formatRelative(location.syncedAt)}` : "Not read from Google yet"}
+            {location.syncedAt ? `Updated from Google ${formatRelative(location.syncedAt)}` : "Meelu has not read it from Google yet"}
             {location.syncError && <span className="text-warn"> · Last update: {location.syncError}</span>}
             {note && <span className="text-sub"> · {note}</span>}
           </div>
@@ -241,7 +241,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
         <ViewTile
           label="Calls and directions"
           value={rows.length ? compact(actionsNow) : "—"}
-          sub={rows.length ? `Last 28 days${change(actionsNow, actionsBefore) ? ` · ${change(actionsNow, actionsBefore)}` : ""}` : "Arrives with the first update"}
+          sub={rows.length ? `Last 28 days${change(actionsNow, actionsBefore) ? ` · ${change(actionsNow, actionsBefore)}` : ""}` : "Shows after the first update"}
           tone={actionsNow >= actionsBefore ? "good" : "bad"}
           selected={view === "actions"}
           onClick={() => pick("actions")}
@@ -249,7 +249,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
         <ViewTile
           label="Website clicks from Maps"
           value={rows.length ? compact(clicksNow) : "—"}
-          sub={rows.length ? `Last 28 days${change(clicksNow, clicksBefore) ? ` · ${change(clicksNow, clicksBefore)}` : ""}` : "Arrives with the first update"}
+          sub={rows.length ? `Last 28 days${change(clicksNow, clicksBefore) ? ` · ${change(clicksNow, clicksBefore)}` : ""}` : "Shows after the first update"}
           tone={clicksNow >= clicksBefore ? "good" : "bad"}
           selected={view === "clicks"}
           onClick={() => pick("clicks")}
@@ -260,7 +260,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
       {view === "profile" && (
         <ViewPanel
           title="Your profile vs your website"
-          subtitle="What Google shows today, what Meelu found missing compared with your website, and every change to the profile."
+          subtitle="See what Google shows today, what your website has that the profile is missing, and every change made to the profile."
           onClose={() => setView("")}
           closeLabel="Back to overview"
         >
@@ -337,7 +337,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
             <h2 className="font-display text-base font-bold text-ink">What people searched</h2>
             <p className="mb-2 text-xs text-faint">
               {latestMonth
-                ? `Searches your profile showed for in ${new Date(latestMonth).toLocaleDateString(undefined, { month: "long", year: "numeric" })}.`
+                ? `Your profile showed up for these searches in ${new Date(latestMonth).toLocaleDateString(undefined, { month: "long", year: "numeric" })}.`
                 : ""}{" "}
               Google hides counts under 15.
             </p>
@@ -347,7 +347,7 @@ function Location({ location, onChanged }: { location: LocalLocation; onChanged:
           <section className="flex items-center justify-between gap-3 rounded-2xl border border-edge bg-panel p-5">
             <div>
               <div className="font-display text-base font-bold text-ink">Review QR code</div>
-              <div className="text-[13px] text-sub">Print it at your desk or on receipts.</div>
+              <div className="text-[13px] text-sub">Print it and put it at your desk or on your receipts.</div>
             </div>
             <PlainButton onClick={() => setQr(true)}>Get the code</PlainButton>
           </section>
@@ -386,8 +386,8 @@ function AutoReply({ location, onChanged }: { location: LocalLocation; onChanged
           <span className="block text-[14px] font-semibold text-ink">Post replies on my behalf</span>
           <span className="block text-[13px] text-sub">
             {on
-              ? "On. Meelu writes a reply to each new review and posts it to Google on its own, without asking you first."
-              : "Off. Meelu only drafts replies here, and nothing is posted until you click Approve and post. Turn this on to let Meelu post replies to Google on its own."}
+              ? "On. Meelu writes a reply to each new review and posts it to Google without asking you."
+              : "Off. Meelu only drafts replies here, and a reply posts when you click Approve and post. Turn this on if you want Meelu to post replies to Google itself."}
           </span>
         </span>
         <Switch on={on} onChange={(next) => void change(next)} label="Post review replies to Google automatically" disabled={busy} />
@@ -432,7 +432,7 @@ function ProfileSuggestions({ rows }: { rows: LocalSuggestion[] }) {
         >
           Review the fixes
         </Link>
-        <span className="text-[13px] text-faint">Nothing changes on Google until you approve each one.</span>
+        <span className="text-[13px] text-faint">Nothing changes on Google until you approve each fix.</span>
       </div>
     </div>
   );
@@ -552,12 +552,12 @@ function ActionsView({ rows, onClose }: { rows: MetricsDay[]; onClose: () => voi
   return (
     <ViewPanel
       title="Calls and directions"
-      subtitle="What people did after seeing your profile. Last 12 weeks, compared with the 12 weeks before. Google reports these a few days late."
+      subtitle="This shows what people did after they saw your profile, comparing the last 12 weeks with the 12 weeks before. Google sends these numbers a few days late."
       onClose={onClose}
       closeLabel="Back to overview"
     >
       {rows.length === 0 ? (
-        <p className="text-sm text-sub">No numbers yet. They arrive with the first update from Google.</p>
+        <p className="text-sm text-sub">No numbers yet. They will show here after the first update from Google.</p>
       ) : (
         <>
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -605,12 +605,12 @@ function ClicksView({ rows, terms, onClose }: { rows: MetricsDay[]; terms: Searc
   return (
     <ViewPanel
       title="Website clicks from your profile"
-      subtitle="People who clicked Website on your Google profile. Last 12 weeks, compared with the 12 weeks before."
+      subtitle="This counts the people who clicked Website on your Google profile, comparing the last 12 weeks with the 12 weeks before."
       onClose={onClose}
       closeLabel="Back to overview"
     >
       {rows.length === 0 ? (
-        <p className="text-sm text-sub">No numbers yet. They arrive with the first update from Google.</p>
+        <p className="text-sm text-sub">No numbers yet. They will show here after the first update from Google.</p>
       ) : (
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
           <Stat label="Clicks to your site" value={compact(clicks)} sub={change(clicks, sum(before, (d) => d.websiteClicks ?? 0))} />
@@ -650,19 +650,19 @@ function Connect({ accounts, onChanged }: { accounts: LocalAccount[] | null; onC
     <section className="flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-6">
       <span className="w-fit rounded-full bg-panel2 px-2.5 text-xs font-semibold leading-5 text-sub">Not connected yet</span>
       <h2 className="font-display text-xl font-bold text-ink">Connect your Google Business Profile</h2>
-      <p className="text-sub">Once connected, Meelu will:</p>
+      <p className="text-sub">After you connect, Meelu can:</p>
       <ul className="flex flex-col gap-1.5 text-[14px] text-ink">
         <li>✓ Draft a reply to every new review</li>
-        <li>✓ Spot details missing from your profile that your website has</li>
+        <li>✓ Find details your website has and your profile misses</li>
         <li>✓ Show what people searched before they found you</li>
-        <li>✓ Tell you when Google or someone else changes your profile</li>
+        <li>✓ Tell you when someone changes your profile, Google included</li>
       </ul>
-      {waiting && <p className="text-[13px] text-faint">Waiting for the sign-in to finish. Come back to this tab once it is done.</p>}
+      {waiting && <p className="text-[13px] text-faint">Finish the sign-in in the other tab, then come back here.</p>}
       {error && <p className="text-sm text-bad">{error}</p>}
       <PlainButton variant="primary" className="min-h-10 w-fit" disabled={busy} onClick={() => void connect()}>
         {busy ? "Opening sign-in…" : "Connect with Google"}
       </PlainButton>
-      <p className="text-[13px] text-faint">Meelu never posts or changes anything on Google without your OK.</p>
+      <p className="text-[13px] text-faint">Meelu asks you before it posts or changes anything on Google.</p>
     </section>
   );
 }
@@ -698,8 +698,8 @@ function Setup({ onAdded }: { onAdded: () => void }) {
         <p className="mt-4 text-sm text-bad">{available.error}</p>
       ) : (available.data ?? []).length === 0 ? (
         <p className="mt-4 text-sm text-sub">
-          This Google account manages no business. Create or claim the business on Google Business Profile first, or
-          connect the account that manages it in Settings.
+          This Google account does not manage any business. Create or claim the business on Google Business Profile first,
+          or connect the account that manages it in Settings.
         </p>
       ) : (
         <ul className="mt-4 divide-y divide-edge">

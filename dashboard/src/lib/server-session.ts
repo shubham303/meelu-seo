@@ -1,8 +1,21 @@
 import "server-only";
+import type { PlanKey } from "@/features/plan/plan";
 
 const API = process.env.MEELU_API_URL ?? "http://localhost:8100";
 
-export async function sessionUserId(token: string | null | undefined): Promise<string | null> {
+export interface SessionUser {
+  id: string;
+  plan: PlanKey;
+  desks: string[];
+}
+
+const PLAN_KEYS: PlanKey[] = ["free", "starter", "growth", "pro"];
+
+function strings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+export async function sessionUser(token: string | null | undefined): Promise<SessionUser | null> {
   if (!token) return null;
   try {
     const res = await fetch(`${API}/api/auth/me`, {
@@ -10,8 +23,10 @@ export async function sessionUserId(token: string | null | undefined): Promise<s
       cache: "no-store",
     });
     if (!res.ok) return null;
-    const body = (await res.json()) as { data?: { id?: string } };
-    return body.data?.id ?? null;
+    const body = (await res.json()) as { data?: { id?: string; plan?: unknown; desks?: unknown } };
+    if (!body.data?.id) return null;
+    const plan = PLAN_KEYS.find((k) => k === body.data?.plan) ?? "free";
+    return { id: body.data.id, plan, desks: strings(body.data.desks) };
   } catch {
     return null;
   }

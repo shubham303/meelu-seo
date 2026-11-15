@@ -35,17 +35,17 @@ export function reachLabel(list: ReachList, deepFrom: number): string {
 export function reachHint(list: ReachList, deepFrom: number): string {
   switch (list) {
     case "sitemap-dead":
-      return "The sitemap lists these pages, but they answer 404 or 410. Remove them from the sitemap or bring them back.";
+      return "Your sitemap lists these pages, but they return 404 or 410. Remove them from the sitemap or bring them back.";
     case "broken":
-      return "Pages that answer 404 or 410. Links pointing at them lead nowhere.";
+      return "These pages return 404 or 410, so any link to them leads nowhere.";
     case "not-in-sitemap":
-      return "Live pages found by following links that the sitemap does not list.";
+      return "Meelu found these live pages by following links, but your sitemap does not list them.";
     case "orphans":
-      return "Live pages no other page links to. Google can only find them through the sitemap.";
+      return "No other page links to these live pages, so Google can find them only through the sitemap.";
     case "unreachable":
-      return "Pages that have links pointing at them, but only from pages the home page cannot reach.";
+      return "Other pages link to these pages, but no path from the home page reaches those other pages.";
     case "deep":
-      return `Live pages ${deepFrom} or more clicks from the home page. Pages buried this deep get crawled less and rank worse.`;
+      return `These live pages are ${deepFrom} or more clicks from the home page. Google visits deep pages less often, and they also rank worse.`;
   }
 }
 

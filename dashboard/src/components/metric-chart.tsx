@@ -88,7 +88,7 @@ export function MetricTile({
           good === null ? "text-faint" : good ? "text-good" : "text-bad",
         )}
       >
-        {delta ?? "nothing to compare yet"}
+        {delta ?? "no earlier data yet"}
       </div>
     </>
   );

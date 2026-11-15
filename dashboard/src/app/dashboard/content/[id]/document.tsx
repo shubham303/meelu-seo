@@ -237,7 +237,7 @@ export function Document({
           >
             <Code2 size={14} /> Add HTML
           </button>
-          <span>Paste or drop an image anywhere in the text. Markdown shortcuts work: # for a heading, - for a list.</span>
+          <span>Paste or drop an image anywhere in the text, and type # for a heading or - for a list.</span>
         </div>
       )}
       {uploadError && <p className="mt-2 text-xs text-bad">{uploadError}</p>}

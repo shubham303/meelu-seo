@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { Spinner } from "@/components/ui";
+import { api } from "@/lib/use-api";
+import type { Credits } from "@/features/plan/plan-api";
 import { cn } from "@/lib/utils";
-import { AdminPage, Pager, Stat, StatRow, TD, TH, money, useOffsetPage, when } from "../admin-shared";
+import { AdminPage, Pager, Stat, StatRow, TD, TH, useOffsetPage, when } from "../admin-shared";
 
 interface AdminUser {
   id: string;
@@ -13,8 +15,133 @@ interface AdminUser {
   isActive: boolean;
   createdAt: string;
   sites: number;
-  balanceMicros: number;
   recentRuns: number;
+  plan: AdminPlan;
+  credits: Credits;
+}
+
+interface AdminPlan {
+  key: string;
+  status: string;
+  period: "monthly" | "yearly" | null;
+  currentPeriodEnd: string | null;
+}
+
+function PlanCell({ plan }: { plan: AdminPlan }) {
+  const parts = [plan.status !== "none" ? plan.status : null, plan.period].filter(Boolean);
+  return (
+    <div>
+      <div className="capitalize text-ink">{plan.key}</div>
+      {(parts.length > 0 || plan.currentPeriodEnd) && (
+        <div className="text-xs text-faint">
+          {parts.join(" · ")}
+          {plan.currentPeriodEnd
+            ? ` · until ${new Date(plan.currentPeriodEnd).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+            : ""}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function count(n: number): string {
+  return n.toLocaleString("en-US");
+}
+
+function CreditsCell({ user, onSaved }: { user: AdminUser; onSaved: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { credits } = user;
+
+  const save = async (amount: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/v1/admin/users/${user.id}/credits`, {
+        method: "POST",
+        body: { credits: amount, ...(note.trim() ? { note: note.trim() } : {}) },
+      });
+      await onSaved();
+      setEditing(false);
+      setValue("");
+      setNote("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not add the credits.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (editing) {
+    const parsed = Number(value);
+    const valid = Number.isInteger(parsed) && parsed >= 1 && parsed <= 1_000_000;
+    return (
+      <form
+        className="flex flex-col items-end gap-1.5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (valid) void save(parsed);
+        }}
+      >
+        <div className="flex items-center gap-1.5">
+          <input
+            autoFocus
+            type="number"
+            min={1}
+            max={1_000_000}
+            step={1}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder="Credits"
+            aria-label={`Credits to add for ${user.email}`}
+            className="w-24 rounded-lg border border-edge2 bg-panel px-2 py-1 text-right text-sm tabular-nums outline-none focus:border-accent"
+          />
+          <button
+            type="submit"
+            disabled={!valid || busy}
+            className="cursor-pointer rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            {busy ? <Loader2 size={12} className="animate-spin" /> : "Add"}
+          </button>
+        </div>
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Reason (optional)"
+          aria-label={`Reason for adding credits for ${user.email}`}
+          maxLength={200}
+          className="w-44 rounded-lg border border-edge2 bg-panel px-2 py-1 text-xs outline-none focus:border-accent"
+        />
+        <button type="button" onClick={() => setEditing(false)} className="cursor-pointer text-xs text-sub">
+          Cancel
+        </button>
+        {error && <span className="text-xs text-bad">{error}</span>}
+      </form>
+    );
+  }
+
+  return (
+    <div className="flex items-center justify-end gap-2">
+      <div className="text-right">
+        <div className={cn("tabular-nums", credits.empty ? "font-semibold text-bad" : "text-ink")}>
+          {count(credits.balance)} <span className="text-faint">left</span>
+        </div>
+        <div className="text-xs text-faint tabular-nums">{count(credits.usedThisMonth)} used this month</div>
+      </div>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        title="Add credits"
+        aria-label={`Add credits for ${user.email}`}
+        className="cursor-pointer rounded-lg p-1 text-faint hover:bg-panel2 hover:text-ink"
+      >
+        <Plus size={13} />
+      </button>
+    </div>
+  );
 }
 
 const PAGE = 100;
@@ -41,7 +168,7 @@ export default function AdminUsersPage() {
   return (
     <AdminPage
       title="Users"
-      subtitle="Everyone with an account and what they use."
+      subtitle="See everyone with an account and what they use."
       actions={
         <label className="flex min-h-[38px] flex-[0_1_300px] items-center gap-2 rounded-[10px] border border-edge2 bg-panel px-2.5">
           <Search size={16} className="text-faint" aria-hidden />
@@ -68,9 +195,14 @@ export default function AdminUsersPage() {
           hint="stopped before adding a site"
         />
         <Stat
-          label="Agents ran in 7 days"
-          value={rows.filter((u) => u.recentRuns > 0).length}
-          hint="users with at least one run"
+          label="On a plan"
+          value={rows.filter((u) => u.plan.key !== "free").length}
+          hint={partial ? "of the users on this page" : undefined}
+        />
+        <Stat
+          label="Out of credits"
+          value={rows.filter((u) => u.credits.empty).length}
+          hint={partial ? "of the users on this page" : undefined}
         />
       </StatRow>
       <section className="rounded-2xl border border-edge bg-panel p-1.5">
@@ -86,7 +218,8 @@ export default function AdminUsersPage() {
                   <th className={TH}>Joined</th>
                   <th className={cn(TH, "text-right")}>Sites</th>
                   <th className={cn(TH, "text-right")}>Agent runs 7d</th>
-                  <th className={cn(TH, "text-right")}>Credit balance</th>
+                  <th className={TH}>Plan</th>
+                  <th className={cn(TH, "text-right")}>Credits</th>
                   <th className={TH}>Status</th>
                 </tr>
               </thead>
@@ -102,7 +235,12 @@ export default function AdminUsersPage() {
                       <td className={cn(TD, "whitespace-nowrap text-sub")}>{when(u.createdAt)}</td>
                       <td className={cn(TD, "text-right tabular-nums")}>{u.sites}</td>
                       <td className={cn(TD, "text-right tabular-nums")}>{u.recentRuns}</td>
-                      <td className={cn(TD, "text-right tabular-nums")}>{money(u.balanceMicros)}</td>
+                      <td className={cn(TD, "text-[13px]")}>
+                        <PlanCell plan={u.plan} />
+                      </td>
+                      <td className={cn(TD, "text-right text-[13px]")}>
+                        <CreditsCell user={u} onSaved={users.refresh} />
+                      </td>
                       <td className={TD}>
                         <span className={cn("rounded-full px-2.5 text-xs font-semibold leading-5", s.cls)}>{s.label}</span>
                       </td>

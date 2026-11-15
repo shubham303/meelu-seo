@@ -64,7 +64,7 @@ const NAV = [
   { href: "/dashboard/admin", label: "Agents", exact: true },
   { href: "/dashboard/admin/users", label: "Users" },
   { href: "/dashboard/admin/sites", label: "Sites" },
-  { href: "/dashboard/admin/spend", label: "Vendor spend" },
+  { href: "/dashboard/admin/spend", label: "Spend" },
 ];
 
 export function AdminPage({

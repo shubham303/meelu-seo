@@ -121,7 +121,7 @@ export function ReviewCard({
       {!review.reply || editing ? (
         confirming ? (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-3 py-2">
-            <span className="mr-auto text-[13px] text-ink">This posts publicly on Google now, as your business.</span>
+            <span className="mr-auto text-[13px] text-ink">Your business will post this on Google now, where everyone can see it.</span>
             <PlainButton variant="primary" disabled={busy} onClick={() => void post()}>
               {busy ? "Posting…" : "Post it"}
             </PlainButton>

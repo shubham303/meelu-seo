@@ -13,8 +13,8 @@ export function Rail({ piece, onDelete }: { piece: ContentPiece; onDelete: () =>
           <p className="text-xs font-medium text-sub mb-1.5">Where it goes</p>
           <p className="text-sm text-ink">Your website</p>
           <p className="mt-1 text-xs leading-relaxed text-faint">
-            Meelu keeps the page and checks it. Export it to your CMS as a draft, then publish it
-            there yourself.
+            Meelu keeps the page here and checks it. You export it to your CMS as a draft and then
+            publish it there yourself.
           </p>
         </div>
         <div>

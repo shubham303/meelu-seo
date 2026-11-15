@@ -41,7 +41,7 @@ export function ExportMenu({ onPick }: { onPick: (cms: string) => void }) {
           role="menu"
           className="absolute right-0 top-full z-30 mt-1 w-64 overflow-hidden rounded-xl border border-edge2 bg-panel shadow-lg"
         >
-          <div className="border-b border-edge px-3 py-2 text-xs text-faint">Saved as a draft. Nothing goes live.</div>
+          <div className="border-b border-edge px-3 py-2 text-xs text-faint">It is saved as a draft, so nothing goes live.</div>
           {cmsList.length === 0 ? (
             <div className="px-3 py-3 text-[13px] text-sub">
               No CMS connected.{" "}

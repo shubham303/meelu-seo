@@ -21,38 +21,41 @@ import {
 } from "@/features/google-sync/google-sync";
 import { useCurrentSite } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
+import { usePlan } from "@/features/plan/plan";
+
+export const CONNECTION_GROUP_DESKS = ["social", "cms", "email", "issues", "crm", "docs", "community"];
 
 const GROUPS: { desk: string; title: string; blurb: string }[] = [
   {
     desk: "social",
     title: "Social",
-    blurb: "Meelu posts on X and LinkedIn only the text you approved, and reads each post's numbers.",
+    blurb: "Meelu posts only the text you approve on X and LinkedIn, and then reads the numbers for each post.",
   },
   {
     desk: "cms",
     title: "Website editor (CMS)",
-    blurb: "Meelu saves pages as drafts in your CMS. In Webflow it publishes a page live only when you ask.",
+    blurb: "Meelu saves pages as drafts in your CMS, and in Webflow it publishes a page live only when you ask.",
   },
   {
     desk: "email",
     title: "Email",
-    blurb: "Meelu saves draft emails and newsletters. It sends an email only after you approve it.",
+    blurb: "Meelu saves draft emails and newsletters, and it sends an email only after you approve it.",
   },
   {
     desk: "issues",
     title: "Issue trackers",
-    blurb: "Send a fix to your developers as an issue, after you approve it.",
+    blurb: "Meelu sends a fix to your developers as an issue, but only after you approve it.",
   },
   { desk: "crm", title: "CRM", blurb: "Meelu adds only the contacts you approve." },
   {
     desk: "docs",
     title: "Docs",
-    blurb: "Meelu reads your pages and adds new pages, rows and comments. It never edits what you wrote.",
+    blurb: "Meelu reads your pages and adds new pages, rows and comments, but it never edits what you wrote.",
   },
   {
     desk: "community",
     title: "Community",
-    blurb: "Meelu publishes a post or reply you approved on Reddit, from your own account.",
+    blurb: "Meelu posts on Reddit from your own account, and only what you approve.",
   },
 ];
 
@@ -141,8 +144,8 @@ function connectedAppState(app: AppConnections): State {
 }
 
 const GOOGLE_WHAT: Record<string, string> = {
-  "search-console": "What people search to find you, how often you show up, and the clicks you get.",
-  analytics: "Visitors, where they come from, and signups.",
+  "search-console": "See what people search to find you, how often you show up and how many clicks you get.",
+  analytics: "See your visitors, where they come from and how many sign up.",
 };
 
 type Removal =
@@ -157,6 +160,7 @@ export function ConnectionsTab() {
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Removal | null>(null);
   const [changingProperty, setChangingProperty] = useState(false);
+  const { hasDesk } = usePlan();
 
   if (!site) return <p className="text-sub">Add a website first, from the website menu.</p>;
 
@@ -173,7 +177,10 @@ export function ConnectionsTab() {
   }
 
   const appList = apps.data ?? [];
-  const gbp = appList.find((a) => a.desk === "local-seo");
+  const gbp = hasDesk("local-seo") ? appList.find((a) => a.desk === "local-seo") : undefined;
+  const withGoogleData = hasDesk("seo") || hasDesk("analytics");
+  const googleSources = withGoogleData ? (google.sources ?? []) : [];
+  const showGoogle = withGoogleData || hasDesk("local-seo");
 
   const appCard = (app: AppConnections, what: string) => {
     const state = connectedAppState(app);
@@ -216,79 +223,81 @@ export function ConnectionsTab() {
   return (
     <div className="flex flex-col gap-7">
       <p className="text-sub">
-        Each website connects its own accounts. Sign-in runs through Composio, which keeps the login. Meelu
-        reads your Google data every day and asks before every change it makes anywhere.
+        Each website connects its own accounts, and Composio handles the sign-in and keeps you logged in. Meelu
+        reads your Google data every day and asks you before it changes anything.
       </p>
       {(error || google.error || apps.error) && (
         <p className="text-sm text-bad">{error ?? google.error ?? apps.error}</p>
       )}
 
-      <section>
-        <h2 className="mb-3 font-display text-lg font-bold text-ink">Google data</h2>
-        {!google.sources || !apps.data ? (
-          <Spinner className="py-8" />
-        ) : (
-          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
-            {google.sources.map((s) => {
-              const state = googleState(s);
-              const picking = s.source === "analytics" && state === "connected" && (!s.property || changingProperty);
-              return (
-                <ConnCard
-                  key={s.source}
-                  app={s.source}
-                  name={s.name}
-                  state={state}
-                  what={GOOGLE_WHAT[s.source]}
-                  detail={s.property ? `Property: ${s.property}` : s.label}
-                  actions={
-                    <>
-                      {state !== "connected" && (
-                        <ActionButton
-                          busy={busy === s.source}
-                          onClick={() =>
-                            void run(s.source, async () => {
-                              await openGoogleSignIn(s.source);
-                              await google.refresh();
-                            })
-                          }
-                        >
-                          {state === "waiting" ? "Open sign-in again" : state === "broken" ? "Sign in again" : "Connect"}
-                        </ActionButton>
-                      )}
-                      {s.source === "analytics" && state === "connected" && s.property && !changingProperty && (
-                        <ActionButton onClick={() => setChangingProperty(true)}>Change property</ActionButton>
-                      )}
-                      {s.status && (
-                        <ActionButton danger onClick={() => setRemoving({ kind: "google", source: s })}>
-                          {state === "connected" ? "Disconnect" : "Cancel"}
-                        </ActionButton>
-                      )}
-                    </>
-                  }
-                >
-                  {picking && (
-                    <AnalyticsPropertyPicker
-                      current={s.property}
-                      onCancel={s.property ? () => setChangingProperty(false) : undefined}
-                      onPicked={async () => {
-                        setChangingProperty(false);
-                        await google.refresh();
-                      }}
-                    />
-                  )}
-                </ConnCard>
-              );
-            })}
-            {gbp &&
-              appCard(
-                gbp,
-                "Turns on the Local desk: reviews, profile checks and local searches. Pick the location on the Local page.",
-              )}
-          </div>
-        )}
-      </section>
+      {showGoogle && (
+        <section>
+          <h2 className="mb-3 font-display text-lg font-bold text-ink">Google</h2>
+          {!google.sources || !apps.data ? (
+            <Spinner className="py-8" />
+          ) : (
+            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+              {googleSources.map((s) => {
+                const state = googleState(s);
+                const picking = s.source === "analytics" && state === "connected" && (!s.property || changingProperty);
+                return (
+                  <ConnCard
+                    key={s.source}
+                    app={s.source}
+                    name={s.name}
+                    state={state}
+                    what={GOOGLE_WHAT[s.source]}
+                    detail={s.property ? `Property: ${s.property}` : s.label}
+                    actions={
+                      <>
+                        {state !== "connected" && (
+                          <ActionButton
+                            busy={busy === s.source}
+                            onClick={() =>
+                              void run(s.source, async () => {
+                                await openGoogleSignIn(s.source);
+                                await google.refresh();
+                              })
+                            }
+                          >
+                            {state === "waiting" ? "Open sign-in again" : state === "broken" ? "Sign in again" : "Connect"}
+                          </ActionButton>
+                        )}
+                        {s.source === "analytics" && state === "connected" && s.property && !changingProperty && (
+                          <ActionButton onClick={() => setChangingProperty(true)}>Change property</ActionButton>
+                        )}
+                        {s.status && (
+                          <ActionButton danger onClick={() => setRemoving({ kind: "google", source: s })}>
+                            {state === "connected" ? "Disconnect" : "Cancel"}
+                          </ActionButton>
+                        )}
+                      </>
+                    }
+                  >
+                    {picking && (
+                      <AnalyticsPropertyPicker
+                        current={s.property}
+                        onCancel={s.property ? () => setChangingProperty(false) : undefined}
+                        onPicked={async () => {
+                          setChangingProperty(false);
+                          await google.refresh();
+                        }}
+                      />
+                    )}
+                  </ConnCard>
+                );
+              })}
+              {gbp &&
+                appCard(
+                  gbp,
+                  "This turns on the Local desk, which checks your reviews, your profile and local searches. You pick the location on the Local page.",
+                )}
+            </div>
+          )}
+        </section>
+      )}
 
-      {GROUPS.map((g) => {
+      {GROUPS.filter((g) => hasDesk(g.desk)).map((g) => {
         const members = appList.filter((a) => a.desk === g.desk);
         if (members.length === 0) return null;
         return (

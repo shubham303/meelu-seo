@@ -48,7 +48,7 @@ export function SignupForm({
     try {
       await signInWithGoogle(callback, back);
     } catch (err) {
-      setError(errorText(err, "Could not open Google sign-in. Please try again."));
+      setError(errorText(err, "We could not open Google sign-in, so please try again."));
       setGoogleBusy(false);
     }
   }
@@ -61,7 +61,7 @@ export function SignupForm({
       await signUpWithPassword(name, email, password);
       setVerifying(true);
     } catch (err) {
-      setError(errorText(err, "Sign up failed. Please try again."));
+      setError(errorText(err, "Sign-up failed, so please try again."));
     } finally {
       setBusy(false);
     }
@@ -94,7 +94,7 @@ export function SignupForm({
     <AuthSplit
       title="Create your Meelu account"
       subtitle={
-        site ? `Free to start. Next, Meelu starts looking after ${site}.` : "Free to start. Meelu watches your site and suggests what to do next."
+        site ? `It is free to start, and next Meelu will look after ${site}.` : "It is free to start, and Meelu watches your site and suggests what to do next."
       }
       footer={
         <p>

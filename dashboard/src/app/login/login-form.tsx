@@ -53,7 +53,7 @@ export function LoginForm({
     try {
       await signInWithGoogle(callback, back);
     } catch (err) {
-      setError(errorText(err, "Could not open Google sign-in. Please try again."));
+      setError(errorText(err, "We could not open Google sign-in, so please try again."));
       setGoogleBusy(false);
     }
   }
@@ -68,7 +68,7 @@ export function LoginForm({
       if (err instanceof AuthFailure && err.code === "EMAIL_NOT_VERIFIED") {
         setVerifying(true);
       } else {
-        setError(errorText(err, "Sign in failed. Please try again."));
+        setError(errorText(err, "Sign-in failed, so please try again."));
       }
       setBusy(false);
     }

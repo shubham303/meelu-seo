@@ -112,7 +112,7 @@ export function VerifyEmailForm({
     try {
       await onVerify(code);
     } catch (err) {
-      setError(errorText(err, "Could not check the code. Please try again."));
+      setError(errorText(err, "We could not check the code, so please try again."));
       setBusy(false);
     }
   }
@@ -127,7 +127,7 @@ export function VerifyEmailForm({
       setNotice("A new code is on its way.");
       restartCooldown();
     } catch (err) {
-      setError(errorText(err, "Could not send a new code. Please try again."));
+      setError(errorText(err, "We could not send a new code, so please try again."));
     } finally {
       setResending(false);
     }
@@ -136,7 +136,7 @@ export function VerifyEmailForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <p className="text-sm text-sub text-center">
-        We sent a 6-digit code to <span className="text-ink">{email}</span>. It expires in 10 minutes.
+        We sent a 6-digit code to <span className="text-ink">{email}</span>, and it expires in 10 minutes.
       </p>
       <Field label="Code">
         <CodeInput value={code} onChange={setCode} />
@@ -155,8 +155,8 @@ export function VerifyEmailForm({
 
 const AUTH_TICKS = [
   { color: "#34d399", text: "Site health found pages that Google cannot see", pulse: false },
-  { color: "#fbbf24", text: "Search: a search you almost rank on page one for", pulse: false },
-  { color: "#a5b4fc", text: "Backlinks: looking for sites that could link to you…", pulse: true },
+  { color: "#fbbf24", text: "Search: you almost reach page one for a search", pulse: false },
+  { color: "#a5b4fc", text: "Backlinks: finding sites that could link to you…", pulse: true },
 ];
 
 export function AuthSplit({
@@ -179,8 +179,8 @@ export function AuthSplit({
             Your website&apos;s growth team.
           </h2>
           <p className="mb-7 max-w-[440px] text-base text-[#c7d2fe]">
-            Meelu&apos;s agents check your site, your Google data and your competitors every few days, and
-            tell you what to do next. You decide.
+            Meelu&apos;s agents check your site, Google data and competitors every few days and tell you
+            what to do next, but you make the call.
           </p>
           <div className="flex max-w-[440px] flex-col gap-2.5">
             {AUTH_TICKS.map((t) => (

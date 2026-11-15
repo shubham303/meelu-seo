@@ -2,12 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { currentSiteId, setCurrentSite, siteHeader, subscribeToSite } from "./current-site";
-import {
-  billingResolvedCount,
-  readBillingBlock,
-  setBillingBlock,
-  subscribeToBillingBlock,
-} from "./billing-block";
 
 export interface Pagination {
   page: number;
@@ -16,6 +10,18 @@ export interface Pagination {
   total_pages: number;
   has_next: boolean;
   has_prev: boolean;
+}
+
+export class ApiError extends Error {
+  status: number;
+  code: string | null;
+
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
 }
 
 type Paged<T, Extra = object> = Extra & {
@@ -39,14 +45,13 @@ async function request(
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const blocked = res.status === 402 ? readBillingBlock(payload?.error) : null;
-    if (blocked) setBillingBlock(blocked);
     const message = payload?.error?.message ?? `Request failed (${res.status})`;
     const stale = /^No website (\S+) in this workspace\.$/.exec(message);
     if (res.status === 404 && stale && stale[1] === currentSiteId()) {
       setCurrentSite(null);
     }
-    throw new Error(message);
+    const code = typeof payload?.error?.code === "string" ? payload.error.code : null;
+    throw new ApiError(message, res.status, code);
   }
   return payload;
 }
@@ -100,23 +105,18 @@ function useFetched<T>(
   fetcher: (path: string) => Promise<T>,
 ) {
   const siteId = useCurrentSite();
-  const billingResolved = useSyncExternalStore(
-    subscribeToBillingBlock,
-    billingResolvedCount,
-    () => 0,
-  );
   const key = path ? `${siteId ?? ""}|${kind}|${path}` : null;
   const hit = key !== null && cached.has(key);
   const [shownKey, setShownKey] = useState(key);
   const [data, setData] = useState<T | null>(() => (hit ? (cached.get(key) as T) : null));
-  const [loading, setLoading] = useState(!hit);
+  const [loading, setLoading] = useState(key !== null && !hit);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
   if (shownKey !== key) {
     setShownKey(key);
     setData(hit ? (cached.get(key) as T) : null);
     setError(null);
-    setLoading(!hit);
+    setLoading(key !== null && !hit);
   }
 
   const refresh = useCallback((): Promise<void> => {
@@ -137,7 +137,7 @@ function useFetched<T>(
       },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, billingResolved]);
+  }, [key]);
 
   useEffect(() => {
     void refresh();

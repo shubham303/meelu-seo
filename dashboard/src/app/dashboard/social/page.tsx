@@ -72,11 +72,11 @@ export default function SocialPage() {
     <PageEnter>
       <Page
         title="Social"
-        subtitle="Your X and LinkedIn posts in one place. Write them with Meelu — nothing is posted until you approve it."
+        subtitle="See your X and LinkedIn posts in one place and write new ones with Meelu. A post goes out only after you approve it."
         askAction={ASK_ACTION}
         askTitle="Ask Meelu — Social"
         askChips={STARTERS}
-        askHint="Ask which posts brought visitors, which platform works better, or for help writing a post."
+        askHint="Ask which posts brought visitors and which platform works better, or get help writing a post."
       >
         {accounts.error && !accounts.data ? (
           <p className="text-sm text-bad">{accounts.error}</p>
@@ -86,7 +86,7 @@ export default function SocialPage() {
 
         {accounts.data && connected.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-edge2 p-6 text-center text-sub">
-            Connect X or LinkedIn to see your posts and write new ones with Meelu.
+            Connect X or LinkedIn to see your posts here and write new ones with Meelu.
           </div>
         ) : connected.length > 0 ? (
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
@@ -182,7 +182,7 @@ function Accounts({
         })}
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
-      <p className="text-xs text-faint">Disconnect an account in Settings. Posts made outside Meelu are not tracked.</p>
+      <p className="text-xs text-faint">Meelu tracks only the posts you make here, and you can disconnect an account in Settings.</p>
     </div>
   );
 }
@@ -241,7 +241,7 @@ function Composer({
     ask({
       askAction: ASK_ACTION,
       askTitle: `Write a ${label} post`,
-      askHint: "Say what the post is about. Meelu writes it in your voice; you post it.",
+      askHint: "Tell Meelu what the post is about, and it writes the post in your voice for you to publish.",
       autoStart: [
         `Help me write a ${label} post (at most ${limit} characters).`,
         text.trim() ? `Start from my draft:\n"""${text.trim()}"""` : "Ask me what it should be about if it is not clear from my site.",
@@ -280,7 +280,7 @@ function Composer({
           setConfirming(false);
           setDone(null);
         }}
-        placeholder={`What do you want to say on ${label}? Text only; links are fine.`}
+        placeholder={`What do you want to say on ${label}? Use plain text, and links are fine.`}
         className="w-full rounded-[10px] border border-edge2 bg-panel p-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
       />
       <div className="flex flex-wrap items-center gap-2">
@@ -312,7 +312,7 @@ function Composer({
         )}
         <span className={cn("text-xs tabular-nums", length > limit ? "text-bad" : "text-faint")}>
           {length} / {limit}
-          {platform === "twitter" && length > limit && " — only X Premium accounts can post this long"}
+          {platform === "twitter" && length > limit && ". Only X Premium accounts can post something this long."}
         </span>
         <span className="ml-auto flex flex-wrap gap-2">
           <PlainButton onClick={writeWithMeelu}>Write it with Meelu</PlainButton>
@@ -325,7 +325,7 @@ function Composer({
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-3 py-2.5">
           <div className="mr-auto">
             <div className="text-[14px] font-semibold text-ink">Post this to {label} now?</div>
-            <div className="text-[13px] text-sub">It goes live on your account as written.</div>
+            <div className="text-[13px] text-sub">It goes out from your account exactly as written.</div>
           </div>
           <PlainButton variant="primary" disabled={busy} onClick={() => void publish()}>
             {busy ? "Posting…" : "Post it"}
@@ -338,7 +338,7 @@ function Composer({
       {error && <p className="text-sm text-bad">{error}</p>}
       {done && (
         <p className="text-[13px] text-good">
-          Posted to {label}. Likes and comments show below within 15 minutes.{" "}
+          Posted to {label}. Likes and comments show below in 15 minutes or less.{" "}
           {done.url && (
             <a href={done.url} target="_blank" rel="noreferrer" className="font-semibold text-accent-hi">
               Open the post
@@ -397,12 +397,12 @@ function Posts({
         </span>
       }
     >
-      <p className="-mt-1 text-xs text-faint">Numbers refresh when you open this page, at most every 15 minutes.</p>
+      <p className="-mt-1 text-xs text-faint">The numbers update when you open this page, but no more than once every 15 minutes.</p>
       {loading ? (
         <Spinner />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-          No posts yet. Posts you make from Meelu show up here with their numbers.
+          No posts yet. The posts you make from Meelu will show here with their numbers.
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -522,7 +522,7 @@ function PostDetail({ platform, postId, onClose }: { platform: Platform; postId:
           </div>
           <p className="text-xs text-faint">
             {post.metricsRefreshedAt ? `Numbers from ${formatRelative(post.metricsRefreshedAt)}.` : "Getting the numbers…"}
-            {!isX && " LinkedIn shares only the reaction count of a personal post."}
+            {!isX && " For a personal post, LinkedIn shares only the reaction count."}
           </p>
           {post.metricsError && <p className="text-xs text-warn">Last update failed: {post.metricsError}</p>}
           {refreshError && <p className="text-xs text-bad">{refreshError}</p>}
@@ -553,7 +553,7 @@ function PostDetail({ platform, postId, onClose }: { platform: Platform; postId:
       <ConfirmDelete
         open={removing}
         onClose={() => setRemoving(false)}
-        what={`Meelu's record of this post (the post stays on ${label})`}
+        what={`Meelu's record of this post (the post itself stays on ${label})`}
         onConfirm={async () => {
           await api(`/api/v1/social/${platform}/posts/${postId}`, { method: "DELETE" });
           setRemoving(false);

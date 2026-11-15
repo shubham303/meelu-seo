@@ -182,11 +182,11 @@ function History({ location }: { location: LocalLocation }) {
   return (
     <Card className="p-4">
       <h3 className="mb-1 font-display text-lg text-ink">Change history</h3>
-      <p className="mb-3 text-xs text-faint">Every change to the profile: approved in Meelu, or made on Google by you or by Google itself.</p>
+      <p className="mb-3 text-xs text-faint">This lists every change to the profile, both the ones you approved in Meelu and the ones you or Google made on Google.</p>
       {changes.loading && !changes.data ? (
         <Spinner className="py-6" />
       ) : rows.length === 0 ? (
-        <p className="text-sm text-sub">No changes since the profile was added.</p>
+        <p className="text-sm text-sub">Nothing changed since you added the profile.</p>
       ) : (
         <ul className="divide-y divide-edge text-sm">
           {rows.map((c) => (

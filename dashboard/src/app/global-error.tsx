@@ -38,12 +38,12 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
       >
         <title>Meelu</title>
         {reloading ? (
-          <p style={{ fontSize: 14, color: "#5b6b7f" }}>Meelu was updated. Loading the new version…</p>
+          <p style={{ fontSize: 14, color: "#5b6b7f" }}>Meelu was updated, so we are loading the new version…</p>
         ) : (
         <div style={{ textAlign: "center", maxWidth: 380, padding: 24 }}>
           <p style={{ fontSize: 18, fontWeight: 600, margin: "0 0 8px" }}>Meelu ran into a problem.</p>
           <p style={{ fontSize: 14, color: "#5b6b7f", margin: "0 0 20px", lineHeight: 1.55 }}>
-            Anything running in the background keeps going. Try again, or head home.
+            Your background work keeps running, so try again or go back home.
           </p>
           <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
             <button type="button" style={button} onClick={() => window.history.back()}>

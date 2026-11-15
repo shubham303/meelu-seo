@@ -4,6 +4,7 @@ import { useCallback, useMemo } from "react";
 import { api, usePagedApi, useApi } from "@/lib/use-api";
 import { useAgentTasks, type AgentTaskInit } from "@/app/dashboard/agent-tasks";
 import type { LinkSuggestion, PillarSuggestion, SiteIssueGroup } from "@/lib/types";
+import { usePlan } from "@/features/plan/plan";
 import { DESK_ASK_ACTION, DESK_LABEL, type DeskId } from "./desks";
 
 export type SuggestionDesk = Extract<
@@ -69,10 +70,10 @@ export const IMPACT_STYLE: Record<SuggestionImpact, string> = {
 };
 
 export const FIX_NOW_NEXT: Record<SuggestionType, string> = {
-  fix: "Meelu checks the problem is still there, then writes plain steps for whoever edits your site. Anything it saves or sends asks you first.",
-  write: "Meelu looks at what already ranks and what your site says, then drafts the page with you in Content. You publish it.",
-  improve: "Meelu reads the page and the data behind this, then shows you what it would change. Nothing changes until you approve it.",
-  link: "Meelu looks at the site, finds who to contact and drafts a short message. You read it and decide whether to send it.",
+  fix: "Meelu checks that the problem is still there and writes simple steps for the person who edits your site. It asks you before it saves or sends anything.",
+  write: "Meelu studies the pages that rank now and what your site already says. Then it drafts the page with you in Content, and you publish it.",
+  improve: "Meelu reads the page and the data behind this suggestion, then shows you what it wants to change. Nothing changes until you approve it.",
+  link: "Meelu looks at the site, finds the person to contact and drafts a short message. You read it and decide whether to send it.",
 };
 
 interface SeoSuggestionRow {
@@ -365,13 +366,21 @@ function restoreSuggestion(s: SiteSuggestion): Promise<void> {
 }
 
 export function useSiteSuggestions() {
-  const seo = usePagedApi<SeoSuggestionRow>(PATHS.seo);
-  const local = usePagedApi<LocalSuggestionRow>(PATHS.local);
-  const link = usePagedApi<LinkSuggestion>(PATHS.link);
-  const pillar = usePagedApi<PillarSuggestion>(PATHS.pillar);
-  const prospect = usePagedApi<ProspectRow>(PATHS.prospect);
-  const issue = useApi<SiteIssueGroup[]>(PATHS.issue);
-  const audit = useApi<AuditSummary>(PATHS.audit);
+  const { hasDesk } = usePlan();
+  const on = {
+    seo: hasDesk("seo"),
+    local: hasDesk("local-seo"),
+    links: hasDesk("internal-links"),
+    prospect: hasDesk("backlinks"),
+    issue: hasDesk("technical-seo"),
+  };
+  const seo = usePagedApi<SeoSuggestionRow>(on.seo ? PATHS.seo : null);
+  const local = usePagedApi<LocalSuggestionRow>(on.local ? PATHS.local : null);
+  const link = usePagedApi<LinkSuggestion>(on.links ? PATHS.link : null);
+  const pillar = usePagedApi<PillarSuggestion>(on.links ? PATHS.pillar : null);
+  const prospect = usePagedApi<ProspectRow>(on.prospect ? PATHS.prospect : null);
+  const issue = useApi<SiteIssueGroup[]>(on.issue ? PATHS.issue : null);
+  const audit = useApi<AuditSummary>(on.issue ? PATHS.audit : null);
   const { launchTask, openTask, findTask } = useAgentTasks();
 
   const auditedAt = audit.data?.run.finishedAt ?? audit.data?.run.createdAt ?? null;
@@ -394,7 +403,14 @@ export function useSiteSuggestions() {
 
   const loading =
     seo.loading || local.loading || link.loading || pillar.loading || prospect.loading || issue.loading;
-  const error = [seo, local, link, pillar, prospect].every((r) => r.error) ? seo.error : null;
+  const sources = [
+    on.seo && seo,
+    on.local && local,
+    on.links && link,
+    on.links && pillar,
+    on.prospect && prospect,
+  ].filter((r) => r !== false);
+  const error = sources.length > 0 && sources.every((r) => r.error) ? sources[0].error : null;
 
   const refreshSeo = seo.refresh;
   const refreshLocal = local.refresh;

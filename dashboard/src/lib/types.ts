@@ -446,12 +446,10 @@ export interface SitePageLlmExtraction extends BaseEntity, SiteScoped {
   extractedAt: string;
 }
 
-type SiteStatus = "active" | "disabled";
 
 export interface SiteProfile extends BaseEntity {
   domain: string;
   name: string;
-  status: SiteStatus;
   markets: string[];
   language?: string | null;
   repoUrl?: string;

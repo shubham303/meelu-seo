@@ -10,7 +10,6 @@ interface AdminSite {
   id: string;
   domain: string;
   name: string;
-  status: string;
   ownerEmail: string;
   createdAt: string;
   lastCrawledAt?: string | null;
@@ -21,13 +20,12 @@ interface AdminSite {
 
 const PAGE = 100;
 
-type Filter = "all" | "active" | "disabled" | "never";
+type Filter = "all" | "never" | "idle";
 
 const FILTERS: { key: Filter; label: string; test: (s: AdminSite) => boolean }[] = [
   { key: "all", label: "All", test: () => true },
-  { key: "active", label: "Active", test: (s) => s.status === "active" },
-  { key: "disabled", label: "Paused", test: (s) => s.status !== "active" },
   { key: "never", label: "Never crawled", test: (s) => !s.lastCrawledAt },
+  { key: "idle", label: "No runs in 7 days", test: (s) => s.recentRuns === 0 },
 ];
 
 export default function AdminSitesPage() {
@@ -42,7 +40,7 @@ export default function AdminSitesPage() {
   return (
     <AdminPage
       title="Sites"
-      subtitle="Every website, the desks its owner turned on, and how often its agents run."
+      subtitle="See every website, the desks its owner turned on and how often its agents run."
       actions={
         <div className="flex flex-wrap gap-2">
           {FILTERS.map((f) => (
@@ -54,11 +52,7 @@ export default function AdminSitesPage() {
       }
     >
       <StatRow>
-        <Stat
-          label="Sites"
-          value={sites.page?.pagination.total ?? "—"}
-          hint={`${rows.filter((s) => s.status === "active").length} active · ${rows.filter((s) => s.status !== "active").length} paused`}
-        />
+        <Stat label="Sites" value={sites.page?.pagination.total ?? "—"} />
         <Stat
           label="Agent runs per site, 7 days"
           value={rows.length ? Math.round(runs / rows.length) : "—"}
@@ -81,7 +75,6 @@ export default function AdminSitesPage() {
                   <th className={TH}>Desks on</th>
                   <th className={cn(TH, "text-right")}>Runs 7d</th>
                   <th className={TH}>Last agent run</th>
-                  <th className={TH}>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -100,16 +93,6 @@ export default function AdminSitesPage() {
                     </td>
                     <td className={cn(TD, "text-right tabular-nums")}>{s.recentRuns}</td>
                     <td className={cn(TD, "whitespace-nowrap text-sub")}>{when(s.lastRunAt)}</td>
-                    <td className={TD}>
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 text-xs font-semibold leading-5",
-                          s.status === "active" ? "bg-good/10 text-good" : "bg-panel2 text-sub",
-                        )}
-                      >
-                        {s.status === "active" ? "Active" : "Paused"}
-                      </span>
-                    </td>
                   </tr>
                 ))}
               </tbody>

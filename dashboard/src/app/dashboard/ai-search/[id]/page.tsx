@@ -13,6 +13,8 @@ import { CheckBody, PrimaryAction } from "../check-body";
 import { CheckProgress } from "../check-progress";
 import { PagePicker } from "../page-picker";
 import { isRunning } from "../lib";
+import { isNoCredits } from "@/features/plan/plan-api";
+import { UpgradeLink } from "@/features/plan/limits";
 
 const POLL_MS = 3000;
 
@@ -24,6 +26,7 @@ export default function GeoQuestionPage() {
   const [checking, setChecking] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noCredits, setNoCredits] = useState(false);
 
   const running = query ? isRunning(query) : false;
 
@@ -36,11 +39,13 @@ export default function GeoQuestionPage() {
   const startCheck = async (reuseAnswers: boolean) => {
     setChecking(true);
     setError(null);
+    setNoCredits(false);
     try {
       await api("/api/v1/geo/checks", { method: "POST", body: { queryIds: [id], reuseAnswers } });
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The check did not start.");
+      setNoCredits(isNoCredits(e));
     } finally {
       setChecking(false);
     }
@@ -48,6 +53,7 @@ export default function GeoQuestionPage() {
 
   const pickPage = async (pageId: string | null) => {
     setError(null);
+    setNoCredits(false);
     try {
       await api(`/api/v1/geo/queries/${id}`, { method: "PATCH", body: { pageId } });
     } catch (e) {
@@ -59,6 +65,7 @@ export default function GeoQuestionPage() {
 
   const stopTracking = async () => {
     setError(null);
+    setNoCredits(false);
     try {
       await api(`/api/v1/geo/queries/${id}`, { method: "DELETE" });
       router.push("/dashboard/ai-search");
@@ -77,7 +84,7 @@ export default function GeoQuestionPage() {
     launchTask({
       title: `AI search: ${query.text}`,
       endpoint: "/api/agent/ask-geo",
-      emptyHint: "Ask why this question is not fully answered, or plan what the page should add.",
+      emptyHint: "Ask why the page does not fully answer this question, or plan what the page should add.",
       draft: { question: `"${query.text}" (id ${query.id})` },
       onWrote: () => void refresh(),
     });
@@ -110,22 +117,26 @@ export default function GeoQuestionPage() {
         }
       />
 
-      {error && <p className="mb-4 text-sm text-bad">{error}</p>}
+      {error && (
+        <p className="mb-4 text-sm text-bad">
+          {error} {noCredits && <UpgradeLink credits />}
+        </p>
+      )}
 
       <PagePicker pageUrl={query.pageUrl} disabled={running || checking} onPick={pickPage} />
 
       <div className="max-w-3xl">
         {!check ? (
           <p className="text-sm text-sub">
-            Not checked yet. A check finds your closest pages, judges whether they answer this exact question, and asks
-            ChatGPT, Claude and Google&apos;s AI Overview the same thing.
+            This question has not been checked yet. A check finds your closest pages and judges whether they answer
+            it, then asks ChatGPT, Claude and Google&apos;s AI Overview the same question.
           </p>
         ) : running ? (
           <CheckProgress progress={check.progress} />
         ) : check.status === "error" ? (
           <p className="text-sm text-bad">{check.error ?? "The check failed."}</p>
         ) : check.status === "stopped" ? (
-          <p className="text-sm text-sub">The check was stopped before it finished.</p>
+          <p className="text-sm text-sub">The check stopped before it finished.</p>
         ) : (
           <CheckBody check={check} />
         )}

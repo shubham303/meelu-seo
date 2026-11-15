@@ -12,6 +12,8 @@ import type { GeoAiAnswer, GeoPlatform, GeoQuery, GeoSummary, SiteProfile } from
 import { cn, formatRelative } from "@/lib/utils";
 import { plainChips } from "@/features/prompt-chips/lib";
 import { PLATFORM, finishedCheck, isRunning } from "./lib";
+import { isNoCredits } from "@/features/plan/plan-api";
+import { UpgradeLink } from "@/features/plan/limits";
 
 const POLL_MS = 3000;
 const ENGINES: GeoPlatform[] = ["chat_gpt", "claude", "ai_overview"];
@@ -58,6 +60,7 @@ export default function AiSearchPage() {
   const [engine, setEngine] = useState<GeoPlatform | null>(null);
   const [removing, setRemoving] = useState<GeoQuery | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [noCredits, setNoCredits] = useState(false);
   const terms = useMemo(() => brandTerms(site), [site]);
 
   const refreshAll = useCallback(async () => {
@@ -108,12 +111,14 @@ export default function AiSearchPage() {
     if (clean.length === 0) return;
     setSaving(true);
     setError(null);
+    setNoCredits(false);
     try {
       await api("/api/v1/geo/queries", { method: "POST", body: clean.map((text) => ({ text })) });
       setDraft("");
       await refreshAll();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The question did not save.");
+      setNoCredits(isNoCredits(e));
     } finally {
       setSaving(false);
     }
@@ -122,17 +127,19 @@ export default function AiSearchPage() {
   const startChecks = async () => {
     setChecking(true);
     setError(null);
+    setNoCredits(false);
     try {
       const res = await api<{ started: unknown[]; alreadyRunning: number }>("/api/v1/geo/checks", {
         method: "POST",
         body: {},
       });
       if (res.started.length === 0 && res.alreadyRunning === 0) {
-        setError("Every question was asked in the last 7 days.");
+        setError("Every question has already been asked in the last 7 days.");
       }
       await refreshAll();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The check did not start.");
+      setNoCredits(isNoCredits(e));
     } finally {
       setChecking(false);
     }
@@ -140,6 +147,7 @@ export default function AiSearchPage() {
 
   const stopChecks = async () => {
     setError(null);
+    setNoCredits(false);
     try {
       await api("/api/v1/geo/checks/stop", { method: "POST", body: {} });
       await refreshAll();
@@ -150,6 +158,7 @@ export default function AiSearchPage() {
 
   const stopTracking = async (q: GeoQuery) => {
     setError(null);
+    setNoCredits(false);
     try {
       await api(`/api/v1/geo/queries/${q.id}`, { method: "DELETE" });
       setSelected(null);
@@ -165,7 +174,7 @@ export default function AiSearchPage() {
     ask({
       askAction: "geo-setup",
       askTitle: "Suggest questions to track",
-      askHint: "Meelu proposes questions your buyers ask, from your site and Search Console. You approve the wording before any is added.",
+      askHint: "Meelu suggests questions your buyers ask, based on your site and Search Console, and adds each one only after you approve it.",
       autoStart: "Suggest questions this website should track in AI search. Show me the list first; add only the ones I approve.",
       taskKey: "ai-search:suggest",
     });
@@ -176,11 +185,11 @@ export default function AiSearchPage() {
     <PageEnter>
       <Page
         title="AI search"
-        subtitle="Do ChatGPT, Claude and Google's AI answers recommend you? Meelu asks them the questions your buyers ask, and shows what they say."
+        subtitle="Do ChatGPT, Claude and Google's AI answers recommend you? Meelu asks them your buyers' questions and shows you what they say."
         askAction="ask-geo"
         askTitle="Ask Meelu — AI search"
         askChips={STARTERS}
-        askHint="Ask why an AI tool does not mention you, which page it should cite, or what to change."
+        askHint="Ask why an AI tool does not mention you, which page it should cite, or what you should change."
         actions={
           anyRunning ? (
             <PlainButton onClick={() => void stopChecks()}>Stop asking</PlainButton>
@@ -194,7 +203,7 @@ export default function AiSearchPage() {
         {loading && !queries ? (
           <Spinner />
         ) : !queries ? (
-          <p className="text-sm text-bad">{loadError ?? "The questions could not be loaded."}</p>
+          <p className="text-sm text-bad">{loadError ?? "The questions did not load."}</p>
         ) : (
           <>
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -206,7 +215,7 @@ export default function AiSearchPage() {
                 <p className="mt-1 text-[13px] text-faint">
                   {askedAll
                     ? `${mentionedAll} of ${askedAll} answers (${checkedQuestions} question${checkedQuestions === 1 ? "" : "s"} × ${ENGINES.length} AI tools).`
-                    : "No answers yet. Add a question below and Meelu asks each AI tool."}
+                    : "There are no answers yet. Add a question below and Meelu will ask each AI tool."}
                 </p>
                 {summary?.lastCheckedAt && (
                   <p className="mt-2 text-xs text-faint">Last asked {formatRelative(summary.lastCheckedAt)}</p>
@@ -277,11 +286,15 @@ export default function AiSearchPage() {
                     Let Meelu suggest questions from your data
                   </button>
                 </div>
-                {error && <p className="text-sm text-bad">{error}</p>}
+                {error && (
+                  <p className="text-sm text-bad">
+                    {error} {noCredits && <UpgradeLink credits />}
+                  </p>
+                )}
 
                 {rows.length === 0 ? (
                   <p className="rounded-xl bg-bg p-5 text-center text-sm text-sub">
-                    No questions yet. Add the questions your customers ask ChatGPT, Claude or Google.
+                    You have no questions yet. Add the questions your customers ask ChatGPT, Claude or Google.
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
@@ -404,7 +417,7 @@ function AnswerPanel({
       <h3 className="font-display text-[17px] font-bold text-ink">&ldquo;{query.text}&rdquo;</h3>
       <div className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl bg-bg p-3 text-[13.5px] leading-relaxed text-ink">
         {!check
-          ? "Meelu has not asked this yet. The answer from each AI tool shows here after the first check."
+          ? "Meelu has not asked this yet, so each AI tool's answer will show here after the first check."
           : !answer
             ? "No answer from this AI tool."
             : answer.error

@@ -126,7 +126,7 @@ function DesktopDummyResult({ r }: { r: (typeof DUMMY_RESULTS)[number] }) {
 function NoDescription() {
   return (
     <span className="italic text-[#9aa0a6]">
-      No meta description — Google will pick a snippet from the page text itself.
+      This page has no meta description, so Google picks a snippet from the page text.
     </span>
   );
 }
@@ -340,24 +340,24 @@ export function LinkPreviews({ page }: { page: SitePage }) {
 function previewIssues(page: SitePage): string[] {
   const meta = page.socialMeta ?? {};
   const issues: string[] = [];
-  if (!page.title) issues.push("The page has no <title>, so search results fall back to the URL.");
+  if (!page.title) issues.push("The page has no <title>, so search results show the URL instead.");
   else if ((page.titlePixels ?? 0) > 580)
-    issues.push("The title is wider than ~580px and Google will cut it off on desktop.");
+    issues.push("The title is wider than about 580px, so Google cuts it off on desktop.");
   if (!page.metaDescription)
-    issues.push("No meta description — Google writes its own snippet, which you don't control.");
+    issues.push("There is no meta description, so Google writes its own snippet and you do not control it.");
   else if (page.metaDescription.length > 160)
-    issues.push("The meta description is over 160 characters and will be truncated.");
+    issues.push("The meta description is over 160 characters, so Google cuts off the end.");
   if (!meta["og:title"] && !meta["twitter:title"]) {
     if (page.socialMetaCount > 0)
       issues.push(
-        "This page has social tags, but they were crawled before Meelu stored their contents — the card preview fills in on the next crawl.",
+        "This page has social tags, but Meelu crawled it before it saved their contents. The card preview will fill in on the next crawl.",
       );
     else
       issues.push(
-        "No Open Graph tags — WhatsApp, Slack and social apps show a bare link with no card.",
+        "There are no Open Graph tags, so WhatsApp, Slack and social apps show a plain link with no card.",
       );
   } else if (!meta["og:image"] && !meta["twitter:image"])
-    issues.push("No og:image — link cards render as text only, with no picture.");
+    issues.push("There is no og:image, so link cards show only text and no picture.");
   if (page.robotsDirectives?.includes("nosnippet"))
     issues.push("A nosnippet directive hides the description in Google results.");
   return issues;

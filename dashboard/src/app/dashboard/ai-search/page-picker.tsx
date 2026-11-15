@@ -123,7 +123,7 @@ export function PagePicker({
             </div>
           )}
           <p className="mt-1.5 text-[12px] text-sub">
-            Picking a page re-checks the question. It reuses the last check&apos;s AI answers when they are under a week old, so only the new page is judged.
+            When you pick a page, Meelu checks the question again and judges only the new page, keeping any AI answers that are less than a week old.
           </p>
         </div>
       )}

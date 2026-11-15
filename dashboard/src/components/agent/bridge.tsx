@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { currentSiteId, siteHeader } from "@/lib/current-site";
-import { readBillingBlock, setBillingBlock } from "@/lib/billing-block";
-import { taskModel } from "@/features/llm-models/models";
 
 interface AgentEvent {
   turnId: string;
@@ -19,7 +17,6 @@ interface TurnPayload {
   form?: Record<string, string | undefined>;
   params?: Record<string, string>;
   history?: { role: "user" | "assistant"; text: string }[];
-  model?: string;
 }
 
 interface SiteSummaryEvent {
@@ -38,12 +35,11 @@ interface TurnFile {
 interface AgentBridge {
   runTurn: (
     payload: TurnPayload & { files?: TurnFile[] },
-  ) => Promise<{ turnId?: string; error?: string }>;
+  ) => Promise<{ turnId?: string; error?: string; code?: string }>;
   onEvent: (cb: (m: AgentEvent) => void) => () => void;
   abort: (turnId: string) => void;
   describeSite: (siteId: string) => Promise<{ started?: boolean; error?: string }>;
   onSiteSummaryEvent: (cb: (m: SiteSummaryEvent) => void) => () => void;
-  onBillingBlocked: (cb: (m: { message: string }) => void) => () => void;
   respondPermission: (
     requestId: string,
     decision: PermissionDecision,
@@ -54,7 +50,6 @@ const RUNNER = "/api/v1/agent/runner";
 
 const turnListeners = new Set<(m: AgentEvent) => void>();
 const summaryListeners = new Set<(m: SiteSummaryEvent) => void>();
-const billingListeners = new Set<(m: { message: string }) => void>();
 const turnAborts = new Map<string, AbortController>();
 let events: EventSource | null = null;
 
@@ -62,13 +57,8 @@ function emitTurn(m: AgentEvent) {
   for (const l of turnListeners) l(m);
 }
 
-function blocked(message: string) {
-  setBillingBlock({ code: "insufficient_credits", message });
-  for (const l of billingListeners) l({ message });
-}
-
 function userEventsWanted(): boolean {
-  return summaryListeners.size + billingListeners.size > 0;
+  return summaryListeners.size > 0;
 }
 
 function openUserEvents() {
@@ -85,8 +75,6 @@ function openUserEvents() {
     if (m.event === "summary:start" || m.event === "summary:done") {
       const event = { event: m.event, data } as SiteSummaryEvent;
       for (const l of summaryListeners) l(event);
-    } else if (m.event === "billing:blocked") {
-      blocked(typeof data.message === "string" ? data.message : "Out of credits.");
     }
   };
 }
@@ -115,7 +103,6 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message = payload?.error?.message ?? `Request failed (${res.status})`;
-    if (res.status === 402) blocked(message);
     throw new Error(message);
   }
   return payload.data as T;
@@ -165,13 +152,7 @@ async function pumpTurn(
           onTurnId(m.turnId);
           continue;
         }
-        if (m.event === "done") {
-          finished = true;
-          const error = m.data?.error;
-          if (!m.data?.ok && typeof error === "string" && /credit|billing|402/i.test(error)) {
-            blocked(error);
-          }
-        }
+        if (m.event === "done") finished = true;
         emitTurn(m);
       }
     }
@@ -208,7 +189,7 @@ const webBridge: AgentBridge = {
     new Promise((resolve) => {
       const controller = new AbortController();
       let answered = false;
-      const answer = (r: { turnId?: string; error?: string }) => {
+      const answer = (r: { turnId?: string; error?: string; code?: string }) => {
         if (answered) return;
         answered = true;
         resolve(r);
@@ -226,19 +207,14 @@ const webBridge: AgentBridge = {
           if (!res.ok) {
             const body = await res.json().catch(() => ({}));
             const message = body?.error?.message ?? `The agent could not start (${res.status}).`;
-            if (res.status === 402) {
-              const block = readBillingBlock(body?.error);
-              if (block) setBillingBlock(block);
-              blocked(message);
-            }
-            answer({ error: message });
+            answer({ error: message, code: typeof body?.error?.code === "string" ? body.error.code : undefined });
             return;
           }
           await pumpTurn(res, (id) => {
             turnAborts.set(id, controller);
             answer({ turnId: id });
           });
-          answer({ error: "The agent closed the stream before the task started." });
+          answer({ error: "The agent stopped before the task started." });
         })
         .catch((e: unknown) => {
           answer({ error: e instanceof Error ? e.message : "The agent could not start." });
@@ -264,7 +240,6 @@ const webBridge: AgentBridge = {
     }
   },
   onSiteSummaryEvent: (cb) => subscribeUser(summaryListeners, cb),
-  onBillingBlocked: (cb) => subscribeUser(billingListeners, cb),
   respondPermission: async (requestId, decision) => {
     try {
       return await post<{ ok: boolean }>(
@@ -370,7 +345,6 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
     form: opts.form ?? {},
     params: opts.params,
     history: opts.history,
-    model: taskModel() ?? undefined,
   });
 
   void start

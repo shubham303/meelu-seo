@@ -8,6 +8,7 @@ import { siteParam } from "@/lib/after-sign-in";
 import { useApi, useCurrentSite } from "@/lib/use-api";
 import type { SiteProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { usePlan } from "@/features/plan/plan";
 import { SiteStep } from "./site-step";
 import { ConnectStep } from "./connect-step";
 import { FirstRunStep } from "./first-run-step";
@@ -35,12 +36,14 @@ function StepMark({ n, label, state }: { n: number; label: string; state: "on" |
   );
 }
 
-export function Onboarding({ step, site }: { step: OnboardingStep; site: string | null }) {
+export function Onboarding({ step: asked, site }: { step: OnboardingStep; site: string | null }) {
   const router = useRouter();
+  const { free } = usePlan();
+  const step: OnboardingStep = free && asked === "connect" ? "first" : asked;
   const siteId = useCurrentSite();
   const { data: current } = useApi<SiteProfile>(siteId && step !== "site" ? "/api/v1/site" : null);
 
-  const order: OnboardingStep[] = ["site", "connect", "first"];
+  const order: OnboardingStep[] = free ? ["site", "first"] : ["site", "connect", "first"];
   const at = order.indexOf(step);
   const state = (s: OnboardingStep) => (s === step ? "on" : order.indexOf(s) < at ? "done" : "todo");
   const go = (next: OnboardingStep) => router.push(`/onboarding?step=${next}`);
@@ -51,11 +54,11 @@ export function Onboarding({ step, site }: { step: OnboardingStep; site: string 
         <Logo size={24} />
         <nav className="flex flex-wrap gap-5" aria-label="Steps">
           <StepMark n={1} label={step !== "site" && current ? current.domain : "Your website"} state={state("site")} />
-          <StepMark n={2} label="Connect" state={state("connect")} />
-          <StepMark n={3} label="First look" state={state("first")} />
+          {!free && <StepMark n={2} label="Connect" state={state("connect")} />}
+          <StepMark n={free ? 2 : 3} label={free ? "Site check" : "First look"} state={state("first")} />
         </nav>
       </header>
-      {step === "site" && <SiteStep initialDomain={siteParam(site) ?? ""} onDone={() => go("connect")} />}
+      {step === "site" && <SiteStep initialDomain={siteParam(site) ?? ""} onDone={() => go(free ? "first" : "connect")} />}
       {step === "connect" && siteId && <ConnectStep onDone={() => go("first")} />}
       {step === "first" && siteId && <FirstRunStep site={current} />}
       {step !== "site" && !siteId && (

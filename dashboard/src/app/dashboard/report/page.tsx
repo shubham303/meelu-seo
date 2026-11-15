@@ -159,7 +159,7 @@ export default function ReportPage() {
   const { data: site, loading } = useApi<SiteProfile | null>("/api/v1/site");
   if (loading) return <Spinner />;
   if (!site) {
-    return <p className="text-sm text-sub">Add a website from the picker in the sidebar to see its progress.</p>;
+    return <p className="text-sm text-sub">Add a website in the sidebar picker. Then you see its progress here.</p>;
   }
   return <Report site={site} />;
 }
@@ -203,7 +203,7 @@ function TopLine({ site, note, children }: { site: SiteProfile; note: string; ch
           askAction="ask-analytics"
           askTitle="Ask Meelu — Progress report"
           askChips={STARTERS}
-          askHint="Ask what changed, why, and what to do next."
+          askHint="Ask what changed and why, or what to do next."
         />
       </span>
     </div>
@@ -340,8 +340,8 @@ function Story({
           : "fewer visitors to your site.";
   const readyOn = shortDate(addDays(startDay, MONTH));
   const sentence = headline
-    ? `${headline.now.toLocaleString()} ${unit} in the last 28 days, ${headline.before ? `compared with ${headline.before.toLocaleString()} ${sinceText}` : "with nothing to compare against yet"}.${
-        early ? ` Your "since Meelu started" story begins on ${readyOn} — until then, Meelu compares each month with the one before it.` : ""
+    ? `You got ${headline.now.toLocaleString()} ${unit} in the last 28 days${headline.before ? `, compared with ${headline.before.toLocaleString()} ${sinceText}.` : ", and Meelu has nothing to compare it with yet."}${
+        early ? ` Until ${readyOn}, Meelu compares each month with the month before, and after that it compares with the day it started.` : ""
       }`
     : "Meelu is reading your data.";
 
@@ -472,7 +472,7 @@ function WhatChanged({ site, lastDay, hasSearch }: { site: SiteProfile; lastDay:
     <section>
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-xl font-bold text-ink">What changed on your site</h2>
-        <span className="text-[13px] text-faint">seen in Meelu&apos;s crawls · results after 3 weeks</span>
+        <span className="text-[13px] text-faint">from Meelu&apos;s crawls · results after 3 weeks</span>
       </div>
       <div>
         {loading && !data && <Spinner />}
@@ -504,8 +504,8 @@ function WhatChanged({ site, lastDay, hasSearch }: { site: SiteProfile; lastDay:
         })}
         {!loading && changes.length === 0 && (
           <div className="border-t border-[#eef2f7] py-3.5 text-sub">
-            Nothing yet. Meelu re-reads your site every day — when a page changes, it shows up here, and about 3 weeks
-            later, what it did.
+            Nothing has changed yet. Meelu reads your site again every day, and when a page changes it shows up here.
+            About 3 weeks later, you can see what the change did.
           </div>
         )}
       </div>
@@ -577,7 +577,7 @@ function JustAdded({
         <Hero
           num="Reading"
           text={`${site.domain}.`}
-          sentence="Meelu is reading your pages for the first time. This is your starting point — from now on, this page shows how it changes."
+          sentence="Meelu is reading your pages for the first time. This is your starting point, and from now on this page shows how your site changes."
         />
       ) : (
         <section>
@@ -586,8 +586,8 @@ function JustAdded({
           </h1>
           <p className="mt-3 max-w-[680px] text-lg text-sub">
             Meelu read {health.livePages.toLocaleString()} pages of {site.domain}
-            {health.lastCrawledAt ? ` ${formatRelative(health.lastCrawledAt)}` : ""}. This is your starting point — from now
-            on, this page shows how it changes.
+            {health.lastCrawledAt ? ` ${formatRelative(health.lastCrawledAt)}` : ""}. This is your starting point, and from now
+            on this page shows how your site changes.
           </p>
         </section>
       )}
@@ -597,7 +597,7 @@ function JustAdded({
           label="Problems found"
           href="/dashboard/site-health"
           big={health.checked ? String(health.problems) : "—"}
-          line={health.checked ? `${health.serious} serious — from the latest check` : "first check is running"}
+          line={health.checked ? `${health.serious} serious, from the latest check` : "first check is running"}
           color="#b45309"
         />
         <TrioCard
@@ -617,7 +617,7 @@ function JustAdded({
       <section className="rounded-[20px] border border-edge bg-panel p-6">
         <h2 className="font-display text-xl font-bold text-ink">See how many people find you on Google</h2>
         <p className="mt-1 text-sub">
-          Connect Google and this page fills in with up to 16 months of your history — right away, not in a month.
+          Connect Google to fill this page with up to 16 months of your history. It fills in right away, so you do not have to wait a month.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {[
@@ -647,17 +647,17 @@ function JustAdded({
       {health.serious > 0 && (
         <NeedsStrip
           title={`Meelu already found ${health.serious} serious problem${health.serious === 1 ? "" : "s"}`}
-          line={serious.length > 0 ? serious.map((s) => s.title).join(" · ") : "See them on Site health."}
+          line={serious.length > 0 ? serious.map((s) => s.title).join(" · ") : "You can see them on Site health."}
           href="/dashboard/site-health"
         />
       )}
 
       <p className="text-sm leading-[1.9] text-faint">
-        What happens next: your agents finish their first runs over the next few days, and suggestions start arriving.
+        Your agents will finish their first runs over the next few days, and then suggestions will start to arrive.
         {age < MONTH ? (
           <>
             {" "}
-            From <b className="text-ink">{shortDate(addDays(startDay, MONTH))}</b> this page compares everything with the
+            From <b className="text-ink">{shortDate(addDays(startDay, MONTH))}</b>, this page compares everything with the
             day Meelu started.
           </>
         ) : null}{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { api, usePagedApi } from "@/lib/use-api";
+import { usePlan } from "@/features/plan/plan";
 
 export type InsightKind = "win" | "drop" | "pattern" | "trend" | "check";
 export type InsightArea = "traffic" | "search" | "signups" | "social" | "content" | "ai";
@@ -61,7 +62,8 @@ export const INSIGHT_AREA_LABEL: Record<InsightArea, string> = {
 const INSIGHTS_PATH = "/api/v1/analytics/insights?page_size=100";
 
 export function useInsights() {
-  return usePagedApi<Insight>(INSIGHTS_PATH);
+  const { hasDesk } = usePlan();
+  return usePagedApi<Insight>(hasDesk("analytics") ? INSIGHTS_PATH : null);
 }
 
 export function setInsightState(id: string, state: InsightState): Promise<Insight> {

@@ -115,7 +115,7 @@ export default function CompetitorsPage() {
       await refresh();
       void refreshTargets();
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : "Something went wrong");
+      setProblem(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setBusy(null);
     }
@@ -152,7 +152,7 @@ export default function CompetitorsPage() {
     <PageEnter>
       <Page
         title="Competitors"
-        subtitle="The sites you compete with on Google: where they show up, where they beat you, and which of their pages do it."
+        subtitle="See the sites you compete with on Google, where they show up and beat you, and which of their pages win."
         askAction="ask-seo"
         askTitle="Ask Meelu — Competitors"
         askChips={ASK_CHIPS}
@@ -191,8 +191,8 @@ export default function CompetitorsPage() {
             <Spinner />
           ) : list.length === 0 ? (
             <p className="py-6 text-center text-sub">
-              No competitors saved yet. Add the sites you lose customers to, or ask Meelu who shows up next to you on
-              Google.
+              You have no competitors saved yet. Add the sites you lose customers to, or ask Meelu who shows up next
+              to you on Google.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -200,7 +200,7 @@ export default function CompetitorsPage() {
                 <thead>
                   <tr className="border-b border-edge text-left text-xs text-faint">
                     <th className="px-3 py-2.5 font-semibold">Site</th>
-                    <th className="px-3 py-2.5 text-right font-semibold" title="A score for how strong the whole site is on Google. Higher is stronger.">
+                    <th className="px-3 py-2.5 text-right font-semibold" title="A score for how strong the whole site is on Google, where higher means stronger.">
                       Site strength
                     </th>
                     <th className="px-3 py-2.5 text-right font-semibold">On page 1 for your searches</th>
@@ -255,7 +255,7 @@ export default function CompetitorsPage() {
                             <button
                               type="button"
                               disabled={busy !== null}
-                              title="Look up the sites that link to them. Uses credits. The Backlinks page uses this to find sites that could link to you."
+                              title="Find the sites that link to them, so the Backlinks page can find sites that could link to you."
                               onClick={() =>
                                 void run(`fetch:${c.id}`, () =>
                                   api("/api/v1/site/backlinks/fetch", { method: "POST", body: { domains: [c.domain] } }),
@@ -315,14 +315,14 @@ export default function CompetitorsPage() {
           </div>
           {trackedKeywords.length === 0 ? (
             <p className="text-sub">
-              Meelu compares you on the searches you track. Star a few searches in the{" "}
-              <Link href="/dashboard/search#keywords">Keywords table on Search</Link> first.
+              Meelu compares you on the searches you track, so first star a few searches in the{" "}
+              <Link href="/dashboard/search#keywords">Keywords table on Search</Link>.
             </p>
           ) : (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <p className="flex-1 text-[13px] text-sub">
-                Meelu looks at Google&apos;s first page for {Math.min(trackedKeywords.length, MAX_COMPARE_KEYWORDS)} of your
-                tracked searches and sees who shows up. Each check uses a little credit; results are reused for a week.
+                Meelu checks Google&apos;s first page for {Math.min(trackedKeywords.length, MAX_COMPARE_KEYWORDS)} of your
+                tracked searches to show who appears there, and it reuses the results for a week.
               </p>
               <button
                 type="button"
@@ -411,7 +411,7 @@ export default function CompetitorsPage() {
           <section className="rounded-2xl border border-edge bg-panel p-[18px]">
             <h2 className="mb-1 font-display text-lg font-bold text-ink">Their pages on your searches</h2>
             <p className="mb-2.5 text-[13px] text-sub">
-              The pages of {current.domain} that show up on Google&apos;s first page for your tracked searches.
+              These pages of {current.domain} show up on Google&apos;s first page for your tracked searches.
             </p>
             {topPages.map((p) => (
               <div key={p.url} className="flex flex-wrap justify-between gap-2.5 border-t border-panel2 py-2 text-[13px]">

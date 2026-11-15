@@ -6,7 +6,6 @@ const BRAND_ICON: Record<string, string> = {
   google_analytics: "googleanalytics",
   analytics: "googleanalytics",
   google_business_profile: "googlemaps",
-  anthropic: "claude",
   gmail: "gmail",
   mailchimp: "mailchimp",
   kit: "kit",

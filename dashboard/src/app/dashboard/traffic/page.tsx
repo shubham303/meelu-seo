@@ -150,11 +150,11 @@ export default function TrafficPage() {
     <PageEnter>
       <Page
         title="Traffic"
-        subtitle={`Who visits ${site?.domain ?? "your site"}, where they come from, what they do, and what changed. From Google Analytics.`}
+        subtitle={`See who visits ${site?.domain ?? "your site"}, where they come from, what they do there and what changed, using data from Google Analytics.`}
         askAction="ask-analytics"
         askTitle="Ask Meelu — Traffic"
         askChips={ASK_CHIPS}
-        askHint="Ask about your visitors, where they come from and what changed."
+        askHint="Ask about your visitors, where they come from, or what changed."
         wide
       >
         {overview?.property && (
@@ -196,10 +196,10 @@ export default function TrafficPage() {
             title={connected && hasProperty ? "Your traffic data is on its way" : "Connect Google Analytics to see this page"}
             hint={
               connected && hasProperty
-                ? "The first sync brings in 16 months of visits, channels, pages and key actions. After that Meelu updates it every day on its own."
+                ? "The first sync brings in 16 months of visits, channels, pages and key actions, and after that Meelu updates it every day."
                 : connected
-                  ? "Pick the Analytics property that measures this site above, and Meelu brings in 16 months of it."
-                  : "Google Analytics counts the people who visit your site. Connect it in Settings and Meelu brings in 16 months of it."
+                  ? "Pick the Analytics property that measures this site above, and Meelu will bring in 16 months of data."
+                  : "Google Analytics counts the people who visit your site. Connect it in Settings and Meelu will bring in 16 months of data."
             }
             action={
               connected ? undefined : (
@@ -318,7 +318,7 @@ function ChartCard({
           {organicOnly
             ? " · from Google search only"
             : channel
-              ? ` · the chart shows every channel; the landing pages below show ${channel} only`
+              ? ` · the chart shows every channel, but the landing pages below show ${channel} only`
               : ""}
         </span>
         <ChartLegend items={chartSeries.map((s) => ({ label: s.name, color: s.color, dashed: s.dashed }))} />
@@ -371,8 +371,8 @@ function WhatChanged() {
       </div>
       {list.length === 0 ? (
         <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-          No findings about your traffic yet. When the Analytics desk is on, its agents look at your visits every few
-          days and explain what changed here.
+          There are no findings about your traffic yet. Turn on the Analytics desk and its agents will check your
+          visits every few days, then explain here what changed.
         </div>
       ) : (
         <>
@@ -447,7 +447,7 @@ function Channels({
     <section className="rounded-2xl border border-edge bg-panel p-5">
       <div className="mb-1 flex flex-wrap items-baseline justify-between gap-3">
         <h2 className="font-display text-lg font-bold text-ink">Where visitors come from</h2>
-        <span className="text-[13px] text-faint">{phrase} · click a channel to look at it on its own</span>
+        <span className="text-[13px] text-faint">{phrase} · click a channel to see only that channel</span>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -624,7 +624,7 @@ function Funnel({ range, phrase, visits }: { range: number; phrase: string; visi
   return (
     <section className="min-w-0 flex-[1_1_320px] rounded-2xl border border-edge bg-panel p-5">
       <h2 className="mb-1 font-display text-lg font-bold text-ink">From visit to key action</h2>
-      <p className="mb-3.5 text-[13px] text-sub">The key events you set in Google Analytics, {phrase}.</p>
+      <p className="mb-3.5 text-[13px] text-sub">These are the key events you set in Google Analytics, {phrase}.</p>
       {!data ? (
         <Spinner />
       ) : (
@@ -787,7 +787,7 @@ function TrafficPropertyPicker({
   return (
     <PickerShell
       title="Which Analytics property measures this site?"
-      hint="Google Analytics does not say which website a property belongs to, so pick the one for this site. Nothing comes in until you do."
+      hint="Google Analytics does not say which website a property belongs to, so pick the one for this site. Meelu brings in no data until you do."
       loading={!data && !error}
       error={pickError ?? error}
       onCancel={onCancel}

@@ -7,6 +7,7 @@ import { PageEnter } from "@/components/animate";
 import { Spinner } from "@/components/ui";
 import { Chip, Evidence, FilterChip, MeeluAvatar, Page } from "@/components/page";
 import { DESK_COLOR, DESK_LABEL } from "@/components/desks";
+import { usePlan } from "@/features/plan/plan";
 import {
   FIX_NOW_NEXT,
   IMPACT_STYLE,
@@ -52,6 +53,8 @@ function Suggestions() {
   const params = useSearchParams();
   const deskParam = params.get("desk");
   const sugg = useSiteSuggestions();
+  const { hasDesk } = usePlan();
+  const desks = SUGGESTION_DESKS.filter(hasDesk);
   const [desk, setDesk] = useState<SuggestionDesk | "all">(deskFromParam(deskParam));
   const [seenDeskParam, setSeenDeskParam] = useState(deskParam);
   if (deskParam !== seenDeskParam) {
@@ -102,11 +105,11 @@ function Suggestions() {
     <PageEnter>
       <Page
         title="Suggestions"
-        subtitle={`${waiting} waiting for you, found by your agents. Approve what you like — nothing changes on your site until you say so.`}
+        subtitle={`Your agents found ${waiting} suggestions. Approve the ones you like, and nothing changes on your site until you say yes.`}
         askAction="ask-overview"
         askTitle="Ask Meelu — Suggestions"
         askChips={STARTERS}
-        askHint="Ask which suggestions to do first, or to explain any of them."
+        askHint="Ask which suggestions to do first, or ask Meelu to explain one."
         wide
       >
         <div className="flex flex-col gap-3">
@@ -115,7 +118,7 @@ function Suggestions() {
             <FilterChip active={desk === "all"} onClick={() => setDesk("all")} color="#94a3b8">
               All desks · {all.filter(inType).length}
             </FilterChip>
-            {SUGGESTION_DESKS.map((d) => (
+            {desks.map((d) => (
               <FilterChip key={d} active={desk === d} onClick={() => setDesk(d)} color={DESK_COLOR[d]}>
                 {DESK_LABEL[d]} · {all.filter((s) => s.desk === d && inType(s)).length}
               </FilterChip>
@@ -138,7 +141,7 @@ function Suggestions() {
           <Spinner />
         ) : sugg.error && all.length === 0 ? (
           <div className="rounded-2xl border border-edge bg-panel p-6 text-sub">
-            Suggestions could not load: {sugg.error}{" "}
+            Meelu could not load suggestions: {sugg.error}{" "}
             <button type="button" onClick={() => void sugg.refresh()} className="font-semibold text-accent-hi cursor-pointer">
               Try again
             </button>
@@ -146,10 +149,10 @@ function Suggestions() {
         ) : list.length === 0 ? (
           <div className="rounded-2xl border border-edge bg-panel p-6 text-sub">
             {all.length === 0 ? (
-              "Nothing is waiting for you. Your agents add suggestions here as they find them."
+              "Nothing is waiting for you right now. Your agents will add suggestions here when they find them."
             ) : (
               <>
-                Nothing here with these filters.{" "}
+                No suggestions match these filters.{" "}
                 <button
                   type="button"
                   onClick={() => {

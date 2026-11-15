@@ -13,22 +13,21 @@ export const DESK_ORDER: DeskId[] = [
   "social",
 ];
 
-export const DEFAULT_DESKS: DeskId[] = DESK_ORDER;
-
 export const DESK_DOES: Record<DeskId, string> = {
-  seo: "Keywords, pages to write and pages to improve",
-  "technical-seo": "Problems on your pages, checked the way Google reads them",
-  analytics: "What changed in your traffic and signups, and why",
-  "internal-links": "Links between your own pages, and pages nothing links to",
-  backlinks: "Sites that could link to you",
-  geo: "Whether ChatGPT and other AI tools recommend you",
-  "local-seo": "Your Google Business Profile and reviews",
-  social: "Write and post on X and LinkedIn with Meelu",
+  seo: "Finds keywords and suggests pages to write or improve.",
+  "technical-seo": "Reads your pages the way Google does and finds the problems.",
+  analytics: "Explains what changed in your traffic and signups.",
+  "internal-links": "Checks the links between your pages and finds pages that nothing links to.",
+  backlinks: "Finds sites that could link to you.",
+  geo: "Checks whether ChatGPT and other AI tools recommend you.",
+  "local-seo": "Looks after your Google Business Profile and reviews.",
+  social: "Helps you write and post on X and LinkedIn.",
 };
 
 const SKIP_REASON: Record<string, string> = {
   nothing_new: "nothing new to look at",
-  billing: "paused: not enough credits",
+  subscription: "not in your plan",
+  no_credits: "paused: out of credits",
 };
 
 export function skipText(reason: string | null | undefined): string {

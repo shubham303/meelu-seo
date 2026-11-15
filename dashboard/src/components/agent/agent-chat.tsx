@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Paperclip, Sparkles, Square } from "lucide-react";
 import { IconButton } from "@/components/ui";
 import { cn } from "@/lib/utils";
-import { TaskModelPicker } from "@/features/llm-models/task-model-picker";
 import { ChatMarkdown } from "@/components/chat-markdown";
 import { useDraftText } from "@/lib/draft-text";
 
@@ -102,7 +101,7 @@ interface AgentChatProps<TChip extends ChatChip = ChatChip> {
   onAttach?: () => void;
   attachmentsSlot?: ReactNode;
   helperText?: string;
-  error?: string | null;
+  error?: ReactNode;
   footer?: ReactNode;
   sendLabel?: string;
   stopLabel?: string;
@@ -275,7 +274,6 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
                 placeholder={busy ? busyPlaceholder : placeholder}
                 className="flex-1 resize-none bg-transparent py-1.5 text-sm text-ink placeholder:text-faint focus:outline-none disabled:opacity-60 max-h-44"
               />
-              <TaskModelPicker />
               {busy && onStop ? (
                 <button
                   type="button"

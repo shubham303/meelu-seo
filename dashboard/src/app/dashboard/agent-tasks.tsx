@@ -22,13 +22,15 @@ import {
   X,
 } from "lucide-react";
 import { gsap, useGSAP } from "@/components/animate";
+import { useRouter } from "next/navigation";
 import { ConfirmDelete, IconButton } from "@/components/ui";
 import { currentSiteId } from "@/lib/current-site";
 import { useApi, useCurrentSite } from "@/lib/use-api";
 import { useSession } from "@/lib/session";
 import { formatRelative } from "@/lib/utils";
 import type { PromptChip } from "@/features/prompt-chips/lib";
-import { taskModel } from "@/features/llm-models/models";
+import { PLAN_HREF, usePlan } from "@/features/plan/plan";
+import { UpgradeLink } from "@/features/plan/limits";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
 import { ChartFrame } from "@/components/chart-frame";
 import { PermissionPrompt } from "@/components/agent/permission-prompt";
@@ -44,21 +46,6 @@ import {
   updateTaskStatus,
   type StoredChat,
 } from "./agent-task-store";
-
-export type OwnKeyProvider = "anthropic" | "openrouter";
-
-interface OwnKeyState {
-  saved: boolean;
-  preview: string | null;
-  defaultModel: string;
-}
-
-export type OwnKeysView = Record<OwnKeyProvider, OwnKeyState>;
-
-export interface OwnModel {
-  id: string;
-  name: string;
-}
 
 type AgentTaskStatus = "idle" | "running" | "done" | "failed";
 
@@ -119,6 +106,8 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const userId = session?.user.id ?? null;
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  const { canAsk } = usePlan();
+  const router = useRouter();
 
   useEffect(() => {
     if (!userId || restoredFor === userId) return;
@@ -156,6 +145,10 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
 
   const launchTask = useCallback(
     (init: AgentTaskInit): string => {
+      if (!canAsk(init.endpoint)) {
+        router.push(PLAN_HREF);
+        return "";
+      }
       const id = crypto.randomUUID();
       const site = currentSiteId();
       const { onCreated, onWrote, getDraft, ...fields } = init;
@@ -181,7 +174,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
       setLastTaskId(id);
       return id;
     },
-    [],
+    [canAsk, router],
   );
   const openTask = useCallback((id: string) => {
     setInstantId(null);
@@ -530,7 +523,7 @@ function TasksSheet({
         <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-1.5">
           {tasks.length === 0 && (
             <p className="text-sm text-faint px-2 py-4">
-              No chats yet. Start one with Ask Meelu.
+              You have no chats yet, so start one with Ask Meelu.
             </p>
           )}
           {tasks.map((task) => (
@@ -650,6 +643,7 @@ function AgentTaskChat({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [outOfCredits, setOutOfCredits] = useState(false);
   const sessionRef = useRef<string | null>(null);
   const historyPending = useRef(false);
   const abortRef = useRef<{ abort: () => void } | null>(null);
@@ -800,7 +794,7 @@ function AgentTaskChat({
     const next = [...files];
     for (const f of Array.from(list)) {
       if (next.length >= MAX_FILES) {
-        setError(`Up to ${MAX_FILES} files per message.`);
+        setError(`You can attach up to ${MAX_FILES} files to a message.`);
         break;
       }
       if (f.size > MAX_FILE_BYTES) {
@@ -840,6 +834,7 @@ function AgentTaskChat({
     const attachments = files;
     setFiles([]);
     setError(null);
+    setOutOfCredits(false);
     setBusy(true);
     onStatus("running");
     push({
@@ -911,11 +906,11 @@ function AgentTaskChat({
               form: getDraftRef.current(),
               params,
               files: attachments.length > 0 ? attachments : undefined,
-              model: taskModel() ?? undefined,
               history: historyPending.current ? earlierTurns : undefined,
             })
             .then((res) => {
               if (res.error || !res.turnId) {
+                setOutOfCredits(res.code === "no_credits");
                 off();
                 reject(new Error(res.error ?? "The agent could not start the task."));
                 return;
@@ -1066,16 +1061,24 @@ function AgentTaskChat({
               </div>
             ) : undefined
           }
-          error={error}
+          error={
+            error && outOfCredits ? (
+              <>
+                {error} <UpgradeLink credits />
+              </>
+            ) : (
+              error
+            )
+          }
           footer={
             done ? (
               <div>
                 <p className="flex items-center gap-2 text-sm text-good">
                   <Check size={14} className="shrink-0" />
-                  Task complete — this chat is closed.
+                  The task is complete and this chat is now closed.
                 </p>
                 <p className="text-xs text-faint mt-1">
-                  What it made is saved on its page. Ask Meelu again for the next thing.
+                  Meelu saved its work on the page, so ask Meelu again when you want the next thing done.
                 </p>
               </div>
             ) : undefined

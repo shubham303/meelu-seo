@@ -66,7 +66,7 @@ export function ReviewQr({ location, onClose }: { location: LocalLocation; onClo
     <Modal open onClose={onClose} title="Ask customers for a review">
       <div className="space-y-4">
         <p className="text-sm text-sub">
-          Customers who scan this code land on the &ldquo;Write a review&rdquo; box for {location.title} on Google. Print it on a
+          When customers scan this code, it opens the &ldquo;Write a review&rdquo; box for {location.title} on Google. You can print it on a
           counter card, a receipt, a flyer or a thank-you note.
         </p>
         {error ? (

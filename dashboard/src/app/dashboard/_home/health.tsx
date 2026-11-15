@@ -127,10 +127,10 @@ export function HealthCard({
                   {crawl?.active
                     ? `${crawl.fetched.toLocaleString("en-US")} of ${Math.max(crawl.discovered, crawl.fetched).toLocaleString("en-US")} pages checked so far.`
                     : crawl && crawl.pages > 0
-                      ? `${plural(crawl.pages, "page")} read. Scoring comes next.`
-                      : "Waiting for the first page check."}
+                      ? `Meelu read ${plural(crawl.pages, "page")} and is scoring them next.`
+                      : "Meelu has not checked your pages yet."}
                 </div>
-                <div className="text-[13px] text-faint">The score appears when every page is checked.</div>
+                <div className="text-[13px] text-faint">You will see the score once Meelu has checked your pages.</div>
               </>
             )}
           </div>
@@ -194,8 +194,8 @@ function Changes({ changes, now }: { changes: ReturnType<typeof useHealthChanges
   if (!changes.previous) {
     return (
       <p className="text-sm text-sub">
-        This is the first check, so there is nothing to compare yet. From the next check on, this shows what is new and
-        what got fixed.
+        This is the first check, so there is nothing to compare yet. After the next check, you will see what is
+        new and what got fixed.
       </p>
     );
   }

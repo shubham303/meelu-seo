@@ -47,7 +47,7 @@ export default function SitePageDetailPage() {
       {loading && !page ? (
         <Spinner />
       ) : !page ? (
-        <p className="text-sm text-sub">{error && !/not found/i.test(error) ? error : "This page is not in the crawl any more."}</p>
+        <p className="text-sm text-sub">{error && !/not found/i.test(error) ? error : "Meelu no longer finds this page on your site."}</p>
       ) : (
         <PageDetail page={page} extraction={extraction} links={links} />
       )}
@@ -190,7 +190,7 @@ function PageDetail({
               value={
                 p.contentChangedAt
                   ? formatRelative(p.contentChangedAt)
-                  : "not measured yet — the crawl has seen this page once"
+                  : "not known yet, because Meelu has read this page only once"
               }
             />
             <Detail
@@ -236,7 +236,7 @@ function PageDetail({
             </dl>
           ) : (
             <p className="text-xs text-faint">
-              Not classified yet — extraction runs on the server after each crawl settles.
+              This page is not sorted yet. Meelu sorts pages after each crawl ends.
             </p>
           )}
         </Card>
@@ -259,7 +259,7 @@ function PageDetail({
               </div>
             )}
             {!p.metaDescription && !p.h1?.length && !anchors.length && (
-              <p className="text-xs text-faint">The crawl read no meta or headings here.</p>
+              <p className="text-xs text-faint">Meelu found no description or headings on this page.</p>
             )}
           </div>
         </Card>
@@ -277,7 +277,7 @@ function PageDetail({
               urls={externalPages}
             />
             {!inboundPages.length && !outboundPages.length && (
-              <p className="text-xs text-faint">No internal links touch this page.</p>
+              <p className="text-xs text-faint">No links connect this page to your other pages.</p>
             )}
           </div>
         </Card>

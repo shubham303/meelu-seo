@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { LineChart } from "lucide-react";
+import { LineChart, Sparkles } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import { Spinner } from "@/components/ui";
 import { AskMeeluButton } from "@/components/page";
@@ -18,6 +18,7 @@ import { ConnectionsBlock } from "./_home/connections";
 import { HealthCard, type CrawlStatus } from "./_home/health";
 import { DAY_MS, FIRST_DAYS, greeting, plural, type Stage } from "./_home/lib";
 import { usePreviousVisit } from "./_home/store";
+import { PLAN_HREF, usePlan } from "@/features/plan/plan";
 
 const POLL_MS = 5000;
 
@@ -35,6 +36,7 @@ function longDate(ms: number): string {
 
 export default function HomePage() {
   const { data: site, loading, error, refresh } = useApi<SiteProfile | null>("/api/v1/site");
+  const { free } = usePlan();
 
   if (loading && !site) {
     return (
@@ -56,14 +58,84 @@ export default function HomePage() {
         <div className="mx-auto max-w-xl py-16 text-center">
           <h1 className="font-display text-3xl font-bold text-ink">Good to see you</h1>
           <p className="mt-3 text-sm text-sub">
-            Add a website from the picker at the top of the sidebar. Meelu reads it straight away, and your agents start
-            bringing suggestions here.
+            Add a website from the picker at the top of the sidebar. Meelu reads it right away, and your agents
+            will bring their suggestions here.
           </p>
         </div>
       </PageEnter>
     );
   }
+  if (free) return <FreeHome key={site.id} site={site} />;
   return <Home key={site.id} site={site} refreshSite={refresh} />;
+}
+
+function FreeHome({ site }: { site: SiteProfile }) {
+  const [now, setNow] = useState(() => Date.now());
+  const desks = useSiteDesks();
+  const health = useSiteHealth();
+  const crawlJobs = usePagedApi<unknown, { status: CrawlStatus }>("/api/v1/site/crawl-jobs?page_size=1");
+  const audit = desks.audit?.deskEnabled ? desks.audit : undefined;
+  const addedMs = new Date(site.createdAt).getTime();
+  const stage: Stage = !health.checked ? "just" : now - addedMs < FIRST_DAYS * DAY_MS ? "first" : "settled";
+
+  const refreshCrawl = crawlJobs.refresh;
+  const refreshHealth = health.refresh;
+  useEffect(() => {
+    if (stage !== "just") return;
+    const timer = setInterval(() => {
+      setNow(Date.now());
+      void refreshCrawl();
+      void refreshHealth();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [stage, refreshCrawl, refreshHealth]);
+
+  return (
+    <PageEnter>
+      <div className="flex flex-col gap-6">
+        <header className="min-w-0">
+          <div className="mb-2 text-xs font-bold uppercase tracking-[.04em] text-faint">{site.domain}</div>
+          <h1 className="font-display text-[30px] font-bold leading-[1.15] text-ink sm:text-[34px]">
+            {stage === "just" ? `Meelu is checking ${site.domain}` : `${greeting(now)}. Here is your site check.`}
+          </h1>
+          <p className="mt-2 text-base text-sub">
+            Meelu checks your pages for technical problems that keep them out of Google.
+          </p>
+        </header>
+
+        <div className="flex flex-wrap items-start gap-6">
+          <PickPlanCard />
+          <HealthCard
+            health={health}
+            stage={stage}
+            crawl={crawlJobs.data?.status ?? null}
+            audit={audit}
+            now={now}
+          />
+        </div>
+      </div>
+    </PageEnter>
+  );
+}
+
+function PickPlanCard() {
+  return (
+    <section className="flex min-w-0 flex-[1.7_1_440px] flex-col items-start gap-3 rounded-[18px] border border-edge bg-panel p-6">
+      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+        <Sparkles size={18} aria-hidden />
+      </span>
+      <h2 className="font-display text-lg font-bold text-ink">Pick a plan</h2>
+      <p className="max-w-md text-sm text-sub">
+        A paid plan opens every desk, and its agents start looking for ways to grow your site.
+      </p>
+      <Link
+        href={PLAN_HREF}
+        className="inline-flex min-h-10 items-center rounded-[10px] bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hi"
+      >
+        See plans
+      </Link>
+    </section>
+  );
 }
 
 function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Promise<void> }) {
@@ -73,6 +145,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
   const health = useSiteHealth();
   const crawlJobs = usePagedApi<unknown, { status: CrawlStatus }>("/api/v1/site/crawl-jobs?page_size=1");
   const previousVisit = usePreviousVisit(site.id);
+  const { canOpen } = usePlan();
 
   const agents = useMemo(() => [...desks.agents.values()].filter((a) => a.deskEnabled), [desks.agents]);
 
@@ -121,7 +194,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
       ? {
           label: `Added ${formatRelative(site.createdAt)} · ${site.domain}`,
           title: `Meelu is getting to know ${site.domain}`,
-          sub: "Your agents are taking their first look. Results show up here as each one finishes.",
+          sub: "Your agents are taking their first look, and each result will show up here when it is ready.",
         }
       : {
           label:
@@ -133,10 +206,10 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
           }`.trim(),
           sub:
             stage === "first"
-              ? "Your agents have finished their first runs. Here is what they found so far."
+              ? "Your agents have finished their first runs, and here is what they found so far."
               : brief.loading
-                ? "Gathering what your agents found."
-                : `Out of ${plural(brief.openSuggestions, "open suggestion")} and ${plural(brief.newInsights, "new insight")}, these are the ones worth your time today.`,
+                ? "Meelu is collecting what your agents found."
+                : `You have ${plural(brief.openSuggestions, "open suggestion")} and ${plural(brief.newInsights, "new insight")}. Here are the ones that matter most today.`,
         };
 
   return (
@@ -149,6 +222,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
             <p className="mt-2 text-base text-sub">{head.sub}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {canOpen("/dashboard/report") && (
             <Link
               href="/dashboard/report"
               className="inline-flex min-h-10 items-center gap-2 rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2"
@@ -156,6 +230,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
               <LineChart size={16} aria-hidden />
               Progress report
             </Link>
+            )}
             <AskMeeluButton askAction="ask-overview" askTitle="Ask Meelu — Home" askChips={STARTERS} />
           </div>
         </header>
@@ -194,7 +269,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
                 health={health}
                 stage={stage}
                 crawl={crawlJobs.data?.status ?? null}
-                audit={agents.find((a) => a.key === "site-audit")}
+                audit={desks.audit?.deskEnabled ? desks.audit : undefined}
                 now={now}
               />
             </div>

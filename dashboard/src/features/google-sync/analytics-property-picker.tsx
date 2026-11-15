@@ -35,7 +35,7 @@ export function AnalyticsPropertyPicker({
   return (
     <PickerShell
       title="Which Analytics property measures this site?"
-      hint="Google Analytics does not say which website a property belongs to, so pick the one for this site. Nothing is imported until you do."
+      hint="Google Analytics does not say which property belongs to which website, so pick the one for this site. Meelu imports nothing until you do."
       loading={!data && !error}
       error={pickError ?? error}
       onCancel={onCancel}
@@ -72,8 +72,8 @@ export function AnalyticsPropertyPicker({
       )}
       {data && accounts.every((a) => a.properties.length === 0) && (
         <p className="text-sm text-sub">
-          This Google account has no Analytics properties. Connect an account that can read this
-          site&apos;s property.
+          This Google account has no Analytics properties. Connect an account that can read the property
+          for this site.
         </p>
       )}
     </PickerShell>

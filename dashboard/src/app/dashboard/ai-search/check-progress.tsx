@@ -76,7 +76,7 @@ export function CheckProgress({ progress }: { progress: GeoCheckProgress }) {
     <div className="space-y-3.5">
       <div className="space-y-0.5">
         <h3 className="text-[15px] font-semibold text-ink">{HEADLINE[stage]}</h3>
-        <p className="text-[13px] text-sub">A check takes a minute or two. You can close this and come back.</p>
+        <p className="text-[13px] text-sub">A check takes a minute or two. You can close this and come back later.</p>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-edge">
         <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />

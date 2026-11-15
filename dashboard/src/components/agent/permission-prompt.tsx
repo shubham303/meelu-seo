@@ -59,7 +59,7 @@ export function PermissionPrompt({
         </Button>
       </div>
       <p className="text-[11px] text-faint">
-        “Always” and “full access” are not saved for good: Meelu asks again after it restarts.
+        Meelu forgets “Always” and “full access” when it restarts, and then it asks again.
       </p>
     </div>
   );

@@ -342,7 +342,7 @@ export function ConfirmDelete({
       await onConfirm();
       onClose();
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : "Could not delete. Try again.");
+      setFailure(e instanceof Error ? e.message : "We could not delete it, so please try again.");
     } finally {
       setBusy(false);
     }
@@ -371,7 +371,7 @@ export function ConfirmDelete({
             <h2 id="confirm-delete-title" className="text-[15px] font-semibold text-ink">
               Delete {what}?
             </h2>
-            <p className="mt-1 text-sm text-sub">This can&apos;t be undone.</p>
+            <p className="mt-1 text-sm text-sub">You cannot undo this.</p>
             {failure && (
               <p role="alert" className="mt-2 text-sm text-bad">
                 {failure}
@@ -387,6 +387,51 @@ export function ConfirmDelete({
             <Trash2 size={14} /> {busy ? "Deleting…" : "Delete"}
           </Button>
         </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+export function Dialog({
+  open,
+  onClose,
+  title,
+  children,
+  actions,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open, onClose]);
+
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialog-title"
+        className="relative w-full max-w-md rounded-2xl border border-edge2 bg-panel p-5 shadow-xl"
+      >
+        <h2 id="dialog-title" className="text-[15px] font-semibold text-ink">
+          {title}
+        </h2>
+        <div className="mt-2 text-sm text-sub">{children}</div>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">{actions}</div>
       </div>
     </div>,
     document.body,

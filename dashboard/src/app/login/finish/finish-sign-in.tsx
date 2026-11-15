@@ -22,7 +22,7 @@ export function FinishSignIn({ site: rawSite }: { site: string | null }) {
         const session = await finishGoogleSignIn();
         router.replace(await landingAfterSignIn(session, site));
       } catch (err) {
-        setError(errorText(err, "Sign in failed. Please try again."));
+        setError(errorText(err, "Sign-in failed, so please try again."));
       }
     })();
   }, [router, site]);

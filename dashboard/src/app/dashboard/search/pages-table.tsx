@@ -204,7 +204,7 @@ export function PagesSection({
                       {differs && (
                         <span
                           className="ml-1.5 cursor-help text-xs font-semibold text-bad"
-                          title={`Google picked a different address for this page: ${r.googleCanonical}`}
+                          title={`Google uses a different address for this page: ${r.googleCanonical}`}
                         >
                           other address
                         </span>

@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { useAgentRuns, useSiteDesks, type SiteAgent } from "@/components/agents";
 import { DESK_LABEL } from "@/components/desks";
 import { DESK_ORDER, needList } from "@/features/desks/desk-info";
+import { PLAN_HREF, usePlan } from "@/features/plan/plan";
 import { useApi } from "@/lib/use-api";
 import type { SiteProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,7 @@ function deskRow(desk: string, agents: SiteAgent[], runningKeys: Set<string>): R
       key: desk,
       name: label,
       state: "skipped",
-      text: `Skipped — connect ${needList(missing)} any time to turn this on.`,
+      text: `Skipped until you connect ${needList(missing)}.`,
     };
   }
   const able = agents.filter((a) => a.missing.length === 0);
@@ -71,20 +72,32 @@ function deskRow(desk: string, agents: SiteAgent[], runningKeys: Set<string>): R
   const running = able.some((a) => runningKeys.has(a.key) || a.lastRun?.status === "running");
   if (finished.length === able.length) {
     const summary = finished.map((a) => a.lastRun?.summary).find((s) => s);
-    return { key: desk, name: label, state: "done", text: summary ?? "Finished its first look." };
+    return { key: desk, name: label, state: "done", text: summary ?? "It finished its first look." };
   }
   if (running || finished.length > 0) {
     return {
       key: desk,
       name: label,
       state: "running",
-      text: `Working… ${finished.length} of ${able.length} checks finished`,
+      text: `Working… ${finished.length} of ${able.length} checks done`,
     };
   }
   return { key: desk, name: label, state: "waiting", text: "Waiting to start" };
 }
 
+function auditRow(audit: SiteAgent | undefined): Row {
+  const run = audit?.lastRun;
+  if (run?.status === "done") {
+    return { key: "audit", name: "Finding technical problems", state: "done", text: run.summary ?? "Done." };
+  }
+  if (run?.status === "running") {
+    return { key: "audit", name: "Finding technical problems", state: "running", text: "Checking each page…" };
+  }
+  return { key: "audit", name: "Finding technical problems", state: "waiting", text: "Starts when Meelu has read your pages." };
+}
+
 export function FirstRunStep({ site }: { site: SiteProfile | null }) {
+  const { free } = usePlan();
   const siteRefresh = useApi<SiteProfile>("/api/v1/site");
   const desks = useSiteDesks();
   const runs = useAgentRuns(50);
@@ -107,18 +120,22 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
   );
   const domain = current?.domain ?? "your site";
 
-  const rows: Row[] = [
-    current?.summary
-      ? { key: "about", name: `Getting to know ${domain}`, state: "done", text: current.summary }
-      : { key: "about", name: `Getting to know ${domain}`, state: "running", text: "Reading your homepage…" },
+  const crawlRow = (doneText: string): Row =>
     current?.lastCrawledAt
-      ? { key: "crawl", name: "Reading your pages", state: "done", text: "Every page was read." }
-      : { key: "crawl", name: "Reading your pages", state: "running", text: "Reading pages the way Google does…" },
-  ];
+      ? { key: "crawl", name: "Reading your pages", state: "done", text: doneText }
+      : { key: "crawl", name: "Reading your pages", state: "running", text: "Reading pages the way Google does…" };
   const enabled = (desks.data ?? [])
     .filter((d) => d.enabled && d.agents.length > 0)
     .sort((a, b) => DESK_ORDER.indexOf(a.desk) - DESK_ORDER.indexOf(b.desk));
-  for (const d of enabled) rows.push(deskRow(d.desk, d.agents, runningKeys));
+  const rows: Row[] = !free
+    ? [
+        current?.summary
+          ? { key: "about", name: `Getting to know ${domain}`, state: "done", text: current.summary }
+          : { key: "about", name: `Getting to know ${domain}`, state: "running", text: "Reading your homepage…" },
+        crawlRow("Meelu read every page."),
+        ...enabled.map((d) => deskRow(d.desk, d.agents, runningKeys)),
+      ]
+    : [crawlRow("Meelu read your pages."), auditRow(desks.audit)];
 
   const settled = rows.filter((r) => r.state === "done" || r.state === "skipped").length;
   const finished = desks.data !== null && settled === rows.length;
@@ -128,11 +145,18 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
     <main className="flex flex-1 justify-center px-4 pb-12 pt-6 sm:px-6">
       <div className="flex w-full max-w-[680px] flex-col gap-3.5">
         <h1 className="font-display text-[28px] font-bold leading-tight text-ink sm:text-[32px]">
-          {finished ? "Your first look is ready" : `Meelu is looking at ${domain}`}
+          {!free
+            ? finished
+              ? "Your first look is ready"
+              : `Meelu is looking at ${domain}`
+            : finished
+              ? "Your site check is ready"
+              : `Meelu is checking ${domain}`}
         </h1>
         <p className="mb-1.5 text-base text-sub">
-          Your agents are taking their first look. This can take a while — you can go to Home now and
-          results will appear as they finish.
+          {!free
+            ? "Your agents are taking their first look, which can take a while. You can go to Home now, and the results will show up there when they are ready."
+            : "Meelu is checking your pages for technical problems, which takes a few minutes. You can go to Home now, and the results will show up there."}
         </p>
         <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-accent-soft">
           <i className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
@@ -146,6 +170,19 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
             </div>
           </div>
         ))}
+        {free && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-edge bg-panel px-4 py-3.5">
+            <span className="text-sm text-sub">
+              Pick a plan when you want a bigger crawl and agents that look for ways to grow your site.
+            </span>
+            <Link
+              href={PLAN_HREF}
+              className="inline-flex min-h-10 items-center justify-center rounded-[10px] bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hi"
+            >
+              See plans
+            </Link>
+          </div>
+        )}
         <div className="mt-2.5 flex justify-end">
           <Link
             href="/dashboard"

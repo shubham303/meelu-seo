@@ -39,19 +39,19 @@ interface ClientError {
 
 const MESSAGES: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "Wrong email or password.",
-  EMAIL_NOT_VERIFIED: "Confirm your email address first. We sent you a new code.",
-  USER_ALREADY_EXISTS: "An account with this email already exists. Sign in instead.",
+  EMAIL_NOT_VERIFIED: "Confirm your email address first, using the new code we just sent you.",
+  USER_ALREADY_EXISTS: "An account with this email already exists, so sign in instead.",
   INVALID_EMAIL: "Enter a valid email address.",
   PASSWORD_TOO_SHORT: "Use at least 8 characters for your password.",
   PASSWORD_TOO_LONG: "That password is too long.",
-  INVALID_OTP: "That code is not right. Check it and try again.",
-  OTP_EXPIRED: "That code has expired. Send a new one.",
-  TOO_MANY_ATTEMPTS: "Too many wrong codes. Send a new one.",
+  INVALID_OTP: "That code is not right, so check it and try again.",
+  OTP_EXPIRED: "That code has expired, so send a new one.",
+  TOO_MANY_ATTEMPTS: "You entered too many wrong codes, so send a new one.",
 };
 
 function failure(error: ClientError, fallback: string): AuthFailure {
   if (error.status === 429) {
-    return new AuthFailure("Too many attempts. Wait a minute and try again.", "RATE_LIMITED");
+    return new AuthFailure("There were too many attempts, so wait a minute and try again.", "RATE_LIMITED");
   }
   const code = error.code ?? null;
   return new AuthFailure((code && MESSAGES[code]) || fallback, code);
@@ -64,7 +64,7 @@ async function startMeeluSession(accessToken: string): Promise<MeeluSession> {
     body: JSON.stringify({ accessToken }),
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new AuthFailure(body?.error?.message ?? "Sign in failed. Please try again.", null);
+  if (!res.ok) throw new AuthFailure(body?.error?.message ?? "Sign-in failed, so please try again.", null);
   return { created: Boolean(body?.data?.created) };
 }
 
@@ -72,7 +72,7 @@ async function finishSignIn(): Promise<MeeluSession> {
   const auth = authClient();
   try {
     const { data, error } = await auth.token();
-    if (error || !data?.token) throw failure(error ?? {}, "Sign in failed. Please try again.");
+    if (error || !data?.token) throw failure(error ?? {}, "Sign-in failed, so please try again.");
     return await startMeeluSession(data.token);
   } finally {
     await auth.signOut().catch(() => undefined);
@@ -81,7 +81,7 @@ async function finishSignIn(): Promise<MeeluSession> {
 
 export async function signInWithPassword(email: string, password: string): Promise<MeeluSession> {
   const { error } = await authClient().signIn.email({ email, password });
-  if (error) throw failure(error, "Sign in failed. Please try again.");
+  if (error) throw failure(error, "Sign-in failed, so please try again.");
   return finishSignIn();
 }
 
@@ -91,7 +91,7 @@ export async function signInWithGoogle(callbackPath: string, errorPath: string):
     callbackURL: callbackPath,
     errorCallbackURL: errorPath,
   });
-  if (error) throw failure(error, "Could not open Google sign-in. Please try again.");
+  if (error) throw failure(error, "We could not open Google sign-in, so please try again.");
 }
 
 export async function finishGoogleSignIn(): Promise<MeeluSession> {
@@ -100,23 +100,23 @@ export async function finishGoogleSignIn(): Promise<MeeluSession> {
 
 export async function signUpWithPassword(name: string, email: string, password: string): Promise<void> {
   const { error } = await authClient().signUp.email({ name: name.trim(), email, password });
-  if (error) throw failure(error, "Sign up failed. Please try again.");
+  if (error) throw failure(error, "Sign-up failed, so please try again.");
 }
 
 export async function verifyEmailCode(email: string, otp: string): Promise<MeeluSession> {
   const { error } = await authClient().emailOtp.verifyEmail({ email, otp: otp.trim() });
-  if (error) throw failure(error, "Could not check the code. Please try again.");
+  if (error) throw failure(error, "We could not check the code, so please try again.");
   return finishSignIn();
 }
 
 export async function resendVerificationCode(email: string): Promise<void> {
   const { error } = await authClient().emailOtp.sendVerificationOtp({ email, type: "email-verification" });
-  if (error) throw failure(error, "Could not send a new code. Please try again.");
+  if (error) throw failure(error, "We could not send a new code, so please try again.");
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
   const { error } = await authClient().emailOtp.requestPasswordReset({ email });
-  if (error) throw failure(error, "Could not send the reset code. Please try again.");
+  if (error) throw failure(error, "We could not send the reset code, so please try again.");
 }
 
 export async function resetPasswordWithCode(
@@ -125,7 +125,7 @@ export async function resetPasswordWithCode(
   password: string,
 ): Promise<MeeluSession> {
   const { error } = await authClient().emailOtp.resetPassword({ email, otp: otp.trim(), password });
-  if (error) throw failure(error, "Could not set the new password. Please try again.");
+  if (error) throw failure(error, "We could not set the new password, so please try again.");
   return signInWithPassword(email, password);
 }
 

@@ -117,10 +117,10 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
       <div>
         <div className="mb-1.5 text-xs font-bold uppercase tracking-wide text-faint">Parent desk</div>
         <div className="text-[13px] text-[#334155]">
-          Runs on every site where the owner turned on the {deskName(agent.desk)} desk ({agent.sitesOn}{" "}
-          {agent.sitesOn === 1 ? "site" : "sites"} now).
+          It runs on every site whose owner turned on the {deskName(agent.desk)} desk, which is {agent.sitesOn}{" "}
+          {agent.sitesOn === 1 ? "site" : "sites"} right now.
           {agent.needs.length > 0 &&
-            ` Needs ${agent.needs.map((n) => NEED_LABEL[n as AgentNeed] ?? n).join(" and ")}; without it the run is skipped.`}
+            ` It needs ${agent.needs.map((n) => NEED_LABEL[n as AgentNeed] ?? n).join(" and ")}, and the run is skipped without it.`}
         </div>
       </div>
 
@@ -147,7 +147,7 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
           on each site
         </label>
         <div className="mt-1.5 text-xs text-faint">
-          The same prompt and settings apply to every site, but each site gets its own run on its own schedule.
+          Every site uses the same prompt and settings, but each site gets its own run on its own schedule.
         </div>
       </div>
 
@@ -155,8 +155,8 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
         <div className="mb-1.5 text-xs font-bold uppercase tracking-wide text-faint">1 · The check (no model, runs first)</div>
         <div className="rounded-[10px] border border-edge bg-bg p-3 font-mono text-[13px] text-[#334155]">{agent.check}</div>
         <div className="mt-1.5 text-xs text-faint">
-          If the check finds nothing new since the last run, the run is saved as <b>skipped</b> and the model does
-          not run.
+          When the check finds nothing new since the last run, Meelu saves the run as <b>skipped</b> and the model
+          does not run.
         </div>
       </div>
 
@@ -232,7 +232,7 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
               setMessage(null);
               try {
                 await queueOnSite(chosenSite, agent.key);
-                setMessage({ ok: true, text: "Queued. It shows under Runs." });
+                setMessage({ ok: true, text: "Queued. You will see it under Runs." });
               } catch (e) {
                 setMessage({ ok: false, text: e instanceof Error ? e.message : "Could not queue the run." });
               } finally {
@@ -443,7 +443,7 @@ export default function AdminAgentsPage() {
   return (
     <AdminPage
       title="Agents"
-      subtitle="Every background agent, for every site. One setup per agent, shared by every site; each site gets its own run every few days. A cheap check runs first — the model only runs when the check finds new work for that site."
+      subtitle="These are the background agents for every site. Each agent has one setup that all sites share, and each site gets its own run every few days. A cheap check runs first, and the model runs only when the check finds new work for that site."
     >
       <StatRow>
         <Stat
@@ -456,7 +456,7 @@ export default function AdminAgentsPage() {
           value={totals.runs.toLocaleString("en-US")}
           hint={
             totals.runs
-              ? `${Math.round((totals.skipped / totals.runs) * 100)}% skipped by the check — no model call`
+              ? `${Math.round((totals.skipped / totals.runs) * 100)}% skipped by the check, with no model call`
               : undefined
           }
         />

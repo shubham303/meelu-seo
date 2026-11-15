@@ -23,7 +23,7 @@ export default function DashboardError({ error, retry }: { error: Error & { dige
   return (
     <Recovery
       title="This screen ran into a problem."
-      hint="Anything running in the background keeps going. Try again, go back, or head home."
+      hint="Your background work keeps running, so you can try again, go back or go home."
       onRetry={retry}
     />
   );

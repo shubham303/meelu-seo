@@ -88,7 +88,7 @@ export function ChecksPanel({
 
       <div className="flex-1 space-y-2.5 overflow-y-auto px-5 pb-5 pt-3">
         {issues.length === 0 && (
-          <p className="text-xs leading-relaxed text-faint">No checks have flagged anything on this piece.</p>
+          <p className="text-xs leading-relaxed text-faint">The checks found no issues on this piece.</p>
         )}
         {shown.map((issue) => {
           const active = issue.id === activeId;

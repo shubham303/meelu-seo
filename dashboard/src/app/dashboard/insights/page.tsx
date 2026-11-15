@@ -20,11 +20,13 @@ import {
   type InsightState,
 } from "@/components/insights";
 import { useSiteDesks } from "@/components/agents";
+import { usePlan } from "@/features/plan/plan";
 import { cn, formatRelative } from "@/lib/utils";
 import { shortDate } from "@/lib/numbers";
 import { ask as analyticsChips } from "@/features/prompt-chips/analytics";
 
 const AREAS = Object.keys(INSIGHT_AREA_LABEL) as InsightArea[];
+const AREA_DESK: Partial<Record<InsightArea, string>> = { social: "social", ai: "geo" };
 const KINDS = Object.keys(INSIGHT_KIND_LABEL) as InsightKind[];
 
 export default function InsightsPage() {
@@ -39,14 +41,26 @@ function Insights() {
   const params = useSearchParams();
   const { data, loading, error, refresh } = useInsights();
   const { agents } = useSiteDesks();
+  const { hasDesk } = usePlan();
+  const areas = useMemo(
+    () =>
+      AREAS.filter((a) => {
+        const desk = AREA_DESK[a];
+        return !desk || hasDesk(desk);
+      }),
+    [hasDesk],
+  );
   const [area, setArea] = useState<InsightArea | "all">("all");
   const [kind, setKind] = useState<InsightKind | "all">("all");
   const [selected, setSelected] = useState<string | null>(params.get("id"));
   const [states, setStates] = useState<Record<string, InsightState>>({});
 
   const all = useMemo(
-    () => (data?.data ?? []).map((i) => (states[i.id] ? { ...i, state: states[i.id] } : i)),
-    [data, states],
+    () =>
+      (data?.data ?? [])
+        .filter((i) => areas.includes(i.area))
+        .map((i) => (states[i.id] ? { ...i, state: states[i.id] } : i)),
+    [data, states, areas],
   );
   const inArea = (i: Insight) => area === "all" || i.area === area;
   const inKind = (i: Insight) => kind === "all" || i.kind === kind;
@@ -78,11 +92,11 @@ function Insights() {
     <PageEnter>
       <Page
         title="Insights"
-        subtitle="What Meelu's analysts found in your data. Nothing to approve — just things worth knowing, each with the evidence and how it was worked out."
+        subtitle="Meelu's analysts look at your data and note what they find, and there is nothing here you need to approve. Each insight shows its evidence and how Meelu worked it out."
         askAction="ask-analytics"
         askTitle="Ask Meelu — Insights"
         askChips={analyticsChips}
-        askHint="Ask about your traffic, search and signups, or about any of these insights."
+        askHint="Ask about your traffic, search or signups, or about any insight on this page."
         wide
       >
         <div className="flex flex-col gap-3">
@@ -91,7 +105,7 @@ function Insights() {
             <FilterChip active={area === "all"} onClick={() => setArea("all")}>
               Everything · {all.filter(inKind).length}
             </FilterChip>
-            {AREAS.map((a) => (
+            {areas.map((a) => (
               <FilterChip key={a} active={area === a} onClick={() => setArea(a)}>
                 {INSIGHT_AREA_LABEL[a]} · {all.filter((i) => i.area === a && inKind(i)).length}
               </FilterChip>
@@ -117,10 +131,10 @@ function Insights() {
         ) : list.length === 0 ? (
           <div className="rounded-2xl border border-edge bg-panel p-6 text-sub">
             {all.length === 0 ? (
-              "No insights yet. When the Analytics desk is on and Search Console or Google Analytics is connected, its agents look at your data every few days and save what they find here."
+              "There are no insights yet. Turn on the Analytics desk and connect Search Console or Google Analytics. Its agents will then check your data every few days and save what they find here."
             ) : (
               <>
-                Nothing here with these filters.{" "}
+                No insights match these filters.{" "}
                 <button
                   type="button"
                   onClick={() => {
@@ -180,7 +194,7 @@ function Insights() {
 function Detail({ i, onMark }: { i: Insight; onMark: (state: InsightState) => void }) {
   const ask = useAskMeelu();
   const fbNote =
-    i.state === "useful" || i.state === "not_useful" ? "Thanks — your answer helps tune Meelu's analysts." : "";
+    i.state === "useful" || i.state === "not_useful" ? "Thanks, your answer helps Meelu's analysts get better." : "";
   return (
     <section className="flex flex-col gap-4 self-start rounded-2xl border border-edge bg-panel p-6 lg:sticky lg:top-8">
       <div>

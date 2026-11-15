@@ -6,6 +6,7 @@ import { useAgentTasks } from "@/app/dashboard/agent-tasks";
 import { LogoMark } from "@/components/logo";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import { cn } from "@/lib/utils";
+import { usePlan } from "@/features/plan/plan";
 
 interface AskMeeluOptions {
   askAction: string;
@@ -28,7 +29,7 @@ export function useAskMeelu() {
       key: taskKey,
       title: askTitle ?? "Ask Meelu",
       endpoint: `/api/agent/${askAction}`,
-      emptyHint: askHint ?? "Ask about what you see on this page, or say what you want done.",
+      emptyHint: askHint ?? "Ask about this page, or say what you want done.",
       suggestions: askChips,
       draft: {},
       autoStart,
@@ -43,6 +44,8 @@ export function AskMeeluButton({
   ...options
 }: AskMeeluOptions & { label?: string; variant?: "primary" | "secondary"; className?: string }) {
   const ask = useAskMeelu();
+  const { canAsk } = usePlan();
+  if (!canAsk(`/api/agent/${options.askAction}`)) return null;
   return (
     <button
       type="button"

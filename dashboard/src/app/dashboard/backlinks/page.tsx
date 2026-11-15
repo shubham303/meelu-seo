@@ -105,7 +105,7 @@ export default function BacklinksPage() {
     ask({
       askAction: ASK_ACTION,
       askTitle: `Ask ${o.domain} for a link`,
-      askHint: "Meelu reads the site, finds who to write to and drafts the email. You decide whether to send it.",
+      askHint: "Meelu reads the site, finds who to write to and drafts the email, and you decide whether to send it.",
       autoStart: emailMessage(o),
       taskKey: `backlink-email:${o.domain}`,
     });
@@ -131,11 +131,11 @@ export default function BacklinksPage() {
     <PageEnter>
       <Page
         title="Backlinks"
-        subtitle="Other websites that link to you, and the ones that could. Links from trusted sites help you rank on Google."
+        subtitle="See the websites that link to you and the ones that could, because links from trusted sites help you rank on Google."
         askAction={ASK_ACTION}
         askTitle="Ask Meelu — Backlinks"
         askChips={STARTERS}
-        askHint="Ask which sites are worth asking for a link, why they link to competitors, or how your links compare."
+        askHint="Ask which sites to ask for a link, why they link to your competitors, or how your links compare."
       >
         <div className="grid gap-3 md:grid-cols-3">
           <ViewTile
@@ -144,7 +144,7 @@ export default function BacklinksPage() {
             sub={
               summary.data?.fetchedAt
                 ? `${dofollowShare ?? 0}% count for Google · checked ${formatRelative(summary.data.fetchedAt)}`
-                : "Checked the first time you look up a competitor"
+                : "Meelu checks this when you first look up a competitor"
             }
             tone="good"
             selected={view === "all"}
@@ -169,7 +169,7 @@ export default function BacklinksPage() {
           <ViewTile
             label="Sites that could link to you"
             value={opportunities.data ? compact(oppTotal) : "—"}
-            sub="Best first · Meelu drafts the email, you send it"
+            sub="Best first · Meelu drafts the email and you send it"
             tone="accent"
             hint="See below ↓"
             onClick={() => {
@@ -190,7 +190,7 @@ export default function BacklinksPage() {
           />
         )}
 
-        <Section title="Sites that could link to you" aside="Best first. Meelu drafts the email; you send it.">
+        <Section title="Sites that could link to you" aside="Best first, and Meelu drafts the email for you to send">
           <div id="opps" className="scroll-mt-6" />
           {(error ?? opportunities.error) && <p className="text-sm text-bad">{error ?? opportunities.error}</p>}
           {opportunities.loading && !opportunities.data ? (
@@ -199,14 +199,14 @@ export default function BacklinksPage() {
             <div className="rounded-2xl border border-edge bg-panel p-6 text-sub">
               {checked.length === 0 ? (
                 <>
-                  Nothing yet. Look up who links to a competitor under{" "}
+                  There is nothing here yet. Look up who links to a competitor under{" "}
                   <button type="button" onClick={() => setView("comp")} className="font-semibold text-accent-hi cursor-pointer">
                     You vs your competitors
                   </button>
                   , or add a site you have in mind below.
                 </>
               ) : (
-                "No sites left. Every site on the list links to you already, or was marked not relevant."
+                "No sites are left, because each one already links to you or you marked it as not relevant."
               )}
             </div>
           ) : (
@@ -296,10 +296,10 @@ function OpportunityCard({
         {state === "working" ? (
           <div className="flex items-center gap-2 text-[13px] font-semibold text-accent-hi">
             <span className="h-2 w-2 animate-pulse rounded-full bg-accent" aria-hidden />
-            Meelu is working on it — see the chat
+            Meelu is working on it, so check the chat.
           </div>
         ) : state === "hidden" ? (
-          <div className="text-[13px] text-faint">Hidden. Meelu will not show this site again.</div>
+          <div className="text-[13px] text-faint">This site is hidden and Meelu will not show it again.</div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <PlainButton variant="primary" onClick={onDraft}>
@@ -330,8 +330,8 @@ function LinkingSites({ summary, onClose }: { summary: BacklinkSummary | null; o
       title="Sites linking to you"
       subtitle={
         summary?.fetchedAt
-          ? `${compact(summary.linkingSites)} websites, ${compact(total)} links in total. Strongest first. Spammy and paid links are left out.`
-          : "Your links are looked up the first time you look up a competitor's."
+          ? `${compact(summary.linkingSites)} websites, ${compact(total)} links in total, strongest first. Meelu leaves out spammy and paid links.`
+          : "Meelu looks up your links when you first look up a competitor."
       }
       onClose={onClose}
     >
@@ -458,13 +458,13 @@ function Competitors({
   return (
     <ViewPanel
       title="You vs your competitors"
-      subtitle="Links found pointing to each site. Pick a competitor to see who links to them but not to you. Each look-up uses credits."
+      subtitle="This shows the links found for each site. Pick a competitor to see the sites that link to them but not to you."
       onClose={onClose}
     >
       {error && <p className="mb-3 text-sm text-bad">{error}</p>}
       {domains.length === 0 ? (
         <p className="mb-3 text-sm text-sub">
-          No competitors yet. Add them on the{" "}
+          You have no competitors yet. Add them on the{" "}
           <Link href="/dashboard/competitors" className="font-semibold text-accent-hi">
             Competitors
           </Link>{" "}
@@ -548,7 +548,7 @@ function GapTable({ domain }: { domain: string }) {
   return (
     <div>
       <div className="mb-2 text-[13px] font-semibold text-ink">
-        Link to {domain} but not to you · {compact(paged.data?.pagination.total ?? 0)} sites
+        These sites link to {domain} but not to you · {compact(paged.data?.pagination.total ?? 0)} sites
       </div>
       {paged.error && <p className="mb-2 text-sm text-bad">{paged.error}</p>}
       {paged.loading && !paged.data ? (

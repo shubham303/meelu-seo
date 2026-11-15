@@ -7,6 +7,7 @@ import { CONNECTIONS_HREF, DESK_LABEL } from "@/components/desks";
 import { Spinner, Switch } from "@/components/ui";
 import { DESK_DOES, DESK_ORDER, everyText, lastRunText, needList } from "@/features/desks/desk-info";
 import { api, useCurrentSite } from "@/lib/use-api";
+import { PLAN_HREF } from "@/features/plan/plan";
 import { cn } from "@/lib/utils";
 
 function deskStatus(d: SiteDesk): { text: string; tone: "good" | "warn" | "off" } {
@@ -32,7 +33,7 @@ export function DesksTab({ domain }: { domain: string | null }) {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!site) return <p className="text-sub">Add a website first, from the website menu.</p>;
+  if (!site) return <p className="text-sub">Add a website from the website menu first.</p>;
   if (!desks.data && !desks.error) return <Spinner />;
 
   const toggle = async (desk: string, enabled: boolean) => {
@@ -55,11 +56,20 @@ export function DesksTab({ domain }: { domain: string | null }) {
   return (
     <section className="flex flex-col gap-3">
       <p className="text-sub">
-        Turn on the desks you want{domain ? ` for ${domain}` : ""}. Each desk brings its agents with it —
-        they run on their own and report to Home, Suggestions and Insights. Nothing changes on your site
-        without your OK.
+        Turn on the desks you want{domain ? ` for ${domain}` : ""}. Each desk brings its own agents, which work
+        on their own and report to Home, Suggestions and Insights. Nothing changes on your site until you say
+        yes.
       </p>
       {(error || desks.error) && <p className="text-sm text-bad">{error ?? desks.error}</p>}
+      {list.some((d) => d.agents.some((a) => a.lastRun?.skipReason === "no_credits")) && (
+        <p className="rounded-xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-ink">
+          Your background agents are paused because you have no credits left. They start again as soon as you
+          have credits, either when your plan adds more or when you buy some.{" "}
+          <Link href={PLAN_HREF} className="font-semibold text-accent-hi hover:underline">
+            See your credits
+          </Link>
+        </p>
+      )}
       {list.map((d) => {
         const status = deskStatus(d);
         return (

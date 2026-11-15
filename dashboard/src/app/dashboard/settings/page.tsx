@@ -8,20 +8,22 @@ import { useApi, useCurrentSite } from "@/lib/use-api";
 import type { SiteProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DesksTab } from "./desks-tab";
-import { ConnectionsTab } from "./connections-tab";
-import { AiTab } from "./ai-tab";
+import { CONNECTION_GROUP_DESKS, ConnectionsTab } from "./connections-tab";
+import { DESK_ORDER } from "@/features/desks/desk-info";
 import { SiteTab } from "./site-tab";
 import { PlanTab } from "./plan-tab";
+import { usePlan, type PlanAccess } from "@/features/plan/plan";
 
-const TABS = [
-  { key: "desks", label: "Desks" },
-  { key: "connections", label: "Connections" },
-  { key: "ai", label: "AI model" },
-  { key: "site", label: "About your site" },
-  { key: "plan", label: "Plan & credits" },
-] as const;
+type TabKey = "desks" | "connections" | "site" | "plan";
 
-type TabKey = (typeof TABS)[number]["key"];
+const CONNECTION_DESKS = ["seo", "analytics", "local-seo", ...CONNECTION_GROUP_DESKS];
+
+const TABS: { key: TabKey; label: string; shown: (plan: PlanAccess) => boolean }[] = [
+  { key: "desks", label: "Desks", shown: (p) => DESK_ORDER.some(p.hasDesk) },
+  { key: "connections", label: "Connections", shown: (p) => CONNECTION_DESKS.some(p.hasDesk) },
+  { key: "site", label: "About your site", shown: () => true },
+  { key: "plan", label: "Plan", shown: () => true },
+];
 
 function SettingsBody() {
   const params = useSearchParams();
@@ -29,7 +31,9 @@ function SettingsBody() {
   const pathname = usePathname();
   const siteId = useCurrentSite();
   const { data: site } = useApi<SiteProfile>(siteId ? "/api/v1/site" : null);
-  const tab: TabKey = TABS.find((t) => t.key === params.get("tab"))?.key ?? "desks";
+  const plan = usePlan();
+  const tabs = TABS.filter((t) => t.shown(plan));
+  const tab: TabKey = tabs.find((t) => t.key === params.get("tab"))?.key ?? (plan.free ? "plan" : tabs[0].key);
 
   const pick = (key: TabKey) => {
     const next = new URLSearchParams(params.toString());
@@ -42,12 +46,12 @@ function SettingsBody() {
       title="Settings"
       subtitle={
         site
-          ? `For ${site.domain}. Most of this was set up for you — change only what you want.`
-          : "Most of this was set up for you — change only what you want."
+          ? `Meelu set up most of this for ${site.domain}, so change only what you want.`
+          : "Meelu set up most of this for you, so change only what you want."
       }
     >
       <div className="flex flex-wrap gap-1 border-b border-edge" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
@@ -65,7 +69,6 @@ function SettingsBody() {
       </div>
       {tab === "desks" && <DesksTab domain={site?.domain ?? null} />}
       {tab === "connections" && <ConnectionsTab />}
-      {tab === "ai" && <AiTab />}
       {tab === "site" && <SiteTab />}
       {tab === "plan" && <PlanTab />}
     </Page>

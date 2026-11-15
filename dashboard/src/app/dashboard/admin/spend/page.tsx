@@ -13,13 +13,12 @@ interface VendorSpend {
   calls: number;
   cacheHits: number;
   vendorCostMicros: number;
-  chargedMicros: number;
 }
 
 interface ModelSpend {
   model: string;
-  entries: number;
-  chargedMicros: number;
+  calls: number;
+  costMicros: number;
 }
 
 interface SiteSpend {
@@ -49,12 +48,11 @@ export default function AdminSpendPage() {
   const { data, error } = useApi<Spend>(`/api/v1/admin/spend?days=${days}`);
   const calls = data?.vendors.reduce((n, v) => n + v.calls, 0) ?? 0;
   const hits = data?.vendors.reduce((n, v) => n + v.cacheHits, 0) ?? 0;
-  const vendorCost = data?.vendors.reduce((n, v) => n + v.vendorCostMicros, 0) ?? 0;
 
   return (
     <AdminPage
-      title="Vendor spend"
-      subtitle="What Meelu pays each vendor, what the cache saves, and which sites drive the cost."
+      title="Spend"
+      subtitle="See what Meelu pays for AI models and data vendors, how much the cache saves and which sites cost the most."
       actions={
         <div className="flex gap-2">
           {PERIODS.map((p) => (
@@ -72,11 +70,11 @@ export default function AdminSpendPage() {
         <>
           <StatRow>
             <Stat
-              label="Model (Meelu-paid)"
+              label="AI models"
               value={money(data.modelMicros)}
-              hint="through the AI gateway; own-key use is not included"
+              hint="through the AI gateway"
             />
-            <Stat label="Vendors, charged" value={money(data.vendorMicros)} hint={`vendor price ${money(vendorCost)}`} />
+            <Stat label="Data vendors" value={money(data.vendorMicros)} />
             <Stat label="Vendor calls" value={calls.toLocaleString("en-US")} />
             <Stat
               label="Served from cache"
@@ -99,8 +97,7 @@ export default function AdminSpendPage() {
                         <th className={TH}>Vendor</th>
                         <th className={cn(TH, "text-right")}>Calls</th>
                         <th className={cn(TH, "text-right")}>From cache</th>
-                        <th className={cn(TH, "text-right")}>Vendor price</th>
-                        <th className={cn(TH, "text-right")}>Charged</th>
+                        <th className={cn(TH, "text-right")}>Cost</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -124,7 +121,6 @@ export default function AdminSpendPage() {
                               {cached}%
                             </td>
                             <td className={cn(TD, "text-right tabular-nums")}>{money(v.vendorCostMicros)}</td>
-                            <td className={cn(TD, "text-right tabular-nums")}>{money(v.chargedMicros)}</td>
                           </tr>
                         );
                       })}
@@ -144,7 +140,7 @@ export default function AdminSpendPage() {
                     <div key={m.model} className="flex justify-between gap-3 border-t border-panel2 py-1.5 text-[13px]">
                       <span className="min-w-0 truncate font-semibold text-ink">{m.model}</span>
                       <span className="shrink-0 text-sub">
-                        {money(m.chargedMicros)} · {m.entries.toLocaleString("en-US")} calls
+                        {money(m.costMicros)} · {m.calls.toLocaleString("en-US")} calls
                       </span>
                     </div>
                   ))

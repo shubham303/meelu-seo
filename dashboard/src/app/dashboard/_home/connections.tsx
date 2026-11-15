@@ -34,8 +34,8 @@ const BRAND: Record<SourceNeed, string> = {
 };
 
 const READING_HISTORY: Partial<Record<SourceNeed, string>> = {
-  search_console: "Meelu is reading your last 16 months of Search Console data now, so your first brief can use it.",
-  analytics: "Meelu is reading your last 16 months of visits now, so your first brief can use it.",
+  search_console: "Meelu is reading your last 16 months of Search Console data now, and your first brief will use it.",
+  analytics: "Meelu is reading your last 16 months of visits now, and your first brief will use it.",
 };
 
 type CardState = "off" | "waiting" | "pick-property" | "pick-location" | "ok";
@@ -105,7 +105,7 @@ export function ConnectionsBlock({
 
   const hiddenLine = hiddenCards.length > 0 && (
     <div className="text-[13px] text-faint">
-      Hidden: {hiddenCards.map((c) => c.name).join(", ")}. Connect any time from{" "}
+      Hidden: {hiddenCards.map((c) => c.name).join(", ")}. You can connect them any time in{" "}
       <Link href={CONNECTIONS_HREF} className="font-semibold text-accent-hi">
         Settings
       </Link>
@@ -135,7 +135,7 @@ export function ConnectionsBlock({
         await google.refresh();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start the sign-in. Try again.");
+      setError(e instanceof Error ? e.message : "Meelu could not start the sign-in. Try again.");
     } finally {
       setBusy(null);
     }
@@ -145,12 +145,12 @@ export function ConnectionsBlock({
   const hot = stage === "just";
   const title =
     hot && open > 0
-      ? "Connect Google now so your first brief includes it"
+      ? "Connect Google now so your first brief includes its data"
       : open === 0
-        ? "All set. Your agents have what they need."
+        ? "All set, your agents have what they need"
         : open === 1
-          ? "One connection would let more agents work"
-          : `${open} connections would let more agents work`;
+          ? "Connect one more app to let more agents work"
+          : `Connect ${open} more apps to let more agents work`;
 
   return (
     <section
@@ -166,8 +166,8 @@ export function ConnectionsBlock({
         <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
         <span className="text-[13px] text-faint">
           {hot
-            ? "Best done now: your agents are taking their first look, and each connection adds to it. Meelu only reads from these."
-            : "Meelu only reads from these. It never changes anything there without asking."}
+            ? "Your agents are taking their first look now, and each connection gives them more data. Meelu only reads from these apps."
+            : "Meelu only reads from these apps and never changes anything there without asking you."}
         </span>
       </div>
       {(error || google.error || apps.error) && (
@@ -218,8 +218,8 @@ function ConnectionCard({
   const statusText: Record<CardState, string> = {
     off: "Not connected",
     waiting: "Waiting for sign-in",
-    "pick-property": "Connected · pick a property",
-    "pick-location": "Connected · pick a location",
+    "pick-property": "Connected · Pick a property",
+    "pick-location": "Connected · Pick a location",
     ok: "Connected",
   };
 

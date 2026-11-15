@@ -100,7 +100,7 @@ export function SectionsPanel({
       </div>
       {sections.length === 0 ? (
         <p className="px-2 text-xs leading-relaxed text-faint">
-          No sections yet. Headings you add to the page show up here.
+          There are no sections yet. Add headings to the page and they will show up here.
         </p>
       ) : (
         <div className="flex flex-col gap-px">

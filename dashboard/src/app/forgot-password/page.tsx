@@ -37,7 +37,7 @@ function ResetForm({ email, site }: { email: string; site: string | null }) {
       const session = await resetPasswordWithCode(email, code, password);
       router.push(await landingAfterSignIn(session, site));
     } catch (err) {
-      setError(errorText(err, "Could not set the new password. Please try again."));
+      setError(errorText(err, "We could not set the new password, so please try again."));
       setBusy(false);
     }
   }
@@ -52,7 +52,7 @@ function ResetForm({ email, site }: { email: string; site: string | null }) {
       setNotice("A new code is on its way.");
       restartCooldown();
     } catch (err) {
-      setError(errorText(err, "Could not send a new code. Please try again."));
+      setError(errorText(err, "We could not send a new code, so please try again."));
     } finally {
       setResending(false);
     }
@@ -61,8 +61,8 @@ function ResetForm({ email, site }: { email: string; site: string | null }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <p className="text-sm text-sub text-center">
-        If an account exists for <span className="text-ink">{email}</span>, a 6-digit code is on its
-        way. It expires in 10 minutes.
+        We sent a 6-digit code to <span className="text-ink">{email}</span> if it has an account, and the
+        code expires in 10 minutes.
       </p>
       <Field label="Code">
         <CodeInput value={code} onChange={setCode} />
@@ -105,7 +105,7 @@ function ForgotPassword() {
       await requestPasswordReset(email);
       setSent(true);
     } catch (err) {
-      setError(errorText(err, "Could not send the reset code. Please try again."));
+      setError(errorText(err, "We could not send the reset code, so please try again."));
     } finally {
       setBusy(false);
     }

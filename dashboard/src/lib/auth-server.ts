@@ -164,7 +164,7 @@ function buildOptions() {
         if (allowed.size > 0 && !allowed.has(email)) {
           throw new APIError("FORBIDDEN", {
             code: "SIGN_UP_NOT_ALLOWED",
-            message: "This Meelu server only lets its owner's listed emails sign up.",
+            message: "Only emails on the owner's list can sign up on this Meelu server.",
           });
         }
         const existing = await ctx.context.internalAdapter.findUserByEmail(email);
@@ -172,7 +172,7 @@ function buildOptions() {
         if (existing.user.emailVerified) {
           throw new APIError("UNPROCESSABLE_ENTITY", {
             code: "USER_ALREADY_EXISTS",
-            message: "An account with this email already exists. Sign in instead.",
+            message: "An account with this email already exists, so sign in instead.",
           });
         }
         await ctx.context.internalAdapter.deleteUser(existing.user.id);

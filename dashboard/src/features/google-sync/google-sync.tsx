@@ -155,9 +155,9 @@ function progressLabel(job: SyncJob, noun: string): string {
   if (job.status === "queued") return `Waiting for the sync to start…`;
   const rows = job.rowsStored > 0 ? ` · ${job.rowsStored.toLocaleString("en-US")} rows` : "";
   if (job.daysTotal > 0 && job.daysDone >= job.daysTotal && job.pagesInspected !== undefined) {
-    return `Checking index status — ${job.pagesInspected} pages inspected`;
+    return `Checking index status · ${job.pagesInspected} pages checked`;
   }
-  if (job.daysTotal > 0) return `Importing ${noun} — day ${job.daysDone} of ${job.daysTotal}${rows}`;
+  if (job.daysTotal > 0) return `Importing ${noun} · day ${job.daysDone} of ${job.daysTotal}${rows}`;
   return `Importing ${noun}…`;
 }
 

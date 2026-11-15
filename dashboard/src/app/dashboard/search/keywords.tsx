@@ -256,7 +256,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
   };
 
   const untrack = async (k: string) => {
-    if (!window.confirm(`Stop tracking "${k}"? Meelu deletes the monthly search numbers it stored for it.`)) return;
+    if (!window.confirm(`Stop tracking "${k}"? Meelu will delete the monthly search numbers it stored for it.`)) return;
     setTracking(k);
     setProblem(null);
     try {
@@ -327,8 +327,8 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
           </span>
         </h2>
         <p className="mt-0.5 text-[13px] text-sub">
-          Every search you show up for, the ones you track (★, click it to stop tracking) and new ideas. Sort, filter and download them to look at
-          them yourself.
+          This table lists every search you show up for, the searches you track (★) and new ideas. Click ★ to stop
+          tracking a search, and sort, filter or download the table as you need.
         </p>
       </div>
 
@@ -381,8 +381,8 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
       {found && (
         <div className="mb-3 rounded-[10px] bg-accent-soft px-3 py-2.5 text-[13px] text-accent-hi">
           {found.added > 0
-            ? `Added ${found.added} ideas for "${found.seed}". They show under Ideas.`
-            : `No new ideas for "${found.seed}" beyond what is already in the table.`}
+            ? `Added ${found.added} ideas for "${found.seed}". You can find them under Ideas.`
+            : `No new ideas for "${found.seed}" because the table already has them all.`}
         </div>
       )}
       {problem && <p className="mb-3 text-sm text-bad">{problem}</p>}
