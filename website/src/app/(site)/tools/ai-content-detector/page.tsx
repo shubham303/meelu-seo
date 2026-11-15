@@ -24,6 +24,7 @@ import {
   ToolSection,
 } from "@/components/tools/layout";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const url = `${site.url}/tools/ai-content-detector`;
 
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
     "ai writing detector",
   ],
   alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website" },
+  openGraph: pageOpenGraph({ title, description, url, type: "website" }),
 };
 
 const highlights = [

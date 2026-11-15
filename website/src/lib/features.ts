@@ -5,7 +5,6 @@ export type FeatureSlug = "seo" | "local-seo" | "ai-search" | "social-media";
 export type Feature = {
   slug: FeatureSlug;
   name: string;
-  blurb: string;
   metaTitle: string;
   metaDescription: string;
   featureList: string[];
@@ -15,7 +14,6 @@ export const features: Feature[] = [
   {
     slug: "seo",
     name: "SEO",
-    blurb: "Rankings, site health and analytics in one agent.",
     metaTitle: "AI SEO Agent: Rankings, Site Audit and Analytics | Meelu",
     metaDescription:
       "Meelu's SEO agent reads Search Console and GA4 and crawls your site the way Googlebot does. Then it finds searches you can win, pages to fix and the changes that moved your traffic.",
@@ -38,7 +36,6 @@ export const features: Feature[] = [
   {
     slug: "local-seo",
     name: "Local SEO",
-    blurb: "Profile, reviews, posts and your site for local search.",
     metaTitle: "Local SEO Tool for Google Business Profile | Meelu",
     metaDescription:
       "Meelu checks your Google Business Profile against your website and helps you fix its categories and details. It also drafts review replies and Google posts, and gets your site ready for local search.",
@@ -58,7 +55,6 @@ export const features: Feature[] = [
   {
     slug: "ai-search",
     name: "AI search (AEO, GEO)",
-    blurb: "See what AI assistants answer and whether they cite you.",
     metaTitle: "AI Search Optimization Tool for AEO & GEO | Meelu",
     metaDescription:
       "See how ChatGPT, Claude and Google's AI Overview answer your customers' questions and whether they cite your pages. Meelu also shows what your pages are missing.",
@@ -74,7 +70,6 @@ export const features: Feature[] = [
   {
     slug: "social-media",
     name: "Social media",
-    blurb: "Write X and LinkedIn posts and see the visits they bring.",
     metaTitle: "AI Social Media Agent for X & LinkedIn Posts | Meelu",
     metaDescription:
       "Write X and LinkedIn posts with Meelu in your own voice and publish only the text you approve. Then see which posts bring visits to your site.",

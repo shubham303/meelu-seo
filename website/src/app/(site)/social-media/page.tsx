@@ -11,8 +11,6 @@ import {
   FinalCta,
   HowItWorks,
   MockCard,
-  PartOfMeelu,
-  ProblemSection,
   Spotlight,
   TrustLine,
   featureMetadata,
@@ -117,23 +115,6 @@ export default function SocialMediaPage() {
           { name: "Google Analytics", icon: "googleanalytics" },
         ]}
       />
-      <ProblemSection
-        title="Posting is easy, but knowing if it works is not."
-        problems={[
-          {
-            title: "A blank box every time",
-            body: "You know you should post this week, but you are not sure what to say.",
-          },
-          {
-            title: "Likes are not customers",
-            body: "A post gets likes, yet you cannot tell whether anyone went on to visit your site.",
-          },
-          {
-            title: "Bots that post for you",
-            body: "Some tools post on their own, and one wrong post then speaks for you in public.",
-          },
-        ]}
-      />
       <HowItWorks
         title="Write together, approve, then learn."
         steps={[
@@ -157,36 +138,36 @@ export default function SocialMediaPage() {
           {
             icon: PenLine,
             title: "Drafts in your voice",
-            body: "Meelu writes from your idea or your draft and keeps each post within the platform's length limit.",
+            body: "Turn your ideas into platform-ready posts. Meelu can write from a rough idea or refine your existing draft while keeping your tone and respecting each platform's character limits.",
             tone: { bg: "#fdf2f8", fg: "#be185d" },
           },
           {
             icon: ShieldCheck,
-            title: "Only what you approve",
-            body: "Meelu publishes the exact text you approved and never posts anything on its own.",
+            title: "You approve every post",
+            body: "Stay in control of what gets published. Review and edit every post before publishing. Meelu only publishes the exact content you approve, never on its own.",
             tone: { bg: "#ecfdf5", fg: "#047857" },
           },
           {
             icon: Eye,
-            title: "Numbers for every post",
-            body: "On X you see views, likes, replies, reposts, quotes and bookmarks, and on LinkedIn you see reactions.",
+            title: "Track post performance",
+            body: "Understand how your content performs on each platform. Track views, likes, replies, reposts, quotes, and bookmarks on X, and reactions on LinkedIn.",
           },
           {
             icon: ChartLine,
-            title: "Visits from each platform",
-            body: "Meelu reads the visits Google Analytics recorded from X and LinkedIn and shows which posts lined up with more visits.",
+            title: "See which posts bring visitors",
+            body: "Meelu connects your social media activity with Google Analytics to show how much website traffic comes from X and LinkedIn and which posts are associated with more visits.",
             tone: { bg: "#fffbeb", fg: "#b45309" },
           },
           {
             icon: Activity,
-            title: "Weekly post check",
-            body: "When the Analytics desk is on, Meelu checks every week whether your posts bring visits, searches or sign-ups.",
+            title: "Understand what works",
+            body: "Meelu's Analytics agent reviews your social media performance every week, identifying which posts drive website visits, search activity, and sign-ups.",
             tone: { bg: "#f1f5f9", fg: "#334155" },
           },
           {
             icon: MessageCircle,
             title: "Ask what worked",
-            body: "You can ask Meelu in chat which posts did best and which platform works better for your business.",
+            body: "Ask Meelu in chat which posts performed best, what content resonates with your audience, and which platform brings the most value to your business.",
           },
         ]}
       />
@@ -223,7 +204,6 @@ export default function SocialMediaPage() {
         ]}
       />
       <FeatureFaq faqs={faqs} docsHref={`${site.docsUrl}/social`} />
-      <PartOfMeelu current="social-media" />
       <FinalCta
         title="Write your next post with Meelu."
         lead="Sign in, connect X or LinkedIn and draft your first post together."

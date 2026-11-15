@@ -118,7 +118,7 @@ export function Story() {
       </div>
 
       <div
-        className={`st-stage relative h-[430px] overflow-hidden rounded-[22px] border border-[#e0e7ff] shadow-[0_40px_90px_rgba(19,17,46,0.16)]`}
+        className={`st-stage relative h-[385px] overflow-hidden rounded-[22px] border border-[#e0e7ff] shadow-[0_40px_90px_rgba(19,17,46,0.16)]`}
         style={{ background: "linear-gradient(160deg, #ffffff 0%, #f5f7ff 60%, #eef2ff 100%)" }}
         aria-hidden
       >

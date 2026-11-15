@@ -7,7 +7,10 @@ const planOffers = plans.map((plan) => ({
   url: `${site.url}/pricing`,
   price: plan.monthlyCents / 100,
   priceCurrency: "USD",
-  description: `${plan.summary} ${websitesLabel(plan.maxWebsites)}, ${formatCount(plan.pagesPerWebsite)} pages per website and ${formatCount(plan.monthlyCredits)} credits a month.`,
+  description:
+    plan.monthlyCredits > 0
+      ? `${plan.summary} ${websitesLabel(plan.maxWebsites)}, ${formatCount(plan.pagesPerWebsite)} pages per website and ${formatCount(plan.monthlyCredits)} credits a month.`
+      : `${plan.summary} ${websitesLabel(plan.maxWebsites)} and up to ${formatCount(plan.pagesPerWebsite)} pages.`,
   priceSpecification: [
     {
       "@type": "UnitPriceSpecification",

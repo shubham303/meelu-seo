@@ -23,6 +23,7 @@ import {
   ToolSection,
 } from "@/components/tools/layout";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const url = `${site.url}/tools/seo-audit`;
 
@@ -52,12 +53,12 @@ export const metadata: Metadata = {
     "screaming frog alternative",
   ],
   alternates: { canonical: url },
-  openGraph: {
+  openGraph: pageOpenGraph({
     title,
     description,
     url,
     type: "website",
-  },
+  }),
 };
 
 const faqs: Array<{ q: string; a: string }> = [

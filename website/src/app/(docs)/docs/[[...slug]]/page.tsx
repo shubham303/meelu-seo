@@ -5,6 +5,7 @@ import { createRelativeLink } from "fumadocs-ui/mdx";
 import { getDocsMdxComponents } from "@/components/docs-mdx";
 import { docsSource } from "@/lib/docs-source";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export default async function DocsRoute({ params }: PageProps<"/docs/[[...slug]]">) {
   const { slug } = await params;
@@ -33,9 +34,11 @@ export async function generateMetadata({ params }: PageProps<"/docs/[[...slug]]"
   const page = docsSource.getPage(slug);
   if (!page) notFound();
 
+  const url = `${site.docsUrl}${page.url === "/" ? "" : page.url}`;
   return {
-    title: slug ? `${page.data.title} — Docs` : "Docs",
+    title: slug ? `${page.data.title} — Docs` : { absolute: "Meelu documentation: set up Meelu and learn how it works" },
     description: page.data.description,
-    alternates: { canonical: `${site.docsUrl}${page.url === "/" ? "" : page.url}` },
+    alternates: { canonical: url },
+    openGraph: pageOpenGraph({ url, type: "website" }),
   };
 }

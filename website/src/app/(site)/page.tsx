@@ -7,9 +7,11 @@ import { LogoMark } from "@/components/logo";
 import { Story } from "@/components/home/story";
 import { MAX_PAGES } from "@/lib/seo-audit/crawl";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export const metadata: Metadata = {
   alternates: { canonical: site.url },
+  openGraph: pageOpenGraph({ url: site.url, type: "website" }),
 };
 
 type Desk = { name: string; tone: { bg: string; fg: string }; icon: string; summary: string };
@@ -115,7 +117,7 @@ const faqs = [
   },
   {
     q: "Do I need my own AI key?",
-    a: "No. Meelu picks the AI model and runs every task through its own account. Your plan includes credits, which pay for the AI models, web search and SEO data that Meelu uses for you.",
+    a: "No. Meelu picks the AI model and runs every task through its own account. Paid plans include credits, which pay for the AI models, web search and SEO data that Meelu uses for you.",
   },
   {
     q: "Is the SEO audit really free?",
@@ -179,28 +181,18 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
 
       <section style={{ background: "radial-gradient(1200px 500px at 70% 0%, #eef2ff, #fff 70%)" }}>
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-4 pb-20 pt-14 sm:px-6 sm:pt-[72px]">
-          <div className="min-w-0 flex-[1_1_480px]">
-            <span className="mb-6 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3.5 py-1 text-[13px] font-semibold lg:text-[15px] text-accent-hi">
-              <span className="st-pulse size-2 rounded-full bg-accent" />
-              Free SEO audit, no sign-up needed
-            </span>
-            <h1 className="mb-6 font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.025em] sm:text-[58px] lg:text-[76px]">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-12 px-4 pb-20 pt-14 sm:px-6 sm:pt-[72px] lg:items-stretch lg:gap-24">
+          <div className="min-w-0 flex-[1_1_480px] lg:flex lg:flex-col lg:justify-center lg:py-1">
+            <div>
+            <h1 className="mb-6 font-display text-[44px] font-extrabold leading-[1.02] tracking-[-0.025em] sm:text-[58px] lg:text-[78px]">
               Your website&rsquo;s <span className="text-accent">growth team.</span>
             </h1>
-            <p className="mb-8 max-w-[600px] text-lg text-sub sm:text-[19px] lg:text-[21px] lg:leading-[1.55]">
-              Meelu&rsquo;s agents check your website every few days and tell you what is worth fixing. You
-              decide what to do, and nothing changes without your approval.
+            <p className="mb-8 max-w-[600px] text-lg text-sub sm:text-[19px] lg:mb-10 lg:text-[21px] lg:leading-[1.6]">
+              Meelu deploys a team of AI marketing agents that analyse your website, identify growth opportunities,
+              and recommend actionable improvements to help you get discovered on Google, ChatGPT, and social media.
             </p>
+            </div>
             <AuditForm inputId="audit-url-hero" />
-            <p className="mt-3 text-sm text-faint lg:text-[15px]">
-              You don&rsquo;t need to sign up. Meelu reads up to {MAX_PAGES} pages and gives you your score in about a
-              minute.{" "}
-              <a href={signUpUrl} className="font-semibold text-accent-hi hover:text-[#312e81]">
-                Or sign in with Google
-              </a>{" "}
-              to set up the full team.
-            </p>
           </div>
           <div className="flex min-w-0 flex-[1_1_460px] justify-center">
             <Story />
@@ -225,82 +217,16 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="how" className="scroll-mt-16 py-24">
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
-          <div className="mx-auto mb-12 max-w-[680px] text-center">
-            <Eyebrow>How it works</Eyebrow>
-            <h2 className="mb-3 font-display text-[34px] font-bold tracking-[-0.02em] sm:text-[42px]">
-              Set it up once, then just decide.
-            </h2>
-            <p className="text-lg text-sub">
-              You don&rsquo;t have to start crawls, read long reports or remember which button does what.
-            </p>
-          </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
-            <div className="rounded-[20px] border border-edge bg-white p-[26px]">
-              <div className="mb-3.5 font-display text-[15px] font-extrabold text-accent">01</div>
-              <h3 className="mb-2 font-display text-[22px] font-bold">Add your website</h3>
-              <p className="mb-[18px] text-sub">
-                Sign in with Google and type your website address. If you use Search Console and Analytics, connect
-                them too.
-              </p>
-              <div className="flex items-center justify-between rounded-xl border border-edge bg-bg px-3.5 py-3 font-semibold">
-                yourcompany.com
-                <span className="rounded-full bg-accent px-3 py-[3px] text-[13px] text-white">Continue</span>
-              </div>
-            </div>
-            <div className="rounded-[20px] border border-edge bg-white p-[26px]">
-              <div className="mb-3.5 font-display text-[15px] font-extrabold text-accent">02</div>
-              <h3 className="mb-2 font-display text-[22px] font-bold">Agents work on a schedule</h3>
-              <p className="mb-[18px] text-sub">
-                Every few days, each agent looks at your site, your Google data and your competitors, and it only
-                speaks up when it finds something new.
-              </p>
-              <div className="flex flex-col gap-2 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-[#10b981]" />
-                  Site audit · done 2h ago
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="st-pulse size-2 rounded-full bg-accent" />
-                  Link opportunities · working…
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-edge2" />
-                  AI answers check · in 3 days
-                </div>
-              </div>
-            </div>
-            <div className="rounded-[20px] border border-edge bg-white p-[26px]">
-              <div className="mb-3.5 font-display text-[15px] font-extrabold text-accent">03</div>
-              <h3 className="mb-2 font-display text-[22px] font-bold">You decide what makes sense</h3>
-              <p className="mb-[18px] text-sub">
-                Every suggestion explains why it matters and shows the numbers behind it. Meelu never changes your site
-                on its own.
-              </p>
-              <div className="flex gap-2">
-                <span className="inline-flex min-h-[38px] items-center rounded-xl bg-accent px-4 text-sm font-semibold text-white">
-                  Fix now
-                </span>
-                <span className="inline-flex min-h-[38px] items-center rounded-xl border border-edge2 px-4 text-sm font-semibold">
-                  Discard
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section id="agents" className="scroll-mt-16 bg-bg py-24">
         <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-[640px]">
-              <Eyebrow>Your desks</Eyebrow>
+              <Eyebrow>Your agents</Eyebrow>
               <h2 className="mb-3 font-display text-[34px] font-bold tracking-[-0.02em] sm:text-[42px]">
-                {desks.length} desks. One inbox.
+                {desks.length} agents. One inbox.
               </h2>
               <p className="text-lg text-sub">
-                Each desk looks after one part of your website. Turn on the ones you need and they work on their own,
+                Each agent looks after one part of your website. Turn on the ones you need and they work on their own,
                 while you see all their suggestions in one place.
               </p>
             </div>

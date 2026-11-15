@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listPosts, formatDate } from "@/lib/blog";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export const metadata: Metadata = {
   title: "Blog — AI data analysis, SEO and building Meelu",
   description:
     "Notes from building Meelu in the open, a marketing agent that suggests while you decide. We write about analyzing real data with AI, technical SEO and MCP servers.",
   alternates: { canonical: `${site.url}/blog` },
+  openGraph: pageOpenGraph({ url: `${site.url}/blog`, type: "website" }),
 };
 
 export default function BlogIndex() {

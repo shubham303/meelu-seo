@@ -13,7 +13,8 @@ import {
   formatCount,
   formatUsd,
   largestPlan,
-  plans,
+  freePlan,
+  paidPlans,
   websitesLabel,
 } from "@/lib/plans";
 import { listPosts } from "@/lib/blog";
@@ -47,7 +48,7 @@ Meelu is in development, and the app is at ${site.appUrl}. Site data and third-p
 
 ## How it works
 
-The user signs in with Google (or email) and adds a website, and every desk in the user's plan starts switched on. The Free plan includes the technical SEO audit and the Content writer, and each plan sets how many pages Meelu keeps and tracks per website.
+The user signs in with Google (or email) and adds a website, and every desk in the user's plan starts switched on. The Free plan includes the technical SEO audit and lets the user write pages by hand, and each plan sets how many pages Meelu keeps and tracks per website.
 
 Each desk has background agents that run for each website on a schedule Meelu sets, which ranges from every day to once a month depending on the agent. The user never sets a frequency. A cheap check runs first, so an agent only uses an AI model when there is something new, and background agents only write suggestions, insights and drafts inside Meelu.
 
@@ -85,11 +86,11 @@ Google Search Console and Google Analytics 4 connect from the app.
 
 ## Pricing
 
-- [Pricing](${site.url}/pricing): a Free plan and paid plans, billed monthly or yearly. ${plans.map((p) => `${p.name} costs ${formatUsd(p.monthlyCents)} a month or ${formatUsd(p.yearlyCents)} a year and covers ${websitesLabel(p.maxWebsites)}, ${formatCount(p.pagesPerWebsite)} pages per website and ${formatCount(p.monthlyCredits)} credits a month.`).join(" ")}
+- [Pricing](${site.url}/pricing): a Free plan and paid plans, billed monthly or yearly. Free costs nothing and covers ${websitesLabel(freePlan.maxWebsites)} and up to ${formatCount(freePlan.pagesPerWebsite)} pages, with no credits. ${paidPlans.map((p) => `${p.name} costs ${formatUsd(p.monthlyCents)} a month or ${formatUsd(p.yearlyCents)} a year and covers ${websitesLabel(p.maxWebsites)}, ${formatCount(p.pagesPerWebsite)} pages per website and ${formatCount(p.monthlyCredits)} credits a month.`).join(" ")}
 
-Free needs no card and includes only the technical SEO audit and the Content writer. Every paid plan includes every desk, and the plans differ only in their limits. Only what the plan includes is visible in the app. The page limit is how many pages Meelu keeps and tracks for each website. When a website reaches it, Meelu keeps re-checking the pages it already has but stops adding new ones. There is no plan limit on tracked AI search questions, and each tracked question uses about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} credits a month.
+Free needs no card and includes only the technical SEO audit and writing pages by hand in Meelu's editor. It has no credits, so chat, the AI writer, background AI agents and SEO data lookups come with the paid plans, and credit packs are sold only on a paid plan. Every paid plan includes every desk, and the plans differ only in their limits. Only what the plan includes is visible in the app. The page limit is how many pages Meelu keeps and tracks for each website. When a website reaches it, Meelu keeps re-checking the pages it already has but stops adding new ones. There is no plan limit on tracked AI search questions, and each tracked question uses about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} credits a month.
 
-The monthly price is the platform fee, which covers crawling, site checks, the Google Search Console and Analytics sync and the app itself, and none of that uses credits. Each plan also adds credits to a balance every billing month, yearly plans included. Credits pay only for the outside services Meelu uses for the user, which are AI models (for chat, drafts and background agents), web search, the page-sorting model and SEO data. One credit is ${formatUsd(CREDIT_CENTS)} of what the outside service charges. A background agent run uses about ${AGENT_RUN_CREDITS_MIN} to ${AGENT_RUN_CREDITS_MAX} credits, a chat question about ${CHAT_QUESTION_CREDITS_MIN} to ${CHAT_QUESTION_CREDITS_MAX}, a page draft about ${formatCount(PAGE_DRAFT_CREDITS)}, and one tracked AI search question about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} a month.
+The monthly price is the platform fee, which covers crawling, site checks, the Google Search Console and Analytics sync and the app itself, and none of that uses credits. Each paid plan also adds credits to a balance every billing month, yearly plans included. Credits pay only for the outside services Meelu uses for the user, which are AI models (for chat, drafts and background agents), web search, the page-sorting model and SEO data. One credit is ${formatUsd(CREDIT_CENTS)} of what the outside service charges. A background agent run uses about ${AGENT_RUN_CREDITS_MIN} to ${AGENT_RUN_CREDITS_MAX} credits, a chat question about ${CHAT_QUESTION_CREDITS_MIN} to ${CHAT_QUESTION_CREDITS_MAX}, a page draft about ${formatCount(PAGE_DRAFT_CREDITS)}, and one tracked AI search question about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} a month.
 
 Unused plan credits carry over, up to ${ROLLOVER_MONTHS} months' worth of the plan's monthly credits. Credit packs (${creditPackLabel}) can be bought at any time, never expire and have no cap, and plan credits are spent first. When the balance reaches zero, everything that uses an outside service stops until the next monthly grant or a new pack. Meelu picks the AI model and runs every task through its own account, so there is no option to use the user's own AI key.
 

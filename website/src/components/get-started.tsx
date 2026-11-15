@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { site } from "@/lib/site";
 
@@ -9,18 +8,10 @@ export function signUpUrlForSite(domain: string): string {
 }
 const signInUrl = `${site.appUrl}/login`;
 
-export function GetStarted({
-  children,
-  align = "center",
-}: {
-  children?: ReactNode;
-  align?: "center" | "start";
-}) {
-  const alignment = align === "start" ? "items-start" : "items-center";
-
+export function GetStarted() {
   return (
-    <div className={`flex flex-col ${alignment}`}>
-      <div className={`flex flex-col justify-center gap-3 sm:flex-row ${alignment}`}>
+    <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
         <a
           href={signUpUrl}
           className="inline-flex h-12 items-center gap-2.5 rounded-lg bg-accent px-6 text-base font-medium text-white transition-colors hover:bg-accent-hi"
@@ -28,7 +19,6 @@ export function GetStarted({
           Get started
           <ArrowRight size={18} />
         </a>
-        {children}
       </div>
       <p className="mt-3 text-xs text-faint">
         <a

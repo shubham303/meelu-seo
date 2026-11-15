@@ -25,6 +25,19 @@ const retiredUseCases: Record<string, string> = {
   "data-analysis": "/seo",
 };
 
+const movedDocs: Record<string, string> = {
+  "/concepts/credits": "/concepts/plans",
+  "/getting-started/create-account": "/getting-started/sign-in",
+  "/getting-started/first-crawl": "/getting-started/first-run",
+  "/seo/backlinks": "/backlinks",
+  "/seo/competitors": "/competitors",
+  "/seo/traffic": "/traffic",
+  "/seo/search-performance": "/search",
+  "/seo/suggestions": "/concepts/suggestions",
+  "/site/crawling": "/site-health/crawling",
+  "/site/technical-seo": "/site-health",
+};
+
 const local = process.env.NODE_ENV === "development";
 const docsUrl =
   process.env.NEXT_PUBLIC_DOCS_URL ??
@@ -60,7 +73,7 @@ const nextConfig: NextConfig = {
         },
         {
           source:
-            "/:path((?!_next/|api/|docs/|icon|apple-icon|favicon|manifest|opengraph-image|twitter-image)[^.]*)",
+            "/:path((?!_next/|api/|docs/|icon|apple-icon|favicon|manifest|opengraph-image)[^.]*)",
           has: onDocsHost,
           destination: "/docs/:path",
         },
@@ -82,12 +95,12 @@ const nextConfig: NextConfig = {
         destination: `${siteUrl}/pricing`,
         permanent: true,
       },
-      {
-        source: "/concepts/credits",
+      ...Object.entries(movedDocs).map(([source, destination]) => ({
+        source,
         has: onDocsHost,
-        destination: "/concepts/plans",
+        destination,
         permanent: true,
-      },
+      })),
       { source: "/docs", has: onDocsHost, destination: "/", permanent: true },
       {
         source: docsPage,
@@ -128,7 +141,6 @@ const nextConfig: NextConfig = {
         destination,
         permanent: true,
       })),
-      { source: "/use-cases/:path*", destination: "/", permanent: true },
       { source: "/technical-seo", destination: "/seo", permanent: true },
       { source: "/seo-analytics", destination: "/seo", permanent: true },
       {

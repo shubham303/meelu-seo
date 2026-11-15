@@ -5,6 +5,7 @@ import { getComparison, listComparisons } from "@/lib/alternatives";
 import { formatDate } from "@/lib/blog";
 import { GetStarted } from "@/components/get-started";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export function generateStaticParams() {
   return listComparisons().map((comparison) => ({ slug: comparison.slug }));
@@ -19,12 +20,12 @@ export async function generateMetadata({ params }: PageProps<"/alternatives/[slu
     title: { absolute: comparison.metaTitle },
     description: comparison.metaDescription,
     alternates: { canonical: url },
-    openGraph: {
+    openGraph: pageOpenGraph({
       title: comparison.metaTitle,
       description: comparison.metaDescription,
       type: "article",
       url,
-    },
+    }),
   };
 }
 

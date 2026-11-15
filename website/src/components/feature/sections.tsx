@@ -1,17 +1,17 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { Metadata } from "next";
 import type { LucideIcon } from "lucide-react";
 import { ArrowRight } from "lucide-react";
 import { signUpUrl } from "@/components/get-started";
-import { features, featureUrl, getFeature } from "@/lib/features";
+import { featureUrl, getFeature } from "@/lib/features";
 import type { FeatureSlug } from "@/lib/features";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const container = "mx-auto w-full max-w-[1200px] px-4 sm:px-6";
 const h2 = "font-display text-[32px] font-bold leading-[1.12] tracking-[-0.02em] text-balance sm:text-[40px]";
 const card = "rounded-[20px] border border-edge bg-white p-[22px] sm:p-[26px]";
-export const signInUrl = `${site.appUrl}/login`;
+const signInUrl = `${site.appUrl}/login`;
 
 type Faq = { q: string; a: string };
 type App = { name: string; icon: string };
@@ -23,7 +23,7 @@ export function featureMetadata(slug: FeatureSlug): Metadata {
     title: { absolute: feature.metaTitle },
     description: feature.metaDescription,
     alternates: { canonical: url },
-    openGraph: { title: feature.metaTitle, description: feature.metaDescription, url, type: "website", siteName: site.name },
+    openGraph: pageOpenGraph({ title: feature.metaTitle, description: feature.metaDescription, url, type: "website" }),
     twitter: { card: "summary_large_image", title: feature.metaTitle, description: feature.metaDescription },
   };
 }
@@ -67,7 +67,7 @@ export function FeatureSchema({ slug, faqs }: { slug: FeatureSlug; faqs: Faq[] }
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;
 }
 
-export function Eyebrow({ children, className = "text-accent" }: { children: React.ReactNode; className?: string }) {
+function Eyebrow({ children, className = "text-accent" }: { children: React.ReactNode; className?: string }) {
   return <div className={`mb-2.5 text-[13px] font-bold uppercase tracking-[.08em] ${className}`}>{children}</div>;
 }
 
@@ -79,7 +79,7 @@ function Check({ className = "text-accent" }: { className?: string }) {
   );
 }
 
-export function CtaButtons({ dark = false }: { dark?: boolean }) {
+function CtaButtons({ dark = false }: { dark?: boolean }) {
   return (
     <div className="flex flex-wrap gap-3">
       <a
@@ -109,14 +109,12 @@ export function FeatureHero({
   lead,
   points,
   demo,
-  note,
 }: {
   badge: string;
   title: React.ReactNode;
   lead: React.ReactNode;
   points: string[];
   demo: React.ReactNode;
-  note?: React.ReactNode;
 }) {
   return (
     <section style={{ background: "radial-gradient(1200px 500px at 70% 0%, #eef2ff, #fff 70%)" }}>
@@ -142,7 +140,6 @@ export function FeatureHero({
               </li>
             ))}
           </ul>
-          {note ? <p className="mt-5 text-sm text-faint">{note}</p> : null}
         </div>
       </div>
     </section>
@@ -197,51 +194,17 @@ function SectionHead({
   );
 }
 
-export function ProblemSection({
-  title,
-  lead,
-  problems,
-}: {
-  title: React.ReactNode;
-  lead?: React.ReactNode;
-  problems: { title: string; body: string }[];
-}) {
-  return (
-    <section className="py-20 sm:py-24">
-      <div className={container}>
-        <SectionHead eyebrow="The problem" title={title} lead={lead} />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
-          {problems.map((problem) => (
-            <div key={problem.title} className="rounded-[20px] border border-[#fecaca] bg-[#fffafa] p-[22px] sm:p-[26px]">
-              <div className="mb-4 flex size-10 items-center justify-center rounded-xl bg-[#fee2e2] text-bad">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden>
-                  <path d="M12 8v5M12 16.5v.5" />
-                  <circle cx="12" cy="12" r="9" />
-                </svg>
-              </div>
-              <h3 className="mb-2 font-display text-[20px] font-bold leading-snug">{problem.title}</h3>
-              <p className="text-[15px] leading-relaxed text-sub">{problem.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function HowItWorks({
   title,
-  lead,
   steps,
 }: {
   title: React.ReactNode;
-  lead?: React.ReactNode;
   steps: { title: string; body: string }[];
 }) {
   return (
     <section id="how" className="scroll-mt-16 bg-bg py-20 sm:py-24">
       <div className={container}>
-        <SectionHead eyebrow="How it works" title={title} lead={lead} center />
+        <SectionHead eyebrow="How it works" title={title} center />
         <ol className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-5">
           {steps.map((step, i) => (
             <li key={step.title} className={`${card} relative`}>
@@ -259,12 +222,10 @@ export function HowItWorks({
 }
 
 export function FeatureBlocks({
-  eyebrow = "What you get",
   title,
   lead,
   items,
 }: {
-  eyebrow?: string;
   title: React.ReactNode;
   lead?: React.ReactNode;
   items: { icon: LucideIcon; title: string; body: string; tone?: { bg: string; fg: string } }[];
@@ -272,7 +233,7 @@ export function FeatureBlocks({
   return (
     <section className="py-20 sm:py-24">
       <div className={container}>
-        <SectionHead eyebrow={eyebrow} title={title} lead={lead} />
+        <SectionHead eyebrow="What you get" title={title} lead={lead} />
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(330px,100%),1fr))] gap-4">
           {items.map(({ icon: Icon, title: itemTitle, body, tone }) => (
             <article
@@ -337,12 +298,10 @@ export function Spotlight({
 }
 
 export function ControlSection({
-  title = "Meelu suggests, and you decide.",
   lead,
   does,
   doesNot,
 }: {
-  title?: React.ReactNode;
   lead?: React.ReactNode;
   does: string[];
   doesNot: string[];
@@ -352,7 +311,7 @@ export function ControlSection({
       <div className={container}>
         <div className="mb-10 max-w-[720px]">
           <Eyebrow className="text-[#a5b4fc]">You stay in charge</Eyebrow>
-          <h2 className={`mb-3 ${h2}`}>{title}</h2>
+          <h2 className={`mb-3 ${h2}`}>Meelu suggests, and you decide.</h2>
           {lead ? <p className="text-lg text-[#c7d2fe]">{lead}</p> : null}
         </div>
         <div className="grid gap-4 md:grid-cols-2">
@@ -413,40 +372,6 @@ export function FeatureFaq({ faqs, docsHref }: { faqs: Faq[]; docsHref?: string 
               </summary>
               <p className="mt-2.5 text-sub">{faq.a}</p>
             </details>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function PartOfMeelu({ current }: { current: FeatureSlug }) {
-  const others = features.filter((f) => f.slug !== current);
-  return (
-    <section className="bg-bg py-16">
-      <div className={container}>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Eyebrow>Part of Meelu</Eyebrow>
-            <h2 className="font-display text-[26px] font-bold tracking-[-0.02em] sm:text-[30px]">One growth team for your whole site.</h2>
-          </div>
-          <Link href="/" className="inline-flex items-center gap-1.5 font-semibold text-accent-hi hover:text-[#312e81]">
-            See everything Meelu does <ArrowRight size={16} aria-hidden />
-          </Link>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {others.map((feature) => (
-            <Link
-              key={feature.slug}
-              href={`/${feature.slug}`}
-              className="group rounded-2xl border border-edge bg-white p-4 transition hover:border-[#a5b4fc] hover:shadow-[0_10px_30px_rgba(79,70,229,0.1)]"
-            >
-              <div className="mb-1 flex items-center justify-between font-display text-[17px] font-bold">
-                {feature.name}
-                <ArrowRight size={16} className="text-faint transition group-hover:translate-x-0.5 group-hover:text-accent" aria-hidden />
-              </div>
-              <p className="text-sm text-sub">{feature.blurb}</p>
-            </Link>
           ))}
         </div>
       </div>

@@ -17,6 +17,7 @@ import { MAX_LINKS } from "@/lib/link-check/run";
 import { CLUSTER_LIMITS } from "@/lib/keyword-clusters/limits";
 import { ToolSection, toolContainer } from "@/components/tools/layout";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const title = "Free SEO and marketing tools";
 const description =
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: `${site.url}/tools` },
-  openGraph: { title, description, url: `${site.url}/tools`, type: "website" },
+  openGraph: pageOpenGraph({ title, description, url: `${site.url}/tools`, type: "website" }),
 };
 
 type Tool = {

@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listComparisons } from "@/lib/alternatives";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export const metadata: Metadata = {
   title: "Meelu alternatives and comparisons for small SaaS teams",
   description:
     "See how Meelu compares with Semrush, Ahrefs, Screaming Frog, Surfer, Peec AI and other SEO, GEO and content tools, with honest notes on price, features and who each one suits.",
   alternates: { canonical: `${site.url}/alternatives` },
+  openGraph: pageOpenGraph({ url: `${site.url}/alternatives`, type: "website" }),
 };
 
 export default function AlternativesIndex() {

@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listCaseStudies, formatDate } from "@/lib/blog";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export const metadata: Metadata = {
   title: "Case studies — SEO and AI search results with Meelu",
   description:
     "Real sites and real numbers. See what we changed, what Search Console and GA4 showed afterwards and what we would do again, with a new case study every week.",
   alternates: { canonical: `${site.url}/case-studies` },
+  openGraph: pageOpenGraph({ url: `${site.url}/case-studies`, type: "website" }),
 };
 
 export default function CaseStudiesIndex() {

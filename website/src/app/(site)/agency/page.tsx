@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const title = "Meelu Agency | Affordable SEO & Digital Marketing Services";
 const description =
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
   title: { absolute: title },
   description,
   alternates: { canonical: pageUrl },
-  openGraph: { title, description, url: pageUrl, type: "website", siteName: "Meelu" },
+  openGraph: pageOpenGraph({ title, description, url: pageUrl, type: "website" }),
   twitter: { card: "summary_large_image", title, description },
 };
 

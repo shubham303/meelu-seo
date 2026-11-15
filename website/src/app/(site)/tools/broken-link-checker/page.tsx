@@ -24,6 +24,7 @@ import {
   ToolSection,
 } from "@/components/tools/layout";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 const url = `${site.url}/tools/broken-link-checker`;
 
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
     "w3c link checker alternative",
   ],
   alternates: { canonical: url },
-  openGraph: { title, description, url, type: "website" },
+  openGraph: pageOpenGraph({ title, description, url, type: "website" }),
 };
 
 const faqs: Array<{ q: string; a: string }> = [

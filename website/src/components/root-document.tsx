@@ -4,6 +4,7 @@ import Script from "next/script";
 import { Clarity } from "@/components/clarity";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { site } from "@/lib/site";
+import { shareImage } from "@/lib/open-graph";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,6 +42,7 @@ export const rootMetadata: Metadata = {
   openGraph: {
     siteName: site.name,
     type: "website",
+    images: [shareImage],
   },
   twitter: {
     card: "summary_large_image",

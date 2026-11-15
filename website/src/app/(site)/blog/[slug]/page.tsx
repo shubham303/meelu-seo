@@ -10,6 +10,7 @@ import {
   getRelatedPosts,
 } from "@/lib/blog";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 
 export function generateStaticParams() {
   return listPosts().map((post) => ({ slug: post.slug }));
@@ -26,14 +27,14 @@ export async function generateMetadata({
     title: { absolute: post.metaTitle },
     description: post.metaDescription,
     alternates: { canonical: url },
-    openGraph: {
+    openGraph: pageOpenGraph({
       title: post.metaTitle,
       description: post.metaDescription,
       type: "article",
       publishedTime: post.date,
       url,
       ...(post.image ? { images: [post.image] } : {}),
-    },
+    }),
   };
 }
 

@@ -25,13 +25,13 @@ export const plans: Plan[] = [
   {
     key: "free",
     name: "Free",
-    summary: "Check one website for technical problems and write pages, without a card.",
+    summary: "Check one website for technical problems and write your pages by hand, without a card.",
     monthlyCents: 0,
     yearlyCents: 0,
     maxWebsites: 1,
     pagesPerWebsite: 1000,
-    monthlyCredits: 100,
-    includes: ["Technical SEO audit", "Content writer"],
+    monthlyCredits: 0,
+    includes: ["Technical SEO audit", "Write pages by hand"],
   },
   {
     key: "starter",
@@ -74,9 +74,9 @@ export const CREDIT_CENTS = 1;
 
 export const ROLLOVER_MONTHS = 3;
 
-export const CREDIT_PACK_CREDITS = 1000;
+const CREDIT_PACK_CREDITS = 1000;
 
-export const CREDIT_PACK_CENTS = 1500;
+const CREDIT_PACK_CENTS = 1500;
 
 export const PAGE_DRAFT_CREDITS = 10;
 
@@ -90,7 +90,7 @@ export const AGENT_RUN_CREDITS_MAX = 5;
 
 export const AI_SEARCH_QUESTION_MONTHLY_CREDITS = 30;
 
-export function getPlan(key: PlanKey): Plan {
+function getPlan(key: PlanKey): Plan {
   const plan = plans.find((p) => p.key === key);
   if (!plan) throw new Error(`Unknown plan ${key}`);
   return plan;
@@ -128,10 +128,10 @@ export const creditPackLabel = `${formatCount(CREDIT_PACK_CREDITS)} credits for 
 export const platformFee =
   "Your monthly price pays for the platform, which means crawling your site, checking its pages, syncing your Google Search Console and Analytics data, and the app itself. None of that ever uses credits.";
 
-export const creditValue = `Each plan also includes credits, which pay for the outside services Meelu uses for you: AI models, web search and SEO data. One credit is ${formatUsd(CREDIT_CENTS)} of what that service charges.`;
+export const creditValue = `Each paid plan also includes credits, which pay for the outside services Meelu uses for you: AI models, web search and SEO data. One credit is ${formatUsd(CREDIT_CENTS)} of what that service charges.`;
 
 export const creditExamples = `As a rough guide, a background agent run uses about ${AGENT_RUN_CREDITS_MIN} to ${AGENT_RUN_CREDITS_MAX} credits, a chat question about ${CHAT_QUESTION_CREDITS_MIN} to ${CHAT_QUESTION_CREDITS_MAX}, and a page draft about ${PAGE_DRAFT_CREDITS}. Tracking one AI search question uses about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} credits a month.`;
 
 export const creditRollover = `Your plan adds its credits to your balance at the start of every billing month, and yearly plans add them every month too. Unused plan credits carry over, up to three months' worth.`;
 
-export const creditPacks = `You can buy more credits at any time, at ${creditPackLabel}. Credits you buy never expire, and Meelu spends your plan credits first.`;
+export const creditPacks = `On a paid plan, you can buy more credits at any time, at ${creditPackLabel}. Credits you buy never expire, and Meelu spends your plan credits first.`;

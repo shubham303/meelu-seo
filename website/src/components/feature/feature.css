@@ -19,8 +19,6 @@
 .ft-cursor { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease-out; filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.25)); }
 
 .ft-beam { position: absolute; left: 0; right: 0; height: 46px; top: -46px; background: linear-gradient(to bottom, rgba(99, 102, 241, 0), rgba(99, 102, 241, 0.2)); border-bottom: 2px solid #6366f1; box-shadow: 0 6px 18px rgba(99, 102, 241, 0.4); animation: ft-beam 3.2s ease-in-out infinite; pointer-events: none; }
-.ft-ping { position: relative; }
-.ft-ping::after { content: ""; position: absolute; inset: -5px; border-radius: 999px; border: 2px solid currentColor; animation: ft-ring 1.6s ease-out infinite; opacity: 0.6; }
 .ft-shimmer { background: linear-gradient(90deg, #e2e8f0 0%, #f1f5f9 40%, #e2e8f0 80%); background-size: 200% 100%; animation: ft-shimmer 1.6s linear infinite; }
 .ft-bar { transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: bottom; }
 .ft-bar[data-on="false"] { transform: scaleY(0.04); }
@@ -33,7 +31,6 @@
 @keyframes ft-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @keyframes ft-fadein { from { opacity: 0; transform: translateY(6px); } }
 @keyframes ft-beam { 0% { top: -46px; } 100% { top: 100%; } }
-@keyframes ft-ring { from { transform: scale(0.7); opacity: 0.8; } to { transform: scale(1.7); opacity: 0; } }
 @keyframes ft-shimmer { to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {

@@ -84,7 +84,7 @@ Take this query: "Given a competitor, extract keywords from its home page, also 
 
 Four tool calls handle a task that spans two data sources and an analysis step. You can then accept the result or ask a follow-up question.
 
-Meelu runs this kind of work on your own site. Its [SEO desk](https://docs.meelu.tech/seo) uses your Search Console data and live keyword volumes, and groups keywords so each page targets one search. The [agent](https://docs.meelu.tech/concepts/working-with-the-agent) follows the same loop, and it [asks before it saves anything](https://docs.meelu.tech/concepts/approving-actions).
+Meelu runs this kind of work on your own site. Its [SEO desk](https://www.meelu.tech/seo) uses your Search Console data and live keyword volumes, and groups keywords so each page targets one search. The [agent](https://docs.meelu.tech/concepts/working-with-the-agent) follows the same loop, and it [asks before it saves anything](https://docs.meelu.tech/concepts/approving-actions).
 
 ## Summary
 

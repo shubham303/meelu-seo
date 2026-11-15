@@ -18,6 +18,7 @@ import {
   websitesLabel,
 } from "@/lib/plans";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 import { softwareApplicationJson } from "@/lib/software-schema";
 
 const cheapestPaid = paidPlans[0];
@@ -33,13 +34,13 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: `${site.url}/pricing` },
-  openGraph: { title, description, url: `${site.url}/pricing`, type: "website" },
+  openGraph: pageOpenGraph({ title, description, url: `${site.url}/pricing`, type: "website" }),
 };
 
 const faqs = [
   {
     q: "What is on the Free plan?",
-    a: `The Free plan needs no card. It covers ${websitesLabel(freePlan.maxWebsites)} with a technical SEO audit of up to ${formatCount(freePlan.pagesPerWebsite)} pages and the Content writer, and it adds ${formatCount(freePlan.monthlyCredits)} credits to your balance every month.`,
+    a: `The Free plan needs no card. It covers ${websitesLabel(freePlan.maxWebsites)} with a technical SEO audit of up to ${formatCount(freePlan.pagesPerWebsite)} pages, and you can write your pages by hand in Meelu's editor. It includes no credits, so chat, AI writing and SEO data lookups come with the paid plans.`,
   },
   {
     q: "What do the paid plans include?",
@@ -55,7 +56,7 @@ const faqs = [
   },
   {
     q: "What does the monthly price pay for?",
-    a: `${platformFee} The price also includes a monthly amount of credits.`,
+    a: `${platformFee} The price of a paid plan also includes a monthly amount of credits.`,
   },
   {
     q: "What are credits?",

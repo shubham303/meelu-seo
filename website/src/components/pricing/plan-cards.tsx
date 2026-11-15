@@ -50,12 +50,14 @@ export function PlanCards() {
         {plans.map((plan) => {
           const free = plan.monthlyCents === 0;
           const saving = plan.monthlyCents * 12 - plan.yearlyCents;
-          const limits = [
-            websitesLabel(plan.maxWebsites),
-            `${formatCount(plan.pagesPerWebsite)} pages per website`,
-            `${formatCount(plan.monthlyCredits)} credits a month`,
-            `Unused credits carry over, up to ${formatCount(rolloverCredits(plan))}`,
-          ];
+          const limits = free
+            ? [websitesLabel(plan.maxWebsites), `Up to ${formatCount(plan.pagesPerWebsite)} pages`]
+            : [
+                websitesLabel(plan.maxWebsites),
+                `${formatCount(plan.pagesPerWebsite)} pages per website`,
+                `${formatCount(plan.monthlyCredits)} credits a month`,
+                `Unused credits carry over, up to ${formatCount(rolloverCredits(plan))}`,
+              ];
           return (
             <div key={plan.key} className="flex flex-col rounded-2xl border border-edge bg-panel p-6">
               <h3 className="font-display text-xl tracking-tight text-ink">{plan.name}</h3>

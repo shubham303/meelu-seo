@@ -13,7 +13,7 @@ type Tone = "white" | "tint";
 
 const toneStyle: Record<Tone, string> = { white: "bg-white", tint: "bg-bg" };
 
-export function Eyebrow({ children }: { children: React.ReactNode }) {
+function Eyebrow({ children }: { children: React.ReactNode }) {
   return <div className="mb-2.5 text-[13px] font-bold uppercase tracking-[.08em] text-accent">{children}</div>;
 }
 

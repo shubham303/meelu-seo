@@ -3,9 +3,6 @@ import { Logo } from "@/components/logo";
 import { site } from "@/lib/site";
 
 const links = [
-  { href: "/#agents", label: "Desks", short: null },
-  { href: "/#how", label: "How it works", short: null, wideOnly: true },
-  { href: "/#integrations", label: "Integrations", short: null, wideOnly: true },
   { href: "/pricing", label: "Pricing", short: "Pricing" },
   { href: site.docsUrl, label: "Docs", short: null },
   { href: "/blog", label: "Blog", short: null, wideOnly: true },

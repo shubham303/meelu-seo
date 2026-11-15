@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/open-graph";
 import {
   LegalEmail,
   LegalList,
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: `${site.url}${path}` },
-  openGraph: { title, description, url: `${site.url}${path}`, type: "website" },
+  openGraph: pageOpenGraph({ title, description, url: `${site.url}${path}`, type: "website" }),
 };
 
 const sections = [

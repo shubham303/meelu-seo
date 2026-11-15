@@ -21,8 +21,6 @@ import {
   FinalCta,
   HowItWorks,
   MockCard,
-  PartOfMeelu,
-  ProblemSection,
   Spotlight,
   TrustLine,
   featureMetadata,
@@ -218,14 +216,15 @@ export default function LocalSeoPage() {
         badge="Local SEO tool for Google Business Profile"
         title={
           <>
-            Show up for customers <span className="text-accent">near you.</span>
+            Show up on <span className="text-accent">Google Maps.</span>
           </>
         }
         lead={
           <p>
-            Meelu checks your Google Business Profile against your website and your social accounts, and it drafts
-            your review replies and profile posts. It also helps get your website ready for local search, and nothing goes to
-            Google until you approve it.
+            Meelu analyses your Google Business Profile alongside your website and social media presence to find
+            opportunities to improve your local search visibility. It helps you optimise your profile, draft review
+            replies and Google posts, and improve your website for local SEO. You review and approve every change before
+            it goes live.
           </p>
         }
         points={[
@@ -244,99 +243,81 @@ export default function LocalSeoPage() {
           { name: "LinkedIn", icon: "linkedin" },
         ]}
       />
-      <ProblemSection
-        title="Local SEO has many small parts, and each one can slip."
-        lead="Most customers meet you on Google before they ever walk in, so small gaps in your profile cost you calls and visits."
-        problems={[
-          {
-            title: "Your details drift",
-            body: "You update your hours or phone number on your website, but Google and your social accounts still show the old ones.",
-          },
-          {
-            title: "The profile is half done",
-            body: "Missing categories, services and photos make you harder to find, and few owners know what Google wants them to fill in.",
-          },
-          {
-            title: "Reviews and posts wait",
-            body: "New reviews sit for days without a reply, and the last post on your profile is months old.",
-          },
-        ]}
-      />
       <HowItWorks
-        title="Set it up once, then just approve."
+        title="Get started in three steps."
         steps={[
           {
-            title: "Connect your profile",
-            body: "Sign in with the Google account that manages your business, then pick the business that belongs to your website.",
+            title: "Connect your Google Business Profile",
+            body: "Sign in with the Google account that manages your business and select the business you want Meelu to optimise.",
           },
           {
-            title: "Meelu checks everything",
-            body: "Meelu reads your profile, reviews and numbers and compares them with your website and social accounts. It repeats this check every week.",
+            title: "AI agents analyse your local presence",
+            body: "Meelu analyses your Google Business Profile, reviews, and performance data, comparing them with your website and social media presence. It repeats the analysis every week to find new opportunities and areas for improvement.",
           },
           {
-            title: "You approve",
-            body: "Every finding comes with its proof, so you can edit a fix, a reply or a post before you send it to Google.",
+            title: "Review and approve changes",
+            body: "Every recommendation comes with supporting evidence and a clear explanation. Review, edit, and approve profile updates, review replies, and Google posts before Meelu publishes anything.",
           },
         ]}
       />
       <FeatureBlocks
-        title="Everything local SEO needs, in one place."
+        title="Everything you need to grow your local visibility on Google."
         items={[
           {
             icon: ClipboardCheck,
-            title: "Profile audit",
-            body: "Meelu checks how complete your profile is, from categories and services to hours, photos and description, and groups what it finds by area.",
+            title: "Complete profile audit",
+            body: "Meelu analyses your Google Business Profile, checking everything from business categories and services to opening hours, photos, and description. It identifies missing information and areas where your profile can improve.",
             tone: { bg: "#ecfeff", fg: "#0e7490" },
           },
           {
             icon: Tags,
-            title: "The right categories",
-            body: "Meelu searches Google's own category list and suggests the main and extra categories that fit your business best.",
+            title: "Choose the right categories",
+            body: "Your business categories influence which local searches you appear in. Meelu searches Google's category list and recommends the most relevant primary and secondary categories for your business.",
           },
           {
             icon: ArrowLeftRight,
-            title: "Same details everywhere",
-            body: "Meelu compares your name, address, phone, hours and services with your website and social accounts and flags anything that does not match.",
+            title: "Consistent business information everywhere",
+            body: "Meelu compares your business name, address, phone number, opening hours, and services across Google, your website, and social media. It flags inconsistencies that could confuse customers or affect your local presence.",
             tone: { bg: "#fffbeb", fg: "#b45309" },
           },
           {
             icon: PenLine,
-            title: "Edit and save to Google",
-            body: "You can change your details, hours, categories and services in Meelu and save them to Google once you approve. Every change is logged, even the ones made on Google.",
+            title: "Update your profile with confidence",
+            body: "Edit your business details, opening hours, categories, and services directly in Meelu. Review every change before saving it to Google. Meelu also keeps a history of changes, including updates made directly on Google.",
           },
           {
             icon: MessageSquareReply,
-            title: "Reviews and replies",
-            body: "You see every review in one place, and Meelu drafts a reply to each new one. Automatic replies stay off until you turn them on.",
+            title: "Manage reviews and replies",
+            body: "See all your Google reviews in one place. Meelu drafts personalised replies to new reviews, helping you respond consistently and save time. Automatic replies remain disabled until you explicitly enable them.",
             tone: { bg: "#ecfdf5", fg: "#047857" },
           },
           {
             icon: Megaphone,
-            title: "Google posts",
-            body: "Meelu drafts posts for your profile with a button such as Book, Order or Call, and it publishes only the ones you approve.",
+            title: "Create and publish Google posts",
+            body: "Keep your Google Business Profile active with relevant updates, offers, and announcements. Meelu drafts posts with appropriate action buttons like Book, Order, or Call. Nothing gets published without your approval.",
             tone: { bg: "#fdf2f8", fg: "#be185d" },
           },
           {
             icon: PhoneCall,
-            title: "Calls and directions",
-            body: "You can see calls, direction requests, website clicks and profile views, and compare the last 12 weeks with the 12 weeks before.",
+            title: "Understand how customers find you",
+            body: "Track calls, direction requests, website visits, and profile views. Compare your performance over the last 12 weeks with the previous 12 weeks to understand how your local presence is changing.",
             tone: { bg: "#ecfdf5", fg: "#047857" },
           },
           {
             icon: Search,
-            title: "Searches that found you",
-            body: "You can see the words people searched each month before they found your profile, and use them on your profile and your site.",
+            title: "Discover what people search for",
+            body: "See the search terms customers use to discover your business on Google each month. Use these insights to improve your profile, target relevant keywords, and create more useful website content.",
           },
           {
             icon: Globe,
-            title: "A website ready for local",
-            body: "Meelu checks your local business markup and finds local searches for your city. Then it helps you write a page for each location and service.",
+            title: "Make your website ready for local search",
+            body: "Meelu checks your local business structured data and identifies relevant local search opportunities in your city. It helps you create location-specific and service-specific pages to attract customers searching in your area.",
             tone: { bg: "#f1f5f9", fg: "#334155" },
           },
           {
             icon: QrCode,
-            title: "Review QR code",
-            body: "You can print a code for your counter or receipts, or share the link, and customers land right on your Google review form.",
+            title: "Get more Google reviews with QR codes",
+            body: "Generate a QR code that takes customers directly to your Google review form. Print it for your storefront, display it at your counter, add it to receipts, or share the link with customers.",
             tone: { bg: "#fffbeb", fg: "#b45309" },
           },
         ]}
@@ -422,7 +403,6 @@ export default function LocalSeoPage() {
         ]}
       />
       <FeatureFaq faqs={faqs} docsHref={`${site.docsUrl}/local-seo`} />
-      <PartOfMeelu current="local-seo" />
       <FinalCta
         title="Get your local presence right this week."
         lead="Sign in and connect your Google Business Profile to see what Meelu finds."

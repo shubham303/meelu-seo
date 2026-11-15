@@ -12,8 +12,6 @@ import {
   FinalCta,
   HowItWorks,
   MockCard,
-  PartOfMeelu,
-  ProblemSection,
   Spotlight,
   TrustLine,
   featureMetadata,
@@ -33,7 +31,7 @@ const faqs = [
   },
   {
     q: "Does Meelu do technical SEO?",
-    a: "Yes. Meelu crawls up to 10,000 pages of your site every day and loads your key pages the way Googlebot does, on a computer and on a phone. It then lists what stops Google and AI tools from reading your pages and explains how to fix each problem.",
+    a: "Yes. Meelu crawls your site every day, up to 25,000 pages on the Pro plan, and loads your key pages the way Googlebot does, on a computer and on a phone. It then lists what stops Google and AI tools from reading your pages and explains how to fix each problem.",
   },
   {
     q: "What is a striking-distance keyword?",
@@ -130,14 +128,15 @@ export default function SeoPage() {
         badge="AI SEO agent for rankings, site health and analytics"
         title={
           <>
-            Win the searches you <span className="text-accent">almost rank for.</span>
+            Get your business <span className="text-accent">found on Google.</span>
           </>
         }
         lead={
           <p>
-            Meelu reads your Search Console and Google Analytics data every day, and it checks every page of your site
-            the way Googlebot sees it. Then it suggests what to fix or write and explains why, so you can decide what
-            happens next.
+            Meelu analyses your Google Search Console and Analytics data to understand how people find your website and
+            identify opportunities to improve your search rankings. It crawls every page of your site, finds issues
+            holding you back, and suggests what to fix or what content to create to attract more organic traffic and
+            customers.
           </p>
         }
         points={[
@@ -156,130 +155,114 @@ export default function SeoPage() {
           { name: "Contentful", icon: "contentful" },
         ]}
       />
-      <ProblemSection
-        title="SEO tools give you data, but not a next step."
-        problems={[
-          {
-            title: "Too many reports",
-            body: "Rank trackers and audits produce long lists, and you are still left to work out what matters this week.",
-          },
-          {
-            title: "Easy wins hide in Search Console",
-            body: "Searches stuck on page two and titles that rarely get clicked are already in your data, but they are hard to spot by hand.",
-          },
-          {
-            title: "Your pages compete with each other",
-            body: "When two of your pages go after the same search, neither ranks well, and you usually notice only after traffic drops.",
-          },
-        ]}
-      />
       <HowItWorks
         title="Connect once, then just decide."
         steps={[
           {
-            title: "Add your site",
-            body: "Sign in with Google and type your address, and Meelu starts reading your site right away. Connect Search Console and Analytics to bring in 16 months of history.",
+            title: "Add your website",
+            body: "Sign in with Google and enter your website URL. Meelu starts analysing your website right away. Connect Google Search Console and Analytics to give Meelu access to your search performance and up to 16 months of historical data.",
           },
           {
-            title: "Agents look for openings",
-            body: "Every few days, Meelu's SEO agents compare your searches, pages, keyword volumes and competitors, and they only speak up when they find something new.",
+            title: "AI agents find opportunities",
+            body: "Meelu's SEO agents continuously analyse your website, search performance, keywords, and competitors to identify opportunities to improve your Google rankings. From technical issues to content gaps, they find what is holding your website back and where you can gain visibility.",
           },
           {
-            title: "You pick what to do",
-            body: "Each suggestion names the pages and the numbers behind it. Click Fix now to work on it with Meelu, or discard it if it does not fit.",
+            title: "Review and take action",
+            body: "Get clear, actionable recommendations backed by real data. Understand what needs improvement and why. Approve suggestions to work on them with Meelu, or dismiss the ones that aren't relevant to your business.",
           },
         ]}
       />
       <FeatureBlocks
-        title="One SEO agent for every part of ranking."
-        lead="Site health, analytics, internal links, backlinks and content writing are all part of the same agent."
+        title="Everything you need to improve your Google rankings."
+        lead="Meelu brings together specialised AI agents for technical SEO, keyword research, analytics, competitor analysis, internal linking, backlinks, and content creation. All working together to help your business get found on Google."
         items={[
           {
             icon: Target,
-            title: "Searches close to page one",
-            body: "Meelu finds searches where you sit just below Google's first page and explains what would move each one up.",
+            title: "Find opportunities just outside page one",
+            body: "Meelu identifies search queries where your website ranks just below Google's first page and suggests what you can do to improve your position and capture more traffic.",
           },
           {
             icon: MousePointerClick,
-            title: "Titles nobody clicks",
-            body: "When a page shows near the top of Google but rarely gets clicked, Meelu points at the title and suggests a better one.",
+            title: "Turn impressions into clicks",
+            body: "Some pages appear in Google search results but fail to attract clicks. Meelu identifies underperforming titles and meta descriptions and suggests improvements to increase your click-through rate.",
             tone: { bg: "#fffbeb", fg: "#b45309" },
           },
           {
             icon: Split,
-            title: "Split searches",
-            body: "When several of your pages chase one search, which is called keyword cannibalization, Meelu names the search and what each page adds.",
+            title: "Fix keyword cannibalisation",
+            body: "When multiple pages compete for the same search query, they can hurt each other's rankings. Meelu identifies these pages and recommends how to make their targeting more effective.",
           },
           {
             icon: TrendingDown,
-            title: "Fading pages",
-            body: "Meelu spots pages that have lost a large share of their clicks and shows you when the drop started.",
+            title: "Recover declining traffic",
+            body: "Meelu monitors your pages for significant drops in organic traffic, identifies when the decline started, and helps you investigate what went wrong.",
             tone: { bg: "#fef2f2", fg: "#b91c1c" },
           },
           {
             icon: Swords,
-            title: "Competitors and their gaps",
-            body: "Meelu finds the sites you really compete with on Google and lists the searches that bring them traffic where you have no page.",
+            title: "Discover competitor opportunities",
+            body: "Meelu identifies your actual competitors in Google search and finds valuable keywords driving traffic to their websites that you haven't targeted yet.",
           },
           {
             icon: ChartLine,
-            title: "Keyword volumes",
-            body: "Star the searches you care about, and Meelu tracks how often people search for them next to your own position.",
+            title: "Track the keywords that matter",
+            body: "Choose the keywords most important to your business. Meelu tracks their search volumes and your Google rankings, helping you measure progress and spot new opportunities.",
             tone: { bg: "#ecfdf5", fg: "#047857" },
           },
           {
             icon: Link2,
-            title: "Internal links",
-            body: "Meelu finds pages that nothing links to or that sit too deep in your site, and it suggests the links and pillar pages to add.",
+            title: "Build a stronger internal linking structure",
+            body: "Meelu finds orphan pages, poorly connected content, and pages buried deep in your website. It recommends relevant internal links and pillar pages to improve navigation and distribute link authority.",
             tone: { bg: "#f1f5f9", fg: "#334155" },
           },
           {
             icon: Network,
-            title: "Backlinks",
-            body: "Meelu finds sites that link to your competitors but not to you, and it can draft the email while you decide who to ask.",
+            title: "Find backlink opportunities",
+            body: "Discover websites linking to your competitors but not to you. Meelu identifies potential link-building opportunities and can draft outreach emails for you to review.",
             tone: { bg: "#fffbeb", fg: "#b45309" },
           },
           {
             icon: PenLine,
-            title: "Content writing",
-            body: "Meelu writes new pages for your site with you, from the title and meta description to the target keyword and the body text.",
+            title: "Create content that ranks",
+            body: "Work with Meelu to create SEO-focused content, from keyword selection and search intent to titles, meta descriptions, and complete website pages.",
             tone: { bg: "#fdf2f8", fg: "#be185d" },
           },
         ]}
       />
       <Spotlight
         tone="tint"
-        eyebrow="Suggestions with proof"
-        title="Suggestions you can check in a minute."
+        eyebrow="Backed by real data"
+        title="Recommendations you can understand and trust."
         lead={
           <p>
-            Each suggestion names the search, the pages involved and the numbers from your own Google data. It also
-            explains why the change matters, so you can judge it quickly.
+            Meelu doesn&rsquo;t make generic SEO recommendations. Every suggestion is backed by your website&rsquo;s
+            actual search performance and data. See which search queries and pages are involved, understand the numbers
+            behind each recommendation, and know why it matters before deciding what to do.
           </p>
         }
         points={[
-          "Search Console clicks and positions",
-          "Keyword volumes and Google's top 10 results",
-          "A discarded idea never comes back",
+          "Clicks, impressions, and rankings from Google Search Console",
+          "Keyword search volumes and Google's top 10 search results",
+          "Dismissed recommendations stay dismissed. No repeated suggestions.",
         ]}
         visual={<SplitVisual />}
       />
       <Spotlight
         flip
         eyebrow="Technical SEO"
-        title="See your site the way Googlebot sees it."
+        title="Make sure Google can find and understand your website."
         lead={
           <p>
-            Meelu crawls up to 10,000 pages of your site every day and loads your key pages the way Googlebot does, on
-            a computer and on a phone. It flags problems such as text that only appears after JavaScript runs or
-            crawlers that are blocked, and it explains how to fix each one.
+            Meelu crawls your website regularly, checking up to 25,000 pages on the Pro plan. It analyses how search
+            engines access and render your pages on both desktop and mobile, identifying technical issues that could
+            affect your visibility on Google.
           </p>
         }
         points={[
-          "Problems sorted into serious, worth fixing and minor",
-          "A check that AI crawlers can read your pages",
-          "A CSV for your developer, or an issue in GitHub, Linear or Jira",
-          "Start with a free technical check of up to 1,000 pages",
+          "Issues categorised by severity so you know what to fix first",
+          "Checks whether AI search crawlers can access and read your pages",
+          "Export issues as CSV or send them directly to GitHub, Linear, or Jira",
+          "Start with a free technical SEO check of up to 1,000 pages",
         ]}
         visual={
           <div className="flex justify-center">
@@ -290,18 +273,18 @@ export default function SeoPage() {
       <Spotlight
         tone="tint"
         eyebrow="SEO analytics"
-        title="Know what changed in your traffic, and why."
+        title="Understand what's driving your traffic and what's holding it back."
         lead={
           <p>
-            Meelu keeps your Search Console and Google Analytics history beyond Google&rsquo;s 16 months, and it saves
-            every version of your pages. When a page changes, Meelu checks whether the change helped or hurt your
-            clicks and visits and explains what it found in plain words.
+            Meelu brings together your Google Search Console and Google Analytics data, preserving your historical
+            performance beyond Google&rsquo;s 16-month Search Console limit. It also tracks changes to your website pages
+            and helps you understand how those changes affect your organic traffic and search performance.
           </p>
         }
         points={[
-          "Each insight says how Meelu found it and how sure it is",
-          "Broken tracking and normal weekly dips are spotted for you",
-          "Any chart you ask for, drawn right in the chat",
+          "Every insight explains the data behind it and how confident Meelu is",
+          "Automatically identifies broken tracking and unusual traffic drops",
+          "Ask questions about your SEO performance and get charts directly in the chat",
         ]}
         visual={
           <div className="flex justify-center">
@@ -312,18 +295,19 @@ export default function SeoPage() {
       <Spotlight
         flip
         eyebrow="Content writing"
-        title="From a missing page to a ready draft."
+        title="Turn missed search opportunities into content that ranks."
         lead={
           <p>
-            When none of your pages answers a search, Meelu helps you write one and picks the target keyword and
-            internal links from your own pages. The checks run again every time you save, so you always know what
-            still needs work.
+            When your website doesn&rsquo;t have a page that answers a relevant search query, Meelu helps you create
+            one. It identifies the target keyword, recommends relevant internal links from your existing pages, and
+            helps you write SEO-optimised content. Every time you make changes, Meelu checks the draft again and
+            highlights what still needs attention.
           </p>
         }
         points={[
-          "Export the draft to Webflow, Contentful or WordPress.com",
-          "Keep or discard every change Meelu proposes",
-          "You put the page on your site yourself",
+          "Export drafts to Webflow, Contentful, or WordPress.com",
+          "Review, approve, or discard every change Meelu suggests",
+          "You stay in control of publishing content to your website",
         ]}
         visual={<ContentVisual />}
       />
@@ -345,7 +329,6 @@ export default function SeoPage() {
         ]}
       />
       <FeatureFaq faqs={faqs} docsHref={`${site.docsUrl}/search`} />
-      <PartOfMeelu current="seo" />
       <FinalCta
         title="Find your next easy win on Google."
         lead="Sign in, add your site and connect Search Console to see what Meelu finds."
