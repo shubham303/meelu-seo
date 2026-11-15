@@ -21,9 +21,14 @@ DeskName = Literal[
     "social",
 ]
 
-RunStatus = Literal["queued", "running", "done", "skipped", "failed"]
+RunStatus = Literal["queued", "running", "waiting", "done", "skipped", "failed"]
 RunEventKind = Literal["brief", "text", "tool", "result", "wrote", "note"]
-ACTIVE_STATUSES = ("queued", "running")
+QUEUED = "queued"
+RUNNING = "running"
+WAITING = "waiting"
+SKIPPED = "skipped"
+ACTIVE_STATUSES = (QUEUED, RUNNING)
+OPEN_STATUSES = (*ACTIVE_STATUSES, WAITING)
 
 SEARCH_CONSOLE = "search_console"
 ANALYTICS = "analytics"

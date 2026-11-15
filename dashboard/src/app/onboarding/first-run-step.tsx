@@ -84,7 +84,7 @@ function deskRow(desk: string, agents: SiteAgent[], runningKeys: Set<string>): R
     };
   }
   const able = agents.filter((a) => a.missing.length === 0);
-  const finished = able.filter((a) => a.lastRun && ["done", "skipped", "failed"].includes(a.lastRun.status));
+  const finished = able.filter((a) => a.lastRun && ["done", "waiting", "skipped", "failed"].includes(a.lastRun.status));
   const running = able.some((a) => runningKeys.has(a.key) || a.lastRun?.status === "running");
   if (finished.length === able.length) {
     const summary = finished.map((a) => a.lastRun?.summary).find((s) => s);

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { CalendarDays, Check, ChevronRight, Clock } from "lucide-react";
 import { stepLine } from "@/components/agent/tool-labels";
-import { NEED_LABEL, isActiveRun, type AgentNeed, type AgentRun } from "@/components/agents";
+import { NEED_LABEL, isActiveRun, waitingFor, type AgentNeed, type AgentRun } from "@/components/agents";
 import { DESK_LABEL } from "@/components/desks";
 import type { useSiteHealth } from "@/components/site-health";
 import { Spinner } from "@/components/ui";
@@ -13,12 +13,6 @@ import type { CrawlStatus } from "./health";
 import { DAY_MS, firstSentence, nameList, plural, type HomeAgent } from "./lib";
 
 const HISTORY_DAYS: Record<string, number> = { not_enough_history: 56 };
-
-function needOf(reason: string | null | undefined): AgentNeed | null {
-  if (!reason?.startsWith("needs_")) return null;
-  const need = reason.slice("needs_".length) as AgentNeed;
-  return need in NEED_LABEL ? need : null;
-}
 
 function short(text: string): string {
   const s = firstSentence(text);
@@ -46,7 +40,7 @@ export function WorkingNow({
   const waiting = active.length - running;
   const line = [
     running > 0 ? `${plural(running, "agent")} ${running === 1 ? "is" : "are"} working on your site right now` : "",
-    waiting > 0 ? `${plural(waiting, "agent")} ${waiting === 1 ? "is" : "are"} waiting for a turn` : "",
+    waiting > 0 ? `${plural(waiting, "agent")} ${waiting === 1 ? "is" : "are"} up next` : "",
   ]
     .filter(Boolean)
     .join(", and ");
@@ -84,7 +78,7 @@ export function WorkingNow({
                   <span className="ml-2 text-xs font-normal text-faint">{DESK_LABEL[agent.desk]}</span>
                 </span>
                 <span className={cn("block truncate text-[13px]", live ? "text-accent-hi" : "text-sub")}>
-                  {live ? `${stepLine(r.step)}…` : "Waiting for its turn, and it will start on its own."}
+                  {live ? `${stepLine(r.step)}…` : "Up next, and it will start on its own."}
                 </span>
               </span>
               <span className="shrink-0 text-xs text-faint">
@@ -101,6 +95,7 @@ export function WorkingNow({
 
 export function AgentsStrip({
   runs,
+  waiting,
   loading,
   error,
   agents,
@@ -109,6 +104,7 @@ export function AgentsStrip({
   onOpen,
 }: {
   runs: AgentRun[] | null;
+  waiting: AgentRun[] | null;
   loading: boolean;
   error: string | null;
   agents: Map<string, HomeAgent>;
@@ -118,24 +114,31 @@ export function AgentsStrip({
 }) {
   const nameOf = (key: string) => agents.get(key)?.name ?? key;
   const since = previousVisit ?? addedAt;
-  const entries = (runs ?? [])
+  const finished = (runs ?? [])
     .filter((r) => {
-      if (!agents.has(r.agentKey) || isActiveRun(r)) return false;
-      const at = r.finishedAt ?? r.createdAt;
-      if (at <= since) return false;
-      return r.status === "done" || (r.status === "skipped" && needOf(r.skipReason) !== null);
+      if (!agents.has(r.agentKey) || r.status !== "done") return false;
+      return (r.finishedAt ?? r.createdAt) > since;
     })
     .map((r) => {
       const name = nameOf(r.agentKey);
-      if (r.status === "skipped") {
-        return { id: r.id, text: `${name} waits for ${NEED_LABEL[needOf(r.skipReason)!]}`, color: "#f59e0b" };
-      }
       return {
         id: r.id,
         text: r.summary ? `${name}: ${short(r.summary)}` : `${name} finished its check`,
         color: "#10b981",
       };
     });
+  const held = (waiting ?? [])
+    .filter((r) => agents.has(r.agentKey) && r.status === "waiting")
+    .map((r) => {
+      const what = waitingFor(r.skipReason);
+      const name = nameOf(r.agentKey);
+      return {
+        id: r.id,
+        text: what ? `${name} is waiting for ${what}` : `${name} is waiting for something it needs`,
+        color: "#f59e0b",
+      };
+    });
+  const entries = [...finished, ...held];
 
   const label = previousVisit
     ? `Since your last visit ${formatRelative(previousVisit)}`
@@ -172,7 +175,7 @@ export function AgentsStrip({
                 type="button"
                 onClick={() => onOpen(e.id)}
                 className="inline-flex max-w-[460px] items-center gap-2 text-left hover:text-ink cursor-pointer"
-                title={`${e.text}. Open the run to see what the agent did.`}
+                title={`${e.text}. Open the run to see more.`}
               >
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
                 <span className="truncate">{e.text}</span>
@@ -187,7 +190,7 @@ export function AgentsStrip({
 
 export function WaitingForHistory({ agents, addedAt, now }: { agents: HomeAgent[]; addedAt: string; now: number }) {
   const waiting = agents.filter(
-    (a) => a.lastRun?.status === "skipped" && a.lastRun.skipReason && a.lastRun.skipReason in HISTORY_DAYS,
+    (a) => a.lastRun?.status === "waiting" && a.lastRun.skipReason && a.lastRun.skipReason in HISTORY_DAYS,
   );
   if (waiting.length === 0) return null;
   return (

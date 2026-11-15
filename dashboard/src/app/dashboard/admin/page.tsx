@@ -89,7 +89,7 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
           It runs on every site whose owner turned on the {deskName(agent.desk)} desk, which is {agent.sitesOn}{" "}
           {agent.sitesOn === 1 ? "site" : "sites"} right now.
           {agent.needs.length > 0 &&
-            ` It needs ${agent.needs.map((n) => NEED_LABEL[n as AgentNeed] ?? n).join(" and ")}, and the run is skipped without it.`}
+            ` It needs ${agent.needs.map((n) => NEED_LABEL[n as AgentNeed] ?? n).join(" and ")}, and without it the run waits and starts as soon as it is there.`}
         </div>
       </div>
 
@@ -125,7 +125,8 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
         <div className="rounded-[10px] border border-edge bg-bg p-3 font-mono text-[13px] text-[#334155]">{agent.check}</div>
         <div className="mt-1.5 text-xs text-faint">
           When the check finds nothing new since the last run, Meelu saves the run as <b>skipped</b> and the model
-          does not run.
+          does not run. When the check finds that something the agent needs is missing, the run is <b>waiting</b>{" "}
+          and starts as soon as it is there.
         </div>
       </div>
 
@@ -153,9 +154,9 @@ function AgentPanel({ agent, onSaved }: { agent: AdminAgent; onSaved: (a: AdminA
             </div>
           </div>
           <div className="rounded-[10px] bg-bg p-2.5">
-            <div className="text-xs text-faint">Skipped · failed</div>
+            <div className="text-xs text-faint">Waiting · skipped · failed</div>
             <div className="font-bold text-ink">
-              {agent.skipped} · <span className={agent.failed ? "text-bad" : ""}>{agent.failed}</span>
+              {agent.waiting} · {agent.skipped} · <span className={agent.failed ? "text-bad" : ""}>{agent.failed}</span>
             </div>
           </div>
           <div className="rounded-[10px] bg-bg p-2.5">
@@ -280,6 +281,7 @@ export default function AdminAgentsPage() {
   const agents = useApi<AdminAgent[]>("/api/v1/admin/agents");
   const running = useOffsetPage<AdminRun>("/api/v1/admin/runs?status=running&limit=1");
   const queued = useOffsetPage<AdminRun>("/api/v1/admin/runs?status=queued&limit=1");
+  const waiting = useOffsetPage<AdminRun>("/api/v1/admin/runs?status=waiting&limit=1");
   const [edits, setEdits] = useState<Record<string, AdminAgent>>({});
 
   const list = useMemo(
@@ -292,10 +294,10 @@ export default function AdminAgentsPage() {
         (t, a) => ({
           runs: t.runs + a.runs,
           model: t.model + a.modelRuns,
-          skipped: t.skipped + a.skipped,
+          held: t.held + a.skipped + a.waiting,
           failed: t.failed + a.failed,
         }),
-        { runs: 0, model: 0, skipped: 0, failed: 0 },
+        { runs: 0, model: 0, held: 0, failed: 0 },
       ),
     [list],
   );
@@ -309,14 +311,14 @@ export default function AdminAgentsPage() {
         <Stat
           label="Running now"
           value={running.page?.pagination.total ?? "—"}
-          hint={`${queued.page?.pagination.total ?? 0} queued`}
+          hint={`${queued.page?.pagination.total ?? 0} queued · ${waiting.page?.pagination.total ?? 0} waiting for an input`}
         />
         <Stat
           label="Runs, last 7 days"
           value={totals.runs.toLocaleString("en-US")}
           hint={
             totals.runs
-              ? `${Math.round((totals.skipped / totals.runs) * 100)}% skipped by the check, with no model call`
+              ? `${Math.round((totals.held / totals.runs) * 100)}% stopped by the check, with no model call`
               : undefined
           }
         />

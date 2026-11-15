@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bot, Check, ChevronRight, CircleAlert, Sparkles } from "lucide-react";
+import { Bot, Check, ChevronRight, CircleAlert, Clock, Sparkles } from "lucide-react";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
 import { stepLine, toolLabel } from "@/components/agent/tool-labels";
 import {
   isActiveRun,
+  isWaitingRun,
   skipSentence,
   useSiteDesks,
+  waitingSentence,
   type AgentRun,
   type AgentRunEvent,
   type AgentRunEventsPage,
@@ -19,6 +21,7 @@ import { cn, formatRelative } from "@/lib/utils";
 import { SidePanel } from "./side-panel";
 
 const POLL_MS = 1500;
+const WAITING_POLL_MS = 15000;
 const RETRY_MS = 5000;
 const PAGE = 500;
 
@@ -64,6 +67,7 @@ function useRunFeed(eventsPath: string) {
         setError(null);
         if (page.hasMore) timer = setTimeout(tick, 0);
         else if (isActiveRun(page.run)) timer = setTimeout(tick, POLL_MS);
+        else if (isWaitingRun(page.run)) timer = setTimeout(tick, WAITING_POLL_MS);
       } catch (e) {
         if (cancelled) return;
         setError(e instanceof Error ? e.message : "Meelu could not load this run.");
@@ -187,8 +191,9 @@ function BriefCard({ text }: { text: string }) {
 function statusLine(run: AgentRun | null): string {
   if (!run) return "Loading the run…";
   if (run.status === "running") return `Working now · started ${formatRelative(run.startedAt ?? run.createdAt)}`;
-  if (run.status === "queued") return `Waiting for its turn · queued ${formatRelative(run.createdAt)}`;
+  if (run.status === "queued") return `Up next · queued ${formatRelative(run.createdAt)}`;
   const at = formatRelative(run.finishedAt ?? run.createdAt);
+  if (run.status === "waiting") return `Waiting since ${at}`;
   if (run.status === "done") return `Finished ${at}`;
   if (run.status === "skipped") return `Skipped ${at}`;
   return `Stopped with an error ${at}`;
@@ -234,6 +239,8 @@ export function AgentRunView({
 
   const emptyState = !run ? null : run.status === "queued" ? (
     <p className="text-sm text-faint">Nothing has happened yet, because this agent is still waiting for its turn.</p>
+  ) : run.status === "waiting" ? (
+    <p className="text-sm text-faint">Nothing has happened yet, because this agent cannot start until it has what it needs.</p>
   ) : run.status === "done" ? (
     <p className="text-sm text-faint">This agent ran a quick check that did not need a conversation, so its summary below is all there is to see.</p>
   ) : run.status === "running" ? null : (
@@ -268,6 +275,11 @@ export function AgentRunView({
         </Button>
       )}
     </div>
+  ) : run.status === "waiting" ? (
+    <p className="flex items-start gap-2 text-sm text-sub">
+      <Clock size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+      <span>{waitingSentence(run.skipReason)}</span>
+    </p>
   ) : run.status === "skipped" ? (
     <p className="text-sm text-sub">{skipSentence(run.skipReason)}</p>
   ) : (

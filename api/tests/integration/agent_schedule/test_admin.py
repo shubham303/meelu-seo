@@ -64,7 +64,15 @@ async def test_admin_reads_and_edits(client, email, monkeypatch):
     fading = agents["fading-pages"]
     assert fading["runs"] >= 1
     assert fading["sitesOn"] >= 1
-    assert {"modelRuns", "skipped", "failed", "approvalRate", "prompt", "version"} <= set(fading)
+    assert {
+        "modelRuns",
+        "waiting",
+        "skipped",
+        "failed",
+        "approvalRate",
+        "prompt",
+        "version",
+    } <= set(fading)
 
     version = agents["patterns"]["version"]
     r = await client.patch(
@@ -207,7 +215,14 @@ async def test_admin_sees_every_users_runs_and_transcripts(client, email, monkey
 
     r = await client.get("/api/v1/admin/runs/summary", params={"q": email})
     assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"total": 3, "done": 1, "skipped": 0, "failed": 0, "active": 2}
+    assert r.json()["data"] == {
+        "total": 3,
+        "done": 1,
+        "waiting": 0,
+        "skipped": 0,
+        "failed": 0,
+        "active": 2,
+    }
     r = await client.get("/api/v1/admin/runs/summary", params={"q": email, "agent": "site-audit"})
     assert r.json()["data"]["total"] == 1
 

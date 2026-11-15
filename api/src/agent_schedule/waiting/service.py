@@ -1,13 +1,12 @@
 from collections import defaultdict
 from collections.abc import Iterable
-from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agent_schedule.constants import CREDITS, PLAN
+from src.agent_schedule.constants import CREDITS, PLAN, SUBSCRIPTION
 from src.agent_schedule.repository import agent_definitions, site_agent_runs, site_desks
-from src.agent_schedule.rules import in_plan, should_queue
-from src.agent_schedule.schemas import DefinitionRecord, RunRecord
+from src.agent_schedule.rules import in_plan
+from src.agent_schedule.schemas import DefinitionRecord, RunChanges, RunRecord
 from src.agent_schedule.waiting.inputs import present_inputs
 from src.agent_schedule.waiting.reasons import waiting_input, wanted
 from src.core.logging import get_logger
@@ -98,27 +97,41 @@ class WaitingService:
         if not ready:
             return 0
         desks_off = await site_desks.disabled_pairs(db, site_ids)
-        now = datetime.now(UTC)
+        queued = await self.release(db, refs, definitions, latest, owners, desks_off, ready)
+        if queued:
+            log.info("agent_schedule.woken", site_id=site_id, inputs=sorted(inputs), queued=queued)
+        return queued
+
+    async def release(
+        self,
+        db: AsyncSession,
+        refs: list[SiteRef],
+        definitions: list[DefinitionRecord],
+        latest: dict[Pair, RunRecord],
+        owners: dict[str, Plan],
+        desks_off: set[Pair],
+        ready: set[Pair],
+    ) -> int:
         queued = 0
         for site in refs:
             for definition in definitions:
                 pair = (site.id, definition.key)
-                if pair not in ready or not should_queue(
-                    definition,
-                    (site.id, definition.desk) not in desks_off,
-                    owners[site.user_id],
-                    latest.get(pair),
-                    now,
-                    site.last_crawled_at,
-                    input_ready=True,
+                run = latest.get(pair)
+                if (
+                    run is None
+                    or pair not in ready
+                    or not definition.enabled
+                    or (site.id, definition.desk) in desks_off
                 ):
                     continue
-                created = await site_agent_runs.create(
-                    db, site.user_id, site.id, definition.key, definition.version
-                )
-                queued += int(created is not None)
-        if queued:
-            log.info("agent_schedule.woken", site_id=site_id, inputs=sorted(inputs), queued=queued)
+                if not in_plan(definition, owners[site.user_id]):
+                    if run.skip_reason != SUBSCRIPTION:
+                        await site_agent_runs.update(
+                            db, run.id, RunChanges(skip_reason=SUBSCRIPTION)
+                        )
+                    continue
+                woken = await site_agent_runs.requeue_waiting(db, run.id, definition.version)
+                queued += int(woken is not None)
         return queued
 
     async def _funded(self, db: AsyncSession, user_ids: set[str]) -> set[str]:

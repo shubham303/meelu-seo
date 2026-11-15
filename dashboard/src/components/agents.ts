@@ -6,7 +6,7 @@ import type { DeskId } from "./desks";
 
 export type AgentNeed = "search_console" | "analytics" | "business_profile" | "social" | "competitors";
 
-export type AgentRunStatus = "queued" | "running" | "done" | "skipped" | "failed";
+export type AgentRunStatus = "queued" | "running" | "waiting" | "done" | "skipped" | "failed";
 
 export interface AgentLastRun {
   status: AgentRunStatus;
@@ -62,6 +62,10 @@ export interface AgentRunEventsPage {
 
 export function isActiveRun(run: Pick<AgentRun, "status">): boolean {
   return run.status === "running" || run.status === "queued";
+}
+
+export function isWaitingRun(run: Pick<AgentRun, "status">): boolean {
+  return run.status === "waiting";
 }
 
 export const NEED_LABEL: Record<AgentNeed, string> = {
@@ -136,9 +140,13 @@ export function waitingFor(reason: string | null | undefined): string | null {
   return (reason && WAITING_FOR[reason]?.what) || null;
 }
 
-export function skipSentence(reason: string | null | undefined): string {
+export function waitingSentence(reason: string | null | undefined): string {
   const waiting = reason ? WAITING_FOR[reason] : undefined;
   if (waiting) return `Waiting for ${waiting.what}. It will start as soon as ${waiting.when}.`;
+  return "Waiting for something it needs. It will start as soon as that is ready.";
+}
+
+export function skipSentence(reason: string | null | undefined): string {
   return (reason && SKIP_SENTENCE[reason]) || "This agent skipped the run.";
 }
 
@@ -149,6 +157,7 @@ export function foundNothing(run: Pick<AgentRun, "status" | "skipReason">): bool
 export interface AgentRunSummary {
   total: number;
   done: number;
+  waiting: number;
   skipped: number;
   failed: number;
   active: number;

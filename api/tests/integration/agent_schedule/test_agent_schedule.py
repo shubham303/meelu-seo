@@ -172,12 +172,12 @@ async def test_scheduler_queues_only_enabled_desks(client, email):
 async def test_execute_skips_and_runs_the_audit(client, email):
     site = await new_site(client, email)
 
-    skipped = await run_now(client, site, "striking-distance")
-    assert skipped.status == "skipped"
-    assert skipped.skip_reason == "needs_search_console"
+    waiting = await run_now(client, site, "striking-distance")
+    assert waiting.status == "waiting"
+    assert waiting.skip_reason == "needs_search_console"
 
     no_data = await run_now(client, site, "what-changed")
-    assert no_data.status == "skipped"
+    assert no_data.status == "waiting"
     assert no_data.skip_reason == "no_daily_data"
 
     nothing = await run_now(client, site, "site-audit")
@@ -356,14 +356,35 @@ async def test_agent_runs_filter_by_desk_agent_and_date_and_summarize(client, em
 
     r = await client.get("/api/v1/site/agent-runs/summary", headers=headers(site))
     assert r.status_code == 200, r.text
-    assert r.json()["data"] == {"total": 3, "done": 1, "skipped": 0, "failed": 1, "active": 1}
+    assert r.json()["data"] == {
+        "total": 3,
+        "done": 1,
+        "waiting": 0,
+        "skipped": 0,
+        "failed": 1,
+        "active": 1,
+    }
 
     r = await client.get(
         "/api/v1/site/agent-runs/summary",
         params={"createdAfter": week_ago, "desk": "seo"},
         headers=headers(site),
     )
-    assert r.json()["data"] == {"total": 1, "done": 1, "skipped": 0, "failed": 0, "active": 0}
+    assert r.json()["data"] == {
+        "total": 1,
+        "done": 1,
+        "waiting": 0,
+        "skipped": 0,
+        "failed": 0,
+        "active": 0,
+    }
 
     r = await client.get("/api/v1/site/agent-runs/summary", headers=headers(other))
-    assert r.json()["data"] == {"total": 1, "done": 0, "skipped": 0, "failed": 0, "active": 1}
+    assert r.json()["data"] == {
+        "total": 1,
+        "done": 0,
+        "waiting": 0,
+        "skipped": 0,
+        "failed": 0,
+        "active": 1,
+    }

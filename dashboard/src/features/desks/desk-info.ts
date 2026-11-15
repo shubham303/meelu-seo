@@ -26,16 +26,24 @@ export const DESK_DOES: Record<DeskId, string> = {
 
 const SKIP_REASON: Record<string, string> = {
   nothing_new: "nothing new to look at",
-  subscription: "not in your plan",
-  no_credits: "paused: out of credits",
+  competitors_full: "your competitor list is full",
+  no_question_searches: "no question searches yet",
+};
+
+const WAIT_REASON: Record<string, string> = {
+  subscription: "waiting for a plan that includes it",
+  no_credits: "paused until you have credits",
 };
 
 export function skipText(reason: string | null | undefined): string {
   if (!reason) return "skipped";
-  if (SKIP_REASON[reason]) return SKIP_REASON[reason];
-  const waiting = waitingFor(reason);
-  if (waiting) return `waiting for ${waiting}`;
-  return reason.replace(/_/g, " ");
+  return SKIP_REASON[reason] ?? reason.replace(/_/g, " ");
+}
+
+export function waitText(reason: string | null | undefined): string {
+  if (reason && WAIT_REASON[reason]) return WAIT_REASON[reason];
+  const what = waitingFor(reason);
+  return what ? `waiting for ${what}` : "waiting for something it needs";
 }
 
 export function needList(needs: AgentNeed[]): string {
@@ -62,6 +70,7 @@ export function lastRunText(run: AgentLastRun | null): string {
   if (!run) return "not run yet";
   if (run.status === "running") return "running now";
   if (run.status === "queued") return "about to run";
+  if (run.status === "waiting") return waitText(run.skipReason);
   if (run.status === "failed") return `did not finish ${ago(run.finishedAt)}`.trim();
   if (run.status === "skipped") return `${skipText(run.skipReason)} · ${ago(run.finishedAt)}`;
   return `ran ${ago(run.finishedAt)}`;

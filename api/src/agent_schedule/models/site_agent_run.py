@@ -13,11 +13,11 @@ class SiteAgentRun(EntityMixin, SiteScopedMixin, Base):
         Index("site_agent_runs_agent_idx", "site_id", "agent_key", "seq"),
         Index("site_agent_runs_status_idx", "status", "seq"),
         Index(
-            "site_agent_runs_active_idx",
+            "site_agent_runs_open_idx",
             "site_id",
             "agent_key",
             unique=True,
-            postgresql_where=text("status in ('queued', 'running')"),
+            postgresql_where=text("status in ('queued', 'running', 'waiting')"),
         ),
     )
 

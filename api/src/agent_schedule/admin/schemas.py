@@ -17,6 +17,7 @@ class AgentStats(DefinitionRecord):
 
     runs: int
     model_runs: int
+    waiting: int
     skipped: int
     failed: int
     approval_rate: float | None

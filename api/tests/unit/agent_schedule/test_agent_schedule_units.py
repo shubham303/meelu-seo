@@ -15,7 +15,13 @@ from src.agent_schedule.definitions import SEED, SEO_WRITES
 from src.agent_schedule.rules import due, missing_needs, needs_reason, should_queue
 from src.agent_schedule.schemas import DefinitionRecord, RunRecord
 from src.agent_schedule.waiting.inputs import READY
-from src.agent_schedule.waiting.reasons import WAITS_FOR, waiting_input, waits_for, wanted
+from src.agent_schedule.waiting.reasons import (
+    WAITS_FOR,
+    held_status,
+    waiting_input,
+    waits_for,
+    wanted,
+)
 from src.agent_scope.registry import AGENT_SCOPES, desk_addition
 from src.subscription.plans import FREE_PLAN, PLANS_BY_KEY
 
@@ -292,8 +298,8 @@ def test_question_gaps_agent_is_seeded():
     assert d.writes == SEO_WRITES
 
 
-def skipped(reason: str, finished_at: datetime) -> RunRecord:
-    return run("skipped", finished_at).model_copy(update={"skip_reason": reason})
+def held(status: str, reason: str, finished_at: datetime) -> RunRecord:
+    return run(status, finished_at).model_copy(update={"skip_reason": reason})
 
 
 def test_every_waiting_reason_names_an_input_it_can_check():
@@ -306,10 +312,14 @@ def test_every_waiting_reason_names_an_input_it_can_check():
 def test_nothing_new_and_other_quiet_skips_do_not_wait():
     for reason in ("nothing_new", "competitors_full", "no_question_searches", None):
         assert waits_for(reason) is None
+        assert held_status(reason) == "skipped"
+    assert held_status("needs_competitors") == "waiting"
+    assert held_status("no_credits") == "waiting"
     assert waiting_input(run("done", NOW)) is None
     assert waiting_input(run("failed", NOW)) is None
-    assert waiting_input(skipped("needs_competitors", NOW)) == "competitors"
-    assert waiting_input(skipped("no_credits", NOW)) == "credits"
+    assert waiting_input(held("skipped", "needs_competitors", NOW)) is None
+    assert waiting_input(held("waiting", "needs_competitors", NOW)) == "competitors"
+    assert waiting_input(held("waiting", "no_credits", NOW)) == "credits"
 
 
 def test_wanted_adds_the_awaited_input_to_the_needs():
@@ -321,16 +331,14 @@ def test_wanted_adds_the_awaited_input_to_the_needs():
     assert wanted([], "no_page_types") == {"page_types"}
 
 
-def test_a_waiting_skip_is_due_as_soon_as_its_input_is_ready():
-    waiting = skipped("needs_competitors", NOW - timedelta(minutes=5))
-    assert not due(30, waiting, NOW)
-    assert due(30, waiting, NOW, input_ready=True)
-    assert should_queue(definition(), True, PAID, waiting, NOW, None, input_ready=True)
-    assert not should_queue(definition(), False, PAID, waiting, NOW, None, input_ready=True)
-    assert due(30, skipped("needs_competitors", NOW - timedelta(days=30)), NOW)
+def test_a_waiting_run_is_never_due_on_cadence():
+    for age in (timedelta(minutes=5), timedelta(days=400)):
+        waiting = held("waiting", "needs_competitors", NOW - age)
+        assert not due(30, waiting, NOW)
+        assert not should_queue(definition(), True, PAID, waiting, NOW, None)
 
 
-def test_input_ready_does_not_shortcut_a_quiet_skip_or_a_done_run():
-    assert not due(30, skipped("nothing_new", NOW - timedelta(minutes=5)), NOW, input_ready=True)
-    assert not due(30, run("done", NOW - timedelta(minutes=5)), NOW, input_ready=True)
-    assert not due(30, run("queued", None), NOW, input_ready=True)
+def test_a_quiet_skip_keeps_its_cadence():
+    assert not due(30, held("skipped", "nothing_new", NOW - timedelta(minutes=5)), NOW)
+    assert due(30, held("skipped", "nothing_new", NOW - timedelta(days=30)), NOW)
+    assert not due(30, run("done", NOW - timedelta(minutes=5)), NOW)

@@ -38,6 +38,7 @@ export interface AdminAgent {
   needs: string[];
   runs: number;
   modelRuns: number;
+  waiting: number;
   skipped: number;
   failed: number;
   approvalRate: number | null;
@@ -188,6 +189,7 @@ export function Pager({
 const RUN_STYLE: Record<AgentRunStatus, { label: string; cls: string; dot: string }> = {
   running: { label: "Running", cls: "bg-accent-soft text-accent-hi", dot: "#4f46e5" },
   queued: { label: "Queued", cls: "bg-panel2 text-[#334155]", dot: "#94a3b8" },
+  waiting: { label: "Waiting", cls: "bg-warn/10 text-warn", dot: "#f59e0b" },
   done: { label: "Done", cls: "bg-good/10 text-good", dot: "#10b981" },
   skipped: { label: "Skipped", cls: "bg-bg text-faint", dot: "#cbd5e1" },
   failed: { label: "Failed", cls: "bg-bad/10 text-bad", dot: "#ef4444" },

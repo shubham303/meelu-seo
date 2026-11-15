@@ -125,6 +125,7 @@ class OffsetPagination(EntityModel):
 class RunSummary(EntityModel):
     total: int
     done: int
+    waiting: int
     skipped: int
     failed: int
     active: int

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LineChart } from "lucide-react";
 import { PageEnter } from "@/components/animate";
@@ -73,6 +73,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
   const [now, setNow] = useState(() => Date.now());
   const desks = useSiteDesks();
   const runs = useAgentRuns(50);
+  const waitingRuns = useAgentRuns(50, "waiting");
   const health = useSiteHealth();
   const crawlJobs = usePagedApi<unknown, { status: CrawlStatus }>("/api/v1/site/crawl-jobs?page_size=1");
   const previousVisit = usePreviousVisit(site.id);
@@ -96,7 +97,11 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
   const refreshSiteData = refreshSite;
   const refreshCrawl = crawlJobs.refresh;
   const refreshHealth = health.refresh;
-  const refreshRuns = runs.refresh;
+  const refreshLatest = runs.refresh;
+  const refreshWaiting = waitingRuns.refresh;
+  const refreshRuns = useCallback(async () => {
+    await Promise.all([refreshLatest(), refreshWaiting()]);
+  }, [refreshLatest, refreshWaiting]);
   const refreshDesks = desks.refresh;
   const refreshBrief = brief.refresh;
   useEffect(() => {
@@ -214,6 +219,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
             {stage !== "just" && (
               <AgentsStrip
                 runs={runs.data}
+                waiting={waitingRuns.data}
                 loading={runs.loading}
                 error={runs.error}
                 agents={desks.agents}

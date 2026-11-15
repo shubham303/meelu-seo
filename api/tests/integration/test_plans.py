@@ -254,14 +254,14 @@ async def test_the_scheduler_queues_only_model_free_agents_on_free(client, email
     assert {"site-audit", "striking-distance"} <= await queued_agents(site["id"])
 
 
-async def test_a_model_agent_is_skipped_and_refused_on_free(client, email):
+async def test_a_model_agent_waits_and_is_refused_on_free(client, email):
     site = await free_site(client, email)
     user_id = await user_id_of(client)
     async with unit_of_work() as db:
         run = await site_agent_runs.create(db, user_id, site["id"], "striking-distance", 1)
         plan = await agent_schedule_service.prepare(db, await site_agent_runs.get(db, run.id))
     assert plan.finished is not None
-    assert (plan.finished.status, plan.finished.skip_reason) == ("skipped", SUBSCRIPTION)
+    assert (plan.finished.status, plan.finished.skip_reason) == ("waiting", SUBSCRIPTION)
 
     r = await client.post(
         "/api/v1/site/agent-runs",
@@ -271,7 +271,7 @@ async def test_a_model_agent_is_skipped_and_refused_on_free(client, email):
     assert r.status_code == 402, r.text
 
 
-async def test_background_runs_use_credits_and_skip_when_none_are_left(client, email):
+async def test_background_runs_use_credits_and_wait_when_none_are_left(client, email):
     await signup(client, email, plan="starter")
     site = (await add_site(client)).json()["data"]
     user_id = await user_id_of(client)
@@ -287,7 +287,7 @@ async def test_background_runs_use_credits_and_skip_when_none_are_left(client, e
         run = await site_agent_runs.create(db, user_id, site["id"], "striking-distance", 1)
         plan = await agent_schedule_service.prepare(db, await site_agent_runs.get(db, run.id))
     assert plan.finished is not None
-    assert (plan.finished.status, plan.finished.skip_reason) == ("skipped", NO_CREDITS)
+    assert (plan.finished.status, plan.finished.skip_reason) == ("waiting", NO_CREDITS)
 
     r = await client.post(
         "/api/v1/site/agent-runs",

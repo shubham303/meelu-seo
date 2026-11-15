@@ -13,6 +13,7 @@ from src.agent_schedule.constants import (
     NO_CREDITS,
     STALE_RUN_MINUTES,
     SUBSCRIPTION,
+    WAITING,
 )
 from src.agent_schedule.definitions import SEED
 from src.agent_schedule.repository import (
@@ -45,6 +46,7 @@ from src.agent_schedule.schemas import (
     RunScope,
     RunSummary,
 )
+from src.agent_schedule.waiting.reasons import held_status
 from src.agent_schedule.waiting.service import waiting_service
 from src.core.logging import get_logger
 from src.providers.errors import NoCreditsError
@@ -67,6 +69,10 @@ class RunPlan:
 
 def ended(status: str, **fields) -> RunChanges:
     return RunChanges(status=status, finished_at=datetime.now(UTC), **fields)
+
+
+def held(reason: str | None) -> RunChanges:
+    return ended(held_status(reason), skip_reason=reason)
 
 
 def clipped(value: Any) -> Any:
@@ -167,6 +173,7 @@ class AgentScheduleService:
         return RunSummary(
             total=sum(counts.values()),
             done=counts.get("done", 0),
+            waiting=counts.get(WAITING, 0),
             skipped=counts.get("skipped", 0),
             failed=counts.get("failed", 0),
             active=sum(counts.get(s, 0) for s in ACTIVE_STATUSES),
@@ -223,9 +230,17 @@ class AgentScheduleService:
             if refused:
                 raise NoCreditsError(refused)
         run = await site_agent_runs.create(db, user_id, site_id, agent_key, definition.version)
-        if run is None:
+        if run is not None:
+            return run
+        waiting = await site_agent_runs.waiting_on(db, site_id, agent_key)
+        woken = (
+            None
+            if waiting is None
+            else await site_agent_runs.requeue_waiting(db, waiting.id, definition.version)
+        )
+        if woken is None:
             raise HTTPException(409, f"{definition.name} is already queued or running here.")
-        return run
+        return woken
 
     async def plan_queue(self, db: AsyncSession, now: datetime | None = None) -> int:
         now = now or datetime.now(UTC)
@@ -236,7 +251,6 @@ class AgentScheduleService:
         latest = await site_agent_runs.latest_all(db)
         refs = await sites.list_refs(db)
         owners = await plans_by_user(db, list({site.user_id for site in refs}))
-        ready = await waiting_service.ready_pairs(db, refs, definitions, latest, owners)
         queued = 0
         for site in refs:
             for definition in definitions:
@@ -247,14 +261,16 @@ class AgentScheduleService:
                     latest.get((site.id, definition.key)),
                     now,
                     site.last_crawled_at,
-                    (site.id, definition.key) in ready,
                 ):
                     continue
                 created = await site_agent_runs.create(
                     db, site.user_id, site.id, definition.key, definition.version
                 )
                 queued += int(created is not None)
-        return queued
+        ready = await waiting_service.ready_pairs(db, refs, definitions, latest, owners)
+        return queued + await waiting_service.release(
+            db, refs, definitions, latest, owners, desks_off, ready
+        )
 
     async def fail_stalled(self, db: AsyncSession) -> int:
         cutoff = datetime.now(UTC) - timedelta(minutes=STALE_RUN_MINUTES)
@@ -282,7 +298,7 @@ class AgentScheduleService:
             return RunPlan(
                 run=run,
                 definition=definition,
-                finished=ended("skipped", skip_reason=SUBSCRIPTION),
+                finished=held(SUBSCRIPTION),
             )
         refused = uses_model(definition) and await credits.refusal(db, run.user_id)
         if refused:
@@ -290,14 +306,14 @@ class AgentScheduleService:
             return RunPlan(
                 run=run,
                 definition=definition,
-                finished=ended("skipped", skip_reason=NO_CREDITS),
+                finished=held(NO_CREDITS),
             )
         missing = missing_needs(definition.needs, await connections(db, site.id))
         if missing:
             return RunPlan(
                 run=run,
                 definition=definition,
-                finished=ended("skipped", skip_reason=needs_reason(missing)),
+                finished=held(needs_reason(missing)),
             )
         check = CHECKS.get(definition.check)
         if check is None:
@@ -320,7 +336,7 @@ class AgentScheduleService:
             return RunPlan(
                 run=run,
                 definition=definition,
-                finished=ended("skipped", skip_reason=result.reason),
+                finished=held(result.reason),
             )
         if not uses_model(definition):
             return RunPlan(

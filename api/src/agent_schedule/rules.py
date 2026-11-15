@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta
 
-from src.agent_schedule.constants import ACTIVE_STATUSES
+from src.agent_schedule.constants import OPEN_STATUSES
 from src.agent_schedule.schemas import DefinitionRecord, RunRecord
-from src.agent_schedule.waiting.reasons import waiting_input
 from src.subscription.plans import Plan
 
 
@@ -11,14 +10,11 @@ def due(
     last: RunRecord | None,
     now: datetime,
     crawled_at: datetime | None = None,
-    input_ready: bool = False,
 ) -> bool:
     if last is None:
         return True
-    if last.status in ACTIVE_STATUSES:
+    if last.status in OPEN_STATUSES:
         return False
-    if input_ready and waiting_input(last) is not None:
-        return True
     finished = last.finished_at or last.created_at
     if crawled_at is not None and crawled_at > finished:
         return True
@@ -46,7 +42,6 @@ def should_queue(
     last: RunRecord | None,
     now: datetime,
     crawled_at: datetime | None,
-    input_ready: bool = False,
 ) -> bool:
     return (
         definition.enabled
@@ -57,7 +52,6 @@ def should_queue(
             last,
             now,
             None if uses_model(definition) else crawled_at,
-            input_ready,
         )
     )
 

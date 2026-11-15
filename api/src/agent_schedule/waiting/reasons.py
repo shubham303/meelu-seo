@@ -18,8 +18,10 @@ from src.agent_schedule.constants import (
     PAGES,
     PLAN,
     SITE_PROFILE,
+    SKIPPED,
     SUBSCRIPTION,
     TRACKED_QUESTIONS,
+    WAITING,
 )
 from src.agent_schedule.schemas import RunRecord
 
@@ -43,9 +45,13 @@ def waits_for(reason: str | None) -> str | None:
 
 
 def waiting_input(run: RunRecord | None) -> str | None:
-    if run is None or run.status != "skipped":
+    if run is None or run.status != WAITING:
         return None
     return waits_for(run.skip_reason)
+
+
+def held_status(reason: str | None) -> str:
+    return WAITING if waits_for(reason) else SKIPPED
 
 
 def wanted(needs: list[str], reason: str) -> frozenset[str]:

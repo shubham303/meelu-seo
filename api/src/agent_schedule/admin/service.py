@@ -23,7 +23,7 @@ from src.agent_schedule.admin.schemas import (
     VendorSpend,
 )
 from src.agent_schedule.checks import CHECKS
-from src.agent_schedule.constants import ACTIVE_STATUSES
+from src.agent_schedule.constants import ACTIVE_STATUSES, WAITING
 from src.agent_schedule.repository import agent_definitions, site_agent_run_events, site_desks
 from src.agent_schedule.schemas import DefinitionChanges, OffsetPagination, RunSummary
 from src.agent_schedule.service import agent_schedule_service
@@ -71,6 +71,7 @@ class AdminService:
                     **d.model_dump(),
                     runs=sum(c.values()),
                     model_runs=c.get("done", 0),
+                    waiting=c.get(WAITING, 0),
                     skipped=c.get("skipped", 0),
                     failed=c.get("failed", 0),
                     approval_rate=insight_rates.get(d.key)
@@ -113,6 +114,7 @@ class AdminService:
         return RunSummary(
             total=sum(counts.values()),
             done=counts.get("done", 0),
+            waiting=counts.get(WAITING, 0),
             skipped=counts.get("skipped", 0),
             failed=counts.get("failed", 0),
             active=sum(counts.get(s, 0) for s in ACTIVE_STATUSES),

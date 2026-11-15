@@ -1,14 +1,16 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Select, delete, func, insert, select, text, update
+from sqlalchemy import Select, delete, func, insert, literal_column, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent_schedule.constants import (
     DEFINITION_ID_PREFIX,
+    QUEUED,
     RUN_ID_PREFIX,
     SITE_DESK_ID_PREFIX,
+    WAITING,
 )
 from src.agent_schedule.models import AgentDefinition, SiteAgentRun, SiteAgentRunEvent, SiteDesk
 from src.agent_schedule.schemas import (
@@ -156,7 +158,7 @@ class SiteAgentRunRepository:
                 site_id=site_id,
                 agent_key=agent_key,
                 definition_version=version,
-                status="queued",
+                status=QUEUED,
                 created_at=now,
                 updated_at=now,
             )
@@ -280,6 +282,42 @@ class SiteAgentRunRepository:
             update(SiteAgentRun)
             .where(SiteAgentRun.id == run_id)
             .values(**values)
+            .returning(SiteAgentRun)
+        )
+        row = (await db.execute(stmt)).scalars().first()
+        return None if row is None else RunRecord.model_validate(row)
+
+    async def waiting_on(self, db: AsyncSession, site_id: str, agent_key: str) -> RunRecord | None:
+        row = await db.scalar(
+            select(SiteAgentRun).where(
+                SiteAgentRun.site_id == site_id,
+                SiteAgentRun.agent_key == agent_key,
+                SiteAgentRun.status == WAITING,
+            )
+        )
+        return None if row is None else RunRecord.model_validate(row)
+
+    async def requeue_waiting(
+        self, db: AsyncSession, run_id: str, version: int
+    ) -> RunRecord | None:
+        now = datetime.now(UTC)
+        stmt = (
+            update(SiteAgentRun)
+            .where(SiteAgentRun.id == run_id, SiteAgentRun.status == WAITING)
+            .values(
+                status=QUEUED,
+                seq=literal_column("DEFAULT"),
+                definition_version=version,
+                skip_reason=None,
+                summary=None,
+                step=None,
+                error=None,
+                started_at=None,
+                finished_at=None,
+                heartbeat_at=None,
+                created_at=now,
+                updated_at=now,
+            )
             .returning(SiteAgentRun)
         )
         row = (await db.execute(stmt)).scalars().first()

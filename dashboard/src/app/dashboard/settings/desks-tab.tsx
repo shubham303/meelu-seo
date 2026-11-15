@@ -19,7 +19,10 @@ function deskStatus(d: SiteDesk): { text: string; tone: "good" | "warn" | "off" 
     return { text: `Needs ${needList([...new Set(blocked.flatMap((a) => a.missing))])}`, tone: "warn" };
   }
   const n = d.agents.length - blocked.length;
-  return { text: `${n} ${n === 1 ? "agent" : "agents"} on`, tone: "good" };
+  const on = `${n} ${n === 1 ? "agent" : "agents"} on`;
+  const waiting = d.agents.filter((a) => a.missing.length === 0 && a.lastRun?.status === "waiting").length;
+  if (waiting > 0) return { text: `${on} · ${waiting} waiting`, tone: "warn" };
+  return { text: on, tone: "good" };
 }
 
 const TONE = {
@@ -67,7 +70,9 @@ export function DesksTab({ domain }: { domain: string | null }) {
         yes.
       </p>
       {(error || desks.error) && <p className="text-sm text-bad">{error ?? desks.error}</p>}
-      {list.some((d) => d.agents.some((a) => a.lastRun?.skipReason === "no_credits")) && (
+      {list.some((d) =>
+        d.agents.some((a) => a.lastRun?.status === "waiting" && a.lastRun.skipReason === "no_credits"),
+      ) && (
         <p className="rounded-xl border border-warn/30 bg-warn/10 px-4 py-3 text-sm text-ink">
           Your background agents are paused because you have no credits left. They start again as soon as you
           have credits, either when your plan adds more or when you buy some.{" "}
@@ -104,7 +109,8 @@ export function DesksTab({ domain }: { domain: string | null }) {
               <div className="mt-3 flex flex-col gap-1.5 border-t border-panel2 pt-3">
                 {d.agents.map((a) => {
                   const blocked = a.missing.length > 0;
-                  const dot = !d.enabled ? "#cbd5e1" : blocked ? "#f59e0b" : "#10b981";
+                  const held = blocked || a.lastRun?.status === "waiting";
+                  const dot = !d.enabled ? "#cbd5e1" : held ? "#f59e0b" : "#10b981";
                   const last = !d.enabled
                     ? "off"
                     : blocked

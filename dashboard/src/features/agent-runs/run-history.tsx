@@ -7,7 +7,9 @@ import { Badge, Button, EmptyState, Input, Select, Spinner, type BadgeTone } fro
 import {
   foundNothing,
   isActiveRun,
+  isWaitingRun,
   skipSentence,
+  waitingSentence,
   type AgentRun,
   type AgentRunStatus,
   type AgentRunSummary,
@@ -22,11 +24,12 @@ const PAGE_SIZE = 50;
 const ACTIVE_POLL_MS = 5000;
 const IDLE_POLL_MS = 30000;
 
-type Outcome = "all" | "done" | "skipped" | "failed";
+type Outcome = "all" | "waiting" | "done" | "skipped" | "failed";
 type Range = "7" | "30" | "90" | "all" | "custom";
 
 const OUTCOMES: { id: Outcome; label: string; statuses: AgentRunStatus[] }[] = [
   { id: "all", label: "Everything", statuses: ["done", "skipped", "failed"] },
+  { id: "waiting", label: "Waiting", statuses: ["waiting"] },
   { id: "done", label: "With findings", statuses: ["done"] },
   { id: "skipped", label: "Found nothing or skipped", statuses: ["skipped"] },
   { id: "failed", label: "Failed", statuses: ["failed"] },
@@ -103,16 +106,18 @@ function clockTime(iso: string): string {
 
 function statusBadge(run: AgentRun): { label: string; tone: BadgeTone } {
   if (run.status === "running") return { label: "Running", tone: "accent" };
-  if (run.status === "queued") return { label: "Waiting", tone: "neutral" };
+  if (run.status === "queued") return { label: "Up next", tone: "neutral" };
+  if (run.status === "waiting") return { label: "Waiting", tone: "warn" };
   if (run.status === "done") return { label: "Done", tone: "good" };
   if (run.status === "failed") return { label: "Failed", tone: "bad" };
   if (foundNothing(run)) return { label: "Found nothing", tone: "neutral" };
-  return { label: "Skipped", tone: "warn" };
+  return { label: "Skipped", tone: "neutral" };
 }
 
 function runLine(run: AgentRun): string {
   if (run.status === "running") return `${stepLine(run.step)}…`;
-  if (run.status === "queued") return "Waiting for its turn, and it will start on its own.";
+  if (run.status === "queued") return "Up next, and it will start on its own.";
+  if (run.status === "waiting") return waitingSentence(run.skipReason);
   if (run.status === "done") return run.summary ? firstSentence(run.summary) : "The agent finished without a summary.";
   if (run.status === "skipped") return skipSentence(run.skipReason);
   return `The run stopped with an error: ${run.error || "Meelu did not get a reason."}`;
@@ -232,9 +237,11 @@ export function RunHistory<R extends AgentRun>({
 
   const history = useRunHistory<R>(listPath, joinQuery(scopeQuery, statuses.toString()));
   const summary = useApi<AgentRunSummary>(`${summaryPath}?${scopeQuery}`);
-  const active = useApi<R[]>(`${listPath}?${joinQuery(scope, "status=queued&status=running&limit=100")}`);
+  const active = useApi<R[]>(
+    `${listPath}?${joinQuery(scope, "status=queued&status=running&status=waiting&limit=100")}`,
+  );
 
-  const activeCount = active.data?.length ?? 0;
+  const activeCount = (active.data ?? []).filter(isActiveRun).length;
   const refreshActive = active.refresh;
   const refreshHistory = history.refresh;
   const refreshSummary = summary.refresh;
@@ -262,18 +269,21 @@ export function RunHistory<R extends AgentRun>({
   const deskOf = (key: string) => agents.get(key)?.desk ?? null;
 
   const showNow = outcome === "all" && range !== "custom";
+  const showWaiting = outcome === "waiting" || showNow;
+  const inScope = (r: R) =>
+    (agent === "all" || r.agentKey === agent) && (desk === "all" || deskOf(r.agentKey) === desk);
   const nowRuns = showNow
     ? (active.data ?? [])
         .filter(isActiveRun)
-        .filter((r) => agent === "all" || r.agentKey === agent)
-        .filter((r) => desk === "all" || deskOf(r.agentKey) === desk)
+        .filter(inScope)
         .sort((a, b) => (a.status === b.status ? 0 : a.status === "running" ? -1 : 1))
     : [];
+  const waitingRuns = showWaiting ? (active.data ?? []).filter(isWaitingRun).filter(inScope) : [];
 
   const groups = useMemo(() => {
     const byDay = new Map<number, R[]>();
     for (const r of history.runs ?? []) {
-      if (isActiveRun(r)) continue;
+      if (isActiveRun(r) || isWaitingRun(r)) continue;
       const day = startOfDay(new Date(r.createdAt).getTime());
       const list = byDay.get(day) ?? [];
       list.push(r);
@@ -289,11 +299,13 @@ export function RunHistory<R extends AgentRun>({
     const d = deskOf(r.agentKey);
     const badge = statusBadge(r);
     const live = r.status === "running";
-    const time = isActiveRun(r)
-      ? live
-        ? `Started ${formatRelative(r.startedAt ?? r.createdAt)}`
-        : `Queued ${formatRelative(r.createdAt)}`
-      : clockTime(r.startedAt ?? r.createdAt);
+    const time = isWaitingRun(r)
+      ? `Since ${formatRelative(r.finishedAt ?? r.createdAt)}`
+      : isActiveRun(r)
+        ? live
+          ? `Started ${formatRelative(r.startedAt ?? r.createdAt)}`
+          : `Queued ${formatRelative(r.createdAt)}`
+        : clockTime(r.startedAt ?? r.createdAt);
     const detail = rowDetail?.(r);
     return (
       <button
@@ -396,6 +408,7 @@ export function RunHistory<R extends AgentRun>({
         <div className="flex flex-wrap gap-2.5" aria-label="Runs in this period">
           <Evidence value={counts.total.toLocaleString("en-US")} label={counts.total === 1 ? "run" : "runs"} />
           <Evidence value={counts.done.toLocaleString("en-US")} label="with findings" />
+          {counts.waiting > 0 && <Evidence value={counts.waiting.toLocaleString("en-US")} label="waiting" />}
           <Evidence value={counts.skipped.toLocaleString("en-US")} label="found nothing or skipped" />
           <Evidence value={counts.failed.toLocaleString("en-US")} label="failed" />
         </div>
@@ -410,17 +423,36 @@ export function RunHistory<R extends AgentRun>({
         </section>
       )}
 
+      {waitingRuns.length > 0 && (
+        <section aria-label="Waiting" className="flex flex-col gap-1">
+          {heading("Waiting for something it needs")}
+          <div className="flex flex-col divide-y divide-panel2 rounded-[14px] border border-edge bg-panel">
+            {waitingRuns.map(row)}
+          </div>
+        </section>
+      )}
+
       {history.loading && !history.runs ? (
         <Spinner />
       ) : history.error && !history.runs ? (
         <p className="text-sm text-bad">{history.error}</p>
       ) : groups.length === 0 ? (
-        nowRuns.length === 0 ? (
+        nowRuns.length === 0 && waitingRuns.length === 0 ? (
           <EmptyState
             icon={History}
-            title={filtered || range !== "all" ? "No runs in this period" : emptyTitle}
+            title={
+              outcome === "waiting"
+                ? "No agent is waiting"
+                : filtered || range !== "all"
+                  ? "No runs in this period"
+                  : emptyTitle
+            }
             hint={
-              filtered ? "No runs match these filters. Try a longer date range, another desk or another agent." : emptyHint
+              outcome === "waiting"
+                ? "Every agent has what it needs to run."
+                : filtered
+                  ? "No runs match these filters. Try a longer date range, another desk or another agent."
+                  : emptyHint
             }
           />
         ) : null
