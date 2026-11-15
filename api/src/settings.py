@@ -43,8 +43,8 @@ class Settings(EnvSettings):
     dodo_payments_credit_pack_product_id: str = ""
 
     plan_rollover_months: int = 3
-    plan_credit_pack_credits: int = 1000
-    plan_credit_pack_cents: int = 1500
+    plan_credit_pack_credits: int = 500
+    plan_credit_pack_cents: int = 500
     plan_contact_email: str = "hello@meelu.tech"
 
     dataforseo_auth: str = ""

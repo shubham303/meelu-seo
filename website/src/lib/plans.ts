@@ -74,9 +74,9 @@ export const CREDIT_CENTS = 1;
 
 export const ROLLOVER_MONTHS = 3;
 
-const CREDIT_PACK_CREDITS = 1000;
+const CREDIT_PACK_CREDITS = 500;
 
-const CREDIT_PACK_CENTS = 1500;
+const CREDIT_PACK_CENTS = 500;
 
 export const PAGE_DRAFT_CREDITS = 10;
 

@@ -52,6 +52,8 @@ def dodo_config(monkeypatch):
     monkeypatch.setattr(settings, "dodo_payments_api_key", "test-key")
     monkeypatch.setattr(settings, "dodo_payments_webhook_secret", SECRET)
     monkeypatch.setattr(settings, "dodo_payments_credit_pack_product_id", PACK)
+    monkeypatch.setattr(settings, "plan_credit_pack_credits", 1000)
+    monkeypatch.setattr(settings, "plan_credit_pack_cents", 1500)
     for (plan, period), product in PRODUCTS.items():
         monkeypatch.setattr(settings, f"dodo_payments_{plan}_{period}_product_id", product)
 
@@ -218,7 +220,7 @@ async def test_me_and_plan_report_the_plan_its_desks_and_credits(client, email):
     assert credits_view["grantedThisMonth"] == 0
     assert credits_view["usedThisMonth"] == 0
     assert credits_view["rolloverCap"] == 0
-    assert plan["creditPack"] == {"available": False, "credits": 1000, "cents": 1500}
+    assert plan["creditPack"] == {"available": False, "credits": 500, "cents": 500}
     assert await monthly_grants(me["id"]) == []
 
     async with unit_of_work() as db:
