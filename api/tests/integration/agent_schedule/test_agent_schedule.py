@@ -301,3 +301,69 @@ async def test_a_run_goes_back_to_the_queue_when_the_api_is_down(client, email, 
     async with unit_of_work() as db:
         runs, _ = await site_agent_runs.page(db, site["id"], ["queued"], 10, 0)
     assert [r.agent_key for r in runs] == ["striking-distance"]
+
+
+async def test_agent_runs_filter_by_desk_agent_and_date_and_summarize(client, email):
+    site = await new_site(client, email)
+    domain = f"other-{uuid.uuid4().hex[:8]}.com"
+    r = await client.post(
+        "/api/v1/sites", json={"markets": ["US"], "domain": domain, "name": "Other"}
+    )
+    assert r.status_code == 201, r.text
+    other = r.json()["data"]
+
+    ids = {}
+    for key in ("striking-distance", "site-audit", "what-changed"):
+        r = await client.post(
+            "/api/v1/site/agent-runs", json={"agentKey": key}, headers=headers(site)
+        )
+        assert r.status_code == 201, r.text
+        ids[key] = r.json()["data"]["id"]
+    r = await client.post(
+        "/api/v1/site/agent-runs", json={"agentKey": "site-audit"}, headers=headers(other)
+    )
+    assert r.status_code == 201, r.text
+
+    old = datetime.now(UTC) - timedelta(days=10)
+    async with unit_of_work() as db:
+        await site_agent_runs.update(
+            db, ids["striking-distance"], RunChanges(status="done", summary="Found two.")
+        )
+        await site_agent_runs.update(
+            db, ids["what-changed"], RunChanges(status="failed", error="Boom.")
+        )
+        await db.execute(
+            text("update site_agent_runs set created_at = :at where id = :id"),
+            {"at": old, "id": ids["what-changed"]},
+        )
+
+    async def keys(**params):
+        r = await client.get("/api/v1/site/agent-runs", params=params, headers=headers(site))
+        assert r.status_code == 200, r.text
+        return [x["agentKey"] for x in r.json()["data"]]
+
+    assert await keys() == ["what-changed", "site-audit", "striking-distance"]
+    assert await keys(desk="seo") == ["striking-distance"]
+    assert await keys(desk=["seo", "analytics"]) == ["what-changed", "striking-distance"]
+    assert await keys(agent="site-audit") == ["site-audit"]
+    week_ago = (datetime.now(UTC) - timedelta(days=7)).isoformat()
+    assert await keys(createdAfter=week_ago) == ["site-audit", "striking-distance"]
+    assert await keys(createdBefore=week_ago) == ["what-changed"]
+    assert await keys(status=["done", "failed"], createdAfter=week_ago) == ["striking-distance"]
+
+    r = await client.get("/api/v1/site/agent-runs", params={"desk": "nope"}, headers=headers(site))
+    assert r.status_code == 400
+
+    r = await client.get("/api/v1/site/agent-runs/summary", headers=headers(site))
+    assert r.status_code == 200, r.text
+    assert r.json()["data"] == {"total": 3, "done": 1, "skipped": 0, "failed": 1, "active": 1}
+
+    r = await client.get(
+        "/api/v1/site/agent-runs/summary",
+        params={"createdAfter": week_ago, "desk": "seo"},
+        headers=headers(site),
+    )
+    assert r.json()["data"] == {"total": 1, "done": 1, "skipped": 0, "failed": 0, "active": 0}
+
+    r = await client.get("/api/v1/site/agent-runs/summary", headers=headers(other))
+    assert r.json()["data"] == {"total": 1, "done": 0, "skipped": 0, "failed": 0, "active": 1}

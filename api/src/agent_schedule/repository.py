@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import delete, func, insert, select, text, update
+from sqlalchemy import Select, delete, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +19,7 @@ from src.agent_schedule.schemas import (
     RunEventDraft,
     RunOwned,
     RunRecord,
+    RunScope,
     SiteDeskRecord,
 )
 from src.core.ids import uid
@@ -155,6 +156,23 @@ class SiteAgentRunRepository:
         )
         return None if row is None else RunRecord.model_validate(row)
 
+    def _scoped(self, query: Select, site_id: str | None, scope: RunScope) -> Select:
+        if site_id is not None:
+            query = query.where(SiteAgentRun.site_id == site_id)
+        if scope.agent:
+            query = query.where(SiteAgentRun.agent_key.in_(scope.agent))
+        if scope.desk:
+            query = query.where(
+                SiteAgentRun.agent_key.in_(
+                    select(AgentDefinition.key).where(AgentDefinition.desk.in_(scope.desk))
+                )
+            )
+        if scope.created_after is not None:
+            query = query.where(SiteAgentRun.created_at >= scope.created_after)
+        if scope.created_before is not None:
+            query = query.where(SiteAgentRun.created_at < scope.created_before)
+        return query
+
     async def page(
         self,
         db: AsyncSession,
@@ -162,15 +180,24 @@ class SiteAgentRunRepository:
         statuses: list[str] | None,
         limit: int,
         offset: int,
+        scope: RunScope | None = None,
     ) -> tuple[list[RunRecord], int]:
-        query = select(SiteAgentRun)
-        if site_id is not None:
-            query = query.where(SiteAgentRun.site_id == site_id)
+        query = self._scoped(select(SiteAgentRun), site_id, scope or RunScope())
         if statuses:
             query = query.where(SiteAgentRun.status.in_(statuses))
         total = await db.scalar(select(func.count()).select_from(query.subquery()))
         rows = await db.scalars(query.order_by(SiteAgentRun.seq.desc()).limit(limit).offset(offset))
         return [RunRecord.model_validate(r) for r in rows], int(total or 0)
+
+    async def count_by_status(
+        self, db: AsyncSession, site_id: str, scope: RunScope
+    ) -> dict[str, int]:
+        query = self._scoped(
+            select(SiteAgentRun.status, func.count()).group_by(SiteAgentRun.status),
+            site_id,
+            scope,
+        )
+        return {status: int(n) for status, n in await db.execute(query)}
 
     async def latest_by_agent(self, db: AsyncSession, site_id: str) -> dict[str, RunRecord]:
         rows = await db.scalars(

@@ -34,6 +34,8 @@ from src.agent_schedule.schemas import (
     RunOwned,
     RunPage,
     RunRecord,
+    RunScope,
+    RunSummary,
 )
 from src.core.logging import get_logger
 from src.providers.errors import NoCreditsError
@@ -199,7 +201,7 @@ class AgentScheduleService:
         self, db: AsyncSession, site_id: str | None, filters: RunFilters
     ) -> RunPage:
         data, total = await site_agent_runs.page(
-            db, site_id, filters.status, filters.limit, filters.offset
+            db, site_id, filters.status, filters.limit, filters.offset, filters
         )
         return RunPage(
             data=data,
@@ -209,6 +211,16 @@ class AgentScheduleService:
                 offset=filters.offset,
                 has_next=filters.offset + len(data) < total,
             ),
+        )
+
+    async def summarize_runs(self, db: AsyncSession, site_id: str, scope: RunScope) -> RunSummary:
+        counts = await site_agent_runs.count_by_status(db, site_id, scope)
+        return RunSummary(
+            total=sum(counts.values()),
+            done=counts.get("done", 0),
+            skipped=counts.get("skipped", 0),
+            failed=counts.get("failed", 0),
+            active=sum(counts.get(s, 0) for s in ACTIVE_STATUSES),
         )
 
     async def get_run(self, db: AsyncSession, site_id: str, run_id: str) -> RunRecord:

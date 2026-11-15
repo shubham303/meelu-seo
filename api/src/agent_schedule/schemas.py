@@ -102,7 +102,14 @@ class RunCreateRequest(RequestModel):
     agent_key: str = Field(min_length=1, max_length=100)
 
 
-class RunFilters(RequestModel):
+class RunScope(RequestModel):
+    desk: list[DeskName] | None = None
+    agent: list[str] | None = None
+    created_after: datetime | None = None
+    created_before: datetime | None = None
+
+
+class RunFilters(RunScope):
     status: list[RunStatus] | None = None
     limit: int = Field(default=20, ge=1, le=RUN_LIMIT_MAX)
     offset: int = Field(default=0, ge=0)
@@ -113,6 +120,14 @@ class OffsetPagination(EntityModel):
     limit: int
     offset: int
     has_next: bool
+
+
+class RunSummary(EntityModel):
+    total: int
+    done: int
+    skipped: int
+    failed: int
+    active: int
 
 
 class RunPage(EntityModel):

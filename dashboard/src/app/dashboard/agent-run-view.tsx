@@ -5,10 +5,9 @@ import { Bot, Check, ChevronRight, CircleAlert, Sparkles } from "lucide-react";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
 import { stepLine, toolLabel } from "@/components/agent/tool-labels";
 import {
-  NEED_LABEL,
   isActiveRun,
+  skipSentence,
   useSiteDesks,
-  type AgentNeed,
   type AgentRun,
   type AgentRunEvent,
   type AgentRunEventsPage,
@@ -173,18 +172,6 @@ function BriefCard({ text }: { text: string }) {
       </pre>
     </details>
   );
-}
-
-function skipSentence(reason: string | null | undefined): string {
-  if (reason?.startsWith("needs_")) {
-    const need = reason.slice("needs_".length) as AgentNeed;
-    if (need in NEED_LABEL) return `This agent skipped the run because it needs ${NEED_LABEL[need]} to be connected first.`;
-  }
-  if (reason === "nothing_new") return "There was nothing new for this agent to look at, so it skipped the run.";
-  if (reason === "subscription") return "This agent is not part of your plan, so it did not run.";
-  if (reason === "no_credits") return "You had no credits left, so this run was skipped.";
-  if (reason === "not_enough_history") return "This agent needs a few more weeks of daily data, so it skipped the run.";
-  return "This agent skipped the run.";
 }
 
 function statusLine(run: AgentRun | null): string {

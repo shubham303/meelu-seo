@@ -91,6 +91,40 @@ export function useSiteDesks() {
   return { ...desks, agents, audit };
 }
 
+const SKIP_SENTENCE: Record<string, string> = {
+  nothing_new: "There was nothing new for this agent to look at, so it skipped the run.",
+  subscription: "This agent is not part of your plan, so it did not run.",
+  no_credits: "You had no credits left, so this run was skipped.",
+  not_enough_history: "This agent needs a few more weeks of daily data, so it skipped the run.",
+  no_page_types: "Meelu has not sorted your pages into types yet, so this agent skipped the run.",
+  no_signup_event: "Google Analytics does not have enough key events for this site yet, so this agent skipped the run.",
+  no_competitor_backlinks: "Meelu has no backlinks for your site yet, so this agent had nothing to compare and skipped the run.",
+  no_tracked_questions: "You do not track any AI search questions yet, so this agent skipped the run.",
+  no_site_profile: "Meelu has not read your website yet, so this agent skipped the run.",
+  competitors_full: "Your list of competitors is already full, so this agent skipped the run.",
+  no_question_searches: "Search Console has no question searches for your site yet, so this agent skipped the run.",
+};
+
+export function skipSentence(reason: string | null | undefined): string {
+  if (reason?.startsWith("needs_")) {
+    const need = reason.slice("needs_".length) as AgentNeed;
+    if (need in NEED_LABEL) return `This agent skipped the run because it needs ${NEED_LABEL[need]} to be connected first.`;
+  }
+  return (reason && SKIP_SENTENCE[reason]) || "This agent skipped the run.";
+}
+
+export function foundNothing(run: Pick<AgentRun, "status" | "skipReason">): boolean {
+  return run.status === "skipped" && run.skipReason === "nothing_new";
+}
+
+export interface AgentRunSummary {
+  total: number;
+  done: number;
+  skipped: number;
+  failed: number;
+  active: number;
+}
+
 export function useAgentRuns(limit = 30, status?: AgentRunStatus | AgentRunStatus[]) {
   const params = new URLSearchParams({ limit: String(limit) });
   for (const s of status === undefined ? [] : [status].flat()) params.append("status", s);

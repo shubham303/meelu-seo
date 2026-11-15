@@ -1,7 +1,9 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agent_schedule.constants import EVENT_LIMIT_MAX, RUN_LIMIT_MAX, RunStatus
+from src.agent_schedule.constants import EVENT_LIMIT_MAX, RUN_LIMIT_MAX, DeskName, RunStatus
 from src.agent_schedule.schemas import (
     DeskResponse,
     DesksUpdateRequest,
@@ -11,6 +13,8 @@ from src.agent_schedule.schemas import (
     RunFilters,
     RunPage,
     RunRecord,
+    RunScope,
+    RunSummary,
 )
 from src.agent_schedule.service import agent_schedule_service
 from src.auth import AuthContext, require_site
@@ -46,16 +50,37 @@ async def set_desk(
     return await agent_schedule_service.set_desk(db, ctx.user_id, ctx.site_id, desk, body.enabled)
 
 
+def run_scope(
+    desk: list[DeskName] | None = Query(None),
+    agent: list[str] | None = Query(None),
+    created_after: datetime | None = Query(None, alias="createdAfter"),
+    created_before: datetime | None = Query(None, alias="createdBefore"),
+) -> RunScope:
+    return RunScope(
+        desk=desk, agent=agent, created_after=created_after, created_before=created_before
+    )
+
+
 @router.get("/site/agent-runs")
 async def list_runs(
     status: list[RunStatus] | None = Query(None),
     limit: int = Query(20, ge=1, le=RUN_LIMIT_MAX),
     offset: int = Query(0, ge=0),
+    scope: RunScope = Depends(run_scope),
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> RunPage:
-    filters = RunFilters(status=status, limit=limit, offset=offset)
+    filters = RunFilters(**scope.model_dump(), status=status, limit=limit, offset=offset)
     return await agent_schedule_service.list_runs(db, ctx.site_id, filters)
+
+
+@router.get("/site/agent-runs/summary")
+async def summarize_runs(
+    scope: RunScope = Depends(run_scope),
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> RunSummary:
+    return await agent_schedule_service.summarize_runs(db, ctx.site_id, scope)
 
 
 @router.post("/site/agent-runs", status_code=201)

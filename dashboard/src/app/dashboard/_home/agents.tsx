@@ -55,7 +55,13 @@ export function WorkingNow({
     <section aria-label="Agents working now" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2.5">
         <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">Working now</div>
-        <span className="text-[13px] text-sub">{line}. Open one to watch it work.</span>
+        <span className="text-[13px] text-sub">
+          {line}. Open one to watch it work, or{" "}
+          <Link href="/dashboard/agents" className="font-semibold text-accent-hi">
+            see all activity
+          </Link>
+          .
+        </span>
       </div>
       <div className="flex flex-col divide-y divide-panel2 rounded-[14px] border border-edge bg-panel">
         {active.map((r) => {
@@ -141,9 +147,14 @@ export function AgentsStrip({
       <section aria-label="What your agents did" className="flex flex-col gap-2">
         <div className="flex flex-wrap items-baseline justify-between gap-2.5">
           <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">{label}</div>
-          <Link href="/dashboard/settings?tab=desks" className="text-[13px] font-semibold text-accent-hi">
-            All agents
-          </Link>
+          <span className="flex items-baseline gap-4">
+            <Link href="/dashboard/agents" className="text-[13px] font-semibold text-accent-hi">
+              See all activity
+            </Link>
+            <Link href="/dashboard/settings?tab=desks" className="text-[13px] font-semibold text-accent-hi">
+              All agents
+            </Link>
+          </span>
         </div>
         {loading && !runs ? (
           <Spinner className="py-4" />

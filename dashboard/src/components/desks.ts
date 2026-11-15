@@ -1,5 +1,6 @@
 import {
   Activity,
+  History,
   House,
   Inbox,
   Lightbulb,
@@ -31,6 +32,7 @@ export const MAIN_NAV: NavItem[] = [
   { id: "home", href: "/dashboard", label: "Home", icon: House, exact: true },
   { id: "suggestions", href: "/dashboard/suggestions", label: "Suggestions", icon: Inbox, count: "suggestions" },
   { id: "insights", href: "/dashboard/insights", label: "Insights", icon: Lightbulb, count: "insights" },
+  { id: "agents", href: "/dashboard/agents", label: "Agent activity", icon: History },
   { id: "search", href: "/dashboard/search", label: "SEO", icon: Search },
   { id: "competitors", href: "/dashboard/competitors", label: "Competitors", icon: Target },
   { id: "traffic", href: "/dashboard/traffic", label: "Traffic", icon: LineChart },
