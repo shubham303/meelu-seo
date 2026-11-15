@@ -7,6 +7,8 @@ from urllib.parse import urlsplit, urlunsplit
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import SEARCH_INPUTS
+from src.agent_schedule.waiting.service import waiting_service
 from src.seo.site_search.repositories.site_page_index_status import site_page_index_statuses
 from src.seo.site_search.repositories.site_search_daily import site_search_dailies, strip_slash
 from src.seo.site_search.repositories.site_search_page_daily import site_search_pages
@@ -287,6 +289,8 @@ class SiteSearchService:
         updated = await site_search_syncs.update(db, site_id, id, patch)
         if updated is None:
             raise _not_found()
+        if body.status == "completed":
+            await waiting_service.wake_waiting(db, user_id, site_id, SEARCH_INPUTS)
         return updated
 
     async def ingest_days(

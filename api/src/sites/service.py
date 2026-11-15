@@ -3,6 +3,8 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import SITE_PROFILE
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.settings import settings
 from src.sites.repository import sites
@@ -80,6 +82,8 @@ class SiteService:
         merged = await sites.merge(db, user_id, site_id, values)
         if merged is None:
             raise HTTPException(404, "Not found")
+        if values.get("summary"):
+            await waiting_service.wake_waiting(db, user_id, site_id, [SITE_PROFILE])
         return merged
 
 

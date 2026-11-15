@@ -24,6 +24,23 @@ from src.agent_schedule.schemas import (
 )
 from src.core.ids import uid
 
+CLAIM_LOCK = "agent_schedule:claim"
+FAIR_CLAIM = """
+with by_site as (
+    select site_id, count(*) as n from site_agent_runs where status = 'running' group by site_id
+),
+by_user as (
+    select user_id, count(*) as n from site_agent_runs where status = 'running' group by user_id
+)
+select q.id from site_agent_runs q
+left join by_site s on s.site_id = q.site_id
+left join by_user u on u.user_id = q.user_id
+where q.status = 'queued' and coalesce(s.n, 0) < :per_site
+order by coalesce(s.n, 0), coalesce(u.n, 0), q.seq
+limit 1
+for update of q skip locked
+"""
+
 SEED_OWNED_FIELDS = (
     "desk",
     "name",
@@ -103,10 +120,13 @@ class SiteDeskRepository:
         )
         return SiteDeskRecord.model_validate((await db.execute(stmt)).scalars().one())
 
-    async def disabled_pairs(self, db: AsyncSession) -> set[tuple[str, str]]:
-        rows = await db.execute(
-            select(SiteDesk.site_id, SiteDesk.desk).where(SiteDesk.enabled.is_(False))
-        )
+    async def disabled_pairs(
+        self, db: AsyncSession, site_ids: list[str] | None = None
+    ) -> set[tuple[str, str]]:
+        query = select(SiteDesk.site_id, SiteDesk.desk).where(SiteDesk.enabled.is_(False))
+        if site_ids is not None:
+            query = query.where(SiteDesk.site_id.in_(site_ids))
+        rows = await db.execute(query)
         return {(r.site_id, r.desk) for r in rows}
 
     async def count_disabled_by_desk(self, db: AsyncSession) -> dict[str, int]:
@@ -208,12 +228,17 @@ class SiteAgentRunRepository:
         )
         return {r.agent_key: RunRecord.model_validate(r) for r in rows}
 
-    async def latest_all(self, db: AsyncSession) -> dict[tuple[str, str], RunRecord]:
-        rows = await db.scalars(
+    async def latest_all(
+        self, db: AsyncSession, site_ids: list[str] | None = None
+    ) -> dict[tuple[str, str], RunRecord]:
+        query = (
             select(SiteAgentRun)
             .distinct(SiteAgentRun.site_id, SiteAgentRun.agent_key)
             .order_by(SiteAgentRun.site_id, SiteAgentRun.agent_key, SiteAgentRun.seq.desc())
         )
+        if site_ids is not None:
+            query = query.where(SiteAgentRun.site_id.in_(site_ids))
+        rows = await db.scalars(query)
         return {(r.site_id, r.agent_key): RunRecord.model_validate(r) for r in rows}
 
     async def last_done(
@@ -233,16 +258,13 @@ class SiteAgentRunRepository:
         )
         return None if row is None else RunRecord.model_validate(row)
 
-    async def claim_next(self, db: AsyncSession) -> RunOwned | None:
-        row = await db.scalar(
-            select(SiteAgentRun)
-            .where(SiteAgentRun.status == "queued")
-            .order_by(SiteAgentRun.seq.asc())
-            .limit(1)
-            .with_for_update(skip_locked=True)
-        )
-        if row is None:
+    async def claim_next(self, db: AsyncSession, per_site: int) -> RunOwned | None:
+        await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(CLAIM_LOCK, 0))))
+        run_id = await db.scalar(text(FAIR_CLAIM), {"per_site": per_site})
+        if run_id is None:
             return None
+        row = await db.get(SiteAgentRun, run_id)
+        assert row is not None
         now = datetime.now(UTC)
         row.status = "running"
         row.started_at = now

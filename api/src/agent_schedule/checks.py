@@ -10,17 +10,32 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.agent_schedule.constants import (
     ANALYTICS,
     BUSINESS_PROFILE,
+    COMPETITOR_BACKLINKS,
     COMPETITORS,
+    DAILY_DATA,
+    HISTORY,
+    HISTORY_DAYS,
+    NO_COMPETITOR_BACKLINKS,
+    NO_DAILY_DATA,
+    NO_PAGE_TYPES,
+    NO_PAGES,
+    NO_SIGNUP_EVENT,
+    NO_SITE_PROFILE,
+    NO_TRACKED_QUESTIONS,
+    NOT_ENOUGH_HISTORY,
     NOTHING_NEW,
+    PAGE_TYPES,
+    PAGES,
     SEARCH_CONSOLE,
+    SITE_PROFILE,
     SOCIAL,
 )
+from src.agent_schedule.waiting.inputs import enough_key_events, has_input, key_event_totals
+from src.connected_apps.catalog import ACTIVE, LOCAL_SEO, SOURCES
 from src.connected_apps.catalog import ANALYTICS as GA_TOOLKIT
 from src.connected_apps.catalog import BUSINESS_PROFILE as GBP_TOOLKIT
-from src.connected_apps.catalog import LOCAL_SEO, SOURCES
 from src.connected_apps.catalog import SEARCH_CONSOLE as GSC_TOOLKIT
 from src.connected_apps.catalog import SOCIAL as SOCIAL_GROUP
-from src.connected_apps.service import ACTIVE
 from src.local_seo.service import SYNC_FRESH_FOR, local_seo_service
 from src.site_structure.constants import (
     CONVERSION_BROAD_TYPES,
@@ -85,7 +100,8 @@ NOT_SUGGESTED_TO = f"""not exists (
                 and l.created_at > now() - interval '{SUGGESTED_WITHIN}'
           )"""
 NOT_TARGET_TYPES = "('utility', 'legal')"
-NO_PAGE_TYPES = CheckResult(work=False, reason="no_page_types")
+WITHOUT_PAGE_TYPES = CheckResult(work=False, reason=NO_PAGE_TYPES)
+WITHOUT_PAGES = CheckResult(work=False, reason=NO_PAGES)
 LINK_TARGETS = 10
 MENTION_TARGETS = 15
 BURIED_DEPTH = 4
@@ -461,17 +477,6 @@ async def structure_changed(db: AsyncSession, ctx: CheckContext, typed: bool = F
     )
 
 
-async def has_page_types(db: AsyncSession, site_id: str) -> bool:
-    return bool(
-        await scalar(
-            db,
-            "select exists(select 1 from site_page_llm_extraction"
-            " where site_id = :site and page_type is not null)",
-            site=site_id,
-        )
-    )
-
-
 def target_line(r: dict[str, Any]) -> str:
     return (
         f"- {r['url']} (page id {r['id']}) · {r['inlinks'] or 0} pages link to it"
@@ -487,6 +492,8 @@ def changed_since_line(since: datetime | None) -> str:
 
 
 async def orphan_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, PAGES):
+        return WITHOUT_PAGES
     if not await structure_changed(db, ctx):
         return NO_WORK
     found = await rows(
@@ -526,8 +533,8 @@ async def orphan_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 
 
 async def unlinked_mentions(db: AsyncSession, ctx: CheckContext) -> CheckResult:
-    if not await has_page_types(db, ctx.site_id):
-        return NO_PAGE_TYPES
+    if not await has_input(db, ctx.site_id, PAGE_TYPES):
+        return WITHOUT_PAGE_TYPES
     if not await structure_changed(db, ctx, typed=True):
         return NO_WORK
     found = await rows(
@@ -585,8 +592,8 @@ async def unlinked_mentions(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 
 
 async def money_links(db: AsyncSession, ctx: CheckContext) -> CheckResult:
-    if not await has_page_types(db, ctx.site_id):
-        return NO_PAGE_TYPES
+    if not await has_input(db, ctx.site_id, PAGE_TYPES):
+        return WITHOUT_PAGE_TYPES
     if not await structure_changed(db, ctx, typed=True):
         return NO_WORK
     sources = await scalar(
@@ -643,6 +650,8 @@ async def money_links(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 
 
 async def new_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, PAGES):
+        return WITHOUT_PAGES
     if not await structure_changed(db, ctx):
         return NO_WORK
     found = await rows(
@@ -710,8 +719,8 @@ def skeleton_edges(pages: list[dict[str, Any]]) -> dict[tuple[str, str], str]:
 
 
 async def site_skeleton(db: AsyncSession, ctx: CheckContext) -> CheckResult:
-    if not await has_page_types(db, ctx.site_id):
-        return NO_PAGE_TYPES
+    if not await has_input(db, ctx.site_id, PAGE_TYPES):
+        return WITHOUT_PAGE_TYPES
     if not await structure_changed(db, ctx, typed=True):
         return NO_WORK
     pages = await rows(
@@ -766,6 +775,8 @@ def link_room_sql(words: str) -> str:
 
 
 async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, PAGES):
+        return WITHOUT_PAGES
     if not await structure_changed(db, ctx):
         return NO_WORK
     dead_ends = await rows(
@@ -924,6 +935,8 @@ async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 
 
 async def pillar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, PAGES):
+        return WITHOUT_PAGES
     if not await structure_changed(db, ctx, typed=True):
         return NO_WORK
     embedded = await scalar(
@@ -1018,10 +1031,8 @@ async def pillar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 
 
 async def what_changed(db: AsyncSession, ctx: CheckContext) -> CheckResult:
-    has_traffic = await has_rows(db, "site_traffic_totals_daily", ctx.site_id)
-    has_search = await has_rows(db, "site_search_page_daily", ctx.site_id)
-    if not has_traffic and not has_search:
-        return CheckResult(work=False, reason=f"needs_{SEARCH_CONSOLE}")
+    if not await has_input(db, ctx.site_id, DAILY_DATA):
+        return CheckResult(work=False, reason=NO_DAILY_DATA)
     if not (
         await grew_since(db, "site_traffic_totals_daily", ctx.site_id, ctx.since)
         or await grew_since(db, "site_search_page_daily", ctx.site_id, ctx.since)
@@ -1091,22 +1102,9 @@ async def what_changed(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 async def funnel_watch(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     if not await grew_since(db, "site_traffic_totals_daily", ctx.site_id, ctx.since):
         return NO_WORK
-    totals = await rows(
-        db,
-        """
-        with last as (select max(day) as d from site_traffic_totals_daily where site_id = :site)
-        select sum(key_events) filter (where day > last.d - 7) as ke_now,
-               sum(sessions) filter (where day > last.d - 7) as s_now,
-               sum(key_events) filter (where day <= last.d - 7 and day > last.d - 35) as ke_before,
-               sum(sessions) filter (where day <= last.d - 7 and day > last.d - 35) as s_before
-        from site_traffic_totals_daily, last
-        where site_id = :site and day > last.d - 35
-        """,
-        site=ctx.site_id,
-    )
-    t = totals[0]
-    if not t["ke_before"] or not t["s_before"] or not t["s_now"]:
-        return CheckResult(work=False, reason="no_signup_event")
+    t = (await key_event_totals(db, [ctx.site_id])).get(ctx.site_id)
+    if t is None or not enough_key_events(t):
+        return CheckResult(work=False, reason=NO_SIGNUP_EVENT)
     rate_now = (t["ke_now"] or 0) / t["s_now"]
     rate_before = t["ke_before"] / t["s_before"]
     devices = await rows(
@@ -1332,6 +1330,8 @@ async def tracking_check(db: AsyncSession, ctx: CheckContext) -> CheckResult:
 
 
 async def patterns(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, HISTORY):
+        return CheckResult(work=False, reason=NOT_ENOUGH_HISTORY)
     found = await rows(
         db,
         """
@@ -1357,9 +1357,9 @@ async def patterns(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         """,
         site=ctx.site_id,
     )
-    enough = [r for r in found if r["days"] >= 56]
+    enough = [r for r in found if r["days"] >= HISTORY_DAYS]
     if not enough:
-        return CheckResult(work=False, reason="not_enough_history")
+        return NO_WORK
     names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
     return CheckResult(
         work=True,
@@ -1446,8 +1446,8 @@ async def link_opportunities(db: AsyncSession, ctx: CheckContext) -> CheckResult
         since=ctx.since,
     )
     if not found:
-        if not await has_rows(db, "site_backlinks", ctx.site_id):
-            return CheckResult(work=False, reason="no_competitor_backlinks")
+        if not await has_input(db, ctx.site_id, COMPETITOR_BACKLINKS):
+            return CheckResult(work=False, reason=NO_COMPETITOR_BACKLINKS)
         return NO_WORK
     return CheckResult(
         work=True,
@@ -1480,7 +1480,7 @@ async def ai_answers_check(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         site=ctx.site_id,
     )
     if not found:
-        return CheckResult(work=False, reason="no_tracked_questions")
+        return CheckResult(work=False, reason=NO_TRACKED_QUESTIONS)
     due = [r for r in found if r["due"]][:15]
     gaps = [
         r
@@ -1649,8 +1649,8 @@ async def find_competitors(db: AsyncSession, ctx: CheckContext) -> CheckResult:
             site=ctx.site_id,
         )
     )[0]
-    if not (site["summary"] or "").strip():
-        return CheckResult(work=False, reason="no_site_profile")
+    if not await has_input(db, ctx.site_id, SITE_PROFILE):
+        return CheckResult(work=False, reason=NO_SITE_PROFILE)
     saved = await rows(
         db,
         "select domain, domain_rank from site_competitors where site_id = :site order by domain",

@@ -7,8 +7,19 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import CONNECTED_INPUTS
+from src.agent_schedule.waiting.service import waiting_service
 from src.connected_apps import composio
-from src.connected_apps.catalog import CONNECTABLE, LISTED, SOURCES, ActionKind, App, Desk
+from src.connected_apps.catalog import (
+    ACTIVE,
+    CONNECTABLE,
+    INITIATED,
+    LISTED,
+    SOURCES,
+    ActionKind,
+    App,
+    Desk,
+)
 from src.connected_apps.repository import connected_apps
 from src.connected_apps.schemas import (
     ActionResult,
@@ -25,8 +36,6 @@ from src.settings import settings
 
 log = get_logger()
 
-ACTIVE = "ACTIVE"
-INITIATED = "INITIATED"
 SCHEMA_TTL_S = 6 * 60 * 60
 MAX_RESULT_CHARS = 60_000
 PENDING_RETENTION = timedelta(days=1)
@@ -258,7 +267,7 @@ class ConnectedAppService:
         for row in pending:
             account = remote.get(row.account_id)
             if account is not None and account.get("status") == ACTIVE:
-                await connected_apps.update_state(db, row.id, ACTIVE, self._label(account, row))
+                await self._set_state(db, row, ACTIVE, self._label(account, row))
                 activated += 1
         return activated
 
@@ -292,7 +301,7 @@ class ConnectedAppService:
         for row in stale:
             account = remote.get(row.account_id) if row in owned else None
             if account is not None and account.get("status") == ACTIVE:
-                await connected_apps.update_state(db, row.id, ACTIVE, self._label(account, row))
+                await self._set_state(db, row, ACTIVE, self._label(account, row))
                 continue
             try:
                 await composio.delete_account(row.account_id)
@@ -324,9 +333,16 @@ class ConnectedAppService:
             status = str(account.get("status") or row.status)
             label = self._label(account, row)
             if status != row.status or label != row.label:
-                await connected_apps.update_state(db, row.id, status, label)
+                await self._set_state(db, row, status, label)
             kept.append(row.model_copy(update={"status": status, "label": label}))
         return kept
+
+    async def _set_state(
+        self, db: AsyncSession, row: ConnectedAppRecord, status: str, label: str | None
+    ) -> None:
+        await connected_apps.update_state(db, row.id, status, label)
+        if status == ACTIVE and row.status != ACTIVE and row.user_id and row.site_id:
+            await waiting_service.wake_waiting(db, row.user_id, row.site_id, CONNECTED_INPUTS)
 
     async def _connection(
         self,

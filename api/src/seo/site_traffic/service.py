@@ -7,6 +7,8 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import TRAFFIC_INPUTS
+from src.agent_schedule.waiting.service import waiting_service
 from src.seo.site_traffic.reports import REPORT_SPECS, TRAFFIC_REPORTS
 from src.seo.site_traffic.repositories.base import TrafficDailyRepository, TrafficRollupRepository
 from src.seo.site_traffic.repositories.site_traffic_channels_daily import (
@@ -253,6 +255,8 @@ class SiteTrafficService:
         updated = await site_traffic_syncs.update(db, site_id, id, patch)
         if updated is None:
             raise HTTPException(404, "No such traffic sync for this website.")
+        if body.status == "completed":
+            await waiting_service.wake_waiting(db, user_id, site_id, TRAFFIC_INPUTS)
         return updated
 
     async def ingest_rows(

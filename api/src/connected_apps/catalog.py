@@ -1,6 +1,9 @@
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+ACTIVE = "ACTIVE"
+INITIATED = "INITIATED"
+
 AuthKind = Literal["managed", "api_key", "oauth"]
 ActionKind = Literal["read", "write"]
 

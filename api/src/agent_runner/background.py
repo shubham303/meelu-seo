@@ -20,6 +20,7 @@ log = get_logger()
 SCHEDULE_LOCK = "agent_schedule"
 API_DOWN = 502
 HEARTBEAT_SECONDS = 60.0
+API_DOWN_PAUSE_SECONDS = 60.0
 RUN_SECONDS = 20 * 60
 SUMMARY_PREFIX = "Summary:"
 SUMMARY_CHARS = 300
@@ -144,17 +145,44 @@ async def execute(run: RunOwned) -> RunChanges:
     return changes
 
 
-async def work_queue() -> int:
-    handled = 0
-    while True:
-        async with unit_of_work() as db:
-            run = await agent_schedule_service.claim(db)
-        if run is None:
-            return handled
-        changes = await execute(run)
-        handled += 1
+class RunQueue:
+    def __init__(self) -> None:
+        self.working: set[asyncio.Task] = set()
+        self.paused_until = 0.0
+
+    def room(self) -> int:
+        return max(1, settings.meelu_agent_schedule_concurrency) - len(self.working)
+
+    async def drain(self) -> int:
+        if not settings.meelu_agent_schedule_enabled:
+            return 0
+        started = 0
+        while self.room() > 0 and asyncio.get_running_loop().time() >= self.paused_until:
+            async with unit_of_work() as db:
+                run = await agent_schedule_service.claim(db)
+            if run is None:
+                break
+            task = asyncio.create_task(self.work(run))
+            self.working.add(task)
+            task.add_done_callback(self.working.discard)
+            started += 1
+        return started
+
+    async def work(self, run: RunOwned) -> None:
+        try:
+            changes = await execute(run)
+        except Exception as exc:
+            log.error("agent_schedule.work_failed", run_id=run.id, error=str(exc))
+            return
         if changes.status == "queued":
-            return handled
+            self.paused_until = asyncio.get_running_loop().time() + API_DOWN_PAUSE_SECONDS
+
+    async def idle(self) -> None:
+        while self.working:
+            await asyncio.gather(*self.working, return_exceptions=True)
+
+
+run_queue = RunQueue()
 
 
 async def tick() -> int:
@@ -170,6 +198,4 @@ async def tick() -> int:
             queued = await agent_schedule_service.plan_queue(db)
         if queued or stalled:
             log.info("agent_schedule.queued", queued=queued, stalled=stalled)
-        workers = max(1, settings.meelu_agent_schedule_concurrency)
-        handled = await asyncio.gather(*(work_queue() for _ in range(workers)))
-        return sum(handled)
+    return await run_queue.drain()

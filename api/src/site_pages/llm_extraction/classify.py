@@ -69,6 +69,9 @@ class SitePageClassifier:
                     done["failed"] += 1
 
         await asyncio.gather(*(one(p) for p in pages))
+        if done["extracted"]:
+            async with unit_of_work() as db:
+                await site_page_llm_extraction_service.typed(db, user_id, site_id)
         log.info("site_pages.llm_extraction.batch_done", site_id=site_id, **done)
         return done["extracted"] + done["failed"]
 

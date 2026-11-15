@@ -6,6 +6,8 @@ import segno
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import BUSINESS_PROFILE
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.database import unit_of_work
 from src.core.fingerprint import fingerprint
 from src.core.logging import get_logger
@@ -145,6 +147,7 @@ class LocalSeoService:
                 "synced_at": datetime.now(UTC),
             },
         )
+        await waiting_service.wake_waiting(db, user_id, site_id, [BUSINESS_PROFILE])
         await db.commit()
         log.info("local_seo.location_added", site_id=site_id, location_id=location.id)
         return location

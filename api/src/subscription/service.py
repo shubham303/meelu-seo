@@ -5,6 +5,8 @@ from datetime import UTC, datetime
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import ACCOUNT_INPUTS
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.ids import uid
 from src.core.logging import get_logger
 from src.core.pagination import PaginatedApiResponse, PaginationParams
@@ -389,6 +391,8 @@ class SubscriptionService:
             paid.credits,
             f"{paid.quantity} credit pack{'s' if paid.quantity > 1 else ''}, payment {payment_id}",
         )
+        if granted:
+            await waiting_service.wake_waiting(db, paid.user_id, None, ACCOUNT_INPUTS)
         log.info(
             "subscription.credit_pack.paid",
             user_id=paid.user_id,
@@ -461,6 +465,7 @@ class SubscriptionService:
         after = await self._plan_now(db, user_id)
         await credits.ensure_monthly(db, user_id)
         log.info("subscription.synced", user_id=user_id, status=sub.status, plan=after.key)
+        await waiting_service.wake_waiting(db, user_id, None, ACCOUNT_INPUTS)
         if after.pages_per_site > before.pages_per_site:
             await self._start_crawls(db, user_id)
 
@@ -492,6 +497,7 @@ class SubscriptionService:
             },
         )
         await credits.ensure_monthly(db, user_id)
+        await waiting_service.wake_waiting(db, user_id, None, ACCOUNT_INPUTS)
         if PLANS_BY_KEY[plan_key].pages_per_site > before.pages_per_site:
             await self._start_crawls(db, user_id)
         return await self.plan(db, user_id)
@@ -502,6 +508,7 @@ class SubscriptionService:
         await credits.grant_extra_credits(
             db, user_id, credits.ADMIN, f"{credits.ADMIN}:{uid('grant')}", amount, note
         )
+        await waiting_service.wake_waiting(db, user_id, None, ACCOUNT_INPUTS)
         return await credits.view(db, user_id)
 
     async def account_plans(self, db: AsyncSession, user_ids: list[str]) -> dict[str, dict]:

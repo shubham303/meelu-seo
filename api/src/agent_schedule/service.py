@@ -21,6 +21,14 @@ from src.agent_schedule.repository import (
     site_agent_runs,
     site_desks,
 )
+from src.agent_schedule.rules import (
+    in_plan,
+    missing_needs,
+    needs_reason,
+    plan_refusal,
+    should_queue,
+    uses_model,
+)
 from src.agent_schedule.schemas import (
     DefinitionRecord,
     DeskAgent,
@@ -37,13 +45,13 @@ from src.agent_schedule.schemas import (
     RunScope,
     RunSummary,
 )
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.logging import get_logger
 from src.providers.errors import NoCreditsError
 from src.settings import settings
 from src.sites.repository import sites
 from src.subscription import credits
 from src.subscription.access import account_plan, plans_by_user
-from src.subscription.plans import Plan
 
 log = get_logger()
 
@@ -55,65 +63,6 @@ class RunPlan:
     context: str = ""
     finished: RunChanges | None = None
     limited_writes: dict[str, tuple[str, frozenset[str]]] = field(default_factory=dict)
-
-
-def due(
-    every_days: int,
-    last: RunRecord | None,
-    now: datetime,
-    crawled_at: datetime | None = None,
-) -> bool:
-    if last is None:
-        return True
-    if last.status in ACTIVE_STATUSES:
-        return False
-    finished = last.finished_at or last.created_at
-    if crawled_at is not None and crawled_at > finished:
-        return True
-    return now - finished >= timedelta(days=every_days)
-
-
-def uses_model(definition: DefinitionRecord) -> bool:
-    return bool(definition.prompt.strip())
-
-
-def in_plan(definition: DefinitionRecord, plan: Plan) -> bool:
-    if not uses_model(definition):
-        return True
-    return plan.background_ai and definition.desk in plan.desks
-
-
-def plan_refusal(definition: DefinitionRecord) -> str:
-    return f"{definition.name} is not part of your plan. Upgrade in Settings to run it."
-
-
-def should_queue(
-    definition: DefinitionRecord,
-    desk_enabled: bool,
-    owner_plan: Plan,
-    last: RunRecord | None,
-    now: datetime,
-    crawled_at: datetime | None,
-) -> bool:
-    return (
-        definition.enabled
-        and desk_enabled
-        and in_plan(definition, owner_plan)
-        and due(
-            definition.every_days,
-            last,
-            now,
-            None if uses_model(definition) else crawled_at,
-        )
-    )
-
-
-def missing_needs(needs: list[str], connected: set[str]) -> list[str]:
-    return [n for n in needs if n not in connected]
-
-
-def needs_reason(missing: list[str]) -> str:
-    return f"needs_{missing[0]}"
 
 
 def ended(status: str, **fields) -> RunChanges:
@@ -287,6 +236,7 @@ class AgentScheduleService:
         latest = await site_agent_runs.latest_all(db)
         refs = await sites.list_refs(db)
         owners = await plans_by_user(db, list({site.user_id for site in refs}))
+        ready = await waiting_service.ready_pairs(db, refs, definitions, latest, owners)
         queued = 0
         for site in refs:
             for definition in definitions:
@@ -297,6 +247,7 @@ class AgentScheduleService:
                     latest.get((site.id, definition.key)),
                     now,
                     site.last_crawled_at,
+                    (site.id, definition.key) in ready,
                 ):
                     continue
                 created = await site_agent_runs.create(
@@ -312,7 +263,7 @@ class AgentScheduleService:
         )
 
     async def claim(self, db: AsyncSession) -> RunOwned | None:
-        return await site_agent_runs.claim_next(db)
+        return await site_agent_runs.claim_next(db, max(1, settings.meelu_agent_schedule_per_site))
 
     async def heartbeat(self, db: AsyncSession, run_id: str) -> None:
         await site_agent_runs.update(db, run_id, RunChanges(heartbeat_at=datetime.now(UTC)))

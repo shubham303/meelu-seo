@@ -1,5 +1,5 @@
 import type { AgentLastRun, AgentNeed } from "@/components/agents";
-import { NEED_LABEL } from "@/components/agents";
+import { NEED_LABEL, waitingFor } from "@/components/agents";
 import type { DeskId } from "@/components/desks";
 
 export const DESK_ORDER: DeskId[] = [
@@ -33,8 +33,8 @@ const SKIP_REASON: Record<string, string> = {
 export function skipText(reason: string | null | undefined): string {
   if (!reason) return "skipped";
   if (SKIP_REASON[reason]) return SKIP_REASON[reason];
-  const need = reason.startsWith("needs_") ? (reason.slice(6) as AgentNeed) : null;
-  if (need && NEED_LABEL[need]) return `waiting for ${NEED_LABEL[need]}`;
+  const waiting = waitingFor(reason);
+  if (waiting) return `waiting for ${waiting}`;
   return reason.replace(/_/g, " ");
 }
 

@@ -5,6 +5,8 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import PAGES
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.crawl_jobs.repository import site_crawl_jobs
 from src.crawl_jobs.schemas import (
@@ -229,6 +231,8 @@ class CrawlJobService:
             raise HTTPException(404, f"No crawl {job_id} for this website.")
 
         await sites.merge(db, user_id, target.id, self._site_patch(body))
+        if status == "completed":
+            await waiting_service.wake_waiting(db, user_id, target.id, [PAGES])
         return settled
 
     async def stop(

@@ -6,6 +6,8 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import TRACKED_QUESTIONS
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.geo.check import geo_checker
 from src.geo.models.check import GeoCheck
@@ -137,6 +139,7 @@ class GeoService:
         existing = await geo_queries.existing_texts(db, site_id, list(cleaned))
         new = len(cleaned) - len(existing)
         await geo_queries.upsert_many(db, user_id, site_id, list(cleaned.values()))
+        await waiting_service.wake_waiting(db, user_id, site_id, [TRACKED_QUESTIONS])
         return UpsertResponse(inserted=new, updated=len(existing))
 
     async def patch_query(

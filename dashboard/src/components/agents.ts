@@ -93,23 +93,52 @@ export function useSiteDesks() {
 
 const SKIP_SENTENCE: Record<string, string> = {
   nothing_new: "There was nothing new for this agent to look at, so it skipped the run.",
-  subscription: "This agent is not part of your plan, so it did not run.",
-  no_credits: "You had no credits left, so this run was skipped.",
-  not_enough_history: "This agent needs a few more weeks of daily data, so it skipped the run.",
-  no_page_types: "Meelu has not sorted your pages into types yet, so this agent skipped the run.",
-  no_signup_event: "Google Analytics does not have enough key events for this site yet, so this agent skipped the run.",
-  no_competitor_backlinks: "Meelu has no backlinks for your site yet, so this agent had nothing to compare and skipped the run.",
-  no_tracked_questions: "You do not track any AI search questions yet, so this agent skipped the run.",
-  no_site_profile: "Meelu has not read your website yet, so this agent skipped the run.",
   competitors_full: "Your list of competitors is already full, so this agent skipped the run.",
   no_question_searches: "Search Console has no question searches for your site yet, so this agent skipped the run.",
 };
 
+interface Waiting {
+  what: string;
+  when: string;
+}
+
+const WAITING_FOR: Record<string, Waiting> = {
+  needs_search_console: { what: "Search Console", when: "Search Console is connected and its first data arrives" },
+  needs_analytics: {
+    what: "Google Analytics",
+    when: "Google Analytics is connected, a property is chosen and its first data arrives",
+  },
+  needs_business_profile: {
+    what: "Google Business Profile",
+    when: "you connect it and add a location to this site",
+  },
+  needs_social: { what: "X or LinkedIn", when: "you connect one of them" },
+  needs_competitors: { what: "competitors", when: "you add one" },
+  no_pages: { what: "the first crawl", when: "Meelu has read your pages" },
+  no_page_types: { what: "page types", when: "Meelu has sorted your pages into types" },
+  no_site_profile: { what: "a description of your website", when: "Meelu has written it" },
+  no_tracked_questions: { what: "AI search questions", when: "you track one" },
+  no_signup_event: {
+    what: "key events in Google Analytics",
+    when: "Google Analytics has enough of them for this site",
+  },
+  no_daily_data: {
+    what: "data from Search Console or Google Analytics",
+    when: "the first day of data arrives",
+  },
+  not_enough_history: { what: "more history", when: "there are 8 weeks of daily data" },
+  no_competitor_backlinks: { what: "backlinks", when: "you fetch them on the Backlinks desk" },
+  subscription: { what: "a plan that includes this agent", when: "you upgrade" },
+  no_credits: { what: "credits", when: "you have credits again" },
+};
+
+export function waitingFor(reason: string | null | undefined): string | null {
+  return (reason && WAITING_FOR[reason]?.what) || null;
+}
+
 export function skipSentence(reason: string | null | undefined): string {
-  if (reason?.startsWith("needs_")) {
-    const need = reason.slice("needs_".length) as AgentNeed;
-    if (need in NEED_LABEL) return `This agent skipped the run because it needs ${NEED_LABEL[need]} to be connected first.`;
-  }
+  const waiting = reason ? WAITING_FOR[reason] : undefined;
+  if (waiting) return `Waiting for ${waiting.what}. It will start as soon as ${waiting.when}.`;
   return (reason && SKIP_SENTENCE[reason]) || "This agent skipped the run.";
 }
 

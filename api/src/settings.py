@@ -110,8 +110,10 @@ class Settings(EnvSettings):
     meelu_admin_emails: str = ""
     meelu_agent_schedule_enabled: bool = True
     meelu_agent_schedule_minutes: int = 5
-    meelu_agent_schedule_concurrency: int = 2
+    meelu_agent_schedule_concurrency: int = 6
+    meelu_agent_schedule_per_site: int = 2
     meelu_agent_schedule_first_seconds: int = 90
+    meelu_agent_queue_poll_seconds: int = 5
     meelu_agent_run_events_keep_days: int = 30
 
     @field_validator("cors_origins")

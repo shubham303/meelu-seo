@@ -6,6 +6,8 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import COMPETITOR_BACKLINKS
+from src.agent_schedule.waiting.service import waiting_service
 from src.backlinks.constants import BACKLINKS_PER_DOMAIN, PROSPECT_EXISTS, PROSPECT_NOT_FOUND
 from src.backlinks.models.site_backlink import is_genuine
 from src.backlinks.models.site_backlink_prospect import SiteBacklinkProspect
@@ -135,6 +137,7 @@ class BacklinkService:
             await site_backlinks.replace_for_domain(db, user_id, site_id, target, drafts)
             await db.commit()
             fetched.append(BacklinksOfDomain(domain=target, backlinks=len(drafts)))
+        await waiting_service.wake_waiting(db, user_id, site_id, [COMPETITOR_BACKLINKS])
         return BacklinksFetched(fetched=fetched)
 
     async def targets(self, db: AsyncSession, site_id: str) -> list[BacklinkTarget]:

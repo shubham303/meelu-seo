@@ -141,6 +141,8 @@ services:
       AGENT_RUNNER_MCP_URL: ${AGENT_RUNNER_MCP_URL:-http://agent:8484/mcp/}
       AGENT_RUNNER_DATA_DIR: /app/runner-data
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      MEELU_AGENT_SCHEDULE_CONCURRENCY: ${MEELU_AGENT_SCHEDULE_CONCURRENCY:-6}
+      MEELU_AGENT_SCHEDULE_PER_SITE: ${MEELU_AGENT_SCHEDULE_PER_SITE:-2}
     volumes:
       - runnerdata:/app/runner-data
     depends_on:
@@ -161,6 +163,7 @@ services:
       args:
         MEELU_API_URL: ${MEELU_API_URL}
         MEELU_AGENT_RUNNER_URL: ${MEELU_AGENT_RUNNER_URL:-http://agent-runner:8585}
+        NEXT_PUBLIC_CLARITY_PROJECT_ID: ${NEXT_PUBLIC_CLARITY_PROJECT_ID:-}
     restart: unless-stopped
     environment:
       NODE_ENV: production

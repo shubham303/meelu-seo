@@ -3,6 +3,8 @@ from __future__ import annotations
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import COMPETITORS
+from src.agent_schedule.waiting.service import waiting_service
 from src.providers.registry import Caller
 from src.providers.seo_data.service import seo_data
 from src.providers.seo_data.shape import own_domain
@@ -36,6 +38,8 @@ class SiteSeoService:
         added = await site_competitors.add_many(
             db, user_id, site_id, {d: ranks.get(d) for d in fresh}
         )
+        if added:
+            await waiting_service.wake_waiting(db, user_id, site_id, [COMPETITORS])
         return CompetitorsChange(
             added=added,
             unchanged=[d for d in domains if d not in added],

@@ -178,7 +178,7 @@ async def test_execute_skips_and_runs_the_audit(client, email):
 
     no_data = await run_now(client, site, "what-changed")
     assert no_data.status == "skipped"
-    assert no_data.skip_reason == "needs_search_console"
+    assert no_data.skip_reason == "no_daily_data"
 
     nothing = await run_now(client, site, "site-audit")
     assert nothing.status == "skipped"

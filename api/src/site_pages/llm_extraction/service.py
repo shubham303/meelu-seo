@@ -1,6 +1,8 @@
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.agent_schedule.constants import PAGE_TYPES
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.site_pages.llm_extraction.repository import site_page_llm_extractions
 from src.site_pages.repositories.pages import site_pages
@@ -78,7 +80,11 @@ class SitePageLlmExtractionService:
         )
         if saved is None:
             raise HTTPException(409, f"Page {page_id} already has a page type.")
+        await self.typed(db, user_id, site_id)
         return saved
+
+    async def typed(self, db: AsyncSession, user_id: str, site_id: str) -> None:
+        await waiting_service.wake_waiting(db, user_id, site_id, [PAGE_TYPES])
 
     async def get(
         self, db: AsyncSession, site_id: str, extraction_id: str
