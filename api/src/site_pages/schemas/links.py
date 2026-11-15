@@ -15,6 +15,7 @@ class PageLinkInput(RequestModel):
     rel: str | None = None
     region: str = "body"
     count: int = 1
+    context: str | None = None
 
 
 class PageLink(EntityModel):
@@ -24,6 +25,7 @@ class PageLink(EntityModel):
     anchor: str | None = None
     count: int
     followable: bool
+    context: str | None = None
 
 
 def _region(region: str | None) -> str:
@@ -52,12 +54,15 @@ def merge_links(links: Iterable[PageLinkInput]) -> list[PageLink]:
                 anchor=link.anchor,
                 count=count,
                 followable=_followable(link.rel),
+                context=link.context or None,
             )
             continue
         found.count += count
         found.followable = found.followable or _followable(link.rel)
         if found.anchor is None:
             found.anchor = link.anchor
+        if found.context is None:
+            found.context = link.context or None
     return list(merged.values())
 
 
@@ -71,7 +76,7 @@ def stored_links(value: Any) -> list[dict[str, Any]] | None:
     if value is None:
         return None
     parsed = [v if isinstance(v, PageLinkInput) else PageLinkInput.model_validate(v) for v in value]
-    return [link.model_dump() for link in merge_links(parsed)]
+    return [link.model_dump(exclude={"context"}) for link in merge_links(parsed)]
 
 
 class SitePageOutlinksItem(RequestModel):
@@ -103,3 +108,4 @@ class NewSitePageLink(EntityModel):
     count: int
     followable: bool
     dst_canonical: bool
+    context: str | None = None

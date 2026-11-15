@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from typing import Any
 from urllib.parse import urlsplit
@@ -23,7 +24,14 @@ from src.site_pages.repositories.chunks import site_chunks
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
 from src.site_pages.schemas.llm_extraction import extracted_details
-from src.site_structure.constants import HIERARCHY_TYPES, REMOVAL_REGION, SuggestionState
+from src.site_structure.constants import (
+    CONVERSION_BROAD_TYPES,
+    CTA_ANCHOR,
+    CTA_PATH,
+    HIERARCHY_TYPES,
+    REMOVAL_REGION,
+    SuggestionState,
+)
 from src.site_structure.jobs.service import structure_job_service
 from src.site_structure.links import ranking, review, screening
 from src.site_structure.links.repository import link_suggestions
@@ -54,7 +62,7 @@ from src.site_structure.links.schemas import (
     VerdictRequest,
     WorkspaceEdge,
 )
-from src.site_structure.pipeline.page_facts import page_facts_service
+from src.site_structure.pipeline.page_facts import is_dead_end, page_facts_service
 from src.site_structure.pipeline.ranking import is_home, link_room
 from src.site_structure.pipeline.schemas import (
     RankResult,
@@ -69,16 +77,39 @@ log = get_logger()
 
 NOT_FOUND = "No such link suggestion on this website."
 
-REMOVAL_REASON = "The link does not serve the reader here."
+MAX_TITLE_CHARS = 120
 
-PAIR_REASON = "The passage covers what the target page is about."
+REMOVAL_REASON = "The link does not help a reader of this page."
+
+PAIR_REASON = (
+    "This passage talks about what the other page covers, so a reader may want to go there next."
+)
 
 FROM_TEXT_CHARS = 3000
 
-HOME_TO_UTILITY = "The home page should give this utility page a way in."
-BACK_TO_HOME = "This page should link back to the home page."
-PARENT_TO_CHILD = "This section should list its child section {child}."
-CHILD_TO_PARENT = "This section should link up to its parent section {parent}."
+HOME_TO_UTILITY = (
+    "The home page does not link to this page, so visitors have no easy way to find it."
+)
+BACK_TO_HOME = "This page does not link back to the home page, so visitors have no easy way back."
+PARENT_TO_CHILD = (
+    "This section page does not link to its sub-section {child}, so visitors and Google "
+    "can miss it."
+)
+CHILD_TO_PARENT = (
+    "This page does not link up to its parent section {parent}, so visitors cannot easily "
+    "go one level up."
+)
+
+CTA_ANCHOR_RE = re.compile(CTA_ANCHOR)
+CTA_PATH_RE = re.compile(CTA_PATH)
+
+
+def is_conversion_link(anchor: str | None, to_url: str, broad_type: str | None) -> bool:
+    return (
+        broad_type in CONVERSION_BROAD_TYPES
+        or CTA_ANCHOR_RE.search((anchor or "").lower()) is not None
+        or CTA_PATH_RE.search(path_of(to_url).lower()) is not None
+    )
 
 
 def path_of(url: str) -> str:
@@ -174,10 +205,14 @@ class LinkSuggestionService:
             await structure_job_service.get(db, site_id, job_id)
         rows = [r for r in rows if r.from_page_id != r.to_page_id]
         page_ids = list({p for r in rows for p in (r.from_page_id, r.to_page_id)})
-        live = await site_pages.existing_ids(db, site_id, page_ids) - await site_pages.gone_ids(
-            db, site_id, page_ids
-        )
-        rows = [r for r in rows if r.from_page_id in live and r.to_page_id in live]
+        known = await site_pages.existing_ids(db, site_id, page_ids)
+        live = known - await site_pages.gone_ids(db, site_id, page_ids)
+        rows = [
+            r
+            for r in rows
+            if r.from_page_id in live
+            and (r.to_page_id in live or (r.action is LinkAction.DELETE and r.to_page_id in known))
+        ]
         rows = await self._within_budget(db, site_id, rows)
         chunk_ids = [r.from_chunk_id for r in rows if r.from_chunk_id]
         chunk_pages = {
@@ -256,7 +291,7 @@ class LinkSuggestionService:
             r.id
             for r in rows
             if r.from_page_id in gone
-            or r.to_page_id in gone
+            or (r.action is LinkAction.CREATE and r.to_page_id in gone)
             or (r.action is LinkAction.CREATE and (r.from_page_id, r.to_page_id) in linked)
             or (r.action is LinkAction.DELETE and (r.from_page_id, r.to_page_id) not in linked)
         }
@@ -307,8 +342,9 @@ class LinkSuggestionService:
                 from_page_id=hit.page_id,
                 to_page_id=hit.key,
                 from_chunk_id=hit.chunk_id,
-                suggestion=f'The passage mentions "{hit.phrase}" without linking to the '
-                "page about it; link the mention.",
+                suggestion=f'This passage already mentions "{hit.phrase}" but does not link to '
+                "the page about it. Turning the mention into a link helps readers and Google "
+                "find that page.",
             )
             for hit in hits
         ]
@@ -343,6 +379,12 @@ class LinkSuggestionService:
             seen.add(key)
             if fact.region != REMOVAL_REGION:
                 result.not_body_links += 1
+            elif fact.to_dead_end:
+                candidates.append((edge, fact))
+            elif fact.repeated:
+                result.repeated_links += 1
+            elif fact.to_conversion:
+                result.conversion_links += 1
             elif fact.to_is_hub:
                 result.to_hub_or_home += 1
             elif fact.to_inlinks <= 1:
@@ -361,7 +403,7 @@ class LinkSuggestionService:
         )
         rows: list[NewLinkSuggestion] = []
         for edge, fact, chunk_id in kept:
-            anchor = f'"{fact.anchor}" ' if fact.anchor else ""
+            anchor = f' "{fact.anchor}"' if fact.anchor else ""
             related = relevance.get((fact.from_page_id, fact.to_page_id))
             rows.append(
                 NewLinkSuggestion(
@@ -370,7 +412,7 @@ class LinkSuggestionService:
                     to_page_id=fact.to_page_id,
                     from_chunk_id=chunk_id,
                     action=LinkAction.DELETE,
-                    suggestion=f"Remove the link {anchor}to {fact.to_url}. "
+                    suggestion=f"Remove the link{anchor} that points to {path_of(fact.to_url)}. "
                     f"{edge.reason or REMOVAL_REASON}",
                     search_score=None if related is None else 1.0 - related,
                 )
@@ -504,27 +546,26 @@ class LinkSuggestionService:
     async def apply_verdicts(
         self, db: AsyncSession, site_id: str, body: VerdictRequest
     ) -> ReviewResult:
-        verdicts = {given.id: given.verdict for given in body.verdicts}
-        approved = await link_suggestions.transition(
-            db,
-            site_id,
-            {i for i, v in verdicts.items() if v is SuggestionState.REVIEW_APPROVED},
-            SuggestionState.SCREENING_APPROVED,
-            SuggestionState.REVIEW_APPROVED,
+        verdicts = {given.id: given for given in body.verdicts}
+        eligible = await link_suggestions.list_in_state(
+            db, site_id, SuggestionState.SCREENING_APPROVED, ids=list(verdicts)
         )
-        rejected = await link_suggestions.transition(
-            db,
-            site_id,
-            {i for i, v in verdicts.items() if v is SuggestionState.REVIEW_REJECTED},
-            SuggestionState.SCREENING_APPROVED,
-            SuggestionState.REVIEW_REJECTED,
-        )
-        return ReviewResult(
-            reviewed=approved + rejected,
-            approved=approved,
-            rejected=rejected,
-            failed=len(body.verdicts) - approved - rejected,
-        )
+        result = ReviewResult(failed=len(body.verdicts) - len(eligible))
+        for row in eligible:
+            given = verdicts[row.id]
+            changes = LinkSuggestionChanges(state=given.verdict)
+            if given.verdict is SuggestionState.REVIEW_APPROVED:
+                if given.title and given.title.strip():
+                    changes.title = given.title.strip()[:MAX_TITLE_CHARS]
+                if given.suggestion and given.suggestion.strip():
+                    changes.suggestion = given.suggestion.strip()
+            await link_suggestions.update(db, site_id, row.id, changes)
+            result.reviewed += 1
+            if given.verdict is SuggestionState.REVIEW_APPROVED:
+                result.approved += 1
+            else:
+                result.rejected += 1
+        return result
 
     async def rank_suggestions(
         self, db: AsyncSession, site_id: str, body: RankRequest
@@ -649,10 +690,12 @@ class LinkSuggestionService:
         }
         extracted = await site_page_llm_extractions.by_page_ids(db, site_id, from_ids + to_ids)
         anchors: dict[tuple[str, str], str | None] = {}
+        contexts: dict[tuple[str, str], str | None] = {}
         for link in await site_page_links.list_between(
             db, site_id, from_ids, to_ids, region=REMOVAL_REGION
         ):
             anchors.setdefault((link.src_page_id, link.dst_page_id), link.anchor)
+            contexts.setdefault((link.src_page_id, link.dst_page_id), link.context)
         items: list[ScreeningInput] = []
         for row in rows:
             source = sources.get(row.from_page_id)
@@ -678,6 +721,9 @@ class LinkSuggestionService:
                     to_details=extracted_details(extracted.get(row.to_page_id)),
                     to_content_hash=target.content_hash,
                     anchor=anchors.get((row.from_page_id, row.to_page_id)),
+                    link_context=contexts.get((row.from_page_id, row.to_page_id))
+                    if row.action is LinkAction.DELETE
+                    else None,
                 )
             )
         return items
@@ -750,7 +796,12 @@ class LinkSuggestionService:
         dst_ids = list({k[1] for k in chosen})
         urls = await site_pages.urls_by_ids(db, site_id, dst_ids)
         types = await site_page_llm_extractions.page_types_by_page_ids(db, site_id, dst_ids)
+        broad = await site_page_llm_extractions.broad_page_types(db, site_id)
         inlinks = await site_page_links.inlink_counts(db, site_id, dst_ids)
+        dead_ends = {
+            b.id for b in await site_pages.list_by_ids(db, site_id, dst_ids) if is_dead_end(b)
+        }
+        repeated = await link_suggestions.repeated_pairs(db, site_id, list({k[0] for k in chosen}))
         facts: dict[tuple[str, str], EdgeFacts] = {}
         for key, link in chosen.items():
             to_url = urls.get(key[1])
@@ -761,9 +812,13 @@ class LinkSuggestionService:
                 to_page_id=key[1],
                 region=link.region,
                 anchor=link.anchor,
+                context=link.context,
                 to_url=to_url,
                 to_inlinks=inlinks.get(key[1], 0),
                 to_is_hub=is_home(to_url) or types.get(key[1]) == "hub",
+                to_dead_end=key[1] in dead_ends,
+                to_conversion=is_conversion_link(link.anchor, to_url, broad.get(key[1])),
+                repeated=key in repeated,
             )
         return facts
 
@@ -837,6 +892,7 @@ class LinkSuggestionService:
         chunks = {c.id: c for c in await site_chunks.list_by_ids(db, site_id, chunk_ids)}
         removals = [r for r in records if r.action is LinkAction.DELETE]
         anchors: dict[tuple[str, str], str | None] = {}
+        contexts: dict[tuple[str, str], str | None] = {}
         if removals:
             for link in await site_page_links.list_between(
                 db,
@@ -847,6 +903,8 @@ class LinkSuggestionService:
             ):
                 if link.anchor:
                     anchors.setdefault((link.src_page_id, link.dst_page_id), link.anchor)
+                if link.context:
+                    contexts.setdefault((link.src_page_id, link.dst_page_id), link.context)
         enriched = []
         for r in records:
             chunk = chunks.get(r.from_chunk_id)
@@ -859,6 +917,7 @@ class LinkSuggestionService:
                         "from_chunk_ordinal": chunk.ordinal if chunk else None,
                         "from_chunk_text": chunk.text if chunk else None,
                         "anchor": anchors.get((r.from_page_id, r.to_page_id)),
+                        "link_context": contexts.get((r.from_page_id, r.to_page_id)),
                     }
                 )
             )

@@ -3,7 +3,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.site_pages.llm_extraction.repository import site_page_llm_extractions
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
+from src.site_pages.schemas import SitePageBrief
 from src.site_structure.pipeline.ranking import PageFacts, SiteDistribution, is_home
+
+
+def is_dead_end(page: SitePageBrief) -> bool:
+    return page.status is not None and (
+        page.status >= 300 or page.redirect_to is not None or page.blocked_by_robots
+    )
 
 
 class PageFactsService:
@@ -21,6 +28,7 @@ class PageFactsService:
                 word_count=b.word_count,
                 page_type=types.get(b.id),
                 is_home=is_home(b.url),
+                dead_end=is_dead_end(b),
             )
             for b in briefs
         }
@@ -42,6 +50,7 @@ class PageFactsService:
                 word_count=b.word_count,
                 page_type=types.get(b.id),
                 is_home=is_home(b.url),
+                dead_end=is_dead_end(b),
             )
             for b in briefs
         }

@@ -141,8 +141,8 @@ a workspace table and compare groups there.
 Sync first. Then compare the profile with what the website and the user's other records say,
 and save one suggestion per finding with its evidence:
 - **Consistency (NAP).** Business name, address and phone in `local_locations` against the
-  website: `site_pages.body_text`, `schema_nodes` (LocalBusiness / Organization `name`,
-  `address`, `telephone`, `openingHours`) and the contact and footer pages. Normalise phone
+  website: `site_pages.body_text`, the `values` of `schema_nodes` (LocalBusiness /
+  Organization `name`, `address`, `telephone`, `openingHours`) and the contact and footer pages. Normalise phone
   numbers to digits and addresses to street, city and postcode before calling them different.
   Hours on the site against `regular_hours`. `website_uri` must point at a live page of this
   site (`site_pages.status`).
@@ -217,7 +217,8 @@ before re-recommending the same fix.
   `src_page_id` is the page holding the link, `dst_page_id` the page it
   points at, `dst_url` that page's url. Also `region` (body, breadcrumb, nav,
   header, footer, aside, pagination — only body links are editorial),
-  `anchor`, `rel`, `count`, `followable` and `dst_canonical`. Links to other
+  `anchor`, `context` (the sentence around a body link), `rel`, `count`,
+  `followable` and `dst_canonical`. Links to other
   sites are not rows here: they sit on the linking page in
   `site_pages.external_links`, a jsonb array of url, region, rel, anchor,
   count and followable.
@@ -243,7 +244,8 @@ Rules:
   from_page_id -> to_page_id, both joined to `site_pages`, `job_id` to the
   job that made it. `action` is 'create' or 'delete'; `from_chunk_id`
   points at the `site_chunks` passage the link belongs in, when known;
-  `suggestion` is the text a person acts on. `search_score`, `confidence`
+  `title` and `suggestion` are the plain-English heading and explanation
+  the review wrote for the user (`title` is empty until review approves). `search_score`, `confidence`
   (the screening model's) and `score` (the importance rank sets; the
   Internal links desk sorts by it) are all higher-is-better; NULL means not
   measured yet.
@@ -258,7 +260,8 @@ Rules:
 - For `action` 'delete' the edge is a link the crawl found (`from_chunk_id`
   is the passage holding the anchor when it could be located) and
   `search_score` is how unrelated the anchor's passage is to the target:
-  high means a stronger removal candidate.
+  high means a stronger removal candidate. `site_page_links.context` is the
+  sentence around a body link, as the crawl read it.
 - `pillar_page_suggestions`: one row per proposed pillar page, the same
   `state` values. `action` is 'create' (a new hub) or 'expand'
   (`covering_page_id` partly covers the group already); `member_page_ids`
@@ -267,7 +270,8 @@ Rules:
   Unique per member set.
 - Nothing is marked done. Reconciling deletes a suggestion the site has
   outgrown: a 'create' whose link now exists in `site_page_links`, a
-  'delete' whose link is gone, a page on either end gone, a pillar whose
+  'delete' whose link is gone, a source page gone (a 'create' also when
+  its target is gone; a 'delete' keeps a broken target), a pillar whose
   members mostly left the crawl or that a newer page already links, an
   expand whose covering page is gone. Rank deletes review_approved rows
   that miss a page's link budget, so they can come back later.

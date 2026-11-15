@@ -29,6 +29,7 @@ HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 DATED_TYPES = frozenset(
     {"article", "blogposting", "newsarticle", "webpage", "product", "recipe", "event"}
 )
+SCHEMA_VALUE_CHARS = 300
 SPACES = re.compile(r"\s+")
 NARROW = re.compile(r"[ilj|!.,:;'`]")
 WIDE = re.compile(r"[A-Z@#%&WM]")
@@ -120,6 +121,17 @@ def stated(value: Any) -> bool:
 def ld_props(node: dict) -> dict[str, Any]:
     declared = [(k, v) for k, v in node.items() if not k.startswith("@")]
     return {"keys": len(declared), "props": [k for k, v in declared if stated(v)]}
+
+
+def ld_values(node: dict) -> dict[str, str]:
+    values: dict[str, str] = {}
+    for key, value in node.items():
+        if key.startswith("@"):
+            continue
+        joined = " ".join(schema_lines(value)).strip()
+        if joined:
+            values[key] = joined[:SCHEMA_VALUE_CHARS]
+    return values
 
 
 def ld_date(value: Any) -> str | None:
@@ -440,7 +452,7 @@ def page_images(soup: BeautifulSoup, url: str) -> list[dict]:
 def read_blocks(
     soup: BeautifulSoup,
 ) -> tuple[Tag | None, list[str], dict[int, int], dict[int, str]]:
-    for el in soup.find_all(["script", "style", "noscript", "svg"]):
+    for el in soup.find_all(["script", "style", "noscript", "template", "svg"]):
         el.decompose()
 
     scope = next(
@@ -473,15 +485,9 @@ def read_blocks(
     return scope, blocks, block_ordinal, block_text
 
 
-def join_body(blocks: list[str], schema_text: list[str]) -> str:
-    return "\n".join([*blocks, *schema_text] if schema_text else blocks)
-
-
 def static_body_text(html: str) -> str:
-    soup = BeautifulSoup(html, "lxml")
-    schema_text = [line for node in ld_nodes(soup) for line in schema_lines(node)]
-    _, blocks, _, _ = read_blocks(soup)
-    return join_body(blocks, schema_text)
+    _, blocks, _, _ = read_blocks(BeautifulSoup(html, "lxml"))
+    return "\n".join(blocks)
 
 
 def extract(html: str, url: str, status: int) -> dict[str, Any]:
@@ -540,16 +546,15 @@ def extract(html: str, url: str, status: int) -> dict[str, Any]:
     nodes = ld_nodes(soup)
     schema_types: list[str] = []
     schema_nodes: list[dict] = []
-    schema_text: list[str] = []
     published_at: str | None = None
     modified_at: str | None = None
     for node in nodes:
         types = node_types(node)
         schema_types.extend(types)
-        schema_text.extend(schema_lines(node))
         if types and len(schema_nodes) < 60:
             props = ld_props(node)
-            schema_nodes.extend({"type": t, **props} for t in types)
+            values = ld_values(node)
+            schema_nodes.extend({"type": t, **props, "values": values} for t in types)
         dated = any(t.lower() in DATED_TYPES for t in types)
         pub = ld_date(node.get("datePublished"))
         mod = ld_date(node.get("dateModified"))
@@ -575,7 +580,7 @@ def extract(html: str, url: str, status: int) -> dict[str, Any]:
     scope, blocks, block_ordinal, block_text = read_blocks(soup)
     out_links, external_links = extract_links(soup, url, scope, block_ordinal, block_text, crumbs)
     images = page_images(soup, url)
-    body_text = join_body(blocks, schema_text)
+    body_text = "\n".join(blocks)
 
     return {
         "url": url,
@@ -605,7 +610,7 @@ def extract(html: str, url: str, status: int) -> dict[str, Any]:
         "modified_at": modified_at,
         "word_count": len(body_text.split()),
         "mixed_content": has_mixed,
-        "content_hash": sha("\n".join(blocks)),
+        "content_hash": sha(body_text),
     }
 
 

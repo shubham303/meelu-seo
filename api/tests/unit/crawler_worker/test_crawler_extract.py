@@ -91,6 +91,33 @@ def test_static_body_text_reads_blocks_like_body_text():
     assert static_body_text(html) == extract(html, "https://a.example.com/x", 200)["body_text"]
 
 
+def test_structured_data_and_templates_stay_out_of_the_page_text():
+    html = (
+        "<html><head>"
+        '<script type="application/ld+json">{"@type": "LocalBusiness", "name": "Acme Bakery",'
+        ' "telephone": "+1 555 0100", "address": {"streetAddress": "1 Main St"}}</script>'
+        "</head><body><main><h1>Fresh bread</h1>"
+        '<p>Not ready to sign up? <a href="/tools/audit">Run the free audit</a>. It is quick.</p>'
+        "<template><p>Hidden template text</p></template>"
+        "<style>p { color: red }</style><noscript><p>Enable JavaScript</p></noscript>"
+        "</main></body></html>"
+    )
+    f = extract(html, "https://a.example.com/x", 200)
+
+    assert f["body_text"] == (
+        "# Fresh bread\nNot ready to sign up? Run the free audit. It is quick."
+    )
+    assert static_body_text(html) == f["body_text"]
+    assert f["word_count"] == 15
+    assert f["schema_types"] == ["LocalBusiness"]
+    values = f["schema_nodes"][0]["values"]
+    assert values["name"] == "Acme Bakery"
+    assert values["telephone"] == "+1 555 0100"
+    assert values["address"] == "streetAddress: 1 Main St"
+    link = next(link for link in f["out_links"] if link["url"].endswith("/tools/audit"))
+    assert link["context"] == "Not ready to sign up? Run the free audit. It is quick."
+
+
 def test_urls_drop_tracking_and_trailing_slashes():
     assert (
         normalise("https://A.example.com/p/?utm_source=x&b=2&a=1#top")

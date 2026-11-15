@@ -24,6 +24,16 @@ interface SuggestionFact {
   label: string;
 }
 
+interface SuggestionQuote {
+  label: string;
+  text: string;
+}
+
+interface SuggestionRoute {
+  from: string;
+  to: string;
+}
+
 export interface SiteSuggestion {
   key: string;
   desk: SuggestionDesk;
@@ -34,6 +44,8 @@ export interface SiteSuggestion {
   title: string;
   why: string;
   body: string | null;
+  quote?: SuggestionQuote | null;
+  route?: SuggestionRoute | null;
   facts: SuggestionFact[];
   priority: string;
   impact: SuggestionImpact;
@@ -180,6 +192,23 @@ function fromLocal(r: LocalSuggestionRow): SiteSuggestion {
   };
 }
 
+const QUOTE_CHARS = 600;
+
+function excerpt(text: string | null | undefined): string | null {
+  const clean = text?.trim();
+  if (!clean) return null;
+  return clean.length > QUOTE_CHARS ? `${clean.slice(0, QUOTE_CHARS).trimEnd()}…` : clean;
+}
+
+function linkQuote(r: LinkSuggestion): SuggestionQuote | null {
+  if (r.action === "delete") {
+    const text = excerpt(r.linkContext);
+    return text ? { label: "Where the link is", text } : null;
+  }
+  const text = excerpt(r.fromChunkText);
+  return text ? { label: "Where the link would go", text } : null;
+}
+
 function fromLink(r: LinkSuggestion): SiteSuggestion {
   const from = r.fromUrl ? pathOf(r.fromUrl) : "a page";
   const to = r.toUrl ? pathOf(r.toUrl) : "another page";
@@ -193,9 +222,11 @@ function fromLink(r: LinkSuggestion): SiteSuggestion {
     id: r.id,
     kind: r.action,
     type: "improve",
-    title: adding ? `Link from ${from} to ${to}` : `Remove the link from ${from} to ${to}`,
+    title: r.title || (adding ? `Add a link from ${from} to ${to}` : `Remove a link from ${from} to ${to}`),
     why: r.suggestion,
-    body: r.fromChunkText ?? null,
+    body: null,
+    quote: linkQuote(r),
+    route: r.fromUrl && r.toUrl ? { from: r.fromUrl, to: r.toUrl } : null,
     facts,
     priority: "p2",
     impact: "Medium",
@@ -282,6 +313,7 @@ function fixNowMessage(s: SiteSuggestion): string {
     `Why it was suggested: ${s.why}`,
   ];
   if (s.body) lines.push(`What it proposes: ${s.body}`);
+  if (s.quote) lines.push(`${s.quote.label}: ${s.quote.text}`);
   if (s.facts.length > 0) lines.push(`Evidence: ${s.facts.map((f) => `${f.value} ${f.label}`).join("; ")}`);
   if (s.pages.length > 0) lines.push(`Pages: ${s.pages.slice(0, 20).join(", ")}`);
   lines.push(

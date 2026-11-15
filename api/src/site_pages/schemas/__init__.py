@@ -654,6 +654,7 @@ class SitePageLinkRecord(EntityModel):
     count: int
     followable: bool
     dst_canonical: bool
+    context: str | None = None
 
 
 class SitePageLinksResult(EntityModel):

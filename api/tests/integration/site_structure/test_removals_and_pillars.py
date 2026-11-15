@@ -80,6 +80,8 @@ async def test_link_removals(client, email):
         "notBodyLinks": 1,
         "lastInlink": 1,
         "toHubOrHome": 0,
+        "repeatedLinks": 0,
+        "conversionLinks": 0,
     }
     r = await client.get(f"{BASE}/link-suggestions", params={"state": "draft", "action": "delete"})
     rows = {(row["fromPageId"], row["toPageId"]): row for row in r.json()["data"]}
@@ -112,6 +114,115 @@ async def test_link_removals(client, email):
     assert r.json()["data"] == {"removed": 1}
     r = await client.get(f"{BASE}/link-suggestions/{rows[(a, b)]['id']}")
     assert r.status_code == 404
+
+
+async def test_link_removals_spare_calls_to_action_and_template_links(client, email):
+    from sqlalchemy import update
+
+    from src.core.database import SessionLocal
+    from src.site_pages.models.site_page_link import SitePageLink
+
+    site, user_id, pages, job = await prepare(
+        client,
+        email,
+        [
+            {"url": f"{ORIGIN}/", "page_type": "money", "depth": 0, "inlinks": 4},
+            *(
+                {"url": f"{ORIGIN}/alternatives/{p}", "page_type": "informational", "inlinks": 3}
+                for p in ("a", "b", "c")
+            ),
+            {"url": f"{ORIGIN}/tools/seo-audit", "page_type": "money", "inlinks": 3},
+            {"url": f"{ORIGIN}/pricing", "page_type": "money", "inlinks": 3},
+            {"url": f"{ORIGIN}/blog/x", "page_type": "informational", "inlinks": 3},
+            {"url": f"{ORIGIN}/old", "status": 404, "inlinks": 1},
+        ],
+    )
+    a, b, c = (pages[f"{ORIGIN}/alternatives/{p}"] for p in ("a", "b", "c"))
+    audit, pricing, post, old = (
+        pages[f"{ORIGIN}/{p}"] for p in ("tools/seo-audit", "pricing", "blog/x", "old")
+    )
+    for page in (a, b, c):
+        await seed_link(site["id"], user_id, page, audit, anchor="Run the free SEO audit")
+    await seed_link(site["id"], user_id, a, pricing, anchor="See plans")
+    await seed_link(site["id"], user_id, a, post, anchor="a cooking tip")
+    await seed_link(site["id"], user_id, b, post, anchor="more on cooking")
+    await seed_link(site["id"], user_id, a, old, anchor="our old guide")
+    async with SessionLocal() as db:
+        await db.execute(
+            update(SitePageLink)
+            .where(SitePageLink.src_page_id == a, SitePageLink.dst_page_id == post)
+            .values(context="Clearscope grades content. Here is a cooking tip for later.")
+        )
+        await db.commit()
+
+    await workspace_table(
+        user_id,
+        site["id"],
+        "prune",
+        "from_page_id text, to_page_id text, reason text",
+        [(a, audit, None), (b, audit, None), (a, pricing, None), (a, post, None), (a, old, None)],
+    )
+    r = await client.post(
+        f"{BASE}/link-suggestions/removals", json={"jobId": job["id"], "sourceTable": "prune"}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["data"] == {
+        "read": 5,
+        "inserted": 2,
+        "skipped": 0,
+        "notBodyLinks": 0,
+        "lastInlink": 0,
+        "toHubOrHome": 0,
+        "repeatedLinks": 2,
+        "conversionLinks": 1,
+    }
+    r = await client.get(f"{BASE}/link-suggestions", params={"state": "draft", "action": "delete"})
+    rows = {row["toPageId"]: row for row in r.json()["data"]}
+    assert set(rows) == {post, old}
+    assert (
+        rows[post]["linkContext"] == "Clearscope grades content. Here is a cooking tip for later."
+    )
+    assert rows[post]["anchor"] == "a cooking tip"
+    assert "/blog/x" in rows[post]["suggestion"]
+
+    for row in rows.values():
+        await client.patch(
+            f"{BASE}/link-suggestions/{row['id']}", json={"state": "screening_approved"}
+        )
+    r = await client.post(
+        f"{BASE}/link-suggestions/review-inputs", json={"prompt": "Clean up", "jobId": job["id"]}
+    )
+    batch = r.json()["data"]
+    assert set(batch["schema"]["required"]) == {"verdict", "title", "suggestion", "reason"}
+    item = next(i for i in batch["items"] if i["id"] == rows[post]["id"])
+    assert item["state"]["source"]["link_sentence"].startswith("Clearscope grades content.")
+
+    r = await client.post(
+        f"{BASE}/link-suggestions/verdicts",
+        json={
+            "verdicts": [
+                {
+                    "id": rows[old]["id"],
+                    "verdict": "review_approved",
+                    "title": "Remove the link to the deleted guide from the Clearscope comparison",
+                    "suggestion": "The old guide no longer exists, so readers who click it land "
+                    "on an error page. Remove the link or point it at a guide that is live.",
+                },
+                {"id": rows[post]["id"], "verdict": "review_rejected", "title": "x"},
+            ]
+        },
+    )
+    assert r.json()["data"] == {"reviewed": 2, "approved": 1, "rejected": 1, "failed": 0}
+    approved = (await client.get(f"{BASE}/link-suggestions/{rows[old]['id']}")).json()["data"]
+    assert approved["title"].startswith("Remove the link to the deleted guide")
+    assert approved["suggestion"].startswith("The old guide no longer exists")
+    rejected = (await client.get(f"{BASE}/link-suggestions/{rows[post]['id']}")).json()["data"]
+    assert "title" not in rejected
+
+    r = await client.post(f"{BASE}/link-suggestions/rank", json={})
+    assert r.json()["data"] == {"scored": 1, "kept": 1, "removed": 0}
+    r = await client.post(f"{BASE}/link-suggestions/reconcile")
+    assert r.json()["data"] == {"removed": 0}
 
 
 def pillar(job, members, **extra):

@@ -30,6 +30,7 @@ class SitePageLink(EntityMixin, SiteScopedMixin, Base):
     region: Mapped[str] = mapped_column(nullable=False, server_default=text("'body'"))
     rel: Mapped[str | None]
     anchor: Mapped[str | None]
+    context: Mapped[str | None]
     count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     followable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
     dst_canonical: Mapped[bool] = mapped_column(

@@ -221,3 +221,112 @@ async def test_suggested_targets_are_left_out(client, email):
     assert ids["/pricing"] not in found["unlinked_mentions"].context
     assert not found["site_skeleton"].work
     assert ids["/old"] not in found["link_cleanup"].context
+
+
+async def seed_cleanup_site(site, user_id: str) -> dict[str, str]:
+    pages = {
+        "/": ("money", "home", 200, 300),
+        "/tools/seo-audit": ("money", "tool", 200, 300),
+        "/signup": ("utility", "account", 200, 50),
+        "/alternatives/a": ("informational", "comparison", 200, 700),
+        "/alternatives/b": ("informational", "comparison", 200, 700),
+        "/alternatives/c": ("informational", "comparison", 200, 700),
+        "/alternatives/d": ("informational", "comparison", 200, 700),
+        "/guides/dense": ("informational", "guide", 200, 300),
+        "/gone": (None, None, 404, None),
+        **{f"/blog/p{i}": ("informational", "article", 200, 500) for i in range(30)},
+    }
+    ids: dict[str, str] = {}
+    async with unit_of_work() as db:
+        for path, (page_type, broad, status, words) in pages.items():
+            page_id = f"pg_{uuid.uuid4().hex[:10]}"
+            ids[path] = page_id
+            await db.execute(
+                text(
+                    "insert into site_pages (id, user_id, site_id, url, status, title, inlinks,"
+                    " depth, word_count, created_at) values (:id, :u, :s, :url, :status, :title,"
+                    " 3, 1, :words, now() - interval '40 days')"
+                ),
+                {
+                    "id": page_id,
+                    "u": user_id,
+                    "s": site["id"],
+                    "url": f"https://{site['domain']}{path}",
+                    "status": status,
+                    "title": path,
+                    "words": words,
+                },
+            )
+            if page_type:
+                await db.execute(
+                    text(
+                        "insert into site_page_llm_extraction (id, user_id, site_id, page_id,"
+                        " page_type, broad_page_type, confidence)"
+                        " values (:id, :u, :s, :p, :t, :b, 0.9)"
+                    ),
+                    {
+                        "id": f"ple_{uuid.uuid4().hex[:10]}",
+                        "u": user_id,
+                        "s": site["id"],
+                        "p": page_id,
+                        "t": page_type,
+                        "b": broad,
+                    },
+                )
+
+        async def link(src: str, dst: str, anchor: str, count: int = 1) -> None:
+            await db.execute(
+                text(
+                    "insert into site_page_links (id, user_id, site_id, src_page_id, dst_page_id,"
+                    " dst_url, region, anchor, count) values (:id, :u, :s, :src, :dst, :url,"
+                    " 'body', :anchor, :count)"
+                ),
+                {
+                    "id": f"spl_{uuid.uuid4().hex[:10]}",
+                    "u": user_id,
+                    "s": site["id"],
+                    "src": ids[src],
+                    "dst": ids[dst],
+                    "url": f"https://{site['domain']}{dst}",
+                    "anchor": anchor,
+                    "count": count,
+                },
+            )
+
+        comparisons = [p for p in pages if p.startswith("/alternatives/")]
+        for page in comparisons:
+            await link(page, "/tools/seo-audit", "Run the free SEO audit")
+            await link(page, "/signup", "Start free")
+            for other in comparisons:
+                if other != page:
+                    await link(page, other, f"Compare {other}")
+        for i in range(14):
+            await link("/alternatives/a", f"/blog/p{i}", f"Read about topic {i}")
+        for i in range(25):
+            await link("/guides/dense", f"/blog/p{i}", f"Topic {i}")
+        await link("/blog/p1", "/blog/p2", "the second post", count=4)
+        await link("/blog/p3", "/gone", "an old post")
+    return ids
+
+
+async def test_link_cleanup_skips_template_and_call_to_action_links(client, email):
+    site = await new_site(client, email)
+    user_id = await owner_of(site["id"])
+    ids = await seed_cleanup_site(site, user_id)
+    async with unit_of_work() as db:
+        found = await CHECKS["link_cleanup"](
+            db,
+            CheckContext(user_id=user_id, site_id=site["id"], domain=site["domain"], since=None),
+        )
+    assert found.work
+    context = found.context
+    crowded = context.split("far more links than its length supports")[1].split("\n\n")[0]
+    assert ids["/guides/dense"] in crowded
+    assert "25 links in about 300 words" in crowded
+    assert "up to 13" in crowded
+    assert ids["/alternatives/a"] not in crowded
+    assert ids["/gone"] in context and "is broken" in context
+    assert f"links to https://{site['domain']}/blog/p2 (page id {ids['/blog/p2']}) 4 times" in (
+        context
+    )
+    assert "budget" not in context

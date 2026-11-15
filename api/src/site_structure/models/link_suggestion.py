@@ -36,6 +36,7 @@ class LinkSuggestion(EntityMixin, SiteScopedMixin, Base):
     )
     action: Mapped[str] = mapped_column(nullable=False, server_default=text("'create'"))
     state: Mapped[str] = mapped_column(nullable=False, server_default=text("'draft'"))
+    title: Mapped[str | None]
     suggestion: Mapped[str] = mapped_column(nullable=False)
     search_score: Mapped[float | None] = mapped_column(REAL)  # higher the better
     confidence: Mapped[float | None] = mapped_column(REAL)  # higher the better

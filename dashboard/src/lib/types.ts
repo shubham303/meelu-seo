@@ -369,6 +369,7 @@ export interface LinkSuggestion extends BaseEntity, SiteScoped {
   toPageId: string;
   action: LinkSuggestionAction;
   state: SuggestionState;
+  title?: string | null;
   suggestion: string;
   searchScore?: number | null;
   confidence?: number | null;
@@ -378,6 +379,7 @@ export interface LinkSuggestion extends BaseEntity, SiteScoped {
   fromChunkHeading?: string | null;
   fromChunkText?: string | null;
   anchor?: string | null;
+  linkContext?: string | null;
 }
 
 type PillarSuggestionAction = "create" | "expand";

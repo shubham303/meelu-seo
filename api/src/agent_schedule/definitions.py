@@ -129,6 +129,14 @@ Read each competitor's ranking keywords once with the keyword research reads; th
 Save at most 4 suggestions with save_seo_suggestion, kind new_page, one per page to write: a short title naming the topic, under 90 characters, the main search as its keyword, what the page should cover in the suggestion, and the competitor pages that rank and the monthly searches as the evidence."""
 
 
+LINK_WORDING = (
+    "Write every reason in a table as one plain, complete sentence a business owner understands: "
+    "what the change does for a reader and why it matters. No SEO terms such as link equity, "
+    "inlinks, budget, hub, orphan or anchor, and no scores; the review step turns it into the "
+    "title and explanation the owner reads."
+)
+
+
 def link_pipeline(job: str, below: str, generate: list[str], review: str, rule: str) -> str:
     steps = [
         (
@@ -148,12 +156,14 @@ def link_pipeline(job: str, below: str, generate: list[str], review: str, rule: 
 Run the link pipeline:
 {numbered}
 
+{LINK_WORDING}
+
 {rule} When a step reports it stopped, close the job with finish_structure_job and status FAILED and say why."""
 
 
 ORPHAN_PAGES = link_pipeline(
-    "Your job: give a way in to pages nothing links to, and pull up pages buried four or more "
-    "clicks from the home page.",
+    "Your job: help visitors and Google find pages that no other page links to, and pages that "
+    "take four or more clicks to reach from the home page.",
     "Below are up to 10 such pages, live, indexable and not utility or legal pages, with their "
     "ids, titles, H1s and descriptions.",
     [
@@ -169,9 +179,9 @@ ORPHAN_PAGES = link_pipeline(
             "to it yet. Then run propose_links_from_table with the table name and per_source 1."
         ),
     ],
-    "a pair qualifies when the target is relevant enough to earn a body link from that source, "
-    "not merely any link at all; prefer sources that already rank or hold inlinks of their own, "
-    "because a link from another orphan rescues nothing.",
+    "a pair qualifies when the target is relevant enough to earn a link in the main text of that "
+    "source, not merely any link at all; prefer sources that already get search traffic or links "
+    "from other pages, because a link from another hard-to-find page helps nobody find it.",
     "Do not suggest links to pages outside the list and do not suggest removing links.",
 )
 
@@ -195,8 +205,8 @@ UNLINKED_MENTIONS = link_pipeline(
 )
 
 MONEY_LINKS = link_pipeline(
-    "Your job: move link equity from the pages that already have it to the pages that earn "
-    "revenue.",
+    "Your job: send readers of the site's strongest articles and guides on to the pages that "
+    "earn money, such as products, services and pricing.",
     "Below are up to 10 money pages with few inlinks or a low link score, with their ids, and "
     "how many informational and hub pages can send links.",
     [
@@ -218,8 +228,8 @@ MONEY_LINKS = link_pipeline(
 )
 
 NEW_PAGES = link_pipeline(
-    "Your job: new pages start with no inlinks, so give each one a link from an established "
-    "page in the same section.",
+    "Your job: a new page has no other pages pointing to it yet, so give each one a link from an "
+    "established page in the same part of the site.",
     "Below are up to 10 pages first seen in the last 60 days with fewer than 2 internal links, "
     "with their ids, their URL section and how many older pages that section has.",
     [
@@ -239,8 +249,8 @@ NEW_PAGES = link_pipeline(
 )
 
 SITE_SKELETON = link_pipeline(
-    "Your job: make sure the home page, the hub pages and the utility pages link to each other "
-    "the way the URL structure implies.",
+    "Your job: make sure the home page, the section pages and the utility pages link to each other "
+    "the way the site's structure implies.",
     "Below are the links the URL structure implies that the site does not have yet.",
     [
         (
@@ -256,32 +266,39 @@ SITE_SKELETON = link_pipeline(
 )
 
 LINK_CLEANUP = link_pipeline(
-    "Your job: find body links that send readers and link equity where they do not help: links "
-    "off the topic of their passage, links on pages with far more body links than their length "
-    "carries, and links into dead-end pages.",
-    "Below are body links into dead-end pages, pages past twice their link budget (3 body links "
-    "plus one per 300 words, at most 15), and how many pages with body links changed since the "
-    "last run.",
+    "Your job: find links that clearly hurt readers: links to pages that are broken, redirect or "
+    "are hidden from Google, the same page linked again and again in one page's text, and links "
+    "whose text promises something the page they open does not deliver.",
+    "Below are the pages that are broken, redirect or are hidden from Google but still get links "
+    "from the main text of other pages; pages whose main text carries far more links than its "
+    "length supports (10 links plus one per 100 words, not counting calls to action or links "
+    "repeated across their section); pages that link to the same page three or more times; and "
+    "how many pages with links changed since the last run.",
     [
         (
             "With one run_sql statement, write a workspace table (from_page_id, to_page_id, reason) "
-            "of at most 60 existing body links from site_page_links, from three parts. Dead ends: "
-            "the links listed, with the target's problem as the reason; when the target redirects to "
-            "a good page, the reason says to repoint the link rather than drop it. Over-linked "
-            "pages: links from the pages listed whose target is already linked elsewhere on the "
-            "page, whose anchor is generic (click here, read more, this page), or whose target is a "
-            "legal, utility or company page, with how far over budget the page is as the reason. "
-            "Off-topic: body links between two live indexable pages from pages that changed since "
-            "the last run, leaving out links to the home page and to hub pages, at most 30 of them."
+            "of at most 40 existing links from site_page_links with region body. Dead ends: every "
+            "body link into each page listed, with what is wrong with that page as the reason; "
+            "when it redirects to a good page, the reason says to point the link at the new "
+            "address rather than drop it. Repeats: the listed links. Crowded pages: on the pages "
+            "listed, only links whose text says nothing about where they go (click here, read "
+            "more, this page) or that point to a page already linked earlier on the same page. "
+            "Misleading links: body links from pages that changed since the last run whose text "
+            "names a different subject than the page they open, at most 20. Never include links "
+            "to the home page, to section pages, or the site's own calls to action such as sign "
+            "up, sign in, pricing, a demo, contact or a free tool."
         ),
         "Run propose_link_removals with the job id and the table name.",
     ],
-    "a removal qualifies when a reader following the link would feel misdirected, when the "
-    "anchor is generic or duplicates another link to the same target on the page, or when the "
-    "target is a dead end that is not about to be fixed; keep a link into a thin page the site "
-    "plans to grow and say so when the target looks like a stub in progress; prefer removing "
-    "duplicates and generic anchors over the only link to a relevant page.",
-    "Do not suggest adding links.",
+    "a removal qualifies only when the link clearly hurts: its target is broken, redirects or is "
+    "hidden from Google; the page links to the same target again and again; or its text "
+    "misleads a reader about where it goes. Reject the removal of a call to action of the site "
+    "itself (sign up, sign in, pricing, a demo, contact, a free tool), of a link that sits in a "
+    "block repeated across many pages, and of a link whose only fault is that the page has many "
+    "links; keep a link into a thin page the site plans to grow and say so when the target "
+    "looks like a stub in progress.",
+    "Do not suggest adding links. Fewer, clearly right suggestions are better than many; an "
+    "empty run is fine.",
 )
 
 PILLAR_PAGES = """Your job: find topics the site covers in several pages that no hub page introduces and links, and suggest the pillar page each one needs.
@@ -565,7 +582,7 @@ SEED: tuple[SeedDefinition, ...] = (
         desk="internal-links",
         desks=["internal-links"],
         name="Link cleanup",
-        job="Off-topic links, pages with too many links, and links to broken or hidden pages",
+        job="Links to broken or hidden pages, links repeated on one page, and links that mislead",
         action="ask-internal-links",
         check="link_cleanup",
         every_days=30,

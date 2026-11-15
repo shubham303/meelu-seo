@@ -25,12 +25,13 @@ PIPELINES: dict[str, Pipeline] = {
     "review_link_suggestions": Pipeline(
         description=(
             "Read every screening_approved link suggestion of a job one by one against your prompt "
-            "and settle each: review_approved shows it to the user, review_rejected hides it. Run it "
-            "after screening and before ranking. It returns counts, never the suggestions."
+            "and settle each: review_approved (writing the title and the plain explanation the "
+            "user reads) shows it to the user, review_rejected hides it. Run it after screening and "
+            "before ranking. It returns counts, never the suggestions."
         ),
         inputs="/site/structure/link-suggestions/review-inputs",
         verdicts="/site/structure/link-suggestions/verdicts",
-        fields=(),
+        fields=("title", "suggestion"),
     ),
     "review_pillar_suggestions": Pipeline(
         description=(

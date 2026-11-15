@@ -22,6 +22,7 @@ LINK_COLUMNS = (
     SitePageLink.count,
     SitePageLink.followable,
     SitePageLink.dst_canonical,
+    SitePageLink.context,
 )
 
 INSERT_BATCH = 1000

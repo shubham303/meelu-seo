@@ -313,6 +313,7 @@ class SitePageService:
                         count=link.count,
                         followable=link.followable,
                         dst_canonical=canonical,
+                        context=link.context if link.region == "body" else None,
                     )
                 )
         stored = await site_page_links.replace_for_pages(db, user_id, site_id, links_by_page)

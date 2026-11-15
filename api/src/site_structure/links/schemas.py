@@ -39,6 +39,7 @@ class LinkSuggestionRecord(EntityModel):
     to_page_id: str
     action: LinkAction
     state: SuggestionState
+    title: str | None = None
     suggestion: str
     search_score: float | None = None
     confidence: float | None = None
@@ -51,6 +52,7 @@ class LinkSuggestionRecord(EntityModel):
     from_chunk_ordinal: int | None = None
     from_chunk_text: str | None = None
     anchor: str | None = None
+    link_context: str | None = None
 
 
 class LinkSuggestionFilter(BaseModel):
@@ -80,6 +82,7 @@ class NewLinkSuggestion(BaseModel):
 
 class LinkSuggestionChanges(BaseModel):
     state: SuggestionState | None = None
+    title: str | None = None
     suggestion: str | None = None
     from_chunk_id: str | None = None
     confidence: float | None = None
@@ -307,6 +310,8 @@ class RemovalsResult(EntityModel):
     not_body_links: int = 0
     last_inlink: int = 0
     to_hub_or_home: int = 0
+    repeated_links: int = 0
+    conversion_links: int = 0
 
 
 class PairsRequest(RequestModel):
@@ -350,9 +355,13 @@ class EdgeFacts(BaseModel):
     to_page_id: str
     region: str
     anchor: str | None
+    context: str | None = None
     to_url: str
     to_inlinks: int
     to_is_hub: bool
+    to_dead_end: bool = False
+    to_conversion: bool = False
+    repeated: bool = False
 
 
 class ScreenRequest(RequestModel):
@@ -374,6 +383,7 @@ class ScreeningInput(BaseModel):
     from_text: str
     from_details: str
     anchor: str | None = None
+    link_context: str | None = None
     to_url: str
     to_title: str | None
     to_meta_description: str | None
@@ -397,6 +407,8 @@ class ReviewInputsRequest(RequestModel):
 class Verdict(RequestModel):
     id: str
     verdict: SuggestionState
+    title: str | None = None
+    suggestion: str | None = None
 
     @field_validator("verdict", mode="before")
     @classmethod

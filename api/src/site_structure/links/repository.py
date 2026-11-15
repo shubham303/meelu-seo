@@ -3,13 +3,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import Select, bindparam, delete, func, or_, select, tuple_, update
+from sqlalchemy import Select, bindparam, delete, func, or_, select, text, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.ids import uid
 from src.core.pagination import PaginatedApiResponse, PaginationParams, PaginationService
-from src.site_structure.constants import SuggestionState
+from src.site_structure.constants import REPEATED_MIN_PAGES, REPEATED_SHARE, SuggestionState
 from src.site_structure.links.schemas import (
     LinkAction,
     LinkSortBy,
@@ -22,9 +22,51 @@ from src.site_structure.links.schemas import (
 )
 from src.site_structure.models.link_suggestion import LinkSuggestion
 
+REPEATED_BODY_LINKS = f"""
+with body as (
+    select l.src_page_id, l.dst_page_id, lower(coalesce(l.anchor, '')) as anchor,
+           case when p.path ~ '^/[^/]+/.' then split_part(p.path, '/', 2) else '' end as section
+    from site_page_links l
+    join site_pages s on s.id = l.src_page_id
+    cross join lateral (
+        select coalesce(
+            nullif(split_part(regexp_replace(s.url, '^https?://[^/]+', ''), '?', 1), ''), '/'
+        ) as path
+    ) p
+    where l.site_id = :site and l.region = 'body'
+),
+sections as (
+    select section, count(distinct src_page_id) as pages from body group by section
+),
+shared as (
+    select b.section, b.dst_page_id, b.anchor
+    from body b join sections c on c.section = b.section
+    group by b.section, b.dst_page_id, b.anchor, c.pages
+    having count(distinct b.src_page_id) >= {REPEATED_MIN_PAGES}
+       and count(distinct b.src_page_id) >= {REPEATED_SHARE} * c.pages
+)
+select distinct b.src_page_id, b.dst_page_id
+from body b
+join shared t on t.section = b.section and t.dst_page_id = b.dst_page_id and t.anchor = b.anchor
+"""
+
 
 class LinkSuggestionRepository:
     ID_PREFIX = "lks"
+
+    async def repeated_pairs(
+        self, db: AsyncSession, site_id: str, src_ids: list[str]
+    ) -> set[tuple[str, str]]:
+        if not src_ids:
+            return set()
+        rows = await db.execute(
+            text(
+                f"select r.src_page_id, r.dst_page_id from ({REPEATED_BODY_LINKS}) r"
+                " where r.src_page_id = any(:src)"
+            ),
+            {"site": site_id, "src": list(set(src_ids))},
+        )
+        return {(r.src_page_id, r.dst_page_id) for r in rows}
 
     async def create(
         self, db: AsyncSession, user_id: str, site_id: str, new: NewLinkSuggestion

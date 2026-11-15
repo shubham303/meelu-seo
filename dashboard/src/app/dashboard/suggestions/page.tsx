@@ -256,17 +256,33 @@ function Detail({
           <p className="whitespace-pre-line text-[15px] text-ink">{s.body}</p>
         </div>
       )}
-      {s.facts.length > 0 && (
+      {s.quote && (
+        <div>
+          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">{s.quote.label}</div>
+          <blockquote className="border-l-2 border-edge2 pl-3 text-[15px] text-ink">{s.quote.text}</blockquote>
+        </div>
+      )}
+      {(s.facts.length > 0 || s.route) && (
         <div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">The evidence</div>
           <div className="flex flex-wrap gap-2">
             {s.facts.map((f) => (
               <Evidence key={`${f.value}-${f.label}`} value={f.value} label={f.label} />
             ))}
+            {s.route && (
+              <Evidence
+                value={
+                  <span className="break-all font-mono text-[13px] font-semibold">
+                    {pathOf(s.route.from)} → {pathOf(s.route.to)}
+                  </span>
+                }
+                label="from page → to page"
+              />
+            )}
           </div>
         </div>
       )}
-      {s.pages.length > 0 && (
+      {s.pages.length > 0 && !s.route && (
         <div>
           <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-faint">
             Page{s.pages.length === 1 ? "" : "s"} involved

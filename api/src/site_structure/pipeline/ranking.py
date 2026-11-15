@@ -25,6 +25,7 @@ class PageFacts:
     word_count: int | None = None
     page_type: str | None = None
     is_home: bool = False
+    dead_end: bool = False
 
 
 @dataclass(frozen=True)

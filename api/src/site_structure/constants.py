@@ -61,6 +61,24 @@ PAGE_TYPE_FAMILIES = {
 
 REMOVAL_REGION = "body"
 
+REPEATED_MIN_PAGES = 3
+
+REPEATED_SHARE = 0.5
+
+CONVERSION_BROAD_TYPES = frozenset({"pricing", "lead_capture", "tool", "contact", "account"})
+
+CTA_ANCHOR = (
+    r"(^|[^a-z])(sign ?up|sign ?in|log ?in|register|get started|start (for )?free|"
+    r"try (it )?(for )?free|free trial|book a (demo|call)|request a demo|contact( us)?|"
+    r"subscribe|buy now|see pricing|view pricing|free [a-z ]*(audit|tool|check|scan|test|report))"
+    r"([^a-z]|$)"
+)
+
+CTA_PATH = (
+    r"/(signup|sign-up|signin|sign-in|login|log-in|register|pricing|contact|demo|trial|"
+    r"checkout|cart|subscribe|tools?)(/|$)"
+)
+
 PILLAR_MIN_SIZE = 4
 
 PILLAR_MIN_COHESION = 0.35

@@ -22,14 +22,15 @@ from src.connected_apps.catalog import SEARCH_CONSOLE as GSC_TOOLKIT
 from src.connected_apps.catalog import SOCIAL as SOCIAL_GROUP
 from src.connected_apps.service import ACTIVE
 from src.local_seo.service import SYNC_FRESH_FOR, local_seo_service
-from src.site_structure.constants import PILLAR_MIN_SIZE
-from src.site_structure.links.service import parent_of, path_of
-from src.site_structure.pipeline.ranking import (
-    CAPACITY_BASE_LINKS,
-    CAPACITY_MAX_LINKS,
-    CAPACITY_WORDS_PER_LINK,
-    is_home,
+from src.site_structure.constants import (
+    CONVERSION_BROAD_TYPES,
+    CTA_ANCHOR,
+    CTA_PATH,
+    PILLAR_MIN_SIZE,
 )
+from src.site_structure.links.repository import REPEATED_BODY_LINKS
+from src.site_structure.links.service import parent_of, path_of
+from src.site_structure.pipeline.ranking import is_home
 from src.technical_seo.service import technical_seo_service
 
 
@@ -95,6 +96,10 @@ NEW_PAGE_DAYS = 60
 NEW_PAGE_INLINKS = 2
 OLDER_BY = "7 days"
 CLEANUP_SAMPLE = 10
+OVERLINK_BASE_LINKS = 10
+OVERLINK_WORDS_PER_LINK = 100
+SAME_TARGET_LINKS = 3
+CONVERSION_TYPES = "(" + ", ".join(f"'{t}'" for t in sorted(CONVERSION_BROAD_TYPES)) + ")"
 PILLAR_GROUPS = 10
 SHARED_QUERY_IMPRESSIONS = 100
 
@@ -756,68 +761,109 @@ async def site_skeleton(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     )
 
 
+def link_room_sql(words: str) -> str:
+    return f"({OVERLINK_BASE_LINKS} + coalesce({words}, 0) / {OVERLINK_WORDS_PER_LINK})"
+
+
 async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     if not await structure_changed(db, ctx):
         return NO_WORK
     dead_ends = await rows(
         db,
         f"""
-        select l.src_page_id, l.dst_page_id, s.url as source, d.url as target,
-               case
-                   when d.status is null or d.status >= 400 then 'returns an error'
-                   when d.redirect_to is not null or d.status >= 300 then 'redirects to '
-                       || coalesce(d.redirect_final, d.redirect_to, 'another URL')
-                   when d.blocked_by_robots then 'is blocked by robots.txt'
-                   when coalesce(d.robots_directives, '') ilike '%noindex%'
-                     or coalesce(d.x_robots_tag, '') ilike '%noindex%' then 'is noindex'
-                   else 'is thin' end as problem
+        with dead as (
+            select d.id, d.url,
+                   case
+                       when d.status >= 400 then 'is broken: it returns an error'
+                       when d.redirect_to is not null or d.status >= 300 then 'redirects to '
+                           || coalesce(d.redirect_final, d.redirect_to, 'another address')
+                       when d.blocked_by_robots then 'is blocked from Google by robots.txt'
+                       else 'is hidden from Google with a noindex tag' end as problem
+            from site_pages d
+            where d.site_id = :site and d.status is not null
+              and (d.status <> 200 or d.redirect_to is not null
+                   or d.blocked_by_robots
+                   or coalesce(d.robots_directives, '') ilike '%noindex%'
+                   or coalesce(d.x_robots_tag, '') ilike '%noindex%')
+        )
+        select d.id as dst_page_id, d.url as target, d.problem, count(*) as links,
+               (array_agg(s.url order by s.inlinks desc, s.url))[1] as example,
+               (array_agg(s.id order by s.inlinks desc, s.url))[1] as example_id
         from site_page_links l
+        join dead d on d.id = l.dst_page_id
         join site_pages s on s.id = l.src_page_id
-        join site_pages d on d.id = l.dst_page_id
         where l.site_id = :site and l.region = 'body' and {LIVE_PAGE.replace("sp.", "s.")}
-          and (d.status is null or d.status <> 200 or d.redirect_to is not null
-               or d.blocked_by_robots or d.shallow
-               or coalesce(d.robots_directives, '') ilike '%noindex%'
-               or coalesce(d.x_robots_tag, '') ilike '%noindex%')
           and not exists (
               select 1 from link_suggestions x
-              where x.site_id = :site and x.action = 'delete'
-                and x.from_page_id = l.src_page_id and x.to_page_id = l.dst_page_id
+              where x.site_id = :site and x.action = 'delete' and x.to_page_id = d.id
           )
-        order by s.inlinks desc, s.url, d.url
+        group by d.id, d.url, d.problem
+        order by count(*) desc, d.url
         limit {CLEANUP_SAMPLE}
         """,
         site=ctx.site_id,
     )
+    editorial = f"""
+        select l.src_page_id, l.dst_page_id, l.count
+        from site_page_links l
+        join site_pages d on d.id = l.dst_page_id
+        left join site_page_llm_extraction dx on dx.page_id = l.dst_page_id
+        where l.site_id = :site and l.region = 'body'
+          and not (lower(coalesce(l.anchor, '')) ~ :cta_anchor
+                   or lower({PAGE_PATH.format(col="d.url")}) ~ :cta_path
+                   or coalesce(dx.broad_page_type, '') in {CONVERSION_TYPES})
+          and (l.src_page_id, l.dst_page_id) not in (
+              select r.src_page_id, r.dst_page_id from ({REPEATED_BODY_LINKS}) r
+          )
+    """
     overlinked = await rows(
         db,
         f"""
-        with body as (
-            select l.src_page_id, count(*) as links
-            from site_page_links l
-            where l.site_id = :site and l.region = 'body'
-            group by l.src_page_id
+        with editorial as ({editorial}),
+        body as (
+            select src_page_id, count(*) as links from editorial group by src_page_id
         )
-        select sp.id, sp.url, b.links,
-               least({CAPACITY_MAX_LINKS},
-                     {CAPACITY_BASE_LINKS} + coalesce(sp.word_count, 0) / {CAPACITY_WORDS_PER_LINK})
-                   as budget
+        select sp.id, sp.url, b.links, coalesce(sp.word_count, 0) as words,
+               {link_room_sql("sp.word_count")} as room
         from body b
         join site_pages sp on sp.id = b.src_page_id
         left join site_page_llm_extraction x on x.page_id = sp.id
         where {LIVE_PAGE} and {PAGE_PATH.format(col="sp.url")} <> '/'
           and coalesce(x.page_type, '') <> 'hub'
-          and b.links > 2 * least({CAPACITY_MAX_LINKS},
-                     {CAPACITY_BASE_LINKS} + coalesce(sp.word_count, 0) / {CAPACITY_WORDS_PER_LINK})
+          and coalesce(x.broad_page_type, '') not in ('content_listing', 'product_listing')
+          and b.links > {link_room_sql("sp.word_count")}
           and not exists (
               select 1 from link_suggestions x
               where x.site_id = :site and x.action = 'delete' and x.from_page_id = sp.id
                 and x.created_at > now() - interval '{SUGGESTED_WITHIN}'
           )
-        order by b.links desc, sp.url
+        order by b.links - {link_room_sql("sp.word_count")} desc, sp.url
         limit {CLEANUP_SAMPLE}
         """,
         site=ctx.site_id,
+        cta_anchor=CTA_ANCHOR,
+        cta_path=CTA_PATH,
+    )
+    repeated = await rows(
+        db,
+        f"""
+        with editorial as ({editorial})
+        select s.id as src_page_id, s.url as source, d.id as dst_page_id, d.url as target, e.count
+        from editorial e
+        join site_pages s on s.id = e.src_page_id
+        join site_pages d on d.id = e.dst_page_id
+        where e.count >= {SAME_TARGET_LINKS} and {LIVE_PAGE.replace("sp.", "s.")}
+          and not exists (
+              select 1 from link_suggestions x
+              where x.site_id = :site and x.action = 'delete'
+                and x.from_page_id = e.src_page_id and x.to_page_id = e.dst_page_id
+          )
+        order by e.count desc, s.url
+        limit {CLEANUP_SAMPLE}
+        """,
+        site=ctx.site_id,
+        cta_anchor=CTA_ANCHOR,
+        cta_path=CTA_PATH,
     )
     changed = await scalar(
         db,
@@ -831,32 +877,48 @@ async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         site=ctx.site_id,
         since=ctx.since,
     )
-    if not dead_ends and not overlinked and not changed:
+    if not dead_ends and not overlinked and not repeated and not changed:
         return NO_WORK
     return CheckResult(
         work=True,
         context=lines(
-            "Body links into dead-end pages:",
+            "Pages that are broken, redirect or are hidden from Google, but that other pages "
+            "still link to from their main text:",
             [
-                f"- {r['source']} (page id {r['src_page_id']}) → {r['target']}"
-                f" (page id {r['dst_page_id']}): the target {r['problem']}"
+                f"- {r['target']} (page id {r['dst_page_id']}) {r['problem']}."
+                f" {r['links']} page{'' if r['links'] == 1 else 's'} link to it from the main"
+                f" text, such as {r['example']} (page id {r['example_id']})."
                 for r in dead_ends
             ]
             or ["- none"],
         )
         + "\n\n"
         + lines(
-            "Pages with more than twice the body links their length carries:",
+            "Pages whose main text carries far more links than its length supports, not counting "
+            "calls to action or links repeated across their section:",
             [
-                f"- {r['url']} (page id {r['id']}) · {r['links']} body links, budget {r['budget']}"
+                f"- {r['url']} (page id {r['id']}) has {r['links']} links in about"
+                f" {r['words']} words; a page that long reads comfortably with up to {r['room']}."
                 for r in overlinked
             ]
             or ["- none"],
         )
         + "\n\n"
         + lines(
-            "Off-topic links:",
-            [f"- {changed_since_line(ctx.since)} {changed or 0} pages with body links changed."],
+            f"Pages that link to the same page {SAME_TARGET_LINKS} or more times in their main text:",
+            [
+                f"- {r['source']} (page id {r['src_page_id']}) links to {r['target']}"
+                f" (page id {r['dst_page_id']}) {r['count']} times."
+                for r in repeated
+            ]
+            or ["- none"],
+        )
+        + "\n\n"
+        + lines(
+            "Links that may not fit the passage they sit in:",
+            [
+                f"- {changed_since_line(ctx.since)} {changed or 0} pages with links in their main text changed."
+            ],
         ),
     )
 

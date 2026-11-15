@@ -19,6 +19,7 @@ from src.site_structure.pipeline.ranking import (
 
 REMOVAL_BUDGET_FRACTION = 0.3
 MIN_TARGET_INLINKS = 2
+DEAD_END_EXAMPLES = 3
 
 TARGET_INTENT = {
     "money": 0.7,
@@ -163,7 +164,10 @@ def select_removals(scored: Sequence[Ranked], pages: dict[str, PageFacts]) -> li
         source_left.setdefault(
             source.page_id, max(1, int(source.outlinks * REMOVAL_BUDGET_FRACTION))
         )
-        target_left.setdefault(target.page_id, target.inlinks - MIN_TARGET_INLINKS)
+        target_left.setdefault(
+            target.page_id,
+            DEAD_END_EXAMPLES if target.dead_end else target.inlinks - MIN_TARGET_INLINKS,
+        )
     kept: set[int] = set()
     for i in sorted(range(len(scored)), key=lambda i: -scored[i].score):
         c = scored[i].candidate

@@ -84,8 +84,9 @@ async def propose_unlinked_mentions(
 @tool(writes=True, desk="internal-links")
 async def propose_link_removals(job_id: str, source_table: str) -> RemovalsResult:
     """Save draft delete suggestions for the existing links listed in a table in your
-    workspace schema (columns from_page_id, to_page_id, optional reason). Keeps only body
-    links, never a target's last inlink or a link to the home or a hub page."""
+    workspace schema (columns from_page_id, to_page_id, optional plain-English reason). Keeps
+    only body links; unless the target is broken or redirects, it skips calls to action, links
+    repeated across a section, a target's last inlink and links to the home or a hub page."""
     ctx = require_site()
     async with unit_of_work() as db:
         return await link_suggestion_service.propose_link_removals(
