@@ -2,9 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signUpUrl } from "@/components/get-started";
 import {
-  CheckCircle2,
   Download,
-  Gauge,
   Lock,
   MessageSquareWarning,
   Scale,
@@ -12,13 +10,22 @@ import {
   Zap,
 } from "lucide-react";
 import { ReviewSentimentAnalyzer } from "@/components/sentiment/analyzer-tool";
+import {
+  FeatureGrid,
+  Limits,
+  Steps,
+  ToolFaq,
+  ToolHero,
+  ToolNextStep,
+  ToolSection,
+} from "@/components/tools/layout";
 import { site } from "@/lib/site";
 
 const url = `${site.url}/tools/review-sentiment-analyzer`;
 
 const title = "Free Review Sentiment Analysis — What Customers Hate";
 const description =
-  "Upload a CSV or a reviews page URL and every review comes back positive, negative or neutral, with complaints ranked by frequency. Free, no sign-up.";
+  "Upload a CSV or paste a reviews page URL to see each review marked positive, negative or neutral, along with your top complaints. It is free and needs no sign-up.";
 
 export const metadata: Metadata = {
   title,
@@ -50,35 +57,35 @@ export const metadata: Metadata = {
 const faqs: Array<{ q: string; a: string }> = [
   {
     q: "What is sentiment analysis?",
-    a: "Sentiment analysis is the automatic classification of text as positive, negative or neutral. It is used on customer reviews, survey answers, support tickets and social posts to turn thousands of free-text comments into counts you can track. Most systems also return a score — often between -1 and +1 — so you can rank the strongest complaints and the strongest praise rather than only counting labels.",
+    a: "Sentiment analysis is a computer sorting text into positive, negative or neutral. People use it on reviews, survey answers, support tickets and social posts, because it turns thousands of comments into numbers you can track. Most tools also give each comment a score, often between -1 and +1, which lets you rank the strongest complaints and the strongest praise.",
   },
   {
     q: "How does sentiment analysis work?",
-    a: "There are two main approaches. Lexicon methods score each word against a dictionary of positive and negative terms, then adjust for negation (“not good”), intensifiers (“very good”) and punctuation, and add the results up. Machine learning methods instead learn from thousands of labelled examples, and modern ones use transformer language models that read the whole sentence in context. Lexicons are transparent and instant; models handle nuance better but are harder to explain.",
+    a: "There are two main ways. The first uses a word list in which each word has a positive or negative score, adjusts for words like “not” and “very” and for punctuation, and then adds the scores up. The second uses a machine learning model that has learned from thousands of labelled examples and reads the whole sentence at once. Word lists are fast and easy to check, while models handle subtle meaning better but are harder to explain.",
   },
   {
     q: "How accurate is sentiment analysis?",
-    a: "Around 80-85% agreement with human labels is typical on short product reviews, and large language models push that into the low 90s on clean English text. Human annotators only agree with each other about 80-90% of the time, so that is roughly the ceiling. Accuracy falls on sarcasm, mixed reviews that praise one thing and criticise another, domain jargon, and comparisons such as “better than the last one”. Treat the aggregate trend as reliable and any single row as a suggestion.",
+    a: "On short product reviews, tools usually agree with people 80-85% of the time, and large language models reach the low 90s on clean English text. People only agree with each other 80-90% of the time, so that is roughly the limit. Accuracy drops on sarcasm, on mixed reviews that praise one thing and criticise another, on industry jargon and on comparisons like “better than the last one”. Trust the overall trend, and treat each single row as a suggestion.",
   },
   {
     q: "What is a good sentiment score?",
-    a: "For customer reviews, 70-80% positive is normal and healthy, because people who bother to review are skewed towards the happy and the furious. Anything below 60% positive usually signals a real product or delivery problem. The level matters less than the trend: a ten-point drop in positive share over a month is more informative than the absolute figure, and comparing your own categories against each other beats comparing against an industry benchmark.",
+    a: "For customer reviews, 70-80% positive is normal and healthy, because most people who write reviews are either happy or furious. Below 60% positive usually means a real problem with the product or the delivery. The trend matters more than the number, so a ten-point drop in a month tells you more than the score itself. Comparing your own product groups with each other also tells you more than any industry average.",
   },
   {
     q: "What is the difference between sentiment analysis and NPS?",
-    a: "NPS is a number the customer gives you; sentiment analysis is a number you infer from what they wrote. NPS asks how likely someone is to recommend you on a 0-10 scale and buckets them into promoters, passives and detractors. Sentiment analysis reads the free-text comment instead, which is where the reason lives. They are complementary: the score tells you how bad it is, the comments tell you why, and running sentiment analysis over NPS verbatims connects the two.",
+    a: "With NPS the customer gives you the score, while sentiment analysis works out a score from what they wrote. NPS asks how likely someone is to recommend you on a scale from 0 to 10 and sorts people into promoters, passives and detractors. Sentiment analysis reads the written comment, which is where the reason lives. The two work well together, because the score shows how bad things are and the comments show why, so run sentiment analysis on your NPS comments to connect them.",
   },
   {
     q: "How do you analyse customer reviews at scale?",
-    a: "Export the reviews to one row per comment, classify each for sentiment, then group by something you can act on — product, month, channel, star rating — and look at the differences rather than the overall average. Pull out the words that appear far more often in negative reviews than positive ones; those are your themes. Then read a sample of the extremes by hand. Automated scoring finds where to look, but the fix almost always comes from reading the actual sentences. The tool on this page does the first pass.",
+    a: "Export the reviews with one comment per row, score each one, and then group them by something you can act on, such as product, month, channel or star rating. Look at the differences between groups rather than the overall average. The words that show up far more often in negative reviews are your themes. Then read the best and worst reviews yourself, because the scores only show you where to look and the fix almost always comes from the actual words. The tool on this page does the first step for you.",
   },
   {
     q: "Can sentiment analysis detect sarcasm?",
-    a: "Mostly not. “Great, another broken zip” contains only positive words, so lexicon methods score it positive and even trained models get it wrong more often than not — published accuracy on sarcasm benchmarks sits well below general sentiment accuracy. The practical defences are to read the extremes manually, to cross-check sentiment against the star rating where you have one, and to accept that a small share of mislabelled rows does not move an aggregate built from thousands.",
+    a: "Mostly not. “Great, another broken zip” uses only positive words, so word-list tools score it positive, and trained models get it wrong more often than not too. Tests show much lower accuracy on sarcasm than on normal reviews. The practical answer is to read the best and worst reviews yourself and compare the score with the star rating when you have one. A few wrong labels will not change a total built from thousands of reviews.",
   },
   {
     q: "What is the difference between sentiment analysis and emotion detection?",
-    a: "Sentiment analysis places text on a single scale from negative to positive. Emotion detection assigns discrete feelings instead — anger, joy, sadness, fear, surprise, disgust — so two reviews that are equally negative can be separated into one that is furious and one that is disappointed. Emotion models are less accurate because the categories overlap and people label them inconsistently. Start with sentiment, add emotion only if the distinction would change what you do.",
+    a: "Sentiment analysis puts text on one scale from negative to positive, while emotion detection names a feeling such as anger, joy, sadness, fear, surprise or disgust. Two reviews can be equally negative, and emotion detection can tell you that one writer is furious while the other is disappointed. Emotion models are less accurate, though, because the feelings overlap and people label them differently. Start with sentiment, and add emotion only if the difference would change what you do.",
   },
 ];
 
@@ -86,231 +93,139 @@ const highlights = [
   {
     icon: Scale,
     title: "Neutral is allowed to be neutral",
-    body: "A review that just states when the parcel arrived is not praise and not a complaint. It gets labelled neutral instead of being shoved onto one side to make the chart look tidier.",
+    body: "A review that just says when the parcel arrived is neither praise nor a complaint, so the tool marks it neutral instead of forcing it onto one side to make the chart look tidy.",
   },
   {
     icon: Zap,
     title: "The whole file, instantly",
-    body: "Nothing to install, no queue, no per-review charge. The file is done by the time you let go of the mouse.",
+    body: "There is no queue and no charge per review, and the tool usually finishes the file by the time you let go of the mouse.",
   },
   {
     icon: Lock,
     title: "Your file never leaves the tab",
-    body: "Reading and scoring both happen in your browser. Customer verbatims are usually personal data, and this way they stay on your machine rather than crossing someone else's server.",
+    body: "The tool reads and scores your file in your browser. Customer comments are often personal data, so they stay on your machine and never pass through someone else's server.",
   },
   {
     icon: Sparkles,
     title: "You can see why it decided that",
-    body: "Every review shows the words that pushed it positive or negative, so you can check its reasoning and disagree with it when it gets one wrong.",
+    body: "Each review shows the words that made it positive or negative, so you can check the reasoning and disagree when it gets one wrong.",
   },
   {
     icon: MessageSquareWarning,
     title: "Finds the five-star complaints",
-    body: "If your file has star ratings, it pulls out the reviews where the stars and the words do not match. That list is usually the most useful thing in the file.",
+    body: "When your file has star ratings, the tool finds the reviews where the stars and the words do not match. That list is often the most useful part of the file.",
   },
   {
     icon: Download,
-    title: "CSV export, no sign-up",
-    body: "Every row with its label and score, plus a summary of counts and driving terms. Opens in Excel, Sheets or Numbers.",
+    title: "Export to CSV without signing up",
+    body: "You can download every row with its label and score, plus a summary of the counts and key words, and open it in Excel, Sheets or Numbers.",
   },
 ];
 
 const steps = [
   {
     name: "Export your reviews to CSV",
-    text: "From Shopify, Trustpilot, Google Business, Zendesk, a survey tool or your own database. Keep the review text in one column; a star rating column is useful but optional.",
+    text: "Export them from Shopify, Trustpilot, Google Business, Zendesk, a survey tool or your own database, with the review text in one column. A star rating column helps, but you do not need one.",
   },
   {
     name: "Drop the file on the box",
-    text: "It finds the review column on its own and scores every row right here in the browser. Nothing uploads. If it picked the wrong column, change it and the results update straight away. Paste a URL into the review box and it spots that too, and offers to fetch the page instead.",
+    text: "The tool finds the review column on its own and scores every row here in your browser, without uploading anything. If it picks the wrong column, change it and the results update right away. If you paste a URL into the review box, the tool notices and offers to fetch the page instead.",
   },
   {
     name: "Or skip the export and paste the URL",
-    text: "Give it the address of a reviews page instead. We fetch the page once, strip the navigation and scripts, and score each passage on it as its own review — because a page of reviews is many opinions, not one. Every passage is listed back with its score, so you can see exactly what was read.",
+    text: "Give it the address of a reviews page and we fetch it once, remove the menus and scripts, and score each passage as its own review, because a page of reviews holds many opinions rather than one. The tool lists every passage with its score, so you can see exactly what it read.",
   },
   {
     name: "Work from the negatives and the mismatches",
-    text: "Filter to negative, read the most-mentioned complaint terms, then check the rows where the stars and the words disagree. Download the CSV and hand it to whoever owns the fix.",
+    text: "Filter to the negative reviews and read the most common complaint words, then check the rows where the stars and the words disagree. When you are done, download the CSV and send it to whoever owns the fix.",
   },
 ];
 
 export default function ReviewSentimentPage() {
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-edge">
-        <div aria-hidden className="grain absolute inset-0" />
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(55% 45% at 50% 0%, var(--color-accent-soft), transparent 72%)",
-          }}
-        />
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-16 sm:py-20">
-          <nav aria-label="Breadcrumb" className="font-mono text-xs text-faint">
-            <Link href="/tools" className="transition-colors hover:text-accent">
-              Free tools
-            </Link>
-            <span className="px-1.5">/</span>
-            <span>Review sentiment analysis</span>
-          </nav>
-          <h1 className="mt-4 font-display text-4xl leading-[1.1] tracking-tight text-ink text-balance sm:text-5xl">
-            Free review sentiment analysis
-          </h1>
-          <p className="mt-4 text-base text-sub text-pretty sm:text-lg">
-            You have hundreds of reviews and nobody has time to read them. Upload
-            a CSV with your review text in one column, paste a single review, or
-            give it the address of a reviews page — every review comes back
-            labelled positive, negative or neutral, with the complaints ranked by
-            how often they come up and a CSV you can hand to whoever owns the fix.
-            The scoring runs in your browser, so your file never leaves your
-            machine; a URL is the one thing our server fetches for you, because a
-            browser cannot read somebody else&rsquo;s page on its own.
+      <ToolHero
+        crumb="Review sentiment analysis"
+        title="Free review sentiment analysis"
+        intro={
+          <p>
+            When you have hundreds of reviews and nobody has time to read them,
+            upload a CSV with the review text in one column, paste a single review or
+            enter the address of a reviews page. The tool marks each review positive,
+            negative or neutral and ranks the complaints by how often they come up,
+            and you get a CSV to send to whoever owns the fix. The scoring runs in your
+            browser, so your file never leaves your machine. Our server only fetches a
+            URL you give it, because a browser cannot read another site&rsquo;s page
+            on its own.
           </p>
+        }
+        badges={[
+          "No account",
+          "Nothing uploaded",
+          "Free",
+          "Shows its working",
+          "CSV export",
+        ]}
+      >
+        <ReviewSentimentAnalyzer />
+      </ToolHero>
 
-          <div className="mt-8">
-            <ReviewSentimentAnalyzer />
-          </div>
+      <ToolSection
+        tone="tint"
+        eyebrow="What you get"
+        title="What the sentiment analyzer gives you"
+      >
+        <FeatureGrid items={highlights} />
+      </ToolSection>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-faint">
-            {[
-              "No account",
-              "Nothing uploaded",
-              "Free",
-              "Shows its working",
-              "CSV export",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 size={12} className="text-good" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <ToolSection eyebrow="How it works" title="How to run sentiment analysis on customer reviews">
+        <Steps steps={steps} />
+      </ToolSection>
 
-      <section className="mx-auto w-full max-w-5xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          What the sentiment analyzer gives you
-        </h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {highlights.map(({ icon: Icon, title: heading, body }) => (
-            <article key={heading} className="rounded-2xl border border-edge bg-panel p-5">
-              <Icon size={18} className="text-accent" />
-              <h3 className="mt-3 text-base font-medium text-ink">{heading}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-sub">{body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      <Limits tone="tint">
+        <li>
+          <strong>It cannot read sarcasm.</strong> &ldquo;Brilliant, another
+          week without my order&rdquo; scores positive. No sentiment tool reads
+          sarcasm well, and one that claims to is measuring something else.
+        </li>
+        <li>
+          <strong>It only reads English.</strong> Reviews in
+          other languages get a score that looks confident but means nothing, and
+          you get no error, so remove other languages from mixed files first.
+        </li>
+        <li>
+          <strong>It does not split a review into topics.</strong>{" "}
+          It judges each review as a whole, so it will not tell you someone was
+          &ldquo;happy about delivery, cross about the price&rdquo;. The most common
+          words still get you most of the way.
+        </li>
+        <li>
+          <strong>It does not know your product&rsquo;s own words.</strong>{" "}
+          Some words mean trouble in your field but are ordinary English, so the tool
+          reads them as neutral. Skim the word lists and you will spot them quickly.
+        </li>
+        <li>
+          <strong>It does not store or monitor anything.</strong> The tool
+          saves nothing, so there is no history, dashboard or alert when sentiment
+          drops. Download the CSV if you want to keep the result.
+        </li>
+      </Limits>
 
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-5xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            How to run sentiment analysis on customer reviews
-          </h2>
-          <ol className="mt-8 grid gap-5 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <li key={step.name} className="rounded-2xl border border-edge bg-panel p-5">
-                <span className="font-mono text-xs text-faint">Step {i + 1}</span>
-                <h3 className="mt-2 text-base font-medium text-ink">{step.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-sub">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <ToolFaq faqs={faqs} />
 
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            What it does not do
-          </h2>
-          <ul className="mt-6 space-y-3 text-sm leading-relaxed text-ink/90">
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">Sarcasm.</strong> &ldquo;Brilliant, another
-              week without my order&rdquo; scores positive. No sentiment tool reads
-              sarcasm reliably, and any that claims to is measuring something else.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">English only.</strong> Reviews in
-              other languages come back with a confident-looking score that means
-              nothing, rather than an error, so filter mixed files first.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">Split a review into topics.</strong>{" "}
-              It judges a review as a whole, not &ldquo;happy about delivery, cross
-              about the price&rdquo;. The most-mentioned words get you most of the
-              way there.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">Know your product&rsquo;s own words.</strong>{" "}
-              A word that spells trouble in your category but is ordinary English
-              reads as neutral. Skim the word lists and you will spot these quickly.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">Storage or monitoring.</strong> Nothing is
-              saved, so there is no history, no dashboard and no alert when sentiment
-              drops. Download the CSV if you want to keep the result.
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-3xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          Frequently asked questions
-        </h2>
-        <div className="mt-8 flex flex-col gap-3">
-          {faqs.map((faq) => (
-            <details key={faq.q} className="group rounded-2xl border border-edge bg-panel p-5">
-              <summary className="cursor-pointer list-none text-base font-medium text-ink marker:hidden">
-                {faq.q}
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-sub">{faq.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-t border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="flex items-center gap-2 font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            <Gauge size={20} className="text-accent" />
-            Reviews are one input
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-sub">
-            The same afternoon you find out what customers complain about, it is worth
-            knowing what your site says to the people searching for you. That is the{" "}
-            <Link
-              href="/tools/seo-audit"
-              className="font-medium text-accent hover:text-accent-hi"
-            >
-              free SEO audit tool
-            </Link>{" "}
-            and the{" "}
-            <Link
-              href="/tools/broken-link-checker"
-              className="font-medium text-accent hover:text-accent-hi"
-            >
-              broken link checker
-            </Link>
-            .
-          </p>
-          <p className="mt-4 text-sm leading-relaxed text-sub">
-            All of them are pieces of{" "}
-            <Link href="/" className="font-medium text-accent hover:text-accent-hi">
-              Meelu
-            </Link>
-            , a web app where an AI marketing agent suggests what to do with your site and you decide.{" "}
-            <a href={signUpUrl} className="font-medium text-accent hover:text-accent-hi">
-              Get started
-            </a>
-            .
-          </p>
-        </div>
-      </section>
+      <ToolNextStep tone="tint" title="Reviews are one input">
+        <p>
+          Once you know what customers complain about, check what your site says to
+          the people who search for you with the{" "}
+          <Link href="/tools/seo-audit">free SEO audit tool</Link> and the{" "}
+          <Link href="/tools/broken-link-checker">broken link checker</Link>.
+        </p>
+        <p>
+          All of them are pieces of <Link href="/">Meelu</Link>, a web app whose AI
+          agent suggests what to do with your site while you make the decisions.{" "}
+          <a href={signUpUrl}>Get started</a>.
+        </p>
+      </ToolNextStep>
 
       <script
         type="application/ld+json"
@@ -350,7 +265,7 @@ export default function ReviewSentimentPage() {
               "@type": "HowTo",
               name: "How to run sentiment analysis on a CSV of customer reviews",
               description:
-                "Export reviews to CSV, drop the file in the browser, and read every review back labelled positive, negative or neutral.",
+                "Export your reviews to CSV and drop the file in the browser, then read each review marked positive, negative or neutral.",
               step: steps.map((step, i) => ({
                 "@type": "HowToStep",
                 position: i + 1,

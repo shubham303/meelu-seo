@@ -274,7 +274,7 @@ async function probe(target: Target, signal?: AbortSignal): Promise<CheckedLink>
         ...common,
         status,
         state: "blocked",
-        reason: `HTTP ${status} — the server refused an automated request. Often bot protection rather than a dead page; open it in a browser to be sure.`,
+        reason: `HTTP ${status} — the server refused an automated request. This is often bot protection rather than a dead page, so open it in a browser to be sure.`,
       };
     }
     return { ...common, status, state: "broken", reason: statusReason(status) };
@@ -400,7 +400,7 @@ export async function runLinkCheck(
   }
   if (ranOut) {
     notes.push(
-      "The run reached its time limit before every link was checked. Everything already checked is in the table.",
+      "The run reached its time limit before every link was checked, but everything it did check is in the table.",
     );
   }
   if (includeImages) {

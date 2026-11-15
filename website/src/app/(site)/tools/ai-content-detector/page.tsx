@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signUpUrl } from "@/components/get-started";
 import {
-  CheckCircle2,
   Cpu,
   Gauge,
   Layers,
@@ -12,13 +11,25 @@ import {
 } from "lucide-react";
 import { AiContentDetector } from "@/components/ai-detect/detector-tool";
 import { MAX_WORDS, MIN_WORDS_TO_JUDGE } from "@/lib/ai-detect/constants";
+import {
+  Card,
+  CardPair,
+  FeatureGrid,
+  ItemList,
+  SplitSection,
+  Steps,
+  ToolFaq,
+  ToolHero,
+  ToolNextStep,
+  ToolSection,
+} from "@/components/tools/layout";
 import { site } from "@/lib/site";
 
 const url = `${site.url}/tools/ai-content-detector`;
 
 const title = "Free AI Content Detector — No Sign-Up, Nothing Uploaded";
 const description =
-  "Paste a draft or give it a URL and get a paragraph-by-paragraph AI score with the suspect passages quoted back. No account; text never leaves your browser.";
+  "Paste a draft or a URL to get an AI score for each paragraph and see which passages look machine-made. You need no account, and your text stays in your browser.";
 
 export const metadata: Metadata = {
   title,
@@ -58,367 +69,260 @@ const highlights = [
   {
     icon: Cpu,
     title: "Judges the writing, not em dashes",
-    body: "It does not count dashes or hunt for banned words. It weighs how the whole passage reads against a large body of writing known to be human and known to be machine-made.",
+    body: "It does not count dashes or hunt for banned words. Instead, it compares the whole passage with a large set of human and machine writing.",
   },
   {
     icon: ShieldCheck,
     title: "Your text is never uploaded",
-    body: "The model runs inside your browser tab. Pasted text is never sent anywhere, nothing is stored and nothing is trained on. Give it a URL and we fetch that public page for you — because a browser cannot — but the scoring still happens on your machine.",
+    body: "The model runs inside your browser tab, so pasted text goes nowhere and we store and train on nothing. If you give a URL, we fetch that public page for you because a browser cannot, but the scoring still runs on your computer.",
   },
   {
     icon: Layers,
     title: "Tells you which parts look off",
-    body: "Each chunk of a few hundred words is scored on its own, so a draft that is half-written and half-generated shows up as mixed instead of being averaged into one bland number.",
+    body: "It scores each chunk of a few hundred words on its own, so a draft that is half human and half AI shows up as mixed instead of hiding behind one average number.",
   },
   {
     icon: ScanText,
     title: "Points at the actual sentences",
-    body: "The paragraphs that scored highest are shown in full, every window opens to the text it scored, and each surface signal lists the exact sentences that made it count — highlighted in place if you want to see them in context.",
+    body: "It shows the highest-scoring paragraphs in full, and you can open any scored part to read its text. Each signal also lists the sentences that set it off, and you can highlight them in place.",
   },
   {
     icon: Gauge,
     title: "Tells you when it is unsure",
-    body: "Short text, or paragraphs that disagree with each other, lower the confidence shown next to the score. You are told when the answer is shaky instead of getting false certainty.",
+    body: "Short text and paragraphs that disagree with each other both lower the confidence shown next to the score, so you know when the answer is shaky.",
   },
   {
     icon: TriangleAlert,
     title: "Tells you when to read twice",
-    body: "Formal and academic prose, and English written by non-native speakers, are where every detector misfires most. This one says so next to the result, so you know which scores to check by reading.",
+    body: "Every detector gets formal writing, academic writing and English by non-native speakers wrong more often. This one warns you next to the result, so you know which scores to check by reading the text yourself.",
   },
 ];
 
 const steps = [
   {
     name: "Paste your text, or a URL",
-    text: `Up to ${MAX_WORDS.toLocaleString()} words — an article, an essay, a landing page, a batch of product copy. Paste a web address instead and it fetches the page and strips it to readable text first. Give it at least ${MIN_WORDS_TO_JUDGE} words; below that no detector means anything.`,
+    text: `Paste up to ${MAX_WORDS.toLocaleString()} words of an article, essay, landing page or product copy. You can also paste a web address, and the tool fetches the page and keeps only the readable text. Give it at least ${MIN_WORDS_TO_JUDGE} words, because below that no detector can tell you anything useful.`,
   },
   {
     name: "Press check",
-    text: "The first check takes a moment while your browser gets set up. After that it is instant, and it keeps working even if you go offline.",
+    text: "The first check takes a moment while your browser sets up the model. After that, every check is instant and even works offline.",
   },
   {
     name: "Read the passages, not just the number",
-    text: "You get an overall score, a plain-English verdict, how confident it is, a paragraph-by-paragraph breakdown you can open to read the text behind each score, and every surface signal traced back to the sentences that triggered it. The passages are the useful part.",
+    text: "You get an overall score, a plain-English verdict and a confidence level, plus a score for each paragraph that you can open to read. Each signal points to the sentences that set it off, and those passages are the most useful part of the result.",
   },
 ];
 
 const faqs: Array<{ q: string; a: string }> = [
   {
     q: "How do AI content detectors work?",
-    a: "AI content detectors are classifiers trained on large samples of human-written and machine-generated text, and they score how closely a passage matches the patterns of each. They look at things like how predictable each word is given the words before it, how much sentence length varies, and how often certain phrasings appear. Machine text tends to be smoother and more evenly predictable than human writing, which is the signal most detectors lean on. The output is a probability, not a verdict.",
+    a: "An AI content detector is a model trained on lots of human and machine text, and it scores how closely a passage matches each kind. It looks at how easy each next word is to guess, how much sentence length varies and how often certain phrases appear. Most detectors rely on the fact that machine text is usually smoother and more predictable than human writing. The result is a probability, not a verdict.",
   },
   {
     q: "How accurate are AI content detectors?",
-    a: "Accuracy varies a lot, and no detector is reliable enough to accuse someone on its own. Published evaluations typically report 60% to 90% accuracy depending on the text, the model that wrote it, and how long the sample is. Short passages, technical writing and text by non-native English speakers are where detectors go wrong most often. Treat a high score as a reason to look more closely, never as proof.",
+    a: "Accuracy varies a lot, and no detector is good enough to accuse someone on its own. Published tests usually report between 60% and 90% accuracy, depending on the text, its length and the model that wrote it. Detectors go wrong most often on short passages, technical writing and text by non-native English speakers. A high score is a reason to look closer, but it is never proof.",
   },
   {
     q: "Can AI detectors be wrong?",
-    a: "Yes, in both directions. False positives flag genuine human writing as machine-generated, which happens most with formal, formulaic or plainly written prose, and studies have repeatedly shown non-native English writers are flagged more often. False negatives miss machine text that has been edited, paraphrased or prompted to write in an unusual voice. A detector score is evidence, not a finding, and on a single short paragraph it is weak evidence.",
+    a: "Yes, and in both directions. Detectors sometimes flag real human writing as AI, most often when it is formal, formulaic or plain, and studies show they flag non-native English writers more often. They also miss AI text when someone edits it, paraphrases it or asks for an unusual voice. A detector score is evidence rather than a finding, and on one short paragraph it is weak evidence.",
   },
   {
     q: "Can ChatGPT text be detected?",
-    a: "Often, but not dependably. Unedited ChatGPT output has recognisable habits, such as even sentence rhythm, predictable word choice and a preference for balanced structures, and detectors pick those up reasonably well on longer passages. Light editing, a paraphrasing pass or a prompt asking for a specific voice degrades detection sharply. Anyone who wants to avoid detection generally can, which is why detection alone is a weak basis for policy.",
+    a: "Often, but not always. Unedited ChatGPT text has clear habits, such as an even sentence rhythm, predictable word choice and a liking for balanced structures, and detectors catch these fairly well in longer passages. Light editing, paraphrasing or a prompt that asks for a specific voice makes detection much worse. Most people who want to avoid detection can, so detection alone is a weak basis for a policy.",
   },
   {
     q: "Does Google penalise AI-generated content?",
-    a: "No. Google's stated position is that it rewards helpful, original content regardless of how it was produced, and penalises content made mainly to manipulate rankings. Mass-produced, low-value pages are the problem, not the tool used to write them. AI text that is accurate, useful and genuinely adds something ranks on the same terms as anything else.",
+    a: "No. Google says it rewards helpful, original content however it was made, and it penalises content made mainly to game rankings. The problem is mass-produced pages with little value, not the tool that wrote them, so AI text that is accurate and useful ranks like any other text.",
   },
   {
     q: "What percentage of AI content is acceptable?",
-    a: "There is no universal number, because it depends on whose rules you are following. Many universities and publishers ask for disclosure rather than setting a threshold, while others allow AI for drafting and research but not for final text. Where a percentage is quoted it is usually a detector score, and detector scores are too noisy to enforce a precise cut-off fairly. Check the specific policy that applies to you rather than aiming at a number.",
+    a: "There is no universal number, because it depends on whose rules you follow. Many universities and publishers ask you to disclose AI use without setting a limit, while others allow AI for drafts and research but not for the final text. A quoted percentage is usually a detector score, and those are too noisy for a fair, exact cut-off. Check the policy that applies to you instead of aiming at a number.",
   },
   {
     q: "How do teachers check for AI-written work?",
-    a: "Most combine a detector score with context: the student's previous writing, the assignment's specific requirements, version history in the document, and a conversation about how the work was produced. Detectors alone are widely considered insufficient, and several institutions have turned them off after false positives. Version history and drafts tend to be more convincing than any score. The usual practice is to treat a flag as the start of a conversation.",
+    a: "Most teachers combine a detector score with context. They compare the work with the student's earlier writing, check the document's version history and talk with the student about how they did it. Most people agree detectors alone are not enough, and several schools turned them off after false alarms. Drafts and version history usually say more than any score, so a flag is normally the start of a conversation.",
   },
   {
     q: "Is there a free AI content detector?",
-    a: "Yes, several, including this one, which runs a trained classifier in your browser with no account needed. Free detectors are generally as accurate as paid ones, because they use similar techniques and the limits are in the method rather than the price. Whatever you use, check more than one passage and read the writing yourself before drawing any conclusion.",
+    a: "Yes, there are several, and this one runs a trained model in your browser without an account. Free detectors are usually as accurate as paid ones, because they use similar methods and the limits come from the method rather than the price. Whatever you use, check more than one passage and read the writing yourself before you decide.",
   },
 ];
 
 export default function AiContentDetectorPage() {
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-edge">
-        <div aria-hidden className="grain absolute inset-0" />
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(55% 45% at 50% 0%, var(--color-accent-soft), transparent 72%)",
-          }}
-        />
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-16 sm:py-20">
-          <nav aria-label="Breadcrumb" className="font-mono text-xs text-faint">
-            <Link href="/tools" className="transition-colors hover:text-accent">
-              Free tools
-            </Link>
-            <span className="px-1.5">/</span>
-            <span>AI content detector</span>
-          </nav>
-          <h1 className="mt-4 font-display text-4xl leading-[1.1] tracking-tight text-ink text-balance sm:text-5xl">
-            Free AI content detector
-          </h1>
-          <p className="mt-4 text-base text-sub text-pretty sm:text-lg">
-            Something about this draft reads like ChatGPT wrote it. Paste it in and find
-            out which paragraphs look machine-made, with the suspect passages quoted back
-            so you can judge them yourself. Paste a web address instead and it reads the
-            page for you. No account, and pasted text never leaves your browser.
-          </p>
-          <p className="mt-3 text-sm text-sub text-pretty">
-            Best for editors, content managers and SEO teams checking drafts and
-            commissioned articles privately, for free, with the evidence behind every
-            score.
-          </p>
+      <ToolHero
+        crumb="AI content detector"
+        title="Free AI content detector"
+        intro={
+          <>
+            <p>
+              Does this draft read like ChatGPT wrote it? Paste it in and the tool shows
+              which paragraphs look machine-made, quoting them so you can judge for
+              yourself. You can also paste a web address and it will read the page for you.
+              You need no account, and pasted text never leaves your browser.
+            </p>
+            <p>
+              It is built for editors, content managers and SEO teams who want to check
+              drafts and paid articles privately and for free, with the evidence shown
+              next to every score.
+            </p>
+          </>
+        }
+        badges={[
+          "No account",
+          "Text or page URL",
+          "Pasted text stays local",
+          "Per-paragraph scores",
+          `${MIN_WORDS_TO_JUDGE}+ words`,
+          "Works offline after first run",
+        ]}
+      >
+        <AiContentDetector />
+      </ToolHero>
 
-          <div className="mt-8">
-            <AiContentDetector />
-          </div>
+      <ToolSection tone="tint" eyebrow="What you get" title="What this AI content detector tool does">
+        <FeatureGrid items={highlights} />
+      </ToolSection>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-faint">
-            {[
-              "No account",
-              "Text or page URL",
-              "Pasted text stays local",
-              "Per-paragraph scores",
-              `${MIN_WORDS_TO_JUDGE}+ words`,
-              "Works offline after first run",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 size={12} className="text-good" />
-                {item}
+      <ToolSection eyebrow="How it works" title="How to check if text was written by AI">
+        <Steps steps={steps} />
+      </ToolSection>
+
+      <ToolSection
+        tone="tint"
+        eyebrow="Compared"
+        title="Compared with GPTZero, ZeroGPT, Originality and the rest"
+        lead={
+          <p>
+            Use this one when you want to check a draft privately and see which passages
+            look machine-made. Use a paid tool when you need a plagiarism database or bulk
+            scans. Here is how they differ.
+          </p>
+        }
+      >
+        <CardPair>
+          <Card title="What this does that they do not">
+            <ul className="space-y-3">
+              <li>
+                <strong>Never sees your text.</strong>{" "}
+                GPTZero, ZeroGPT, Sapling, Smodin, Writer and Quillbot all make you
+                upload your text, but this tool checks it in your own browser.
               </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-5xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          What this AI content detector tool does
-        </h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {highlights.map(({ icon: Icon, title: heading, body }) => (
-            <article key={heading} className="rounded-2xl border border-edge bg-panel p-5">
-              <Icon size={18} className="text-accent" />
-              <h3 className="mt-3 text-base font-medium text-ink">{heading}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-sub">{body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-5xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            How to check if text was written by AI
-          </h2>
-          <ol className="mt-8 grid gap-5 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <li key={step.name} className="rounded-2xl border border-edge bg-panel p-5">
-                <span className="font-mono text-xs text-faint">Step {i + 1}</span>
-                <h3 className="mt-2 text-base font-medium text-ink">{step.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-sub">{step.text}</p>
+              <li>
+                <strong>Free with no registration.</strong>{" "}
+                You need no account, email or credits, because the check runs on your
+                computer and we have no server bill to cover.
               </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+              <li>
+                <strong>Shows its working.</strong> You
+                can open each paragraph score to read its text, and the flagged passages
+                are quoted in full. Each signal points to the sentences that set it off,
+                so you can see whether it reacted to the writer or just to a formal
+                paragraph.
+              </li>
+              <li>
+                <strong>Says how sure it is.</strong>{" "}
+                Every result shows a confidence level and names the kinds of writing
+                where detectors go wrong, instead of making a big accuracy claim.
+              </li>
+            </ul>
+          </Card>
+          <Card title="What they do that this does not">
+            <ul className="space-y-3">
+              <li>
+                <strong>Plagiarism databases.</strong>{" "}
+                Originality.ai and Turnitin compare text with a store of existing work,
+                but this tool has no database and never will.
+              </li>
+              <li>
+                <strong>Bulk and API.</strong> The paid
+                plans at Originality and GPTZero can scan a thousand URLs and plug
+                detection into a CMS.
+              </li>
+              <li>
+                <strong>Team accounts and audit trails.</strong> They keep saved reports,
+                shared seats and a history for each writer, and a school that buys
+                Turnitin is paying for that record-keeping.
+              </li>
+              <li>
+                <strong>Extras around the edges.</strong>{" "}
+                The Writer.com AI content detector sits inside a full writing platform,
+                and the Quillbot AI content detector sits next to a paraphraser. Sapling
+                and Smodin add grammar and summary tools.
+              </li>
+            </ul>
+          </Card>
+        </CardPair>
+        <p className="mt-6 text-lg leading-relaxed text-sub">
+          Use this tool to check a draft without giving it to anyone else. Use one of
+          them for a plagiarism database or bulk scans.
+        </p>
+      </ToolSection>
 
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            Compared with GPTZero, ZeroGPT, Originality and the rest
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-sub">
-            Use this one to check a draft privately and see exactly which passages look
-            machine-made. Use a paid tool when you need a plagiarism database or bulk
-            scanning. Here is the split.
+      <SplitSection
+        eyebrow="Limits"
+        title="When to use something else"
+        lead={
+          <p>
+            It checks one draft at a time and shows its evidence, but some jobs need a
+            different tool or a second look.
           </p>
+        }
+      >
+        <ItemList>
+          <li>
+            <strong>Decisions about a person.</strong> No
+            detector can show who wrote something, and this one cannot either. Use the
+            flagged passages to choose what to read closely, and base your decision on the
+            writing and its history.
+          </li>
+          <li>
+            <strong>It does not catch edited AI text.</strong>{" "}
+            Paraphrased, humanised or half-rewritten text slips through, and that is
+            exactly the text most people want to catch.
+          </li>
+          <li>
+            <strong>It does not name the model.</strong> No tool
+            can reliably tell whether ChatGPT, Claude or Gemini wrote a passage, whatever
+            the marketing says.
+          </li>
+          <li>
+            <strong>It does not check plagiarism.</strong> It has
+            no database of existing work, so to compare two of your own documents, use the{" "}
+            <Link href="/tools/similarity-checker">similarity checker</Link>.
+          </li>
+          <li>
+            <strong>It does not do bulk.</strong> It checks one
+            text of up to {MAX_WORDS.toLocaleString()} words at a time, and it cannot crawl
+            a site, take a CSV or queue jobs.
+          </li>
+          <li>
+            <strong>It does not store results.</strong> It saves
+            nothing, so there is no history or report to share, and the result is gone when
+            you reload the page.
+          </li>
+        </ItemList>
+      </SplitSection>
 
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            <div className="rounded-2xl border border-edge bg-panel p-5">
-              <h3 className="text-base font-medium text-ink">
-                What this does that they do not
-              </h3>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-sub">
-                <li>
-                  <strong className="font-medium text-ink">Never sees your text.</strong>{" "}
-                  GPTZero, ZeroGPT, Sapling, Smodin, Writer and Quillbot all need you to
-                  upload the thing you are suspicious about. This checks it in your own
-                  browser instead.
-                </li>
-                <li>
-                  <strong className="font-medium text-ink">Free with no registration.</strong>{" "}
-                  No account, no email wall at 300 words, no credits. There is no server
-                  bill to recoup.
-                </li>
-                <li>
-                  <strong className="font-medium text-ink">Shows its working.</strong> A
-                  paragraph-by-paragraph breakdown you can open to read the text behind
-                  each score, the flagged passages quoted in full, and every surface
-                  signal traced to the sentences that triggered it — so you can see
-                  whether it reacted to who wrote the text or just to a formal paragraph.
-                </li>
-                <li>
-                  <strong className="font-medium text-ink">Says how sure it is.</strong>{" "}
-                  Every result carries a confidence level and names the kinds of writing
-                  where detectors misfire, instead of a single accuracy claim in a
-                  marketing headline.
-                </li>
-              </ul>
-            </div>
-            <div className="rounded-2xl border border-edge bg-panel p-5">
-              <h3 className="text-base font-medium text-ink">
-                What they do that this does not
-              </h3>
-              <ul className="mt-3 space-y-2 text-sm leading-relaxed text-sub">
-                <li>
-                  <strong className="font-medium text-ink">Plagiarism databases.</strong>{" "}
-                  Originality.ai and Turnitin check text against an index of existing
-                  work. This has no database and never will.
-                </li>
-                <li>
-                  <strong className="font-medium text-ink">Bulk and API.</strong> Scanning
-                  a thousand URLs or wiring detection into a CMS is what the paid tiers at
-                  Originality and GPTZero are for.
-                </li>
-                <li>
-                  <strong className="font-medium text-ink">Team accounts and audit
-                  trails.</strong> Saved reports, shared seats, per-writer history. An
-                  institution buying Turnitin is buying the record-keeping.
-                </li>
-                <li>
-                  <strong className="font-medium text-ink">Extras around the edges.</strong>{" "}
-                  The Writer.com AI content detector sits inside a whole writing platform;
-                  the Quillbot AI content detector sits next to a paraphraser; Sapling and
-                  Smodin bundle theirs with grammar and summarising tools.
-                </li>
-              </ul>
-            </div>
+      <ToolFaq tone="tint" faqs={faqs} />
 
-          </div>
-
-          <p className="mt-6 text-sm leading-relaxed text-sub">
-            To check a draft without handing it to a third party, this is the
-            better-shaped tool. For a plagiarism database or bulk scanning, use one of
-            them.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-3xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          When to use something else
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-sub">
-          It is built for checking one draft at a time and showing its evidence. A few
-          jobs need a different tool or a second look.
+      <ToolNextStep title="The rest of the free tools">
+        <p>
+          Checking content you paid for? Also use the{" "}
+          <Link href="/tools/similarity-checker">similarity checker</Link>, which finds
+          the passages two documents share and catches copy-paste that this detector
+          cannot. The <Link href="/tools/seo-audit">SEO audit</Link> and the{" "}
+          <Link href="/tools/broken-link-checker">broken link checker</Link> check a whole
+          site for technical problems, which usually cost you more traffic than any of
+          this.
         </p>
-        <ul className="mt-6 space-y-3 text-sm leading-relaxed text-ink/90">
-          <li className="rounded-xl border border-edge bg-panel p-4">
-            <strong className="font-medium">Decisions about a person.</strong> No
-            detector, this one included, can show who wrote something. Use the flagged
-            passages to decide what to read closely, and base the decision on the writing
-            and its history.
-          </li>
-          <li className="rounded-xl border border-edge bg-panel p-4">
-            <strong className="font-medium">It does not catch edited AI text.</strong>{" "}
-            Paraphrased, humanised or half-rewritten output slips through, and that is the
-            text most people actually want caught.
-          </li>
-          <li className="rounded-xl border border-edge bg-panel p-4">
-            <strong className="font-medium">It does not name the model.</strong> No tool
-            can reliably tell you whether ChatGPT, Claude or Gemini wrote a passage,
-            whatever the marketing says.
-          </li>
-          <li className="rounded-xl border border-edge bg-panel p-4">
-            <strong className="font-medium">It does not check plagiarism.</strong> There
-            is no database of existing work behind this. For overlap between two documents
-            you have, use the{" "}
-            <Link
-              href="/tools/similarity-checker"
-              className="font-medium text-accent hover:text-accent-hi"
-            >
-              similarity checker
-            </Link>
-            .
-          </li>
-          <li className="rounded-xl border border-edge bg-panel p-4">
-            <strong className="font-medium">It does not do bulk.</strong> One text at a
-            time, up to {MAX_WORDS.toLocaleString()} words. No crawling, no CSV, no
-            queue.
-          </li>
-          <li className="rounded-xl border border-edge bg-panel p-4">
-            <strong className="font-medium">It does not store results.</strong> Nothing is
-            saved, so there is no history and no shareable report. Reload the page and it
-            is gone.
-          </li>
-        </ul>
-      </section>
-
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            Frequently asked questions
-          </h2>
-          <div className="mt-8 flex flex-col gap-3">
-            {faqs.map((faq) => (
-              <details key={faq.q} className="group rounded-2xl border border-edge bg-panel p-5">
-                <summary className="cursor-pointer list-none text-base font-medium text-ink marker:hidden">
-                  {faq.q}
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-sub">{faq.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-3xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          The rest of the free tools
-        </h2>
-        <p className="mt-4 text-sm leading-relaxed text-sub">
-          If you are checking content you commissioned, the{" "}
-          <Link
-            href="/tools/similarity-checker"
-            className="font-medium text-accent hover:text-accent-hi"
-          >
-            similarity checker
-          </Link>{" "}
-          is the other half of the job — it finds passages two documents share, which
-          catches the copy-paste that a detector like this one cannot. The{" "}
-          <Link
-            href="/tools/seo-audit"
-            className="font-medium text-accent hover:text-accent-hi"
-          >
-            SEO audit
-          </Link>{" "}
-          and the{" "}
-          <Link
-            href="/tools/broken-link-checker"
-            className="font-medium text-accent hover:text-accent-hi"
-          >
-            broken link checker
-          </Link>{" "}
-          crawl a whole site for the technical problems that cost you more traffic than
-          any of this.
+        <p>
+          All of them are pieces of <Link href="/">Meelu</Link>, a web app whose AI agent
+          suggests what to do with your site while you make the decisions.{" "}
+          <a href={signUpUrl}>Get started</a>.
         </p>
-        <p className="mt-4 text-sm leading-relaxed text-sub">
-          All of them are pieces of{" "}
-          <Link href="/" className="font-medium text-accent hover:text-accent-hi">
-            Meelu
-          </Link>
-          , a web app where an AI marketing agent suggests what to do with your site and you decide.{" "}
-          <a href={signUpUrl} className="font-medium text-accent hover:text-accent-hi">
-            Get started
-          </a>
-          .
-        </p>
-      </section>
+      </ToolNextStep>
 
       <script
         type="application/ld+json"
@@ -461,7 +365,7 @@ export default function AiContentDetectorPage() {
               "@type": "HowTo",
               name: "How to check if text was written by AI",
               description:
-                "Paste the text or a page URL, let it score each paragraph in your browser, and read the flagged passages rather than the headline percentage.",
+                "Paste the text or a page URL and the tool scores each paragraph in your browser. Then read the flagged passages, not just the headline percentage.",
               step: steps.map((step, i) => ({
                 "@type": "HowToStep",
                 position: i + 1,

@@ -174,7 +174,7 @@ export async function crawlSite(
         message: `Crawling blocked — the site answered HTTP ${probe.status}.`,
         hint:
           probe.status === 403 || probe.status === 401
-            ? "The server refused an ordinary crawler. A firewall, WAF or login wall is usually the cause. Googlebot may be allowed where this tool is not — check your server or CDN's bot rules."
+            ? "The server refused an ordinary crawler, usually because of a firewall, WAF or login wall. Googlebot may be allowed where this tool is not, so check the bot rules on your server or CDN."
             : "The server is rate-limiting or refusing automated requests. Try again later, or allow the MeeluSEOAudit user agent.",
       },
     };

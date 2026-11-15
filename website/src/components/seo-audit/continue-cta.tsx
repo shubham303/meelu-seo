@@ -12,10 +12,10 @@ function GoogleMark() {
 }
 
 const extras = [
-  ["Your Google data", "connect Search Console to see which searches you are close to winning"],
-  ["Every page, again and again", "your whole site re-read every few days, with a note when something breaks"],
-  ["AI search", "whether ChatGPT, Claude and Google's AI Overviews mention you"],
-  ["Suggestions you decide on", "pages to write, titles to fix, links to ask for, each with its numbers"],
+  ["Your Google data", "connect Search Console to see the searches you almost win"],
+  ["Every page, again and again", "Meelu reads your whole site every few days and tells you when something breaks"],
+  ["AI search", "see whether ChatGPT, Claude and Google's AI Overviews mention you"],
+  ["Suggestions you decide on", "pages to write, titles to fix and links to ask for, each with the numbers behind it"],
 ] as const;
 
 export function ContinueWithGoogle({ host }: { host: string }) {
@@ -23,9 +23,9 @@ export function ContinueWithGoogle({ host }: { host: string }) {
     <section className="mt-10 flex flex-wrap items-center gap-6 rounded-[18px] border border-edge bg-gradient-to-br from-accent-soft to-white p-6 sm:p-7">
       <div className="min-w-0 flex-[1_1_22rem]">
         <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
-          This report is yours to keep. Want Meelu to keep going?
+          Keep this report, or let Meelu keep going
         </h2>
-        <p className="mt-2 text-sub">Sign in and Meelu adds what a one-time check cannot:</p>
+        <p className="mt-2 text-sub">When you sign in, Meelu can do what a one-time check cannot:</p>
         <ul className="mt-3 flex flex-col gap-2 text-sm text-ink">
           {extras.map(([title, body]) => (
             <li key={title}>
@@ -43,7 +43,7 @@ export function ContinueWithGoogle({ host }: { host: string }) {
           Continue with Google
         </a>
         <span className="text-center text-xs text-faint">
-          Meelu starts with {host} already filled in. Nothing changes on your site without your approval.
+          Meelu fills in {host} for you. Nothing changes on your site without your approval.
         </span>
       </div>
     </section>

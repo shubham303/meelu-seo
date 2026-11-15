@@ -3,23 +3,31 @@ title: Site health
 description: Technical problems that stop search engines and AI tools from reading your pages.
 ---
 
-The **Site health** page lists problems such as broken pages, a robots.txt that blocks Google, pages missing from your sitemap, pages nothing links to, or text that only appears after JavaScript runs. Many AI crawlers never run JavaScript, so text that needs it can be invisible to them. There are no buttons to press: Meelu reads your site on its own.
+The **Site health** page lists technical problems on your site, such as:
+
+- broken pages
+- a robots.txt that blocks Google
+- pages missing from your sitemap
+- pages that nothing links to
+- text that only appears after JavaScript runs
+
+The last one matters because many AI crawlers never run JavaScript, so they may not see text that needs it. You do not need to press any button, because Meelu reads your site on its own.
 
 ## What the page shows
 
-- **The health score**, with when the last check ran, how many pages were read, how many were also checked on a phone, and when the next check is due.
-- **How each part is doing**: a score for each area, such as whether Google can find your pages, titles and headings, links between your pages, broken links, phones and speed, readiness for AI search, and structured data.
-- **Pages Google may miss**: counts of pages that are dead but still in your sitemap, broken, missing from your sitemap, linked from nowhere, unreachable from the home page, or too far from it. Click a number to see the pages.
-- **Problems Meelu found**, grouped as serious, worth fixing and minor.
+- **The health score**: Next to the score you see when the last check ran, how many pages Meelu read and how many it checked on a phone, and when the next check is due.
+- **How each part is doing**: This gives a score for each area, such as whether Google can find your pages, titles and headings, links between your pages, broken links, phones and speed, readiness for AI search, and structured data.
+- **Pages Google may miss**: These are counts of pages with a problem, for example a dead page that is still in your sitemap, or a page that is broken or missing from it. Other counts cover pages with no links to them and pages that are unreachable from the home page or too far from it. Click a number to see the pages.
+- **Problems Meelu found**: The problems are grouped as serious, worth fixing and minor.
 
-Click a problem and then **How to fix** to see what it means, how to fix it and the pages it was found on. **Fix now** asks Meelu to work on it with you, and **Discard** hides it if it does not apply to you. The copy icon copies the problem and its pages, and **Download CSV** gives you one row per page and problem to hand to a developer or a coding agent.
+When you click a problem and then **How to fix**, you see what the problem means, how to fix it and which pages have it. **Fix now** asks Meelu to work on it with you, and **Discard** hides it if it does not apply to you. The copy icon copies the problem and its pages. **Download CSV** gives you a file with one row per page and problem, which you can hand to a developer or a coding agent.
 
 ## How the list stays current
 
-Meelu crawls your site once a day on its own. When the Technical SEO desk is on, its background agent rebuilds the full list after each crawl, so problems you fixed drop off on their own. A problem you discarded stays discarded.
+Meelu crawls your site once a day on its own. When the Technical SEO desk is on, its background agent rebuilds the full list after each crawl, so problems you fixed drop off by themselves. A problem you discarded stays discarded.
 
-Meelu also renders a sample of your most important pages on desktop and mobile after each crawl, to see what a visitor and Googlebot see.
+After each crawl, Meelu also loads a sample of your most important pages the way a browser does, on both desktop and mobile, so you can see what a visitor and Googlebot see.
 
-Meelu never changes your site. You fix each problem on your site, or discard it if it does not apply to you.
+Meelu never changes your site, so you fix each problem on your site yourself. If a problem does not apply to you, discard it.
 
-See [Crawling your site](/site-health/crawling) for what the crawl reads and how often.
+See [Crawling your site](/site-health/crawling) for what the crawl reads and how often it runs.

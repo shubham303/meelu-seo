@@ -1,6 +1,23 @@
 import { listComparisons } from "@/lib/alternatives";
+import {
+  AGENT_RUN_CREDITS_MAX,
+  AGENT_RUN_CREDITS_MIN,
+  AI_SEARCH_QUESTION_MONTHLY_CREDITS,
+  CHAT_QUESTION_CREDITS_MAX,
+  CHAT_QUESTION_CREDITS_MIN,
+  CONTACT_EMAIL,
+  PAGE_DRAFT_CREDITS,
+  CREDIT_CENTS,
+  ROLLOVER_MONTHS,
+  creditPackLabel,
+  formatCount,
+  formatUsd,
+  largestPlan,
+  plans,
+  websitesLabel,
+} from "@/lib/plans";
 import { listPosts } from "@/lib/blog";
-import { useCases } from "@/lib/use-cases";
+import { features } from "@/lib/features";
 import { site } from "@/lib/site";
 
 const tools = [
@@ -26,32 +43,57 @@ export function GET() {
 
 > ${site.description}
 
-Meelu is in development. Meelu runs in the browser at ${site.appUrl}; nothing to install. Site data and third-party data lookups live on Meelu's server. Nothing changes on the user's site without their approval.
+Meelu is in development, and the app is at ${site.appUrl}. Site data and third-party data lookups live on Meelu's server, and nothing changes on the user's site without their approval.
 
 ## How it works
 
-The user signs in with Google (or email), adds a website and switches on the desks they want. Each desk has background agents that run per website on a days-based schedule Meelu sets (from every day to once a month, depending on the agent); the user never sets a frequency. A cheap check runs first, so an agent only uses an AI model when there is something new. Background agents only write suggestions, insights and drafts inside Meelu. A suggestion carries its evidence and has two actions: Fix now (Meelu works on it with the user in chat and asks before every change) and Discard. Analytics findings are insights on the Insights page, which the user can discuss with Meelu or mark useful. A Progress report tells the site's story: the headline number, what needs the user, and what changed on the site's pages as the crawl saw it.
+The user signs in with Google (or email) and adds a website, and every desk in the user's plan starts switched on. The Free plan includes the technical SEO audit and the Content writer, and each plan sets how many pages Meelu keeps and tracks per website.
+
+Each desk has background agents that run for each website on a schedule Meelu sets, which ranges from every day to once a month depending on the agent. The user never sets a frequency. A cheap check runs first, so an agent only uses an AI model when there is something new, and background agents only write suggestions, insights and drafts inside Meelu.
+
+A suggestion carries its evidence and has two actions. With Fix now, Meelu works on it with the user in chat and asks before every change; with Discard, it goes away. Analytics findings appear as insights on the Insights page, where the user can discuss them with Meelu or mark them useful. A Progress report tells the site's story, starting with the headline number, then what needs the user's attention and what changed on the site's pages as the crawl saw it.
 
 ## Desks
 
-- SEO: searches just below page one, titles that get seen but not clicked, searches split across several pages, pages losing clicks, and searches competitors get traffic for that the site has no page about; Search Console next to keyword volumes, Google's top 10 and competitors
-- Technical SEO: a daily crawl reads every page as Googlebot on desktop and mobile; the Site health page lists what holds each page back, rebuilt after each crawl
-- Internal links: orphan and buried pages, unlinked mentions, links for new pages and money pages, the links the URL structure implies, links worth removing, and missing pillar pages, as suggestions the user adds
-- Analytics: agents read Search Console, Google Analytics, page changes and social posts, and write insights in plain words; the user discusses them with Meelu in chat
-- Backlinks: sites that link to the user's competitors and would likely link to the user, why they link, and the user's own backlinks; Meelu suggests, the user decides who to ask
-- AI search: track questions people ask AI search, check whether a page answers each one and what ChatGPT, Claude and Google's AI Overview say and cite
-- Local SEO: connect the user's own Google Business Profile; an agent drafts a reply for each new review, posted when the user approves it, or posted on its own only if the user switched on automatic replies for that location (off by default); another compares the profile with the website and saves suggestions with evidence; profile updates and posts go to Google only as approved; profile views, calls, directions and website clicks; a QR code that opens the review form
-- Social: in chat, Meelu drafts text posts with the user and publishes only the text the user approved on their own X and LinkedIn accounts, tracks each post's engagement, and relates posts to the visits Google Analytics recorded from each platform; no background agents
+- SEO: finds searches just below page one, titles that people see but rarely click, searches split across several pages, pages losing clicks, and searches that bring competitors traffic but have no page on the site. It shows Search Console data next to keyword volumes, Google's top 10 and competitors.
+- Technical SEO: a daily crawl reads every page the way Googlebot does on desktop and mobile. The Site health page lists what holds each page back and is rebuilt after each crawl.
+- Internal links: suggests links for the user to add. It covers orphan and buried pages, unlinked mentions, links for new pages and money pages, the links the URL structure implies, links worth removing and missing pillar pages.
+- Analytics: agents read Search Console, Google Analytics, page changes and social posts and write insights in plain words, which the user can discuss with Meelu in chat.
+- Backlinks: finds sites that link to the user's competitors and would likely link to the user too, explains why they link and shows the user's own backlinks. Meelu suggests sites, and the user decides who to ask.
+- AI search: tracks the questions people ask AI search, checks whether a page answers each one, and shows what ChatGPT, Claude and Google's AI Overview say and cite.
+- Local SEO: connects the user's own Google Business Profile. One agent drafts a reply for each new review, which is posted when the user approves it, or on its own only if the user switched on automatic replies for that location (they are off by default). Another agent compares the profile with the website and saves suggestions with evidence. Profile updates and posts go to Google only as approved. The desk also shows profile views, calls, directions and website clicks, and makes a QR code that opens the review form.
+- Social: in chat, Meelu drafts text posts with the user and publishes only the approved text on the user's own X and LinkedIn accounts. It tracks each post's engagement and relates posts to the visits Google Analytics recorded from each platform. This desk has no background agents.
 
-Content is chat-driven too: Meelu writes web pages for the user's own site (title, H1, meta description, slug, target keyword, body), checked on every save. The user puts the page on the site, or uses Export to CMS to save it as a draft in Webflow, Contentful or WordPress.com.
+Content is chat-driven too. Meelu writes web pages for the user's own site, each with a title, H1, meta description, slug, target keyword and body, and checks them on every save. The user puts the page on the site by hand, or uses Export to CMS to save it as a draft in Webflow, Contentful or WordPress.com.
 
 ## Integrations
 
-Per website, through Composio: Gmail, Mailchimp and Kit (drafts only), Outlook (drafts, and sends a draft the user approved), Resend (sends only email the user approved), Webflow, Contentful and WordPress.com (draft pages; Webflow can also publish an item live when the user asks; WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites), HubSpot, Attio and Pipedrive (adds the contacts the user approves), Notion and Google Docs (new pages), Reddit (publishes only a post or reply the user approved), X and LinkedIn (publish only the text post the user approved, from the Social page, and track it), Google Business Profile (changes the profile, replies to a review or publishes a post only as the user approved, from the Local page), GitHub Issues, Linear and Jira (files only the issues and comments the user approved, in the repository or project they picked). Google Search Console and Google Analytics 4 connect from the app.
+Each website connects its own accounts through Composio, and Meelu only does what the user approved:
+
+- Gmail, Mailchimp and Kit: drafts only.
+- Outlook: drafts, and sends a draft the user approved.
+- Resend: sends only email the user approved.
+- Webflow, Contentful and WordPress.com: draft pages. Webflow can also publish an item live when the user asks, and WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites.
+- HubSpot, Attio and Pipedrive: adds the contacts the user approves.
+- Notion and Google Docs: new pages.
+- Reddit: publishes only a post or reply the user approved.
+- X and LinkedIn: publish only the text post the user approved, from the Social page, and track it.
+- Google Business Profile: changes the profile, replies to a review or publishes a post only as the user approved, from the Local page.
+- GitHub Issues, Linear and Jira: files only the issues and comments the user approved, in the repository or project they picked.
+
+Google Search Console and Google Analytics 4 connect from the app.
 
 ## Pricing
 
-- [Pricing](${site.url}/pricing): one plan on credits (1 credit = 1 US dollar). Websites are priced per day by how many the account has: $0.50 a day with one website (about $15 a month), $0.30 a day for each with 2 to 10, and $0.20 a day for each with 11 or more, charged once a day for all of them together; if the balance cannot cover a day, every website pauses until credits are added, and nothing is deleted. External data and AI services are charged per use at cost. A new account's first website is free for one day; the agent can also run on the user's own LLM key.
+- [Pricing](${site.url}/pricing): a Free plan and paid plans, billed monthly or yearly. ${plans.map((p) => `${p.name} costs ${formatUsd(p.monthlyCents)} a month or ${formatUsd(p.yearlyCents)} a year and covers ${websitesLabel(p.maxWebsites)}, ${formatCount(p.pagesPerWebsite)} pages per website and ${formatCount(p.monthlyCredits)} credits a month.`).join(" ")}
+
+Free needs no card and includes only the technical SEO audit and the Content writer. Every paid plan includes every desk, and the plans differ only in their limits. Only what the plan includes is visible in the app. The page limit is how many pages Meelu keeps and tracks for each website. When a website reaches it, Meelu keeps re-checking the pages it already has but stops adding new ones. There is no plan limit on tracked AI search questions, and each tracked question uses about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} credits a month.
+
+The monthly price is the platform fee, which covers crawling, site checks, the Google Search Console and Analytics sync and the app itself, and none of that uses credits. Each plan also adds credits to a balance every billing month, yearly plans included. Credits pay only for the outside services Meelu uses for the user, which are AI models (for chat, drafts and background agents), web search, the page-sorting model and SEO data. One credit is ${formatUsd(CREDIT_CENTS)} of what the outside service charges. A background agent run uses about ${AGENT_RUN_CREDITS_MIN} to ${AGENT_RUN_CREDITS_MAX} credits, a chat question about ${CHAT_QUESTION_CREDITS_MIN} to ${CHAT_QUESTION_CREDITS_MAX}, a page draft about ${formatCount(PAGE_DRAFT_CREDITS)}, and one tracked AI search question about ${AI_SEARCH_QUESTION_MONTHLY_CREDITS} a month.
+
+Unused plan credits carry over, up to ${ROLLOVER_MONTHS} months' worth of the plan's monthly credits. Credit packs (${creditPackLabel}) can be bought at any time, never expire and have no cap, and plan credits are spent first. When the balance reaches zero, everything that uses an outside service stops until the next monthly grant or a new pack. Meelu picks the AI model and runs every task through its own account, so there is no option to use the user's own AI key.
+
+Upgrades apply right away with a prorated charge and add the extra credits for the rest of the month at once. Downgrades apply at renewal. Cancelling keeps the plan until the end of the paid period, and then the account moves to Free. Neither a downgrade nor a cancellation removes credits already on the balance. For more than ${formatCount(largestPlan.maxWebsites)} websites, contact ${CONTACT_EMAIL}.
 
 ## Open source
 
@@ -59,14 +101,14 @@ Per website, through Composio: Gmail, Mailchimp and Kit (drafts only), Outlook (
 
 ## Free tools
 
-All run without sign-up; most run entirely in the browser.
+Every tool runs without sign-up, and most run entirely in the browser.
 
 - [All tools](${site.url}/tools)
 ${tools.map(([slug, line]) => `- [${line}](${site.url}/tools/${slug})`).join("\n")}
 
-## Use cases
+## Feature pages
 
-${useCases.map((useCase) => `- [${useCase.name}](${site.url}/use-cases/${useCase.slug}): ${useCase.metaDescription}`).join("\n")}
+${features.map((feature) => `- [${feature.name}](${site.url}/${feature.slug}): ${feature.metaDescription}`).join("\n")}
 
 ## Comparisons
 
@@ -78,13 +120,12 @@ ${posts}
 
 ## Contact
 
-- [Contact](${site.url}/contact): who builds Meelu and how to reach them
 - Email: ${site.email}
 - RSS: ${site.url}/rss.xml
 
 ## Legal
 
-- [Terms of service](${site.url}/terms): the terms covering the app, accounts and credits, the site and the free tools
+- [Terms of service](${site.url}/terms): the terms covering the app, accounts and plans, the site and the free tools
 - [Privacy policy](${site.url}/privacy): what the app and site collect, including Google Search Console and Analytics data, and how to delete it
 `;
 

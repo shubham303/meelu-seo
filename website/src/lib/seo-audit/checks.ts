@@ -63,8 +63,8 @@ export const PAGE_CHECKS: PageCheck[] = [
     label: "Server error (5xx)",
     severity: "critical",
     category: "crawlability",
-    why: "A 5xx is not an answer, it is a failure. Google retries for a while and then drops the page out of the index entirely.",
-    fix: "Check the server logs for this URL. Until it answers, nothing on it can rank.",
+    why: "A 5xx is a failure rather than an answer, so Google retries for a while and then drops the page from the index entirely.",
+    fix: "Check the server logs for this URL, because nothing on it can rank until it answers.",
     test: (page) =>
       page.status !== null && page.status >= 500 ? `HTTP ${page.status}` : null,
   },
@@ -74,7 +74,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "critical",
     category: "crawlability",
     why: "The site points at this URL from the sitemap or from other pages, and robots.txt tells Googlebot not to fetch it. Every one of those links leads nowhere.",
-    fix: "Either drop the Disallow rule or stop advertising the URL. Doing both is the mistake.",
+    fix: "Either drop the Disallow rule or stop linking to the URL, because doing both at once is the mistake.",
     test: (page) =>
       page.blockedByRobots && isLinked(page)
         ? page.inSitemap
@@ -172,7 +172,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "medium",
     category: "indexability",
     why: "Without one Google decides for itself which URL is the real version of this content, and it can settle on a tracking-parameter or print variant instead.",
-    fix: "Add a canonical link pointing at the page's own address. It costs nothing and removes the guesswork.",
+    fix: "Add a canonical link that points at the page's own address, which costs nothing and removes the guesswork.",
     test: (page) => (isIndexable(page) && !page.canonical ? "no rel=canonical" : null),
   },
   {
@@ -208,7 +208,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     needsCompleteCrawl: true,
     needsSitemap: true,
     why: "The sitemap is how you tell Google which pages you consider worth indexing. Leaving good pages out slows discovery of anything the crawler does not stumble across.",
-    fix: "Add it to the sitemap, or say why it belongs out.",
+    fix: "Add it to the sitemap, unless you have a reason to keep it out.",
     test: (page) =>
       isIndexable(page) && !page.inSitemap && page.inlinks > 0
         ? `linked from ${page.inlinks} page(s), not in the sitemap`
@@ -363,7 +363,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "low",
     category: "metadata",
     why: "There is room to say what the page covers and who it is for. A two-word title spends none of it and reads as vague next to competitors.",
-    fix: "Use the width: name the subject and the angle.",
+    fix: "Use the space to name the subject and the angle you take on it.",
     test: (page) =>
       isOk(page) && page.title && page.titlePixels !== null && page.titlePixels < 200
         ? `“${page.title}” — about ${page.titlePixels}px of a possible 580px`
@@ -385,7 +385,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "low",
     category: "metadata",
     why: "A description written once and pasted everywhere tells a searcher nothing about which result to open, so Google usually discards it and writes its own.",
-    fix: "Write one per page, about that page.",
+    fix: "Write a separate description for each page that is about that page.",
     test: (page, ctx) => {
       if (!isIndexable(page) || !page.metaDescription) return null;
       const n = ctx.descriptionCounts.get(page.metaDescription) ?? 0;
@@ -397,7 +397,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     label: "Meta description too short or too long",
     severity: "low",
     category: "metadata",
-    why: "Around 70 to 160 characters is what shows. Below that it says nothing; above it, it is cut off mid-sentence.",
+    why: "Search results show around 70 to 160 characters, so a shorter description says too little and a longer one is cut off mid-sentence.",
     fix: "Aim for one complete sentence inside that range.",
     test: (page) => {
       if (!isOk(page) || !page.metaDescription) return null;
@@ -466,7 +466,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "low",
     category: "mobile",
     why: "The browser cannot reserve space for them, so the page jumps as they load and the reader taps the wrong thing.",
-    fix: "Set the width and height attributes. That is the whole fix.",
+    fix: "Set the width and height attributes, which is all it takes.",
     test: (page) => {
       if (!isOk(page)) return null;
       const missing = page.images.filter((img) => !img.width || !img.height);
@@ -599,7 +599,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     label: "Organization markup with no name or URL",
     severity: "low",
     category: "structured-data",
-    why: "Those two are what tie the markup to an entity a search engine can recognise. Without them it describes nobody.",
+    why: "Those two tie the markup to an entity a search engine can recognise, so without them it describes nobody.",
     fix: "Add the name and the canonical home page URL, and the logo and sameAs profiles while you are there.",
     test: (page) =>
       isIndexable(page)
@@ -631,7 +631,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     label: "No Open Graph tags",
     severity: "low",
     category: "metadata",
-    why: "Shared on Slack, LinkedIn or a group chat, the link shows a bare URL instead of a title, description and image. It costs clicks on every share.",
+    why: "When someone shares the link on Slack, LinkedIn or a group chat, it shows a bare URL instead of a title, description and image, which costs you clicks on every share.",
     fix: "Add og:title, og:description and og:image.",
     test: (page) =>
       isIndexable(page) && !page.openGraph ? "no og: meta tags" : null,
@@ -746,7 +746,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "low",
     category: "urls",
     why: "And, the, for, to, of take up room in a result without telling anyone anything, and the slug reads the same once they are gone.",
-    fix: "Worth doing on a page that is not published yet. Changing a live URL costs a redirect, which is a worse trade than leaving the words in.",
+    fix: "This is worth doing on a page that is not published yet. Changing a live URL costs a redirect, which is a worse trade than leaving the words in.",
     test: (page) => {
       const slug = slugOf(page.url);
       const matches = slug.match(STOP_WORDS);
@@ -761,7 +761,7 @@ export const PAGE_CHECKS: PageCheck[] = [
     severity: "low",
     category: "mobile",
     why: "This is the server's own thinking time, before a single byte of the page arrives. Everything the browser does afterwards is stacked on top of it.",
-    fix: "Look at caching or the queries behind this route. Under 600ms is the target.",
+    fix: "Look at caching or the queries behind this route, and aim for under 600ms.",
     test: (page) =>
       isOk(page) && page.responseMs !== null && page.responseMs > 1500
         ? `${(page.responseMs / 1000).toFixed(1)}s to first byte`

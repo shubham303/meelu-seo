@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolLabel } from "@/components/tools/ui";
 import { useRef, useState } from "react";
 import { AlertTriangle, CalendarClock, Loader2 } from "lucide-react";
 import { CLUSTER_LIMITS, LANGUAGES, LOCATIONS } from "@/lib/keyword-clusters/limits";
@@ -17,9 +18,9 @@ type Phase =
   | { kind: "failed"; error: ClusterError };
 
 const fieldClass =
-  "w-full rounded-lg border border-edge2 bg-bg px-3.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
+  "w-full rounded-xl border border-edge2 bg-bg px-4 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30";
 
-const labelClass = "font-mono text-[11px] uppercase tracking-widest text-faint";
+const labelClass = toolLabel;
 
 function seedList(text: string): string[] {
   return text
@@ -139,7 +140,7 @@ export function KeywordClusterTool() {
 
   return (
     <div>
-      <form onSubmit={submit} className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <form onSubmit={submit} className={toolCard}>
         <label htmlFor="kc-seeds" className={labelClass}>
           Seed keywords, one per line
         </label>
@@ -147,17 +148,17 @@ export function KeywordClusterTool() {
           id="kc-seeds"
           name="seeds"
           required
-          rows={3}
+          rows={5}
           spellCheck={false}
           value={seeds}
           onChange={(e) => setSeeds(e.target.value)}
           placeholder={"blue light glasses\ncomputer glasses"}
           className={`${fieldClass} mt-2 py-2.5 leading-relaxed`}
         />
-        <p className={`mt-1.5 text-xs ${tooMany ? "text-warn" : "text-faint"}`}>
+        <p className={`mt-1.5 text-sm ${tooMany ? "text-warn" : "text-faint"}`}>
           {tooMany
             ? `Only the first ${CLUSTER_LIMITS.maxSeeds} seeds are used in one run.`
-            : `Up to ${CLUSTER_LIMITS.maxSeeds} seeds. Each one is expanded into related searches, and anything off-topic for its seed is removed.`}
+            : `Enter up to ${CLUSTER_LIMITS.maxSeeds} seeds, and the tool will find related searches for each one and remove anything off-topic.`}
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -173,7 +174,7 @@ export function KeywordClusterTool() {
                 setLocationCode(next.code);
                 setLanguageCode(next.language);
               }}
-              className={`${fieldClass} mt-2 h-11`}
+              className={`${fieldClass} mt-2 h-12`}
             >
               {LOCATIONS.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -190,7 +191,7 @@ export function KeywordClusterTool() {
               id="kc-language"
               value={languageCode}
               onChange={(e) => setLanguageCode(e.target.value)}
-              className={`${fieldClass} mt-2 h-11`}
+              className={`${fieldClass} mt-2 h-12`}
             >
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -211,20 +212,20 @@ export function KeywordClusterTool() {
               inputMode="numeric"
               value={minVolume}
               onChange={(e) => setMinVolume(e.target.value)}
-              className={`${fieldClass} mt-2 h-11`}
+              className={`${fieldClass} mt-2 h-12`}
             />
           </div>
         </div>
 
         <div className="mt-5 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-faint">
-            Free, no sign-up. Each run takes about a minute and the tool allows{" "}
-            {CLUSTER_LIMITS.dailyRuns} runs a day across everyone.
+          <p className="text-sm text-faint">
+            It is free and needs no sign-up. Each run takes about a minute, and the tool
+            allows {CLUSTER_LIMITS.dailyRuns} runs a day, shared by everyone.
           </p>
           <button
             type="submit"
             disabled={running || seedCount === 0}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {running && <Loader2 size={15} className="animate-spin" />}
             {running ? "Clustering…" : "Cluster keywords"}
@@ -266,9 +267,9 @@ function Progress({ message, step, steps }: { message: string; step: number; ste
           style={{ width: `${Math.max(percent, 4)}%` }}
         />
       </div>
-      <p className="mt-3 text-xs text-faint">
-        The keyword data, the intent split and Google&rsquo;s top 10 results are fetched live, so a
-        run usually takes thirty to ninety seconds.
+      <p className="mt-3 text-sm text-faint">
+        The tool fetches keyword data, intent and Google&rsquo;s top 10 live. A run usually takes
+        thirty to ninety seconds.
       </p>
     </div>
   );

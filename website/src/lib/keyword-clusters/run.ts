@@ -332,7 +332,7 @@ export async function runClustering(input: ClusterRunInput, options: RunOptions)
   });
   if (failedBatches > 0) {
     notes.push(
-      `The seed relevance check failed for ${failedBatches} of ${seedBatches.length} batches; those keywords were kept unchecked.`,
+      `The seed relevance check failed for ${failedBatches} of ${seedBatches.length} batches, so those keywords were kept without being checked.`,
     );
   }
   pool = pool.filter((s) => {
@@ -425,7 +425,7 @@ export async function runClustering(input: ClusterRunInput, options: RunOptions)
     }
   });
   if (failedSplits > 0) {
-    notes.push(`The model could not split ${failedSplits} group${failedSplits === 1 ? "" : "s"}; they are shown whole and flagged.`);
+    notes.push(`The model could not split ${failedSplits} group${failedSplits === 1 ? "" : "s"}, so ${failedSplits === 1 ? "it is" : "they are"} shown whole and flagged.`);
   }
 
   const clickstream = await clickstreamPromise;
@@ -675,7 +675,7 @@ export async function runClustering(input: ClusterRunInput, options: RunOptions)
                 kind: "serp-overlaps-other-cluster",
                 otherClusterId: other.id,
                 pair,
-                message: `Shares ${pair.shared} of its top ${pair.compared} organic results with "${other.label}". Google may serve both with one page; decide whether they are the same intent.`,
+                message: `Shares ${pair.shared} of its top ${pair.compared} organic results with "${other.label}". Google may serve both with one page, so decide whether they share the same intent.`,
               },
         );
       }

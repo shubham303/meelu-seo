@@ -1,69 +1,14 @@
 ---
 title: AI models
-description: Choose which AI model runs your tasks from the chat, or run tasks on your own Anthropic or OpenRouter key.
+description: Which AI model runs your tasks, and how it is paid for.
 ---
 
-Meelu's agent runs on a large language model, an AI model that reads and writes text. You choose which one. Different models trade off cost, speed and quality, and Meelu shows you the price of each before you pick.
+Meelu's agent runs on a large language model, which is an AI model that reads and writes text. Meelu picks the model for you, so you do not choose one and you do not need an AI key of your own.
 
-You pay what the model costs, from your credits, with no markup. Or you can use your own Anthropic or OpenRouter key and pay that provider directly.
+Every model call goes through Meelu's own account with the model provider, and it uses your credits just like the other outside services Meelu uses for you. See [Plans and credits](/concepts/plans).
 
-## Your default model
+## What a model call costs
 
-Open **Settings**, **AI model**. The **Model** menu sets the model your background agents use, and the one new chat tasks start with.
+A model is priced by the **token**, which is a small piece of text of about three quarters of a word. A call costs more when Meelu sends the model more to read, such as your message plus the pages and data it needs, and also when the model writes a longer answer.
 
-## Pick a model in the chat
-
-In the task panel, next to the send button, there is a small model menu. It shows the model your next task will use. Open it to pick another. The menu groups models under **Recommended**, **Well-known providers** and **Other models**, and shows each one's input and output price per million tokens.
-
-The model you pick stays your default. Every new task uses it until you pick a different one. A task that has already started keeps the model it started with.
-
-A **token** is a small piece of text, about three quarters of a word. **in** is the price for what Meelu sends the model: your message, plus the pages and data it reads to answer. **out** is the price for what the model writes back. Most of a task's cost is usually input, because Meelu reads a lot to give a grounded answer.
-
-<Callout type="idea" title="When to switch models">
-Use a cheaper model for simple lookups, like "list my broken pages". Use a stronger model for planning and writing, like "plan a page for this cluster", where quality matters more than cost.
-</Callout>
-
-## Use your own key
-
-Meelu can run tasks on your own Anthropic or OpenRouter API key. Model calls then go to that provider and are billed to your account there, not your Meelu credits.
-
-<Steps>
-<Step>
-
-### Create a key
-
-Create an API key in your Anthropic Console or OpenRouter account, and add a payment method or credits there.
-
-</Step>
-<Step>
-
-### Save it under Settings
-
-In Meelu, open **Settings**, **AI model**. There, choose the **LLM provider**, paste the key into **API key** and click **Save key**. Meelu checks the key before saving it. When it works, you see **Saved, applies to the next task**.
-
-</Step>
-<Step>
-
-### Pick one of its models
-
-Your key's models now appear in the model menu in the chat, under **Your Anthropic key** or **Your OpenRouter key**. Pick one, and new tasks run on your key until you pick another.
-
-</Step>
-</Steps>
-
-Good to know:
-
-- Keyword data, web searches and page classification still use credits, because they run on Meelu's servers.
-- If you remove the key your default was on, new tasks go back to a Meelu model.
-- On a Claude Max or Team plan, you may be able to claim monthly API credits for your Anthropic key. The card has a **Claim credits** link that explains how.
-
-## What each button does
-
-| Button | Where | What it does |
-| --- | --- | --- |
-| **Model** | Settings, AI model | Sets the model for background agents and the default for new tasks. |
-| Model menu | Task panel | Picks the model for new tasks, and keeps it as your default. |
-| **LLM provider** | Your own model key card | Chooses Anthropic or OpenRouter. |
-| **Save key** | Your own model key card | Checks and saves the key for that provider. |
-| **Remove** | Your own model key card | Deletes that saved key from Meelu. |
-| **Claim credits** | Your own model key card | Opens Anthropic's help page about monthly API credits. |
+As a rough guide, a chat question uses about 1 to 5 credits and a page draft about 10. **Settings**, **Plan** shows how many credits you used this month.

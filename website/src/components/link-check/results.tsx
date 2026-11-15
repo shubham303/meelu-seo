@@ -215,11 +215,11 @@ export function LinkCheckResults({
             <strong className="font-medium text-ink">
               &ldquo;Unverified&rdquo; is not &ldquo;broken&rdquo;.
             </strong>{" "}
-            {summary.blocked} destination{summary.blocked === 1 ? "" : "s"} refused
-            an automated request with a 401, 403 or 429. That is usually bot
-            protection or rate limiting rather than a dead page, so this tool
-            reports them separately instead of padding the broken count. Open a
-            couple in a browser to be sure.
+            {summary.blocked} site{summary.blocked === 1 ? "" : "s"} turned the
+            check away with a 401, 403 or 429. This is usually bot protection or
+            a rate limit rather than a dead page, so the tool lists them separately
+            and leaves them out of the broken count. Open a few in a browser to be
+            sure.
           </p>
         )}
 
@@ -349,7 +349,7 @@ export function LinkCheckResults({
       ) : rows.length === 0 ? (
         <p className="mt-4 rounded-2xl border border-edge bg-panel p-10 text-center text-sm text-sub">
           {view === "problems" && state === "all" && query === ""
-            ? "No broken links found. Every destination answered."
+            ? "No broken links were found, and every link answered."
             : "Nothing matches that filter."}
         </p>
       ) : (
@@ -371,7 +371,7 @@ export function LinkCheckResults({
           ))}
           {rows.length > 300 && (
             <p className="p-3 text-center text-xs text-faint">
-              Showing the first 300. The CSV has all {rows.length}.
+              Showing the first 300, but the CSV has all {rows.length}.
             </p>
           )}
         </div>
@@ -470,8 +470,8 @@ function LinkRow({
           </ul>
           {link.sourceCount > link.sources.length && (
             <p className="mt-2 text-xs text-faint">
-              …and {link.sourceCount - link.sources.length} more. The CSV has one
-              row per page.
+              …and {link.sourceCount - link.sources.length} more, which the CSV lists
+              with one row per page.
             </p>
           )}
         </div>

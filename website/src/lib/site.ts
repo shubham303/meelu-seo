@@ -4,7 +4,7 @@ export const site = {
   name: "Meelu",
   tagline: "Your website's growth team",
   description:
-    "Meelu's agents check your site, your Google data and your competitors every few days, then tell you in plain words what to fix, what to write and who to ask for a link. You approve every change.",
+    "Meelu's agents check your website every few days, read your Google data and keep an eye on your competitors. They tell you what to fix, what to write and which sites to ask for a link, and you approve every change.",
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??
     (local ? "http://localhost:3001" : "https://www.meelu.tech"),

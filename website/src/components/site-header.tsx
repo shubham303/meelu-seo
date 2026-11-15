@@ -3,10 +3,9 @@ import { Logo } from "@/components/logo";
 import { site } from "@/lib/site";
 
 const links = [
-  { href: "/#agents", label: "Agents", short: null },
+  { href: "/#agents", label: "Desks", short: null },
   { href: "/#how", label: "How it works", short: null, wideOnly: true },
   { href: "/#integrations", label: "Integrations", short: null, wideOnly: true },
-  { href: "/tools/seo-audit", label: "Free SEO audit", short: "Audit" },
   { href: "/pricing", label: "Pricing", short: "Pricing" },
   { href: site.docsUrl, label: "Docs", short: null },
   { href: "/blog", label: "Blog", short: null, wideOnly: true },
@@ -31,16 +30,10 @@ export function SiteHeader() {
             </Link>
           ))}
           <a
-            href={`${site.appUrl}/login`}
-            className="hidden whitespace-nowrap rounded-lg px-1.5 py-2 text-[13px] text-sub transition-colors hover:bg-panel2 hover:text-ink sm:inline-block sm:px-3 sm:text-sm"
-          >
-            Sign in
-          </a>
-          <a
             href={`${site.appUrl}/signup`}
             className="ml-1 whitespace-nowrap rounded-xl bg-accent px-3 py-2 text-[13px] font-medium text-white transition-colors hover:bg-accent-hi sm:px-3.5 sm:text-sm"
           >
-            Start free
+            Get started
           </a>
         </nav>
       </div>

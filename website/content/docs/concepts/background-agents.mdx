@@ -1,35 +1,41 @@
 ---
 title: How background agents work
-description: Desks, schedules, the checks that run before any AI model, and what an agent may do on its own.
+description: How desks and schedules work, the cheap check that runs before any AI model, and what an agent may do on its own.
 ---
 
-Meelu's work happens in the background. Small agents each check one thing on your site, on a schedule, and tell you what they found.
+Most of Meelu's work happens in the background, where small agents run on a schedule. Each agent checks one thing on your site and then tells you what it found.
 
 ## Desks
 
-Every agent belongs to one **desk**: SEO, Technical SEO, Internal links, Analytics, Backlinks, AI search or Local SEO. Every desk starts switched on for a new website, and you switch desks off under **Settings**, **Desks**. A desk that is on runs all its agents. A desk that is off runs none. See [Desks](/concepts/desks).
+Every agent belongs to one **desk**: SEO, Technical SEO, Internal links, Analytics, Backlinks, AI search or Local SEO. Every desk in your plan starts switched on for a new website. On the Free plan only the Technical SEO site audit runs, and the other agents start when you move to a paid plan.
+
+An agent run that asks an AI model to look at your data uses credits, usually about 1 to 5, but the cheap check that runs first uses none. You can switch desks off under **Settings**, **Desks**. A desk that is on runs all its agents, and a desk that is off runs none. See [Desks](/concepts/desks).
 
 ## The schedule
 
-Each agent runs every few days, from once a day to once a month depending on what it checks. Meelu sets how often for each agent; you do not. The Desks tab shows when each agent last ran and what it found.
+Each agent runs every few days, anywhere from once a day to once a month, depending on what it checks. Meelu sets how often each agent runs, so you do not need to. The Desks tab shows when each agent last ran and what it found.
 
 ## A cheap check comes first
 
 Before an agent uses an AI model, Meelu runs a quick check on your data:
 
-- If the agent needs a connection you have not made, such as Search Console, it skips and says what it needs.
-- If nothing new has happened since its last run, it skips. Nothing is charged for the model.
+- If the agent needs a connection you have not made yet, such as Search Console, it skips the run and tells you what it needs.
+- If nothing new has happened since its last run, it skips the run, and nothing is charged for the model.
 
-Only when there is new work does the agent start, read your data and write its findings.
+The agent starts only when there is new work, and then it reads your data and writes down its findings.
 
 ## What an agent may do on its own
 
-A background agent can only write **suggestions**, **insights** or drafts inside Meelu. It cannot change your website, publish anything, send an email or post anywhere. The one exception is one you choose: if you switch on **Post replies on my behalf** on the **Local** page, the review-replies agent posts its replies to Google without asking. Any of those needs you: click **Fix now** on a suggestion, and Meelu works on it with you in the chat and asks before each change. See [Approving what Meelu does](/concepts/approving-actions).
+A background agent can only write **suggestions**, **insights** or drafts inside Meelu. It cannot change your website, publish anything, send an email or post anywhere.
+
+There is one exception, and you choose it. If you switch on **Post replies on my behalf** on the **Local** page, the review-replies agent posts its replies to Google without asking you first.
+
+Every other action needs you. When you click **Fix now** on a suggestion, Meelu works on it with you in the chat and asks before each change. See [Approving what Meelu does](/concepts/approving-actions).
 
 ## No duplicate suggestions
 
-Before an agent saves a suggestion, Meelu compares it with every suggestion that desk already made for your site, open, fixed or discarded. If it is the same suggestion, it is not saved again. A suggestion you discarded does not come back.
+Before an agent saves a suggestion, Meelu compares it with the desk's earlier suggestions for your site, whether they are open, fixed or discarded. If it is the same suggestion, Meelu does not save it again, so a suggestion you discarded does not come back.
 
 ## Technical issues are rebuilt every check
 
-The Technical SEO agent, which fills **Site health**, works differently. Each check rebuilds the full list of technical issues from the latest crawl, so fixed problems drop off on their own. Issues you discarded stay discarded.
+The Technical SEO agent works differently, because it fills **Site health**. Each check rebuilds the full list of technical issues from the latest crawl, so problems you fixed drop off on their own. Issues you discarded stay discarded.

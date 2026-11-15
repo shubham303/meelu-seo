@@ -125,11 +125,11 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
 };
 
 export const VERDICT_BLURB: Record<Verdict, string> = {
-  ai: "The classifier put most of this text on the AI side, and the windows broadly agreed. That is evidence, not proof — read the flagged passages and decide for yourself.",
-  human: "The classifier put most of this text on the human side. Worth knowing that lightly edited AI text lands here too, so a human reading is not the same as a human author.",
-  mixed: "Some windows read as machine-written and others as human. That pattern shows up in AI drafts a person has rewritten in places, and in human drafts with a generated section pasted in.",
-  unclear: "The score landed near the middle, where this classifier is close to guessing. Treat it as no answer rather than a soft yes.",
-  "too-short": `Under ${MIN_WORDS_TO_JUDGE} words there is not enough text for a detector of this kind to say anything useful. The number below is shown for completeness — do not act on it.`,
+  ai: "The model put most of this text on the AI side, and the windows broadly agreed. That is evidence rather than proof, so read the flagged passages and decide for yourself.",
+  human: "The model put most of this text on the human side. Lightly edited AI text lands here too, so a human-looking result does not prove a person wrote it.",
+  mixed: "Some windows read as machine-written and others as human. That pattern appears when a person has rewritten parts of an AI draft, or when a generated section was pasted into a human draft.",
+  unclear: "The score landed near the middle, where this model is close to guessing, so treat it as no answer rather than a soft yes.",
+  "too-short": `Under ${MIN_WORDS_TO_JUDGE} words there is not enough text for a detector like this to say anything useful, so do not act on any number you see here.`,
 };
 
 export const CONFIDENCE_LABEL: Record<ConfidenceBand, string> = {

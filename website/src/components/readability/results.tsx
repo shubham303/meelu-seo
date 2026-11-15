@@ -178,10 +178,9 @@ export function ReadabilityResults({ report }: { report: ReadabilityReport }) {
         {!report.reliable && (
           <p className="mt-3 rounded-xl border border-warn/25 bg-warn/5 p-4 text-xs leading-relaxed text-sub">
             <strong className="font-medium text-ink">Short sample.</strong> Every
-            formula here is a ratio, and ratios over {counts.words} word
-            {counts.words === 1 ? "" : "s"} swing hard on a single long sentence.
-            Paste at least {RELIABLE_WORD_COUNT} words before you trust the number
-            to a decimal place.
+            formula here is a ratio, so with only {counts.words} word
+            {counts.words === 1 ? "" : "s"} one long sentence moves it a lot. Paste
+            at least {RELIABLE_WORD_COUNT} words before you trust the exact number.
           </p>
         )}
       </section>
@@ -249,7 +248,7 @@ export function ReadabilityResults({ report }: { report: ReadabilityReport }) {
 
         {rows.length === 0 ? (
           <p className="mt-4 rounded-2xl border border-edge bg-panel p-10 text-center text-sm text-sub">
-            Nothing flagged in this category.
+            Nothing to flag here.
           </p>
         ) : (
           <div className="mt-4 flex flex-col gap-2">
@@ -264,7 +263,7 @@ export function ReadabilityResults({ report }: { report: ReadabilityReport }) {
             ))}
             {rows.length > 60 && (
               <p className="p-3 text-center text-xs text-faint">
-                Showing the first 60. The sentences CSV has all {rows.length}.
+                This list shows the first 60, and the sentences CSV has all {rows.length}.
               </p>
             )}
           </div>
@@ -274,7 +273,7 @@ export function ReadabilityResults({ report }: { report: ReadabilityReport }) {
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="font-mono text-[11px] uppercase tracking-widest text-faint">
-            Every score, and the arithmetic behind it
+            Every score, and the math behind it
           </h3>
           <button
             type="button"

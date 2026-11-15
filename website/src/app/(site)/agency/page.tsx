@@ -24,7 +24,7 @@ import { site } from "@/lib/site";
 
 const title = "Meelu Agency | Affordable SEO & Digital Marketing Services";
 const description =
-  "Build your online presence with Meelu. Affordable website development, local SEO, Google Business Profile management, and social media services for businesses in Sangli, Kolhapur, and beyond.";
+  "Meelu helps businesses get online with affordable websites, local SEO, Google Business Profile management and social media services. We serve businesses in Sangli, Kolhapur and beyond.";
 const pageUrl = `${site.url}/agency`;
 
 export const metadata: Metadata = {
@@ -42,22 +42,22 @@ const problems = [
   {
     icon: Globe,
     title: "No professional website",
-    body: "Customers cannot easily find information about your business or services.",
+    body: "Without a website, customers have no easy way to learn about your business and what you offer.",
   },
   {
     icon: Search,
     title: "Poor Google visibility",
-    body: "Your business may not appear when potential customers search for your services.",
+    body: "Customers search Google for what you sell, but your business may not show up in the results.",
   },
   {
     icon: Megaphone,
     title: "Inconsistent social media",
-    body: "Your business lacks a consistent and professional online presence.",
+    body: "Your accounts are rarely updated, so your business looks less professional online than it really is.",
   },
   {
     icon: Star,
     title: "No review strategy",
-    body: "You are missing opportunities to build trust through genuine customer feedback.",
+    body: "Without a plan for reviews, you miss the chance to build trust through what real customers say.",
   },
 ];
 
@@ -66,9 +66,9 @@ const services: { icon: LucideIcon; title: string; points: string[] }[] = [
     icon: Globe,
     title: "Business Website",
     points: [
-      "Professional, mobile-friendly website.",
-      "Clear presentation of your services.",
-      "Contact forms and WhatsApp integration where required.",
+      "A professional website that works well on phones.",
+      "A clear explanation of each of your services.",
+      "Contact forms and WhatsApp, if you need them.",
       "Basic technical and on-page SEO.",
     ],
   },
@@ -76,51 +76,51 @@ const services: { icon: LucideIcon; title: string; points: string[] }[] = [
     icon: Store,
     title: "Google Business Profile",
     points: [
-      "Profile setup and optimization.",
-      "Business information, categories, services, and photos.",
-      "Regular profile updates and posts.",
-      "Performance monitoring.",
+      "We set up your profile and improve it.",
+      "We add your business details, categories, services and photos.",
+      "We post regular updates to your profile.",
+      "We watch how your profile performs.",
     ],
   },
   {
     icon: MapPin,
     title: "Local SEO",
     points: [
-      "Local keyword research.",
-      "Website optimization for relevant searches.",
-      "Location and service page recommendations.",
-      "Competitor visibility analysis.",
-      "Local search performance tracking.",
+      "We research what people search for locally.",
+      "We improve your website for the right searches.",
+      "We suggest pages for your locations and services.",
+      "We check how visible your competitors are.",
+      "We track how you do in local search.",
     ],
   },
   {
     icon: Megaphone,
     title: "Social Media Management",
     points: [
-      "Content planning.",
-      "Post creation and publishing.",
-      "Consistent business updates.",
-      "Monthly content performance insights.",
+      "We plan what to post.",
+      "We create and publish the posts.",
+      "We share regular updates about your business.",
+      "We show you each month which posts did well.",
     ],
   },
   {
     icon: Star,
     title: "Review Management",
     points: [
-      "Review collection links and QR codes.",
-      "Help customers leave genuine reviews.",
-      "Review monitoring.",
-      "Assistance with professional responses.",
+      "Links and QR codes that make reviews easy to leave.",
+      "We help customers leave genuine reviews.",
+      "We keep an eye on new reviews.",
+      "We help you write professional replies.",
     ],
   },
   {
     icon: SearchCheck,
     title: "SEO Audits and Monitoring",
     points: [
-      "Technical website audits.",
-      "Identification of SEO issues.",
-      "Prioritization of improvements.",
-      "Ongoing monitoring and reporting.",
+      "We run technical audits of your website.",
+      "We find the SEO problems on your site.",
+      "We sort the fixes by what matters most.",
+      "We keep monitoring your site and report back.",
     ],
   },
 ];
@@ -129,36 +129,36 @@ const reasons = [
   {
     icon: Bot,
     title: "AI-powered workflows",
-    body: "We use our own AI technology to automate repetitive marketing tasks and make delivery more efficient.",
+    body: "Our own AI handles the repetitive marketing tasks, which lets us work much faster.",
   },
   {
     icon: IndianRupee,
     title: "Affordable pricing",
-    body: "Our technology helps us offer professional services at prices accessible to small businesses.",
+    body: "Our technology keeps our costs low, so even small businesses can afford our services.",
   },
   {
     icon: UserCheck,
     title: "Human expertise",
-    body: "Our team reviews the work, maintains quality, and helps businesses improve their online presence.",
+    body: "Our team checks every piece of work, so the quality stays high while you grow online.",
   },
 ];
 
 const steps = [
   {
     title: "Tell us about your business",
-    body: "We understand your business, services, and goals.",
+    body: "We start by learning about your business, what you offer and what you want to achieve.",
   },
   {
     title: "We audit your online presence",
-    body: "We identify gaps in your website, Google profile, and digital marketing.",
+    body: "We look for gaps in your website, your Google profile and your marketing.",
   },
   {
     title: "We build your presence",
-    body: "We create or improve the assets your business needs.",
+    body: "We build what your business is missing and improve what is already there.",
   },
   {
     title: "We manage and improve",
-    body: "We consistently work on your online visibility and share progress.",
+    body: "We keep working to help people find you online, and we share our progress with you.",
   },
 ];
 
@@ -217,31 +217,31 @@ const plans = [
 const faqs = [
   {
     q: "Why should I choose Meelu?",
-    a: "Meelu combines AI-powered marketing technology with human expertise to deliver professional digital marketing services at affordable prices.",
+    a: "Meelu combines AI with a skilled team, so you get professional digital marketing at a price a small business can afford.",
   },
   {
     q: "I already have a website. Can you still help?",
-    a: "Yes. We can audit your existing website, improve its SEO, and help manage your Google Business Profile and social media presence.",
+    a: "Yes. We can audit your website and improve its SEO, and we can also help manage your Google Business Profile and social media.",
   },
   {
     q: "Can you manage my Google Business Profile?",
-    a: "Yes. We can help optimize your profile, publish updates, monitor performance, and support genuine customer review collection.",
+    a: "Yes. We improve your profile, publish updates and watch how it performs, and we also help you collect real reviews from your customers.",
   },
   {
     q: "Can you guarantee first-page Google rankings?",
-    a: "No. Search rankings depend on several factors, including competition, relevance, location, and Google's algorithms. We focus on consistent improvements and transparent reporting rather than unrealistic guarantees.",
+    a: "No. Rankings depend on many things, such as your competition, your location and how Google ranks pages. We make steady improvements and report honestly, but we don't make promises no one can keep.",
   },
   {
     q: "Which locations do you serve?",
-    a: "We are initially focused on Sangli and Kolhapur and can work with businesses in other locations as well.",
+    a: "We are starting with Sangli and Kolhapur, but we also work with businesses in other places.",
   },
   {
     q: "How long does SEO take to show results?",
-    a: "SEO is a gradual process. The timeline depends on your website, competition, and current online presence. We monitor progress and share regular updates.",
+    a: "SEO takes time, and how long it takes depends on your website, your competition and where you stand online today. We track your progress and send you regular updates.",
   },
   {
     q: "Will I own my website and business accounts?",
-    a: "Yes. Your website, domain, and business accounts should remain under your ownership and control.",
+    a: "Yes. You own and control your website, domain and business accounts.",
   },
 ];
 
@@ -443,12 +443,12 @@ export default function AgencyPage() {
               Your business deserves to be found online.
             </h1>
             <p className="mt-6 max-w-xl text-base text-sub text-pretty sm:text-lg">
-              We help businesses build a professional online presence, get discovered on Google,
-              attract genuine customer reviews, and stay active on social media.
+              We help your business look professional online and show up when customers search on
+              Google. We also help you collect real reviews and keep your social media active.
             </p>
             <p className="mt-3 max-w-xl text-base text-sub text-pretty sm:text-lg">
-              Meelu combines AI-powered technology with human expertise to make professional digital
-              marketing more accessible and affordable.
+              Meelu combines AI with a skilled team, which makes professional digital marketing
+              easier to get and cheaper.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="#contact" className={primaryButton}>
@@ -467,7 +467,7 @@ export default function AgencyPage() {
         <SectionHeading
           id="agency-problem"
           eyebrow="The problem"
-          title="Good businesses shouldn't remain invisible online."
+          title="Good businesses shouldn't stay hidden online."
         />
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {problems.map((problem) => (
@@ -481,7 +481,7 @@ export default function AgencyPage() {
           ))}
         </ul>
         <p className="mx-auto mt-12 max-w-2xl text-center font-display text-xl text-ink text-balance sm:text-2xl">
-          You don&apos;t need an expensive marketing team to build a strong online presence.
+          You don&apos;t need an expensive marketing team to grow online.
         </p>
       </section>
 
@@ -529,7 +529,7 @@ export default function AgencyPage() {
           ))}
         </ul>
         <p className="mx-auto mt-12 max-w-2xl text-center font-display text-xl text-ink text-balance sm:text-2xl">
-          Technology makes delivery efficient. Our team makes sure your business gets the attention it
+          Technology makes our work fast, and our team gives your business the attention it
           deserves.
         </p>
       </section>
@@ -570,8 +570,7 @@ export default function AgencyPage() {
           eyebrow="Pricing"
           title="Simple pricing. No expensive agency retainers."
         >
-          Affordable monthly plans designed for businesses that want to build and grow their online
-          presence.
+          Affordable monthly plans for businesses that want to grow online.
         </SectionHeading>
         <ul className="mt-12 grid items-stretch gap-5 lg:grid-cols-3">
           {plans.map((plan) => (
@@ -614,8 +613,8 @@ export default function AgencyPage() {
           ))}
         </ul>
         <p className="mx-auto mt-10 max-w-3xl text-center text-sm text-sub text-pretty">
-          Domain registration, paid advertising budgets, professional photography/video, and major
-          custom development are charged separately. Prices exclude GST, if applicable.
+          Domain names, ad budgets, professional photos and video, and large custom builds are
+          charged separately. Prices don&apos;t include GST, which is added where it applies.
         </p>
       </section>
 
@@ -657,8 +656,8 @@ export default function AgencyPage() {
               Let&apos;s get your business noticed.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base text-white/75 text-pretty sm:text-lg">
-              Build a stronger online presence with affordable, AI-powered digital marketing from
-              Meelu.
+              Grow online with affordable digital marketing from Meelu, where our AI and our team
+              do the work together.
             </p>
             <a
               href={`mailto:${site.email}`}

@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolLabel, toolTextarea } from "@/components/tools/ui";
 import { useState } from "react";
 import { AlertTriangle, Link2, Loader2 } from "lucide-react";
 import { MAX_WORDS, compare } from "@/lib/similarity/compare";
@@ -60,8 +61,8 @@ export function SimilarityChecker() {
         setPhase({
           kind: "failed",
           failure: {
-            error: "Could not reach the page fetcher.",
-            hint: "Paste the text instead — that path never touches our server.",
+            error: "We could not reach the page fetcher.",
+            hint: "Paste the text instead, because pasted text never reaches our server.",
             code: "unreachable",
           },
         });
@@ -82,7 +83,7 @@ export function SimilarityChecker() {
         setPhase({
           kind: "failed",
           failure: {
-            error: payload?.error ?? "The page could not be fetched.",
+            error: payload?.error ?? "We could not fetch the page.",
             hint: payload?.hint,
             code: payload?.code ?? "unreachable",
           },
@@ -132,7 +133,7 @@ export function SimilarityChecker() {
 
   return (
     <div>
-      <form onSubmit={submit} className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <form onSubmit={submit} className={toolCard}>
         <div className="grid gap-4 sm:grid-cols-2">
           {(["a", "b"] as const).map((side) => (
             <Box
@@ -151,7 +152,7 @@ export function SimilarityChecker() {
           <button
             type="submit"
             disabled={busy || !ready}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {busy && <Loader2 size={15} className="animate-spin" />}
             {phase.kind === "fetching"
@@ -166,7 +167,7 @@ export function SimilarityChecker() {
               setText({ a: EXAMPLE_A, b: EXAMPLE_B });
               setPhase({ kind: "idle" });
             }}
-            className="text-sm text-accent transition-colors hover:text-accent-hi"
+            className="text-[15px] font-medium text-accent transition-colors hover:text-accent-hi"
           >
             Load an example
           </button>
@@ -184,10 +185,10 @@ export function SimilarityChecker() {
           )}
         </div>
 
-        <p className="mt-3 text-xs text-faint">
-          Free, no sign-up. Pasted text is compared inside your browser and is never uploaded —
-          only a URL is sent to our server, and only so the page can be fetched. Up to{" "}
-          {MAX_WORDS.toLocaleString()} words a side.
+        <p className="mt-3 text-sm text-faint">
+          It is free and needs no sign-up. Pasted text is compared inside your browser and
+          never uploaded, and a URL is sent to our server only so we can fetch the page. You can
+          compare up to {MAX_WORDS.toLocaleString()} words on each side.
         </p>
       </form>
 
@@ -228,18 +229,18 @@ function Box({
       <div className="flex items-baseline justify-between gap-2">
         <label
           htmlFor={`similarity-${side}`}
-          className="font-mono text-[11px] uppercase tracking-widest text-faint"
+          className={toolLabel}
         >
           Document {label}
         </label>
         {isUrl ? (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-accent">
+          <span className="inline-flex items-center gap-1 font-mono text-xs text-accent">
             <Link2 size={11} />
             URL — we will fetch it
           </span>
         ) : (
           <span
-            className={`font-mono text-[11px] tabular-nums ${over ? "text-bad" : "text-faint"}`}
+            className={`font-mono text-xs tabular-nums ${over ? "text-bad" : "text-faint"}`}
           >
             {words.toLocaleString()} / {MAX_WORDS.toLocaleString()}
           </span>
@@ -251,13 +252,13 @@ function Box({
         value={value}
         spellCheck={false}
         onChange={(e) => onChange(e.target.value)}
-        rows={9}
+        rows={12}
         placeholder={
           side === "a"
-            ? "Paste your text here — or paste a URL such as example.com/blog/post"
-            : "Paste the text you are comparing against, or its URL"
+            ? "Paste your text here. Or paste a URL such as example.com/blog/post"
+            : "Paste the text to compare against, or its URL"
         }
-        className="mt-2 w-full resize-y rounded-lg border border-edge2 bg-bg p-3.5 text-sm leading-relaxed text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+        className={`${toolTextarea} mt-2`}
       />
       {over && (
         <p className="mt-1 text-xs text-warn">

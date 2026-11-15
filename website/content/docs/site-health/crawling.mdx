@@ -1,40 +1,40 @@
 ---
 title: Crawling your site
-description: What Meelu reads when it crawls your site, how often it does it, and what to do when the crawl is blocked.
+description: What Meelu reads when it crawls your site, how often it does so, and what to do when your firewall blocks the crawl.
 ---
 
-A **crawl** is when Meelu visits your website and reads its pages, one by one, like a search engine does. Site health, Content, AI search and most suggestions are built from what the crawl read. If the crawl is old, the screens are old too.
+In a **crawl**, Meelu visits your website and reads its pages one by one, just as a search engine does. Site health, Content, AI search and most suggestions use what the crawl read, so if the crawl is old, those screens are old too.
 
-<Callout type="info" title="Crawling is free">
-A crawl uses no credits.
+<Callout type="info" title="Crawling costs nothing extra">
+A crawl uses no credits. Your plan sets how many pages Meelu keeps and tracks for each website.
 </Callout>
 
 ## When Meelu crawls
 
-Meelu starts the first crawl on its own as soon as you add your website, and you can keep using the rest of Meelu while it runs. A small site takes a few minutes. A site with thousands of pages takes longer.
+Meelu starts the first crawl on its own when you add your website, and you can keep using the rest of Meelu while it runs. A small site takes a few minutes, while a site with thousands of pages takes longer.
 
-After that, Meelu reads every website once a day on its own, so the screens stay current. There is no button to start or stop a crawl. Site health shows when the last check ran and when the next one is due.
+After that, Meelu reads every website once a day on its own to keep the screens current. There is no button to start or stop a crawl, but Site health shows when the last check ran and when the next one is due.
 
-- **Pages read in the last 12 hours are skipped.** A crawl only reads pages that are new or due.
-- **Pages that need JavaScript are rendered.** If a page shows its text only after JavaScript runs, Meelu opens it in a browser and reads what a visitor sees.
-- **Every change is kept.** When a page's title, description, headings, text or links change, Meelu keeps the earlier version too.
+- **Meelu skips pages it read in the last 12 hours.** Each crawl only reads pages that are new or due for another read.
+- **Meelu renders pages that need JavaScript.** Some pages show their text only after JavaScript runs, so Meelu opens these in a browser and reads what a visitor sees.
+- **Meelu keeps every change.** When a page's title, description, headings, text or links change, Meelu keeps the earlier version as well.
 
 ## What the crawl reads
 
-The crawl starts from your **sitemap**. A sitemap is a file on your site, often at `/sitemap.xml`, that lists the pages you want search engines to find. Meelu looks for it in the usual places, such as your robots.txt.
+The crawl starts from your **sitemap**, which is a file on your site, often at `/sitemap.xml`, that lists the pages you want search engines to find. Meelu looks for it in the usual places, such as your robots.txt.
 
-The crawl reads your sitemap and your `robots.txt` first. **robots.txt** is a file that tells crawlers which pages they may read. Then it reads every page in your sitemap, and then it follows links on your pages to find pages your sitemap left out.
+The crawl first reads your sitemap and your `robots.txt`, which is a file that tells crawlers which pages they may read. Next it reads every page in your sitemap, and then it follows the links on your pages to find pages your sitemap left out.
 
 Some limits to know:
 
-- **Up to 10,000 pages per crawl.** If your sitemap lists more, the crawl stops there and does not follow links.
-- **Link-following is capped.** The crawl reads at most twice as many extra pages as your sitemap lists, so extra pages never crowd out the ones you listed.
-- **Only your own site.** Links to other websites are recorded but not read.
-- **Pages robots.txt blocks for Google are not read.** Meelu records them, because Google will not read them either.
+- **Your plan sets the pages per website.** The [pricing page](https://www.meelu.tech/pricing) lists the limit for each plan. When a website reaches its limit, Meelu keeps checking the pages it already has but stops adding new ones.
+- **Link-following has a limit.** The crawl reads at most twice as many extra pages as your sitemap lists, so extra pages never crowd out the ones you listed.
+- **Only your own site.** Meelu records links to other websites, but it does not read them.
+- **Meelu does not read pages that robots.txt blocks for Google.** It still records them, because Google will not read them either.
 
 ### Pages Meelu skips
 
-Some pages are read but marked as not worth studying. They show a grey badge when you open the page in Site health:
+Meelu reads some pages but marks them as not worth studying, and when you open such a page in Site health, it shows a grey badge:
 
 | Badge | Why |
 | --- | --- |
@@ -45,4 +45,4 @@ Some pages are read but marked as not worth studying. They show a grey badge whe
 
 ## If your firewall blocks the crawl
 
-A firewall or bot protection may treat the crawl as a bot and block it. To let it through, allow the crawl in your firewall. It identifies itself as `MeeluSEO/1.0 (+https://www.meelu.tech)`. The safest rule matches the `X-Meelu-Crawl` header every Meelu request sends: copy it, with your site's own value, from **Settings › About your site › Let Meelu past your firewall**.
+A firewall or bot protection service may treat the crawl as a bot and block it, so you need to allow the crawl in your firewall. The crawl identifies itself as `MeeluSEO/1.0 (+https://www.meelu.tech)`, and every Meelu request also sends an `X-Meelu-Crawl` header. The safest firewall rule matches this header. You can copy the header and your site's own value from **Settings › About your site › Let Meelu past your firewall**.

@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolInput, toolLabel } from "@/components/tools/ui";
 import { useRef, useState } from "react";
 import { AlertTriangle, Loader2, ShieldAlert } from "lucide-react";
 import type { LinkCheckResult } from "@/lib/link-check/types";
@@ -127,10 +128,10 @@ export function BrokenLinkChecker() {
 
   return (
     <div>
-      <form onSubmit={submit} className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <form onSubmit={submit} className={toolCard}>
         <label
           htmlFor="link-url"
-          className="font-mono text-[11px] uppercase tracking-widest text-faint"
+          className={toolLabel}
         >
           Website, page or sitemap URL
         </label>
@@ -146,12 +147,12 @@ export function BrokenLinkChecker() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="example.com or example.com/blog/post"
-            className="h-11 w-full rounded-lg border border-edge2 bg-bg px-3.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className={`${toolInput} w-full`}
           />
           <button
             type="submit"
             disabled={running || url.trim().length === 0}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {running && <Loader2 size={15} className="animate-spin" />}
             {running ? "Scanning…" : "Find broken links"}
@@ -167,33 +168,33 @@ export function BrokenLinkChecker() {
                 ["page", "Just this one page"],
               ] as const
             ).map(([value, label]) => (
-              <label key={value} className="flex items-center gap-2 text-sm text-sub">
+              <label key={value} className="flex items-center gap-2 text-[15px] text-sub">
                 <input
                   type="radio"
                   name="scope"
                   value={value}
                   checked={scope === value}
                   onChange={() => setScope(value)}
-                  className="size-3.5 accent-[var(--color-accent)]"
+                  className="size-4 accent-[var(--color-accent)]"
                 />
                 {label}
               </label>
             ))}
           </fieldset>
-          <label className="flex items-center gap-2 text-sm text-sub">
+          <label className="flex items-center gap-2 text-[15px] text-sub">
             <input
               type="checkbox"
               checked={includeImages}
               onChange={(e) => setIncludeImages(e.target.checked)}
-              className="size-3.5 accent-[var(--color-accent)]"
+              className="size-4 accent-[var(--color-accent)]"
             />
             Check images too
           </label>
         </div>
 
-        <p className="mt-3 text-xs text-faint">
-          Free, no sign-up. Checks internal links, external links and image files —
-          and tells you which page each broken link sits on.
+        <p className="mt-3 text-sm text-faint">
+          It is free and needs no sign-up. It checks links to your pages, links to
+          other sites and images, and shows the page each broken link is on.
         </p>
       </form>
 
@@ -245,10 +246,9 @@ function Progress({
           style={{ width: `${Math.max(percent, 4)}%` }}
         />
       </div>
-      <p className="mt-3 text-xs text-faint">
-        A full site scan takes a minute or two: the crawl reads your pages, then
-        every unique destination is requested once, no more than two at a time per
-        server.
+      <p className="mt-3 text-sm text-faint">
+        A full site scan takes a minute or two. The checker reads your pages first
+        and then opens each link once, never more than two at a time on each server.
       </p>
     </div>
   );

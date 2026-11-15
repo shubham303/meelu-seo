@@ -9,7 +9,7 @@ tags: ["meelu", "open-source", "building-in-public"]
 
 Meelu is a web app where an AI marketing agent works on your website with you. It crawls and audits your site every day, tracks how your pages change over time, keeps your Search Console and Analytics history, researches and clusters keywords, drafts web pages and answers analytical questions about your data. It suggests and you decide: nothing on your site changes, and nothing is published or sent, without your approval.
 
-There is nothing to install. You sign in, connect your site, and the crawler, the Google sync and the agent run on Meelu's servers. Meelu itself is closed source. [meelu-analytics-mcp](https://github.com/shubham303/meelu-analytics-mcp), the analytics engine we released first, stays a separate open source tool.
+You sign in, connect your site, and the crawler, the Google sync and the agent run on Meelu's servers. Meelu itself is closed source. [meelu-analytics-mcp](https://github.com/shubham303/meelu-analytics-mcp), the analytics engine we released first, stays a separate open source tool.
 
 **Update, November 2026:** early plans for outreach campaigns and social listening did not ship. We dropped them to keep Meelu focused on your own site and your own data.
 

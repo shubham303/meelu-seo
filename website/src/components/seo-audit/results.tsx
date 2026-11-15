@@ -480,10 +480,10 @@ export function AuditResults({
 function headline(score: number, serious: number): string {
   if (serious > 0) {
     const start = score >= 60 ? "Good start" : "Work to do";
-    return `${start} — ${serious} serious problem${serious === 1 ? " is" : "s are"} costing you visitors`;
+    return `${start}, but ${serious} serious problem${serious === 1 ? " is" : "s are"} costing you visitors`;
   }
-  if (score >= 85) return "In good shape — nothing serious is holding your pages back";
-  return "No serious problems, but a few things are worth fixing";
+  if (score >= 85) return "Your site is in good shape, and nothing serious is holding your pages back";
+  return "There are no serious problems, but a few things are worth fixing";
 }
 
 function ScoreRing({ score }: { score: number }) {
@@ -583,8 +583,8 @@ function CrawlerAccess({ result }: { result: SlimResult }) {
       <div className="rounded-2xl border border-edge bg-panel p-5">
         <h3 className="text-sm font-medium text-ink">AI crawler access</h3>
         <p className="mt-1 text-xs text-sub">
-          What robots.txt says to the crawlers behind ChatGPT, Claude, Perplexity
-          and Google AI answers.
+          This is what your robots.txt tells the crawlers behind ChatGPT, Claude,
+          Perplexity and Google&apos;s AI answers.
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {result.aiCrawlers.map((crawler) => (
@@ -603,8 +603,8 @@ function CrawlerAccess({ result }: { result: SlimResult }) {
         </div>
         <p className="mt-3 text-xs text-faint">
           {blocked.length === 0
-            ? "All fourteen are allowed by robots.txt."
-            : `${blocked.length} of ${result.aiCrawlers.length} are disallowed.`}
+            ? "Your robots.txt allows all fourteen of them."
+            : `Your robots.txt blocks ${blocked.length} of the ${result.aiCrawlers.length}.`}
         </p>
       </div>
     </section>

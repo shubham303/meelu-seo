@@ -1,73 +1,73 @@
 ---
 title: Checks
-description: What Meelu checks on every save, what the checks on the text look for, and how to act on each result.
+description: What Meelu checks each time you save, what the text checks look for, and what to do with each result.
 ---
 
 Meelu checks your pieces in two ways.
 
-- **Page warnings** run every time a piece is saved. They look at the page fields.
-- **The Checks panel** lists what the deeper checks on the text found.
+- **Page warnings** run each time a piece saves, and they look at the page fields.
+- **The Checks panel** lists what the deeper text checks found in the body.
 
-Both only point things out. Nothing is changed until you or Meelu change it, and you review every change Meelu proposes.
+Both only point things out, so nothing changes until you or Meelu change it, and you review every change Meelu proposes.
 
 ## Page warnings
 
-Meelu runs these every time a piece is saved. You see the count on the piece's card on the Content screen, such as **2 things to look at**, and the full list under **Page warnings** in the editor's **Details** panel.
+Meelu runs these each time a piece saves. The piece's card on the Content screen shows the count, such as **2 things to look at**, and the editor's **Details** panel shows the full list under **Page warnings**.
 
 | Warning | What it means |
 | --- | --- |
-| Title too long | The title is longer than about 60 characters. Search results cut longer titles. |
+| Title too long | The title is longer than about 60 characters, and search results cut longer titles. |
 | No H1 | The page has no headline. |
 | No meta description | The page has no meta description. |
 | Meta description length | The meta description is shorter than 70 or longer than 160 characters. |
-| H1 in the body | The body has its own level 1 heading. The page's H1 is its own field, so start the body's headings at level 2. |
-| Keyword missing | The target keyword does not appear in the title, the H1, the meta description or the first paragraph. The warning names which ones. |
+| H1 in the body | The body has its own level 1 heading, but the page's H1 is a separate field, so start the body's headings at level 2. |
+| Keyword missing | The target keyword is not in the title, the H1, the meta description or the first paragraph. The warning names the places where it is missing. |
 
-A piece with none of these shows **No warnings**. The warnings go away on their own once you fix the problem and the piece saves.
+A piece with none of these problems shows **No warnings**. When you fix a problem, its warning goes away the next time the piece saves.
 
 ## The Checks panel
 
-Click **Checks** in the editor's top bar to open the panel. The number on the button is how many results are still open.
+Click **Checks** in the editor's top bar to open the panel. The number on the button shows how many results are still open.
 
-At the top, the panel shows one box per check. Each box says **All good**, or how many results are open, such as **3 to look at**. If nothing was flagged, the panel says so.
+The top of the panel shows one box for each check, and each box says **All good** or shows how many results are open, such as **3 to look at**. If no check flagged anything, the panel says so.
 
 ### The four checks
 
 | Check | What it looks for |
 | --- | --- |
-| **Reading ease** | Sentences that run too long, passive voice, and sentences with many long words. It can also add general tips on how readable the text is. |
-| **Overlap with your pages** | Wording already on your site. It compares the whole piece with every crawled page, and names a page when the piece is very similar to it (over 60%), with the longest shared passage. It also compares each paragraph with your crawled pages and names the page and the shared words. A close match is marked as a duplicate. |
-| **Reads as AI-written** | Text that reads as machine-written. It gives an overall result and flags the passages that score highest. It is right about four times in five, so read flagged text yourself before you change it. |
-| **Page rules** | Common problems on a web page: no level 2 or 3 headings on a long page, no links to other pages on your site, a very long paragraph, an opening rhetorical question, phrases that sound machine-written (such as "delve" or "game-changer"), and advertising phrases (such as "act now" or "world-class"). |
+| **Reading ease** | It looks for sentences that run too long, passive voice and sentences with many long words. It can also give general tips on how easy the text is to read. |
+| **Overlap with your pages** | It looks for wording that is already on your site by comparing the whole piece with every crawled page. If the piece is very similar to a page (over 60%), it names that page and shows the longest passage they share. It also compares each paragraph with your crawled pages, names the page and the shared words, and marks a close match as a duplicate. |
+| **Reads as AI-written** | It looks for text that reads as if a machine wrote it, gives an overall result and flags the passages with the highest scores. It is right about four times in five, so read flagged text yourself before you change it. |
+| **Page rules** | It looks for common problems on a web page: no level 2 or 3 headings on a long page, no links to other pages on your site, a very long paragraph, and a question at the start that is there only for effect. It also flags phrases that sound machine-written (such as "delve" or "game-changer") and advertising phrases (such as "act now" or "world-class"). |
 
-The headings and internal links rules apply only to pieces of 300 words or more.
+The headings rule and the internal links rule apply only to pieces of 300 words or more.
 
 ### Reading a result
 
-Each result is a card. It shows:
+Each result is a card that shows:
 
 - the check that found it, such as **Reading ease**,
 - a short title, such as **Long sentence, 34 words**,
-- a line that explains why it matters,
+- a line that says why it matters,
 - a suggested replacement in green, when the check has one.
 
-Click a card to jump to the passage in the body. Meelu highlights it.
+Click a card to jump to the passage in the body, where Meelu highlights it.
 
-When there are results from more than one check, chips filter the list: **All** and one chip per check, each with its count of open results.
+If more than one check found results, chips above the list let you filter it. You see **All** and one chip for each check, and each chip shows its count of open results.
 
 ### What each button does
 
 | Button | What it does |
 | --- | --- |
 | **Close** (the X) | Closes the panel. |
-| **Edit** | Jumps to the passage and selects it, so you can fix it yourself. Shows when the result points at a passage. |
-| **Apply fix** | Shows when the result has a suggested replacement. It puts the suggestion in as a proposed change you keep or discard, and marks the result **Fixed**. |
-| **Fix with Meelu** | Shows when the result has no suggested replacement. Asks Meelu to fix this one passage. The fix arrives as a proposed change you keep or discard. |
-| **Dismiss** | Marks the result as not worth fixing. It stays in the list, faded, marked **Dismissed**. |
-| **Done** | Shows instead of **Dismiss** when the result is about the whole piece, not one passage. Click it once you have dealt with it. It is then marked **Fixed**. |
+| **Edit** | Jumps to the passage and selects it so you can fix it yourself. It shows when the result points at a passage. |
+| **Apply fix** | Shows when the result has a suggested replacement. It adds the suggestion as a proposed change for you to keep or discard, and it marks the result **Fixed**. |
+| **Fix with Meelu** | Shows when the result has no suggested replacement. It asks Meelu to fix this one passage, and the fix arrives as a proposed change for you to keep or discard. |
+| **Dismiss** | Marks the result as not worth fixing. It stays in the list, faded, and shows **Dismissed**. |
+| **Done** | Shows instead of **Dismiss** when the result is about the whole piece rather than one passage. Click it after you have dealt with the result, and Meelu marks it **Fixed**. |
 
-To fix every open result in one go, click **Write with Meelu** and click **Fix all N flagged issues**. See [The editor](/content/the-editor).
+To fix every open result at once, click **Write with Meelu** and then click **Fix all N flagged issues**. See [The editor](/content/the-editor).
 
 ## Meelu suggests, you decide
 
-A check result is a pointer, not an order. Some flagged sentences are fine as they are. A long sentence can be the clearest way to say something, and the AI detector can be wrong about your own writing. Fix what you agree with and dismiss the rest.
+A check result points at something, but it is not an order. Some flagged sentences are fine as they are, because a long sentence can be the clearest way to say something. The AI detector can also be wrong about your own writing. Fix what you agree with and dismiss the rest.

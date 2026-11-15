@@ -13,9 +13,9 @@ import {
 const title = "Terms of Service";
 const path = "/terms";
 const description =
-  "The terms for using the Meelu web app, your Meelu account and credits, the meelu.tech website and its free tools.";
+  "The terms for using the Meelu web app, your Meelu account and plan, the meelu.tech website and its free tools.";
 
-const EFFECTIVE = "2026-10-12";
+const EFFECTIVE = "2026-11-15";
 
 export const metadata: Metadata = {
   title,
@@ -28,7 +28,7 @@ const sections = [
   { id: "agreement", label: "1. Agreement" },
   { id: "service", label: "2. The service" },
   { id: "account", label: "3. Your account" },
-  { id: "credits", label: "4. Credits and payments" },
+  { id: "plan", label: "4. Plans and payments" },
   { id: "your-data", label: "5. Your data" },
   { id: "connections", label: "6. Connected services" },
   { id: "ai-output", label: "7. AI output and suggestions" },
@@ -46,7 +46,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title={title}
-      intro="These terms cover the Meelu web app, your Meelu account and credits, and the meelu.tech website with its free tools. They are short and in plain English."
+      intro="These terms cover the Meelu web app, your Meelu account and plan, and the meelu.tech website with its free tools. They are short and in plain English."
       effective={EFFECTIVE}
       sections={sections}
       jsonLd={legalJsonLd({ title, path, description, effective: EFFECTIVE })}
@@ -86,37 +86,48 @@ export default function TermsPage() {
         </LegalList>
       </LegalSection>
 
-      <LegalSection id="credits" heading="4. Credits and payments">
+      <LegalSection id="plan" heading="4. Plans and payments">
         <LegalList>
           <li>
-            Meelu is paid for with prepaid credits. One credit is one US dollar. Current prices
-            are on the{" "}
+            Meelu has a Free plan and paid plans, billed monthly or yearly. Each plan sets how many
+            websites you can add, how many pages Meelu keeps and tracks for each website, and how
+            many credits you get each month. Current plans and prices are on
+            the{" "}
             <Link href="/pricing" className={legalLinkClass}>
               pricing page
             </Link>
             .
           </li>
           <li>
-            Your websites use credits every day, in one charge for all of them, and paid data and
-            AI services use credits when they run. Every charge is shown in your credit history in
-            the app.
+            The Free plan needs no card. Paid plans include every desk, and anything outside your
+            plan is hidden in the app.
+          </li>
+          <li>
+            Your plan price pays for the platform, and each plan adds credits to your balance every
+            billing month, including on yearly plans. Credits pay only for outside services Meelu
+            uses for you, such as AI models, web search and SEO data, and they have no cash value.
+            Unused plan credits carry over, up to three months&apos; worth. Credits you buy never
+            expire, and we spend your plan credits first. When your balance reaches zero, work that
+            uses outside services pauses until your plan adds more credits, you buy more or you
+            upgrade.
+          </li>
+          <li>
+            An upgrade applies right away, and we charge the prorated difference for the rest of the
+            current period. A downgrade applies at your next renewal. When you cancel, your plan
+            stays on until the end of the period you paid for, and then your account moves to the
+            Free plan. We do not refund the rest of a period, except where the law requires a refund
+            or we charged you in error.
+          </li>
+          <li>
+            If you need more websites than our largest plan allows, contact us at {site.email}.
           </li>
           <li>
             Payments are processed by Dodo Payments, which acts as the merchant of record and
             handles tax on your purchase.
           </li>
           <li>
-            When your balance cannot cover the next day for your websites, or usage takes it below
-            zero, all your websites are paused together. You can still read their data, but
-            crawls, Google syncs, the agent and paid services stop. Adding credits resumes them
-            all. Nothing is deleted while they are paused.
+            We may change prices. A change does not affect a period you already paid for.
           </li>
-          <li>
-            Credits have no cash value and cannot be transferred. Purchased credits are not
-            refundable, except where the law requires a refund or we charged you in error. Free
-            credits we give you can be withdrawn if they are abused.
-          </li>
-          <li>We may change prices. A change does not affect credits you already bought.</li>
         </LegalList>
       </LegalSection>
 
@@ -158,7 +169,7 @@ export default function TermsPage() {
           <li>crawl or analyse websites you have no right to, or break any law using Meelu;</li>
           <li>use Meelu to create spam, malware, or unlawful, misleading or infringing content;</li>
           <li>
-            try to get around credit charges, rate limits or security, or access other
+            try to get around plan limits, credit limits, rate limits or security, or access other
             users&rsquo; data;
           </li>
           <li>overload, disrupt, or scrape the service or this website in bulk;</li>
@@ -179,8 +190,8 @@ export default function TermsPage() {
         <p>
           You can stop using Meelu at any time and ask us to delete your account. We may suspend
           or close an account that breaks these terms or puts the service or other users at risk.
-          If we close the service for reasons other than your breach, we will refund unused
-          purchased credits.
+          If we close the service for reasons other than your breach, we will refund the unused
+          part of your current billing period.
         </p>
       </LegalSection>
 

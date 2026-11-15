@@ -161,8 +161,9 @@ export function SimilarityResults({
           </label>
         </div>
         <p className="mt-2 text-xs text-faint">
-          Shaded text has a match on the other side. Click any shaded sentence and both panes
-          jump to it. Red is word-for-word, amber is near-exact, blue is close but reworded.
+          Shaded text has a match on the other side, and clicking a shaded sentence makes both
+          panes jump to it. Red marks a word-for-word match, amber a near-exact one and blue a
+          close match that was reworded.
         </p>
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Pane
@@ -281,9 +282,9 @@ function Containment({
         of document {side.label} appears in document {other.label}.
       </p>
       <p className="mt-2 text-sm leading-relaxed text-sub">
-        {side.verbatim}% of {side.label}&rsquo;s five-word windows turn up in {other.label}{" "}
-        word for word, and {side.coverage}% of its words sit in a sentence with a match. The
-        figure above is the higher of the two.
+        {side.verbatim}% of {side.label}&rsquo;s five-word runs appear in {other.label}{" "}
+        word for word, and {side.coverage}% of its words sit in a sentence that has a match.
+        The figure above is the higher of the two.
       </p>
       {source && (
         <p className="mt-3 truncate font-mono text-[11px] text-faint">
@@ -395,9 +396,9 @@ function MatchList({
   if (result.matches.length === 0) {
     return (
       <p className="text-sm leading-relaxed text-sub">
-        No sentence in A is close enough to a sentence in B to count as a match. Anything the
-        two texts share is shorter than a sentence or too reworded for a lexical comparison to
-        call it.
+        No sentence in A is close enough to a sentence in B to count as a match. Any text they
+        share is either shorter than a sentence or too reworded for a word-based check to
+        catch.
       </p>
     );
   }
@@ -452,8 +453,8 @@ function PassageList({
   if (result.passages.length === 0) {
     return (
       <p className="text-sm leading-relaxed text-sub">
-        The two texts share no run of eight or more identical words in a row. Whatever overlap
-        the score reports is reworded rather than copied.
+        The two texts share no run of eight or more identical words in a row, so any overlap in
+        the score comes from rewording rather than copying.
       </p>
     );
   }
@@ -502,8 +503,8 @@ function UniqueList({
   return (
     <div>
       <p className="text-sm leading-relaxed text-sub">
-        Sentences in document {label} with nothing close to them on the other side. This is the
-        part that is genuinely yours — or, if you were expecting a full copy, the part that got
+        These sentences in document {label} have no close match on the other side, so this is
+        the part that is truly its own. If you expected a full copy, this is the part that
         changed.
       </p>
       <ul className="mt-4 flex flex-col gap-2">

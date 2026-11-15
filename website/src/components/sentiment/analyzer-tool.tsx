@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolTab, toolTabs, toolTextarea } from "@/components/tools/ui";
 import { useCallback, useRef, useState } from "react";
 import { FileSpreadsheet, Link2, Loader2, Lock, Upload } from "lucide-react";
 import { MAX_ROWS, fileStem } from "@/lib/sentiment/csv";
@@ -52,7 +53,7 @@ export function ReviewSentimentAnalyzer() {
         setPhase({
           kind: "failed",
           message: "No reviews found in that file.",
-          hint: "Every row in the column we picked was empty. Check the file has a header row and at least one row of review text.",
+          hint: "Every row in the column we picked was empty. Check that the file has a header row and at least one row of review text.",
         });
         return;
       }
@@ -77,7 +78,7 @@ export function ReviewSentimentAnalyzer() {
         setPhase({
           kind: "failed",
           message: "That file is larger than 25 MB.",
-          hint: "Split it, or cut the columns you do not need. The scoring is fast; it is the browser holding the whole file in memory that sets the limit.",
+          hint: "Split it or remove the columns you do not need. The scoring itself is fast, but the browser has to hold the whole file in memory.",
         });
         return;
       }
@@ -124,17 +125,14 @@ export function ReviewSentimentAnalyzer() {
 
   return (
     <div>
-      <div className="flex gap-2">
+      <div className={toolTabs}>
         {(["file", "paste", "url"] as const).map((option) => (
           <button
             key={option}
             type="button"
             onClick={() => setMode(option)}
-            className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${
-              mode === option
-                ? "border-accent/30 bg-accent/10 text-accent"
-                : "border-edge bg-panel text-sub hover:border-edge2 hover:text-ink"
-            }`}
+            aria-pressed={mode === option}
+            className={toolTab(mode === option)}
           >
             {option === "file"
               ? "Upload a CSV"
@@ -147,67 +145,71 @@ export function ReviewSentimentAnalyzer() {
 
       {mode === "file" ? (
         <>
-          <div
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              const file = event.dataTransfer.files?.[0];
-              if (file) void handleFile(file);
-            }}
-            className={`mt-3 rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${
-              dragging ? "border-accent bg-accent/5" : "border-edge2 bg-panel"
-            }`}
-          >
-            <input
-              ref={input}
-              type="file"
-              accept=".csv,text/csv,text/plain"
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) void handleFile(file);
-                event.target.value = "";
+          <div className={`mt-3 ${toolCard}`}>
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDragging(true);
               }}
-            />
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDragging(false);
+                const file = event.dataTransfer.files?.[0];
+                if (file) void handleFile(file);
+              }}
+              className={`flex min-h-[260px] flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 text-center transition-colors sm:min-h-[300px] sm:p-12 ${
+                dragging ? "border-accent bg-accent/5" : "border-edge2 bg-bg"
+              }`}
+            >
+              <input
+                ref={input}
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void handleFile(file);
+                  event.target.value = "";
+                }}
+              />
 
-            {busy ? (
-              <div className="flex flex-col items-center gap-3 text-sub">
-                <Loader2 size={22} className="animate-spin text-accent" />
-                <p className="text-sm">
-                  {phase.kind === "reading" ? "Reading the file" : "Scoring every review"}
-                </p>
-              </div>
-            ) : (
-              <>
-                <Upload size={22} className="mx-auto text-accent" />
-                <p className="mt-3 text-sm text-ink">
-                  Drop a CSV of reviews here, or{" "}
-                  <button
-                    type="button"
-                    onClick={() => input.current?.click()}
-                    className="font-medium text-accent underline-offset-2 hover:underline"
-                  >
-                    choose a file
-                  </button>
-                </p>
-                <p className="mt-1.5 text-xs text-faint">
-                  Up to {MAX_ROWS.toLocaleString()} rows. The review column is found for
-                  you. Nothing is uploaded.
-                </p>
-              </>
-            )}
+              {busy ? (
+                <div className="flex flex-col items-center gap-3 text-sub">
+                  <Loader2 size={32} className="animate-spin text-accent" />
+                  <p className="text-base">
+                    {phase.kind === "reading" ? "Reading the file" : "Scoring every review"}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+                    <Upload size={26} />
+                  </div>
+                  <p className="mt-5 text-lg font-medium text-ink">
+                    Drop a CSV of reviews here, or{" "}
+                    <button
+                      type="button"
+                      onClick={() => input.current?.click()}
+                      className="font-semibold text-accent underline-offset-2 hover:underline"
+                    >
+                      choose a file
+                    </button>
+                  </p>
+                  <p className="mt-2 text-[15px] text-faint">
+                    It takes up to {MAX_ROWS.toLocaleString()} rows and finds the review column
+                    for you without uploading anything.
+                  </p>
+                </>
+              )}
+            </div>
+
+            <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-sm text-faint">
+              <Lock size={13} className="shrink-0" />
+              This browser tab reads and scores the file, so it never reaches our server and
+              we keep nothing.
+            </p>
           </div>
-
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-faint">
-            <Lock size={11} />
-            The file is read and scored in this browser tab. It never reaches our
-            server, so there is nothing for us to keep.
-          </p>
 
           {phase.kind === "done" && columns && columns.headers.length > 1 && (
             <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-panel p-3">
@@ -233,7 +235,7 @@ export function ReviewSentimentAnalyzer() {
                 ))}
               </select>
               <span className="text-xs text-faint">
-                Wrong column? Pick the right one and it re-scores instantly.
+                If this is the wrong column, pick the right one and it re-scores instantly.
               </span>
             </div>
           )}
@@ -241,8 +243,8 @@ export function ReviewSentimentAnalyzer() {
           {phase.kind === "done" && phase.result.parsed.truncated && (
             <p className="mt-3 rounded-xl border border-warn/25 bg-warn/5 p-3 text-sm text-warn">
               That file has {phase.result.parsed.totalRows.toLocaleString()} rows. The
-              first {MAX_ROWS.toLocaleString()} were scored — the rest were left out,
-              so treat the shares as a sample rather than the whole file.
+              tool scored the first {MAX_ROWS.toLocaleString()} and left out the rest, so
+              treat the shares as a sample rather than the whole file.
             </p>
           )}
 
@@ -259,50 +261,52 @@ export function ReviewSentimentAnalyzer() {
         </>
       ) : mode === "paste" ? (
         <>
-          <div className="mt-3 flex items-baseline justify-end">
-            {pastedUrl && (
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-accent">
-                <Link2 size={11} />
-                URL — we will fetch it
-              </span>
+          <div className={`mt-3 ${toolCard}`}>
+            <div className="flex min-h-5 items-baseline justify-end">
+              {pastedUrl && (
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-accent">
+                  <Link2 size={12} />
+                  URL — we will fetch it
+                </span>
+              )}
+            </div>
+            <textarea
+              value={text}
+              onChange={(event) => scoreSingle(event.target.value)}
+              rows={6}
+              placeholder="Paste a review to see its score, or paste the address of a reviews page and we will fetch it."
+              className={`${toolTextarea} mt-1`}
+            />
+
+            {pastedUrl ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void fetchPasted(pastedUrl)}
+                  disabled={pagePhase.kind === "fetching"}
+                  className={toolButton}
+                >
+                  {pagePhase.kind === "fetching" && <Loader2 size={14} className="animate-spin" />}
+                  {pagePhase.kind === "fetching" ? "Reading the page…" : "Fetch and score that page"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setForceText(true)}
+                  className="text-sm text-sub transition-colors hover:text-ink"
+                >
+                  No — score those words as a review
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => scoreSingle(SAMPLE.split("\n")[3])}
+                className="mt-3 text-[15px] font-medium text-accent hover:text-accent-hi"
+              >
+                Try one that trips most tools
+              </button>
             )}
           </div>
-          <textarea
-            value={text}
-            onChange={(event) => scoreSingle(event.target.value)}
-            rows={5}
-            placeholder="Paste a review and see how it scores — or paste the address of a reviews page and we will fetch it"
-            className="mt-1 w-full resize-y rounded-2xl border border-edge bg-panel p-4 text-sm leading-relaxed text-ink placeholder:text-faint focus:border-accent focus:outline-none"
-          />
-
-          {pastedUrl ? (
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => void fetchPasted(pastedUrl)}
-                disabled={pagePhase.kind === "fetching"}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
-              >
-                {pagePhase.kind === "fetching" && <Loader2 size={14} className="animate-spin" />}
-                {pagePhase.kind === "fetching" ? "Reading the page…" : "Fetch and score that page"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setForceText(true)}
-                className="text-xs text-sub transition-colors hover:text-ink"
-              >
-                No — score those words as a review
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => scoreSingle(SAMPLE.split("\n")[3])}
-              className="mt-2 text-xs text-accent hover:text-accent-hi"
-            >
-              Try one that trips most tools
-            </button>
-          )}
 
           {pagePhase.kind === "failed" && (
             <PageFailure

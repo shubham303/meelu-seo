@@ -15,7 +15,7 @@ const SITE_CHECKS: Check[] = [
     label: "robots.txt blocks CSS, JavaScript or images",
     severity: "high",
     category: "crawlability",
-    why: "Google renders pages like a browser. Blocked assets mean it sees a broken version of every page.",
+    why: "Google renders pages the way a browser does, so blocked assets mean it sees a broken version of every page.",
     fix: "Let crawlers fetch the assets even where the pages are disallowed.",
   },
   {
@@ -39,7 +39,7 @@ const SITE_CHECKS: Check[] = [
     label: "Sitemap not served at /sitemap.xml",
     severity: "low",
     category: "crawlability",
-    why: "It is the first location guessed by anything pointed at a bare domain.",
+    why: "It is the first place that anything pointed at a bare domain looks for one.",
     fix: "Serve the sitemap or sitemap index at /sitemap.xml as well.",
   },
   {
@@ -63,7 +63,7 @@ const SITE_CHECKS: Check[] = [
     label: "AI search crawlers blocked in robots.txt",
     severity: "high",
     category: "ai-crawlers",
-    why: "OAI-SearchBot, Claude-SearchBot and PerplexityBot build the indexes those assistants answer from. Blocked, the site cannot be cited at all.",
+    why: "OAI-SearchBot, Claude-SearchBot and PerplexityBot build the indexes those assistants answer from, so if they are blocked, the site cannot be cited at all.",
     fix: "Allow the search agents, and block only the training agents if that is the concern.",
   },
   {
@@ -79,15 +79,15 @@ const SITE_CHECKS: Check[] = [
     label: "AI training crawlers blocked",
     severity: "low",
     category: "ai-crawlers",
-    why: "Reported so the record is complete. This is usually a deliberate choice rather than a fault.",
-    fix: "Nothing to do if it was intended.",
+    why: "We report this so the record is complete, but it is usually a deliberate choice rather than a fault.",
+    fix: "There is nothing to do if you blocked them on purpose.",
   },
   {
     id: "llms-missing",
     label: "No /llms.txt",
     severity: "low",
     category: "ai-crawlers",
-    why: "A young convention, not a standard. It gives a model fetching your domain a summary written by you.",
+    why: "It is a young convention rather than a standard, and it gives a model that fetches your domain a summary written by you.",
     fix: "Publish a short markdown file at /llms.txt if the rest of the site is already in order.",
   },
 ];

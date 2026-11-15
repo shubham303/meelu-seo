@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolInput, toolLabel, toolTab, toolTabs, toolTextarea } from "@/components/tools/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -90,7 +91,7 @@ export function AiContentDetector() {
       if (chunks.length === 0) {
         setPhase({
           kind: "failed",
-          message: "There was no readable text to score.",
+          message: "We found no readable text to score.",
         });
         return;
       }
@@ -127,7 +128,7 @@ export function AiContentDetector() {
           message:
             error instanceof Error
               ? error.message
-              : "The detector could not finish. Try again.",
+              : "The detector stopped early. Try again.",
         });
       }
     },
@@ -150,8 +151,8 @@ export function AiContentDetector() {
         setPhase({
           kind: "fetch-failed",
           failure: {
-            error: "Could not reach the page fetcher.",
-            hint: "Paste the text instead — that path never touches our server.",
+            error: "We could not reach the page fetcher.",
+            hint: "Paste the text instead, because pasted text never touches our server.",
             code: "unreachable",
           },
         });
@@ -169,7 +170,7 @@ export function AiContentDetector() {
         setPhase({
           kind: "fetch-failed",
           failure: {
-            error: payload?.error ?? "The page could not be read.",
+            error: payload?.error ?? "We could not read the page.",
             hint: payload?.hint,
             code: payload?.code ?? "unreachable",
           },
@@ -183,7 +184,7 @@ export function AiContentDetector() {
           kind: "fetch-failed",
           failure: {
             error: "That page has too little text to check.",
-            hint: `A detector of this kind needs ${MIN_WORDS_TO_JUDGE}+ words to say anything useful, and at least ${MIN_WORDS_TO_RUN} to run at all.`,
+            hint: `This detector needs at least ${MIN_WORDS_TO_RUN} words to run and ${MIN_WORDS_TO_JUDGE} or more to give a useful answer.`,
             code: "empty",
           },
         });
@@ -238,7 +239,7 @@ export function AiContentDetector() {
 
   return (
     <div>
-      <div className="mb-3 inline-flex items-center gap-1 rounded-lg border border-edge2 bg-panel p-1">
+      <div className={`mb-3 ${toolTabs}`}>
         <ModeButton
           active={mode === "paste"}
           onClick={() => {
@@ -259,24 +260,24 @@ export function AiContentDetector() {
         />
       </div>
 
-      <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <div className={toolCard}>
         {mode === "paste" ? (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <label
                 htmlFor="ai-detect-text"
-                className="font-mono text-[11px] uppercase tracking-widest text-faint"
+                className={toolLabel}
               >
                 Paste the text to check
               </label>
               {pastedUrl ? (
-                <span className="inline-flex items-center gap-1 font-mono text-[11px] text-accent">
+                <span className="inline-flex items-center gap-1 font-mono text-xs text-accent">
                   <Link2 size={11} />
                   URL — we will fetch it
                 </span>
               ) : (
                 <p
-                  className={`font-mono text-[11px] tabular-nums ${
+                  className={`font-mono text-xs tabular-nums ${
                     countWords(text) >= MAX_WORDS ? "text-warn" : "text-faint"
                   }`}
                 >
@@ -289,21 +290,21 @@ export function AiContentDetector() {
             <textarea
               id="ai-detect-text"
               value={text}
-              rows={10}
+              rows={12}
               spellCheck={false}
               onChange={(event) => {
                 setText(event.target.value);
                 setForceText(false);
                 clearResult();
               }}
-              placeholder="Paste an article, an essay, a product description or a batch of copy — or paste a URL such as example.com/blog/post. 200 words or more, or the result will not mean much."
-              className="mt-2 w-full resize-y rounded-lg border border-edge2 bg-bg px-3.5 py-3 text-sm leading-relaxed text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+              placeholder="Paste an article, an essay or product copy, or a URL such as example.com/blog/post. Use 200 words or more, because shorter text gives a weak result."
+              className={`${toolTextarea} mt-2`}
             />
 
             {pastedUrl && (
-              <p className="mt-2 text-xs leading-relaxed text-faint">
-                That looks like a web address, so pressing the button fetches the page and
-                checks what it says rather than scoring the address itself.{" "}
+              <p className="mt-2 text-sm leading-relaxed text-faint">
+                That looks like a web address, so the button will fetch the page and check
+                its text instead of scoring the address itself.{" "}
                 <button
                   type="button"
                   onClick={() => setForceText(true)}
@@ -319,7 +320,7 @@ export function AiContentDetector() {
           <>
             <label
               htmlFor="ai-detect-url"
-              className="font-mono text-[11px] uppercase tracking-widest text-faint"
+              className={toolLabel}
             >
               Page address
             </label>
@@ -342,12 +343,12 @@ export function AiContentDetector() {
                 }
               }}
               placeholder="example.com/blog/post"
-              className="mt-2 h-11 w-full rounded-lg border border-edge2 bg-bg px-3.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+              className={`${toolInput} mt-2 w-full`}
             />
-            <p className="mt-2 text-xs leading-relaxed text-faint">
-              We fetch the page once, strip the navigation, headers, footers and scripts,
-              and hand the readable text to the classifier in your browser. The page text
-              is not stored, and the model never runs on our side.
+            <p className="mt-2 text-sm leading-relaxed text-faint">
+              We fetch the page once and strip out the menus, headers, footers and scripts.
+              Then the model in your browser checks the readable text. We do not store the
+              page text, and the model never runs on our side.
             </p>
           </>
         )}
@@ -357,7 +358,7 @@ export function AiContentDetector() {
             type="button"
             onClick={run}
             disabled={disabled}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {busy && <Loader2 size={15} className="animate-spin" />}
             {phase.kind === "fetching"
@@ -374,39 +375,36 @@ export function AiContentDetector() {
             <button
               type="button"
               onClick={reset}
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-edge2 px-4 text-sm text-sub transition-colors hover:text-ink"
+              className="inline-flex h-12 items-center gap-2 rounded-xl border border-edge2 px-5 text-[15px] font-medium text-sub transition-colors hover:text-ink"
             >
               <RotateCcw size={14} />
               Check something else
             </button>
           )}
           {mode === "paste" && tooShort && words > 0 && (
-            <p className="text-xs text-faint">
+            <p className="text-sm text-faint">
               {MIN_WORDS_TO_RUN - words} more word
-              {MIN_WORDS_TO_RUN - words === 1 ? "" : "s"} before there is anything to
-              read.
+              {MIN_WORDS_TO_RUN - words === 1 ? "" : "s"} needed before it can check.
             </p>
           )}
         </div>
 
         {!modelReady && phase.kind !== "loading" && (
-          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-faint">
+          <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-faint">
             <Cpu size={13} className="mt-0.5 shrink-0" />
             <span>
-              The classifier runs inside this tab. Nothing is downloaded until you press
-              the button, and then it is about {DOWNLOAD_MB} MB of model, once — your
-              browser keeps it, so every check after the first is instant and works
-              offline.
+              The model runs inside this tab and downloads nothing until you press the
+              button. Then it downloads about {DOWNLOAD_MB} MB once, and your browser keeps
+              it so every later check is instant and works offline.
             </span>
           </p>
         )}
-        <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-faint">
+        <p className="mt-2 flex items-start gap-2 text-sm leading-relaxed text-faint">
           <Lock size={13} className="mt-0.5 shrink-0" />
           <span>
-            Pasted text is never uploaded — the model comes to the text, not the other way
-            round. A URL is the one exception: we fetch that page from our server because
-            a browser is not allowed to, then score it here in your tab. Nothing is
-            stored either way.
+            We never upload pasted text, because the model comes to your text instead. A
+            URL is the one exception: our server fetches that page because a browser is
+            not allowed to, and then your tab scores it. We store nothing either way.
           </span>
         </p>
       </div>
@@ -415,7 +413,7 @@ export function AiContentDetector() {
         <div className="mt-6 rounded-2xl border border-edge bg-panel p-5">
           <p className="flex items-center gap-2 text-sm text-ink">
             <Loader2 size={14} className="animate-spin text-accent" />
-            Fetching the page and stripping it to readable text
+            Fetching the page and keeping the readable text
           </p>
         </div>
       )}
@@ -457,13 +455,13 @@ export function AiContentDetector() {
             <AlertTriangle size={18} className="mt-0.5 text-warn" />
             <div>
               <p className="text-sm font-medium text-ink">
-                The detector could not finish.
+                The detector stopped early.
               </p>
               <p className="mt-1.5 text-sm leading-relaxed text-sub">{phase.message}</p>
               <p className="mt-1.5 text-sm leading-relaxed text-sub">
-                The usual causes are a dropped connection partway through the model
-                download, or a browser with WebAssembly turned off. Try again — anything
-                already downloaded is kept.
+                Usually the connection dropped during the model download, or the browser
+                has WebAssembly turned off. Try again, and your browser will keep what it
+                already downloaded.
               </p>
             </div>
           </div>
@@ -493,9 +491,7 @@ function ModeButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors ${
-        active ? "bg-panel2 text-ink" : "text-sub hover:text-ink"
-      }`}
+      className={toolTab(active)}
     >
       {icon}
       {label}
@@ -526,9 +522,9 @@ function LoadingCard({ progress }: { progress: LoadProgress }) {
         />
       </div>
       <p className="mt-3 text-xs leading-relaxed text-faint">
-        First run only. The model is about {DOWNLOAD_MB} MB and your browser caches it, so
-        the next check starts immediately — on this tab or a visit next month. On a slow
-        connection this is a minute or two; leave the tab open.
+        This happens on the first run only. The model is about {DOWNLOAD_MB} MB, and your
+        browser saves it so the next check starts at once, even next month. On a slow
+        connection it takes a minute or two, so keep the tab open.
       </p>
     </div>
   );
@@ -560,9 +556,9 @@ function Result({ analysis, source }: { analysis: Analysis; source: Source | nul
           <p className="mt-2 text-xs text-faint">
             {source.blocks.toLocaleString()} readable blocks, {source.words.toLocaleString()}{" "}
             words on the page.
-            {source.truncated && " The page is very long, so only the first part was read."}
+            {source.truncated && " The page is very long, so we read only the first part."}
             {source.words > analysis.words &&
-              ` The check covers the first ${analysis.words.toLocaleString()} of them — the classifier takes ${MAX_WORDS.toLocaleString()} words at a time.`}
+              ` The check covers the first ${analysis.words.toLocaleString()} of them, because the model takes ${MAX_WORDS.toLocaleString()} words at a time.`}
           </p>
         </section>
       )}
@@ -592,11 +588,11 @@ function Result({ analysis, source }: { analysis: Analysis; source: Source | nul
           <strong className="font-medium text-ink">Read this as a probability, not a
           verdict.</strong>{" "}
           {shortText
-            ? "There is not enough text here for the score to carry meaning, so we are not putting a number on the dial."
-            : `${analysis.score}% is how much of this text a classifier put on the AI side of a line it learned from training data.`}{" "}
-          Our confidence figure is capped at 85% because that is roughly where detectors of
-          this kind top out — it is deliberately not the model&rsquo;s own certainty, which
-          reads 100% even when the model is wrong.
+            ? "This text is too short for a useful score, so we show no number on the dial."
+            : `The model put ${analysis.score}% of this text on the AI side of a line it learned from training data.`}{" "}
+          We cap our confidence figure at 85% because detectors like this one rarely do
+          better. We do not show the model&rsquo;s own certainty, because it reads 100% even
+          when the model is wrong.
         </p>
       </section>
 
@@ -608,9 +604,9 @@ function Result({ analysis, source }: { analysis: Analysis; source: Source | nul
             The passages that scored highest
           </h2>
           <p className="mt-1.5 text-sm leading-relaxed text-sub">
-            These windows sat furthest onto the AI side. Read them — if they are the
-            formal, list-like, heavily-hedged stretches, that is the classifier reacting
-            to register rather than authorship.
+            These parts scored furthest on the AI side, so read them closely. If they are
+            formal, list-like or full of hedges, the model may be reacting to the style
+            rather than to who wrote it.
           </p>
           <div className="mt-4 space-y-3">
             {analysis.flagged.map((chunk) => {
@@ -637,11 +633,11 @@ function Result({ analysis, source }: { analysis: Analysis; source: Source | nul
         <section className="mt-6 rounded-2xl border border-edge bg-panel p-6">
           <h2 className="text-base font-medium text-ink">Window by window</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-sub">
-            The text is cut into roughly two-hundred-word windows and each is scored on
-            its own. We measured the window size rather than guessing it: at forty words
-            this model called 62% of hand-written prose AI, and at two hundred it called
-            none of it. A document that swings between the two ends is more interesting
-            than its average. Open any row to read the whole window it scored.
+            We cut the text into windows of about two hundred words and score each one on
+            its own. We tested this size: at forty words the model called 62% of human
+            writing AI, but at two hundred words it called none of it AI. A document that
+            swings between high and low scores says more than its average does, and you can
+            open any row to read the whole window.
           </p>
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[34rem] text-left text-sm">
@@ -667,9 +663,9 @@ function Result({ analysis, source }: { analysis: Analysis; source: Source | nul
 
       {analysis.words < MIN_WORDS_TO_JUDGE && (
         <p className="mt-4 text-xs leading-relaxed text-warn">
-          This text is {analysis.words} words. Under {MIN_WORDS_TO_JUDGE} the classifier
-          has too little to go on and its answers move around a lot between similar
-          passages. Add more text before you read anything into the number.
+          This text is {analysis.words} words long. Under {MIN_WORDS_TO_JUDGE} words the
+          model has too little to go on, and its answers jump around between similar
+          passages, so add more text before you trust the number.
         </p>
       )}
     </div>
@@ -803,53 +799,52 @@ function Limitations() {
         <li>
           <strong className="font-medium">It is not proof, and it is not evidence
           on its own.</strong>{" "}
-          AI detectors of this class are right roughly 75–85% of the time. Nobody should
-          lose a grade, a job or a contract on a number in that range.
+          Detectors like this are right about 75–85% of the time, and nobody should lose a
+          grade, a job or a contract over a number like that.
         </li>
         <li>
           <strong className="font-medium">It flags non-native English writers.</strong>{" "}
-          Simpler vocabulary and steadier sentence rhythm — the things you get when
-          someone is writing in their second or third language — are exactly what pushes
-          this model towards &ldquo;AI&rdquo;. It is a documented bias in every detector
-          of this kind, and it lands on the people least able to argue with it.
+          People writing in a second or third language tend to use simpler words and a
+          steadier sentence rhythm, which pushes this model towards &ldquo;AI&rdquo;. Every
+          detector like this has the same known bias, and it hurts the people least able to
+          argue back.
         </li>
         <li>
           <strong className="font-medium">It flags formal and academic prose.</strong>{" "}
-          We tested a passage of ordinary human research writing and the model scored it
-          100% AI on every window. Technical documentation, legal writing, translated
-          text and anything written to a house style all trip the same wire.
+          When we tested a passage of normal human research writing, the model scored every
+          window 100% AI. Technical docs, legal writing, translated text and anything
+          written to a house style fail in the same way.
         </li>
         <li>
-          <strong className="font-medium">It misses edited AI text.</strong> Run a
-          generated draft through a paraphraser, or rewrite a third of the sentences by
-          hand, and the score collapses. A low score means the text does not look
-          generated. It does not mean a person wrote it.
+          <strong className="font-medium">It misses edited AI text.</strong> The score drops
+          when you put an AI draft through a paraphraser or rewrite a third of its sentences
+          by hand. A low score means the text does not look like AI, not that a person wrote
+          it.
         </li>
         <li>
           <strong className="font-medium">It needs {MIN_WORDS_TO_JUDGE}+ words.</strong>{" "}
-          We measured this: on forty-word windows the model called 62% of hand-written
-          prose AI. Short text does not get you a rougher answer, it gets you a wrong one,
-          so below the floor we say so instead of printing a verdict.
+          We measured this: on forty-word windows, the model called 62% of human writing
+          AI. Short text does not give a rough answer but a wrong one, so below this limit
+          we say so and show no verdict.
         </li>
         <li>
           <strong className="font-medium">The surface signals are not the score.</strong>{" "}
-          The repeated openers and stock phrases we highlight for you are counts, not
-          evidence. They show what the text does, so you can judge it yourself — a
-          highlighted sentence has not been accused of anything.
+          We highlight repeated openers and stock phrases, but these are counts rather than
+          evidence. They show what the text does so you can judge it, and a highlight does
+          not accuse a sentence of anything.
         </li>
         <li>
           <strong className="font-medium">Never use it to accuse someone.</strong> If a
-          result concerns you, talk to the writer, ask about their process, look at the
-          draft history. A percentage from a browser tab is a reason to have a
-          conversation and nothing more than that.
+          result worries you, talk to the writer about how they worked and look at the
+          draft history together. A percentage from a browser tab is only ever a reason to talk.
         </li>
       </ul>
       <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-sub">
         <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-good" />
         <span>
-          What it is good for: spot-checking freelance or agency copy before you publish
-          it, sanity-checking a batch of programmatic pages, and settling your own
-          suspicion about a draft one way or the other.
+          It works well for spot-checking freelance or agency copy before you publish it,
+          reviewing a batch of auto-generated pages, or settling your own doubts about a
+          draft.
         </span>
       </p>
     </section>

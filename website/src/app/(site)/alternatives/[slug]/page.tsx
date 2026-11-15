@@ -83,7 +83,7 @@ export default async function ComparisonPage({ params }: PageProps<"/alternative
       <section className="mt-14 rounded-2xl border border-edge bg-panel p-8 text-center">
         <h2 className="font-display text-2xl tracking-tight text-ink">See what Meelu finds on your site.</h2>
         <p className="mx-auto mt-3 max-w-md text-sm text-sub">
-          Your first website is free for one day.
+          Start free. Meelu checks up to 1,000 pages for technical problems.
         </p>
         <div className="mt-6">
           <GetStarted />

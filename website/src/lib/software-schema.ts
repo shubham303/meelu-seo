@@ -1,4 +1,30 @@
 import { site } from "@/lib/site";
+import { formatCount, plans, websitesLabel } from "@/lib/plans";
+
+const planOffers = plans.map((plan) => ({
+  "@type": "Offer",
+  name: plan.name,
+  url: `${site.url}/pricing`,
+  price: plan.monthlyCents / 100,
+  priceCurrency: "USD",
+  description: `${plan.summary} ${websitesLabel(plan.maxWebsites)}, ${formatCount(plan.pagesPerWebsite)} pages per website and ${formatCount(plan.monthlyCredits)} credits a month.`,
+  priceSpecification: [
+    {
+      "@type": "UnitPriceSpecification",
+      price: plan.monthlyCents / 100,
+      priceCurrency: "USD",
+      unitCode: "MON",
+      unitText: "month",
+    },
+    {
+      "@type": "UnitPriceSpecification",
+      price: plan.yearlyCents / 100,
+      priceCurrency: "USD",
+      unitCode: "ANN",
+      unitText: "year",
+    },
+  ],
+}));
 
 const softwareApplicationSchema = {
   "@context": "https://schema.org",
@@ -10,20 +36,7 @@ const softwareApplicationSchema = {
   applicationCategory: "BusinessApplication",
   operatingSystem: "Web browser",
   publisher: { "@id": `${site.url}/#organization` },
-  offers: {
-    "@type": "Offer",
-    url: `${site.url}/pricing`,
-    priceCurrency: "USD",
-    price: 0.5,
-    description:
-      "$0.50 a day with one website. With 2 to 10 websites, $0.30 a day for each. With 11 or more, $0.20 a day for each. Data and AI services are charged at cost.",
-    priceSpecification: {
-      "@type": "UnitPriceSpecification",
-      price: 0.5,
-      priceCurrency: "USD",
-      unitText: "day, for one website",
-    },
-  },
+  offers: planOffers,
 };
 
 export const softwareApplicationJson = JSON.stringify(softwareApplicationSchema);

@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Case studies — SEO and AI search results with Meelu",
   description:
-    "Real sites and real numbers: what we changed, what Search Console and GA4 showed, and what we would do again. A new case study every week.",
+    "Real sites and real numbers. See what we changed, what Search Console and GA4 showed afterwards and what we would do again, with a new case study every week.",
   alternates: { canonical: `${site.url}/case-studies` },
 };
 
@@ -18,7 +18,8 @@ export default function CaseStudiesIndex() {
       <p className="text-xs font-medium uppercase tracking-widest text-faint">Case studies</p>
       <h1 className="mt-3 font-display text-3xl tracking-tight text-ink sm:text-4xl">Real sites, real numbers.</h1>
       <p className="mt-4 text-sub text-pretty">
-        What we changed, what the data showed and what we would do again. A new case study every week.
+        See what we changed, what the data showed afterwards and what we would do again. We publish a new
+        case study every week.
       </p>
 
       <div className="mt-12 flex flex-col gap-5">

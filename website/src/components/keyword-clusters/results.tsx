@@ -132,10 +132,10 @@ export function ClusterResults({ result, onReset }: { result: ClusterRunResult; 
         </div>
 
         <p className="mt-5 rounded-xl border border-edge bg-bg/60 p-3 text-xs leading-relaxed text-sub">
-          These are suggestions, not decisions. Each cluster is a page the data supports. The flags
-          show where the evidence pulls different ways, so you can judge them yourself.
+          These are suggestions rather than decisions. The data supports each cluster as a page, and
+          the flags show where the evidence disagrees so you can judge it yourself.
           {realVolume
-            ? " Clusters are ranked by clickstream volume, the searches people actually typed for each exact phrase."
+            ? " Clusters are ranked by clickstream volume, which is how often people really typed each exact phrase."
             : " Clickstream volume was not available, so clusters are ranked by Google Ads volume."}
         </p>
 
@@ -212,7 +212,7 @@ export function ClusterResults({ result, onReset }: { result: ClusterRunResult; 
 
       <p className="mt-4 text-xs text-faint">
         {Math.max(0, result.dailyRuns.limit - result.dailyRuns.used)} of {result.dailyRuns.limit} runs
-        left today across everyone. The count resets at midnight UTC.
+        left today, shared by everyone. The count resets at midnight UTC.
       </p>
     </div>
   );
@@ -432,8 +432,8 @@ function ClusterCard({
           )}
           {!cluster.serpChecked && (
             <p className="mt-4 text-xs text-faint">
-              Not checked against Google&rsquo;s results in this run: the SERP budget went to
-              higher-volume clusters and split groups first.
+              This cluster was not checked against Google&rsquo;s results in this run, because the
+              checks went to bigger clusters and split groups first.
             </p>
           )}
         </div>
@@ -458,7 +458,7 @@ function DroppedList({ result }: { result: ClusterRunResult }) {
         Removed keywords ({result.dropped.length})
       </summary>
       <p className="mt-2 text-xs text-sub">
-        Kept here so you can put back anything the filters got wrong.
+        The tool keeps them here so you can put back anything the filters got wrong.
       </p>
       <div className="mt-3 max-h-80 overflow-auto">
         <table className="w-full min-w-[420px] text-left text-xs">

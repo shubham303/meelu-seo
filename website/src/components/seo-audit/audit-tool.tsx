@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolInput, toolLabel } from "@/components/tools/ui";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Loader2, ShieldAlert } from "lucide-react";
@@ -151,11 +152,11 @@ export function AuditTool() {
     <div>
       <form
         onSubmit={submit}
-        className="rounded-2xl border border-edge bg-panel p-5 sm:p-6"
+        className={toolCard}
       >
         <label
           htmlFor="audit-url"
-          className="font-mono text-[11px] uppercase tracking-widest text-faint"
+          className={toolLabel}
         >
           Website, page or sitemap URL
         </label>
@@ -171,12 +172,12 @@ export function AuditTool() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="example.com or example.com/sitemap.xml"
-            className="h-11 w-full rounded-lg border border-edge2 bg-bg px-3.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className={`${toolInput} w-full`}
           />
           <button
             type="submit"
             disabled={running || url.trim().length === 0}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {running && <Loader2 size={15} className="animate-spin" />}
             {running ? "Auditing…" : "Run free audit"}
@@ -187,27 +188,27 @@ export function AuditTool() {
           <legend className="sr-only">How much to crawl</legend>
           {(
             [
-              ["auto", "Crawl the site — up to 100 pages"],
+              ["auto", "Crawl the site, up to 100 pages"],
               ["page", "Just this one URL"],
             ] as const
           ).map(([value, label]) => (
-            <label key={value} className="flex items-center gap-2 text-sm text-sub">
+            <label key={value} className="flex items-center gap-2 text-[15px] text-sub">
               <input
                 type="radio"
                 name="scope"
                 value={value}
                 checked={scope === value}
                 onChange={() => setScope(value)}
-                className="size-3.5 accent-[var(--color-accent)]"
+                className="size-4 accent-[var(--color-accent)]"
               />
               {label}
             </label>
           ))}
         </fieldset>
 
-        <p className="mt-3 text-xs text-faint">
-          Free, no sign-up. We read your pages the way Googlebot does. Each report is
-          saved under a private link you can share.
+        <p className="mt-3 text-sm text-faint">
+          It is free and needs no sign-up. We read your pages the way Googlebot
+          does, and each report gets a private link you can share.
         </p>
       </form>
 
@@ -260,9 +261,9 @@ function Progress({
           style={{ width: `${Math.max(percent, 4)}%` }}
         />
       </div>
-      <p className="mt-3 text-xs text-faint">
-        A hundred pages takes about thirty seconds. The crawl waits between batches
-        so it never becomes load on your server.
+      <p className="mt-3 text-sm text-faint">
+        A hundred pages take about thirty seconds, because the crawl waits between
+        batches so that it never puts load on your server.
       </p>
     </div>
   );

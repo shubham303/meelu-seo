@@ -14,7 +14,7 @@ const path = "/privacy";
 const description =
   "What the Meelu web app and website collect, why, where it is stored, who it is shared with, and how to delete it. Includes how Meelu handles Google Search Console, Google Analytics and Google Business Profile data.";
 
-const EFFECTIVE = "2026-10-25";
+const EFFECTIVE = "2026-11-15";
 
 export const metadata: Metadata = {
   title,
@@ -89,15 +89,15 @@ export default function PrivacyPage() {
           track, and their search volumes and rankings.
         </p>
         <p>
-          <strong className={strong}>Billing.</strong> Your credit balance, a history of credit
-          charges, and a record of each payment (amount, status and the payment
+          <strong className={strong}>Billing.</strong> Your plan, your billing period, the credits
+          you used each month, and a record of each payment (amount, status and the payment
           provider&rsquo;s reference). Card details are entered with our payment provider and
           never reach us.
         </p>
         <p>
           <strong className={strong}>Usage records.</strong> For each AI request we log the
-          model, the number of tokens, the cost and whether it succeeded, so we can charge
-          credits correctly. We do not keep the text of your conversations in these logs.
+          model, the number of tokens, the cost and whether it succeeded, so we can count the
+          credits you use. We do not keep the text of your conversations in these logs.
         </p>
         <p>
           <strong className={strong}>On this website.</strong> We use Google Analytics to count
@@ -159,10 +159,8 @@ export default function PrivacyPage() {
         <p>
           <strong className={strong}>AI processing.</strong> When you ask the Meelu assistant
           about your search or traffic data, the relevant parts of that data are sent to the AI
-          model that answers you. By default this goes through OpenRouter to the model provider
-          you selected in the app (such as Anthropic, OpenAI or DeepSeek). If you added your own
-          Anthropic API key, it goes directly to Anthropic under your own account. The data is
-          sent only to answer your request.
+          model that answers you. This goes through OpenRouter to the model provider Meelu uses
+          (such as Anthropic or DeepSeek). The data is sent only to answer your request.
         </p>
         <p>
           <strong className={strong}>
@@ -214,8 +212,7 @@ export default function PrivacyPage() {
         <p>
           Meelu&rsquo;s assistant and its page analysis use large language models. What you type,
           and the data the assistant needs to answer (your pages, keywords, reports), is sent to
-          the model you selected through OpenRouter, or directly to Anthropic if you use your own
-          key. Page classification on our servers uses a model through OpenRouter and sends only
+          the model Meelu uses through OpenRouter. Page classification on our servers uses a model through OpenRouter and sends only
           the public text of your website&rsquo;s pages.
           We do not use your data to train models.
         </p>
@@ -224,7 +221,7 @@ export default function PrivacyPage() {
       <LegalSection id="use" heading="5. How we use it">
         <LegalList>
           <li>to run the features you use and show you your data;</li>
-          <li>to charge credits and process payments;</li>
+          <li>to bill your plan and process payments;</li>
           <li>to send account emails, such as sign-up verification codes;</li>
           <li>to keep the service secure and prevent abuse;</li>
           <li>to comply with the law.</li>
@@ -251,12 +248,8 @@ export default function PrivacyPage() {
             domains, and storage for database backups.
           </li>
           <li>
-            <strong className={strong}>OpenRouter</strong> and the AI model provider you choose
+            <strong className={strong}>OpenRouter</strong> and the AI model provider Meelu uses
             &mdash; to answer your requests (section 4).
-          </li>
-          <li>
-            <strong className={strong}>Anthropic</strong> &mdash; only if you add your own
-            Anthropic API key.
           </li>
           <li>
             <strong className={strong}>DataForSEO</strong> &mdash; the keywords and domains you
@@ -274,8 +267,8 @@ export default function PrivacyPage() {
             Composio.
           </li>
           <li>
-            <strong className={strong}>Dodo Payments</strong> &mdash; to process credit
-            purchases.
+            <strong className={strong}>Dodo Payments</strong> &mdash; to process subscription
+            payments.
           </li>
           <li>
             <strong className={strong}>Resend</strong> &mdash; to deliver account emails.
@@ -304,10 +297,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             Website data, including Google data, is kept until you delete the website, including
-            while your websites are paused for lack of credits, however long that lasts.
+            while your account is on the Free plan or has run out of credits, however long that lasts.
           </li>
           <li>
-            Payment and credit records are kept as long as tax and accounting law requires.
+            Payment and billing records are kept as long as tax and accounting law requires.
           </li>
           <li>Database backups are kept for a limited time and then overwritten.</li>
         </LegalList>

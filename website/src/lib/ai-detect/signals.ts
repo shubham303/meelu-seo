@@ -101,8 +101,8 @@ export function surfaceSignals(text: string): Signal[] {
     label: "Sentence length variation",
     value: `${Math.round(mean)} words avg, ±${Math.round(sd)}`,
     note: even
-      ? "Sentences are unusually even in length. Human drafts normally swing more than this."
-      : "Sentence lengths swing about as much as a human draft usually does.",
+      ? "The sentences are unusually even in length, while human drafts normally swing more than this."
+      : "The sentence lengths swing about as much as they usually do in a human draft.",
     leaning: even ? "ai" : "human",
     trigger:
       sents.length < 2
@@ -141,8 +141,8 @@ export function surfaceSignals(text: string): Signal[] {
     value: `${connectiveHits} in ${words} words`,
     note:
       per100 >= 1.2
-        ? "Heavy use of the connectives and adjectives chat models reach for by default."
-        : "Not leaning on the phrases chat models default to.",
+        ? "The text leans heavily on the linking words and adjectives that chat models reach for by default."
+        : "The text does not lean on the phrases that chat models default to.",
     leaning: per100 >= 1.2 ? "ai" : "human",
     trigger:
       connectiveSentences === 0
@@ -169,8 +169,8 @@ export function surfaceSignals(text: string): Signal[] {
     value: repeated ? `“${worst[0]}” starts ${worst[1]} sentences` : "none repeated",
     note:
       repeatShare >= 0.25 && sents.length >= 4
-        ? "The same opener keeps coming back, which is what a model doing a list looks like."
-        : "Openers are varied.",
+        ? "The same opening word keeps coming back, which is how a model writing a list tends to look."
+        : "The sentences open in varied ways.",
     leaning: repeatShare >= 0.25 && sents.length >= 4 ? "ai" : "human",
     trigger: repeated
       ? `Every sentence that opens with “${worst[0]}”, out of ${sents.length} sentences in total. These are the ones counted — repeating an opener is a habit, not a tell.`
@@ -206,8 +206,8 @@ export function surfaceSignals(text: string): Signal[] {
     value: `${contractions} contraction${contractions === 1 ? "" : "s"}, ${firstPerson} personal pronoun${firstPerson === 1 ? "" : "s"}`,
     note:
       personal === 0
-        ? "No contractions and nobody in the room. Common in generated copy — and in formal human writing too."
-        : "Written in a voice, which generated copy usually is not.",
+        ? "The text has no contractions and no personal voice, which is common in generated copy and also in formal human writing."
+        : "The text is written in a personal voice, which generated copy usually is not.",
     leaning: personal === 0 ? "ai" : "human",
     trigger:
       personal === 0

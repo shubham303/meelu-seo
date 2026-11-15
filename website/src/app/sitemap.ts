@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { listComparisons } from "@/lib/alternatives";
 import { listPosts } from "@/lib/blog";
-import { useCases } from "@/lib/use-cases";
+import { features } from "@/lib/features";
 import { site } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: site.url, priority: 1 },
+    ...features.map((feature) => ({ url: `${site.url}/${feature.slug}`, priority: 0.9 })),
     { url: `${site.url}/tools/seo-audit`, priority: 0.9 },
     { url: `${site.url}/tools/broken-link-checker`, priority: 0.9 },
     { url: `${site.url}/tools/keyword-clustering-tool`, priority: 0.9 },
@@ -31,9 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${site.url}/blog`, priority: 0.8 },
     { url: `${site.url}/case-studies`, priority: 0.8 },
     { url: `${site.url}/alternatives`, priority: 0.7 },
-    { url: `${site.url}/use-cases`, priority: 0.8 },
-    ...useCases.map((useCase) => ({ url: `${site.url}/use-cases/${useCase.slug}`, priority: 0.8 })),
-    { url: `${site.url}/contact`, priority: 0.5 },
     { url: `${site.url}/terms`, priority: 0.3 },
     { url: `${site.url}/privacy`, priority: 0.3 },
     ...posts,

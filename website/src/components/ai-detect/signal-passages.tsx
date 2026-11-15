@@ -42,17 +42,16 @@ export function SurfaceSignals({ signals, text }: { signals: Signal[]; text: str
       </div>
 
       <p className="mt-1.5 text-sm leading-relaxed text-sub">
-        Plain counts you can verify against the text yourself, with the passages that made
-        each one count.{" "}
-        <strong className="font-medium text-ink">None of these feed the score</strong> —
-        they are here so a percentage is not the only thing you leave with. Every one of
-        them also describes plenty of human writing.
+        These are simple counts, and each one shows the passages behind it so you can
+        check it against the text.{" "}
+        <strong className="font-medium text-ink">None of these feed the score.</strong>{" "}
+        They give you more to go on than a percentage, and plenty of human writing has
+        them too.
       </p>
       <p className="mt-2 text-xs leading-relaxed text-faint">
-        A highlighted sentence is a sentence that was counted, and nothing more than that.
-        It is not the classifier&rsquo;s opinion of that sentence, and no surface count can
-        tell you who wrote one sentence. Read them to see what the tool reacted to, then
-        make your own call.
+        A highlight only means we counted that sentence, not that the model has an
+        opinion of it, and no count can tell you who wrote a single sentence. Read them
+        to see what the tool reacted to, then make your own call.
       </p>
 
       {view === "list" || !activeSignal ? (
@@ -92,8 +91,8 @@ export function SurfaceSignals({ signals, text }: { signals: Signal[]; text: str
 
           {activeSignal.totalSpans > activeSignal.spans.length && (
             <p className="mt-2 text-xs text-faint">
-              {activeSignal.totalSpans.toLocaleString()} passages counted in total; the
-              first {activeSignal.spans.length} are marked.
+              We counted {activeSignal.totalSpans.toLocaleString()} passages in total and
+              mark the first {activeSignal.spans.length}.
             </p>
           )}
         </div>

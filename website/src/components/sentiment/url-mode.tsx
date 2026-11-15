@@ -1,6 +1,7 @@
 "use client";
 
 
+import { toolButton, toolCard, toolEmpty, toolInput, toolLabel } from "@/components/tools/ui";
 import { useState } from "react";
 import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
 import type { PageBlock } from "@/lib/page-text/types";
@@ -61,7 +62,7 @@ export async function fetchPageScore(
       ok: false,
       failure: {
         error: "Could not reach the page fetcher.",
-        hint: "Paste the review itself instead — that path never touches our server.",
+        hint: "Paste the review text instead, and then nothing goes to our server.",
         code: "unreachable",
       },
     };
@@ -92,8 +93,8 @@ export async function fetchPageScore(
     return {
       ok: false,
       failure: {
-        error: "No passages long enough to score came back from that page.",
-        hint: "The reviews may be built with JavaScript, which this fetch does not run. Copy them into the paste box or a CSV instead.",
+        error: "That page did not return any passages long enough to score.",
+        hint: "The page may build its reviews with JavaScript, which this fetch does not run. Copy the reviews into the paste box or a CSV instead.",
         code: "empty",
       },
     };
@@ -146,11 +147,11 @@ export function PageReport({ score }: { score: PageScore }) {
           <ExternalLink size={11} />
         </a>
         <p className="mt-2 text-xs text-faint">
-          {score.kept.toLocaleString()} passages scored, one at a time, out of{" "}
-          {score.page.blocks.length.toLocaleString()} readable blocks — headings and very
-          short lines were left out. Every passage is listed below with the words that
-          moved its score, so you can see exactly what was read.
-          {score.page.truncated && " The page is very long, so only the first part was read."}
+          The tool scored {score.kept.toLocaleString()} passages one at a time, out of{" "}
+          {score.page.blocks.length.toLocaleString()} readable blocks, and skipped headings
+          and very short lines. Each passage below shows the words that moved its score, so
+          you can see exactly what the tool read.
+          {score.page.truncated && " The page is very long, so the tool read only the first part."}
         </p>
       </div>
 
@@ -212,10 +213,10 @@ export function UrlMode() {
 
   return (
     <div>
-      <form onSubmit={submit} className="mt-3 rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <form onSubmit={submit} className={`mt-3 ${toolCard}`}>
         <label
           htmlFor="sentiment-url"
-          className="font-mono text-[11px] uppercase tracking-widest text-faint"
+          className={toolLabel}
         >
           Page address
         </label>
@@ -230,22 +231,22 @@ export function UrlMode() {
             value={url}
             onChange={(event) => setUrl(event.target.value.slice(0, 2000))}
             placeholder="example.com/product/reviews"
-            className="h-11 min-w-0 flex-1 rounded-lg border border-edge2 bg-bg px-3.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className={`${toolInput} min-w-0 flex-1`}
           />
           <button
             type="submit"
             disabled={busy || url.trim().length === 0}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {busy && <Loader2 size={15} className="animate-spin" />}
             {busy ? "Reading the page…" : "Score this page"}
           </button>
         </div>
 
-        <p className="mt-3 text-xs text-faint">
-          We fetch the page once, strip the navigation, headers, footers and scripts, and
-          score each passage that is left as its own review. The scoring runs in this tab
-          and nothing is stored.
+        <p className="mt-3 text-sm text-faint">
+          We fetch the page once and strip out the menus, headers, footers and scripts, then
+          score each remaining passage as its own review. The scoring runs in this tab, and we
+          store nothing.
         </p>
       </form>
 
@@ -256,10 +257,9 @@ export function UrlMode() {
       {phase.kind === "done" && <PageReport score={phase.score} />}
 
       {phase.kind === "idle" && (
-        <p className="mt-3 rounded-2xl border border-dashed border-edge2 bg-panel/40 p-10 text-center text-sm text-sub">
-          Give it the address of a reviews page and every review on it comes back
-          labelled, with the complaints ranked and the same CSV export you get from a
-          file.
+        <p className={toolEmpty}>
+          Enter the address of a reviews page and the tool will label every review on it and
+          rank the complaints, with the same CSV export you get from a file.
         </p>
       )}
     </div>

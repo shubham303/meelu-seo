@@ -376,7 +376,7 @@ export function analyse(input: string, maxWords: number = MAX_WORDS): Readabilit
       unit: "grade",
       formula: "0.39 × (words ÷ sentences) + 11.8 × (syllables ÷ words) − 15.59",
       worked: `0.39 × ${round(wordsPerSentence, 2)} + 11.8 × ${round(syllablesPerWord, 3)} − 15.59`,
-      note: "Commissioned by the US Navy in 1975. The number most people mean by grade level.",
+      note: "The US Navy commissioned it in 1975, and it is the number most people mean by grade level.",
     },
     {
       id: "ari",
@@ -408,8 +408,8 @@ export function analyse(input: string, maxWords: number = MAX_WORDS): Readabilit
       worked: `1.0430 × √(${totalPolysyllables} × (30 ÷ ${sentences.length})) + 3.1291`,
       note:
         sentences.length >= 30
-          ? "Designed for health material and validated at 30 sentences or more, which this sample has."
-          : `Designed for samples of 30 sentences or more. This one has ${sentences.length}, so read it as indicative.`,
+          ? "It was designed for health material and tested on samples of 30 sentences or more, which this sample has."
+          : `It was designed for samples of 30 sentences or more, and this one has ${sentences.length}, so treat the result as a rough guide.`,
     },
     {
       id: "coleman",
@@ -419,7 +419,7 @@ export function analyse(input: string, maxWords: number = MAX_WORDS): Readabilit
       unit: "grade",
       formula: "0.0588 × L − 0.296 × S − 15.8   (L = letters per 100 words, S = sentences per 100 words)",
       worked: `0.0588 × ${round(lettersPerWord * 100, 2)} − 0.296 × ${round((sentences.length / totalWords) * 100, 2)} − 15.8`,
-      note: "Built for machine scoring, so like ARI it counts characters instead of syllables.",
+      note: "It was built for machine scoring, so like ARI it counts characters instead of syllables.",
     },
   ];
 
@@ -530,7 +530,7 @@ function recommend(report: ReadabilityReport): Recommendation[] {
       id: "complex",
       tone: complexRatio > 0.18 ? "bad" : "warn",
       title: `${Math.round(complexRatio * 100)}% of words run to three syllables or more`,
-      body: "Under 10% reads easily. Long words are usually replaceable: utilise becomes use, facilitate becomes help, in order to becomes to.",
+      body: "Text with under 10% long words reads easily, and long words are usually easy to replace: utilise becomes use, facilitate becomes help and in order to becomes to.",
       sentences: worst.map((s) => s.index),
     });
   }
@@ -541,7 +541,7 @@ function recommend(report: ReadabilityReport): Recommendation[] {
       id: "passive",
       tone: passiveShare > 0.25 ? "bad" : "warn",
       title: `Passive voice in ${counts.passiveSentences} of ${counts.sentences} sentences`,
-      body: "Aim under one in ten. Passive writing hides who did the thing, which is fine when the doer is unknown and evasive when it is not. Check each one — this detection is a pattern match, not a parser.",
+      body: "Aim for fewer than one in ten. Passive writing hides who did the thing, which is fine when nobody knows who did it but evasive when someone does. Check each one, because this detection is a simple pattern match.",
       sentences: sentences.filter((s) => s.passive.length > 0).map((s) => s.index),
     });
   }
@@ -562,7 +562,7 @@ function recommend(report: ReadabilityReport): Recommendation[] {
       id: "paragraphs",
       tone: "warn",
       title: `Paragraphs average ${averages.wordsPerParagraph} words`,
-      body: "On a phone that is a wall. Break at every change of idea; three or four sentences is a comfortable maximum for the web.",
+      body: "On a phone that looks like a wall of text. Start a new paragraph at every change of idea, because three or four sentences is a comfortable maximum for the web.",
       sentences: [],
     });
   }
@@ -576,7 +576,7 @@ function recommend(report: ReadabilityReport): Recommendation[] {
         id: "rhythm",
         tone: "good",
         title: "Every sentence is about the same length",
-        body: "The formulas will not notice, but readers do. Drop a three-word sentence in after a long one and the paragraph stops sounding metronomic.",
+        body: "The formulas will not notice, but readers do. Drop a three-word sentence in after a long one and the paragraph stops sounding like a metronome.",
         sentences: [],
       });
     }

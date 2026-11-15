@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signUpUrl } from "@/components/get-started";
 import {
-  CheckCircle2,
   Download,
   FileWarning,
   Globe2,
@@ -13,13 +12,24 @@ import {
 import { BrokenLinkChecker } from "@/components/link-check/checker-tool";
 import { MAX_LINKS } from "@/lib/link-check/run";
 import { MAX_PAGES } from "@/lib/seo-audit/crawl";
+import {
+  Definitions,
+  FeatureGrid,
+  Limits,
+  SplitSection,
+  Steps,
+  ToolFaq,
+  ToolHero,
+  ToolNextStep,
+  ToolSection,
+} from "@/components/tools/layout";
 import { site } from "@/lib/site";
 
 const url = `${site.url}/tools/broken-link-checker`;
 
 const title = "Free Broken Link Checker — Find Dead Links & 404s";
 const description =
-  "Enter your site address and it checks your pages for dead links, 404s and missing images, showing which page each sits on. Export to CSV, no sign-up.";
+  "Find dead links, 404s and missing images on your website, see which page each one is on, and export the list to CSV without signing up.";
 
 export const metadata: Metadata = {
   title,
@@ -49,35 +59,35 @@ export const metadata: Metadata = {
 const faqs: Array<{ q: string; a: string }> = [
   {
     q: "What is a broken link?",
-    a: "A broken link is a link that no longer reaches a working page. Clicking it returns an error instead of content, usually a 404 because the page was deleted or its URL changed, or a server error, or nothing at all because the domain has expired. Links break on their own over time as other sites reorganise, which is why a page that was fine last year may not be now. Images and scripts break the same way.",
+    a: "A broken link no longer leads to a working page, so clicking it shows an error instead. Most often this is a 404, because the page was deleted or its address changed. Sometimes the server fails, or the domain has expired and nothing loads at all. Links break over time as other sites change, so a link that worked last year may not work now. Images and scripts break in the same way.",
   },
   {
     q: "Do broken links hurt SEO?",
-    a: "Broken internal links do hurt, because they waste crawl budget, break the flow of link value through your site and leave visitors at dead ends. Broken outbound links are a smaller issue on their own, but a page full of them signals neglect and looks like low-quality content to both readers and search engines. There is no specific penalty for a single dead link. The damage is cumulative and mostly shows up as worse user experience and weaker internal linking.",
+    a: "Broken links to your own pages do hurt, because search engines waste time on them and link value stops flowing through your site. They also leave visitors at a dead end. Broken links to other sites matter less on their own, but a page full of them looks neglected, and readers and search engines both see that as low quality. Google does not punish you for one dead link, but the harm adds up, mostly as a worse experience for visitors and weaker links between your pages.",
   },
   {
     q: "What is a 404 error?",
-    a: "A 404 is the HTTP status code a server returns when the page you asked for does not exist. It usually means the page was deleted, moved without a redirect, or the URL was typed or linked wrongly. A 404 is a normal and correct response for a URL that genuinely has no content. The problem is not the code itself but pages on your site still linking to it.",
+    a: "A 404 is the code a server sends when a page does not exist, usually because someone deleted it, moved it without a redirect or mistyped the address. A 404 is the correct answer for an address with no page, so the code itself is not the problem. The problem is that your pages still link to it.",
   },
   {
     q: "How do I find broken links on my website?",
-    a: "Crawl the site and check the status code of every link it contains. A link checker follows your internal links page by page, requests each destination and reports anything returning a 4xx or 5xx code or failing to resolve. Google Search Console will also show 404s it has encountered, though only for URLs it already knows about. Doing it yourself catches links that were never crawled and gives you the source page and anchor text for each one.",
+    a: "Use a link checker, which follows the links on your site page by page and opens each one to check the answer. It reports every link that returns an error or does not load. Google Search Console also shows 404s, but only for pages Google already knows about. A link checker also finds links Google never visited, and it tells you which page each link is on and what words it uses.",
   },
   {
     q: "How do I fix broken links?",
-    a: "Redirect or replace them. If the page moved, add a 301 redirect from the old URL to the new one so links and rankings carry over. If it is gone for good, point the link at the closest relevant page, or remove it if nothing fits. For broken links to other people's sites, find the current URL, swap in a different source, or delete the link.",
+    a: "You either redirect them or replace them. If the page moved, add a 301 redirect from the old address to the new one so that links and rankings carry over. If the page is gone for good, point the link to the closest matching page, or remove the link if nothing fits. For a broken link to another site, find the page's new address, link to a different source, or delete the link.",
   },
   {
     q: "What is link rot?",
-    a: "Link rot is the gradual decay of links across the web as pages are deleted, moved or their domains lapse. Studies of long-lived web content have found a substantial share of links stop working within a decade, with news and academic citations hit particularly hard. Nothing you do to your own site prevents it, since the failures happen at the other end. The only answer is checking outbound links periodically.",
+    a: "Link rot is the slow decay of links across the web as pages get deleted or moved and domains expire. Studies find that many links stop working within ten years, and news links and academic citations suffer most. You cannot prevent it on your own site, because the links break on the other end, so the only answer is to check your links to other sites now and then.",
   },
   {
     q: "What is the difference between a 404 and a 410?",
-    a: "A 404 means the page is not found and might come back, while a 410 means it was deliberately removed and is not coming back. Search engines treat 410 as a stronger signal and typically drop the URL from the index faster. Use 410 when you have permanently retired content with no replacement, and a 301 redirect when there is a suitable page to send people to.",
+    a: "A 404 means the page is not found and might come back, while a 410 means someone removed it on purpose and it is not coming back. Search engines treat a 410 as a stronger signal and usually drop the page from search results faster. Use a 410 when you remove a page for good and have no replacement, and use a 301 redirect when a suitable page exists.",
   },
   {
     q: "How often should you check for broken links?",
-    a: "Monthly is enough for most sites, and quarterly is fine for a small site that rarely changes. Check after any migration, redesign or bulk content change, because those are when internal links break in numbers. Large sites and anything with lots of outbound references benefit from a scheduled crawl, since external links break without warning.",
+    a: "Once a month is enough for most sites, and a small site that rarely changes can check every three months. Always check after a move, a redesign or a big content change, because that is when many links break at once. Large sites need regular checks, and so do sites with many links to other sites, since those links break without warning.",
   },
 ];
 
@@ -85,263 +95,171 @@ const highlights = [
   {
     icon: FileWarning,
     title: "404s, dead domains and server errors",
-    body: "Every link is actually visited, not guessed at. Pages that have been deleted, sites whose servers are failing, and domains that no longer exist at all — a link to any of them looks perfectly healthy until someone clicks it.",
+    body: "The checker opens every link instead of guessing, so it finds deleted pages, failing servers and domains that no longer exist. These links look fine until someone clicks them.",
   },
   {
     icon: Globe2,
     title: "Tells you which ones are yours",
-    body: "Broken links to your own pages are the urgent ones. Links to other people's sites that have since died are worth fixing in a batch. The report keeps them apart so you know where to start.",
+    body: "Broken links to your own pages are urgent, while dead links to other sites can wait and be fixed together. The report keeps them apart, so you know where to start.",
   },
   {
     icon: Search,
     title: "Shows where each one lives",
-    body: "Every broken link comes with the pages it appears on and the anchor text used, so you can find it in your CMS without searching the whole site.",
+    body: "Each broken link shows the pages it is on and its link text, so you can find it in your CMS without searching the whole site.",
   },
   {
     icon: ImageOff,
     title: "Broken images too",
-    body: "Images that no longer load are checked too, and reported with the page they are on. It is the failure readers notice fastest and site owners spot last.",
+    body: "The checker also finds images that no longer load and shows the page each one is on. Readers notice broken images first, while site owners usually notice them last.",
   },
   {
     icon: Route,
     title: "Does not cry wolf about redirects",
-    body: "A link that quietly sends people somewhere else still works, so it is listed on its own rather than counted as broken. A redirect that ends in a dead page is called broken, because it is.",
+    body: "A link that sends people somewhere else still works, so the report lists it separately instead of counting it as broken. A redirect that ends on a dead page is broken, and the report says so.",
   },
   {
     icon: Download,
-    title: "CSV export, no sign-up",
-    body: "One row per source page, so the file is a work list. Opens in Excel, Sheets or Numbers and hands straight to whoever is doing the fixing.",
+    title: "Export to CSV without signing up",
+    body: "The file has one row per page, so you can use it as a to-do list. It opens in Excel, Sheets or Numbers, and you can send it to whoever does the fixing.",
   },
 ];
 
 const steps = [
   {
     name: "Enter your URL",
-    text: "A domain, a single page or an XML sitemap. example.com is enough — the scanner finds robots.txt and the sitemap on its own.",
+    text: "Enter a domain, a single page or an XML sitemap. Just example.com is enough, because the checker finds robots.txt and the sitemap on its own.",
   },
   {
-    name: "It crawls, then tests every link",
-    text: `Up to ${MAX_PAGES} pages are read, every link and image on them is collected, and each destination is visited once to see whether it still works.`,
+    name: "It reads your pages and tests every link",
+    text: `The checker reads up to ${MAX_PAGES} pages and collects every link and image on them. Then it opens each one once to see whether it still works.`,
   },
   {
     name: "Fix from the list",
-    text: "Broken links are grouped by destination with the pages they sit on. Download the CSV and work down it, or filter to internal-only and start there.",
+    text: "The report groups broken links by address and shows the pages they are on. Download the CSV and work through it, or show only the links to your own pages and start there.",
   },
 ];
 
 export default function BrokenLinkCheckerPage() {
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-edge">
-        <div aria-hidden className="grain absolute inset-0" />
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(55% 45% at 50% 0%, var(--color-accent-soft), transparent 72%)",
-          }}
-        />
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-16 sm:py-20">
-          <nav aria-label="Breadcrumb" className="font-mono text-xs text-faint">
-            <Link href="/tools" className="transition-colors hover:text-accent">
-              Free tools
-            </Link>
-            <span className="px-1.5">/</span>
-            <span>Broken link checker</span>
-          </nav>
-          <h1 className="mt-4 font-display text-4xl leading-[1.1] tracking-tight text-ink text-balance sm:text-5xl">
-            Free broken link checker
-          </h1>
-          <p className="mt-4 text-base text-sub text-pretty sm:text-lg">
-            Somewhere on your site a link leads nowhere, and visitors are hitting it
-            before you do. Enter your address and this checks up to {MAX_PAGES} pages
-            for dead links, 404s and missing images — then tells you which page each
-            broken one sits on and what it was linked as, so you can go and fix it.
-            No sign-up, nothing to install.
+      <ToolHero
+        crumb="Broken link checker"
+        title="Free broken link checker"
+        intro={
+          <p>
+            Some link on your site leads nowhere, and your visitors find it before you
+            do. Enter your address, and the checker reads up to {MAX_PAGES} pages to find
+            dead links, 404s and missing images. It shows the page and link text for each
+            one so you can fix it, and you do not need to sign up.
           </p>
+        }
+        badges={[
+          "No account",
+          "Internal + external",
+          "Broken images",
+          `${MAX_PAGES} pages per run`,
+          "CSV export",
+        ]}
+      >
+        <BrokenLinkChecker />
+      </ToolHero>
 
-          <div className="mt-8">
-            <BrokenLinkChecker />
-          </div>
+      <ToolSection tone="tint" eyebrow="What you get" title="What the dead link checker finds">
+        <FeatureGrid items={highlights} />
+      </ToolSection>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-faint">
-            {[
-              "No account",
-              "Internal + external",
-              "Broken images",
-              `${MAX_PAGES} pages per run`,
-              "CSV export",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 size={12} className="text-good" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <ToolSection eyebrow="How it works" title="How to find broken links on your website">
+        <Steps steps={steps} />
+      </ToolSection>
 
-      <section className="mx-auto w-full max-w-5xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          What the dead link checker finds
-        </h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {highlights.map(({ icon: Icon, title: heading, body }) => (
-            <article key={heading} className="rounded-2xl border border-edge bg-panel p-5">
-              <Icon size={18} className="text-accent" />
-              <h3 className="mt-3 text-base font-medium text-ink">{heading}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-sub">{body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-5xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            How to find broken links on your website
-          </h2>
-          <ol className="mt-8 grid gap-5 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <li key={step.name} className="rounded-2xl border border-edge bg-panel p-5">
-                <span className="font-mono text-xs text-faint">Step {i + 1}</span>
-                <h3 className="mt-2 text-base font-medium text-ink">{step.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-sub">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="mx-auto w-full max-w-3xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          What each result means
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed text-sub">
-          Most free link checkers give you one pile called &ldquo;broken&rdquo; and
-          leave you to work out which ones really need fixing. These are the five
-          answers you get here.
-        </p>
-        <dl className="mt-6 space-y-3">
-          {[
+      <SplitSection
+        tone="tint"
+        eyebrow="Reading the report"
+        title="What each result means"
+        lead={
+          <p>
+            Most free link checkers put everything in one pile called
+            &ldquo;broken&rdquo; and leave you to work out which ones need fixing.
+            This checker gives five clear answers instead.
+          </p>
+        }
+      >
+        <Definitions
+          rows={[
             {
               term: "Broken",
               tone: "text-bad",
-              body: "The page is gone, the site is failing, or the domain no longer exists. The link genuinely does not work. Fix it or take it out.",
+              body: "The page is gone, the site is failing or the domain no longer exists, so the link does not work. Fix it or remove it.",
             },
             {
               term: "No answer",
               tone: "text-warn",
-              body: "Nothing came back in time. Often a slow site rather than a dead one, so click a few yourself before you delete anything.",
+              body: "The site did not answer in time, which often means it is slow rather than dead. Click a few yourself before you delete anything.",
             },
             {
               term: "Unverified",
               tone: "text-sub",
-              body: "The other site turned the check away — usually bot protection rather than a dead page. These are deliberately left out of the broken count, so you are not sent chasing links that are fine.",
+              body: "The other site blocked the check, usually with bot protection rather than because the page is dead. The checker leaves these out of the broken count so you do not chase links that work.",
             },
             {
               term: "Redirect",
               tone: "text-accent",
-              body: "The link works, but it sends people somewhere else first. Worth tidying up if it hops through several addresses, harmless otherwise. If it ends on a dead page it is reported as broken instead.",
+              body: "The link works, but it sends people to another address first. Tidy it up if it jumps through several addresses, but otherwise it does no harm. If it ends on a dead page, the checker marks it as broken.",
             },
             {
               term: "Working",
               tone: "text-good",
-              body: "Loaded first time. Nothing to do.",
+              body: "The link loaded the first time, so there is nothing to do.",
             },
-          ].map((row) => (
-            <div key={row.term} className="rounded-xl border border-edge bg-panel p-4">
-              <dt className={`text-sm font-medium ${row.tone}`}>{row.term}</dt>
-              <dd className="mt-1 text-sm leading-relaxed text-sub">{row.body}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+          ]}
+        />
+      </SplitSection>
 
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            What it does not do
-          </h2>
-          <ul className="mt-6 space-y-3 text-sm leading-relaxed text-ink/90">
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">It reads the page as delivered.</strong>{" "}
-              Links that only appear once the page has run its own code are invisible
-              to the scan — the same way they are to a search engine on first look.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">
-                Up to {MAX_PAGES} pages and {MAX_LINKS} links per run.
-              </strong>{" "}
-              A bigger site is scanned as far as that goes, and the report tells you
-              what it did not reach.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">It does not check jump links.</strong>{" "}
-              A link to <code className="font-mono text-xs">/page#section</code> is
-              checked as far as the page. Whether that particular section still exists
-              on it is not tested.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">No mailto or tel links.</strong> There
-              is nothing to request, so there is nothing to verify.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">No monitoring.</strong> Nothing is
-              stored, so there is no scheduled re-scan and no alert. Download the
-              CSV if you want to keep the report.
-            </li>
-          </ul>
-        </div>
-      </section>
+      <Limits>
+        <li>
+          <strong>It reads the page as delivered.</strong>{" "}
+          Some links appear only after the page runs its own code, so the checker
+          does not see them, and a search engine does not see them on its first look
+          either.
+        </li>
+        <li>
+          <strong>Up to {MAX_PAGES} pages and {MAX_LINKS} links per run.</strong>{" "}
+          On a bigger site, the checker stops at that limit and the report tells you
+          what it did not reach.
+        </li>
+        <li>
+          <strong>It does not check jump links.</strong>{" "}
+          A link to <code className="font-mono text-sm">/page#section</code> is
+          checked up to the page, but the checker does not test whether that section
+          still exists.
+        </li>
+        <li>
+          <strong>No mailto or tel links.</strong> These
+          links do not open a page, so there is nothing to check.
+        </li>
+        <li>
+          <strong>No monitoring.</strong> The checker
+          stores nothing, and it does not re-scan on a schedule or send alerts.
+          Download the CSV if you want to keep the report.
+        </li>
+      </Limits>
 
-      <section className="mx-auto w-full max-w-3xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          Frequently asked questions
-        </h2>
-        <div className="mt-8 flex flex-col gap-3">
-          {faqs.map((faq) => (
-            <details key={faq.q} className="group rounded-2xl border border-edge bg-panel p-5">
-              <summary className="cursor-pointer list-none text-base font-medium text-ink marker:hidden">
-                {faq.q}
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-sub">{faq.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+      <ToolFaq tone="tint" faqs={faqs} />
 
-      <section className="border-t border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            Broken links are one symptom
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-sub">
-            The same crawl that finds dead links can tell you about missing
-            canonicals, duplicate titles, noindex tags left on by accident and
-            whether AI crawlers can read your site. That is the{" "}
-            <Link
-              href="/tools/seo-audit"
-              className="font-medium text-accent hover:text-accent-hi"
-            >
-              free SEO audit tool
-            </Link>{" "}
-            — same engine, sixty-three checks.
-          </p>
-          <p className="mt-4 text-sm leading-relaxed text-sub">
-            Both are pieces of{" "}
-            <Link href="/" className="font-medium text-accent hover:text-accent-hi">
-              Meelu
-            </Link>
-            , a web app where an AI marketing agent suggests what to do with your site and you decide.{" "}
-            <a href={signUpUrl} className="font-medium text-accent hover:text-accent-hi">
-              Get started
-            </a>
-            .
-          </p>
-        </div>
-      </section>
+      <ToolNextStep title="Broken links are one symptom">
+        <p>
+          The same scan can find more problems, such as duplicate titles and pages
+          hidden from Google by mistake, and it can check whether AI tools can read
+          your site. That is the{" "}
+          <Link href="/tools/seo-audit">free SEO audit tool</Link>, which uses the
+          same engine and runs sixty-three checks.
+        </p>
+        <p>
+          Both are part of <Link href="/">Meelu</Link>, a web app whose AI agent
+          suggests what to do with your site while you make the decisions.{" "}
+          <a href={signUpUrl}>Get started</a>.
+        </p>
+      </ToolNextStep>
 
       <script
         type="application/ld+json"

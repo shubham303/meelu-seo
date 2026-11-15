@@ -58,10 +58,10 @@ export function PageBlockResults({ scored }: { scored: ScoredBlock[] }) {
           <h2 className="font-display text-lg text-ink">Passage by passage</h2>
           <p className="mt-1 text-sm leading-relaxed text-sub">
             {scoredCount === 0
-              ? "Every block on the page is shorter than a formula can score."
-              : `${scoredCount.toLocaleString()} of ${scored.length.toLocaleString()} blocks were long enough to score${
-                  hard > 0 ? `, and ${hard.toLocaleString()} read as hard going` : ""
-                }. Hardest first, so you know what to rewrite.`}
+              ? "Every block on the page is too short to score."
+              : `${scoredCount.toLocaleString()} of ${scored.length.toLocaleString()} blocks were long enough to score.${
+                  hard > 0 ? ` ${hard.toLocaleString()} are hard to read.` : ""
+                } The hardest come first, so you know what to rewrite.`}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1 rounded-lg border border-edge2 bg-bg p-1">

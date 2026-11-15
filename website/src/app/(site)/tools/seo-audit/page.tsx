@@ -3,7 +3,6 @@ import Link from "next/link";
 import { signUpUrl } from "@/components/get-started";
 import {
   Bot,
-  CheckCircle2,
   Download,
   FileSearch,
   Gauge,
@@ -14,13 +13,22 @@ import { AuditTool } from "@/components/seo-audit/audit-tool";
 import { CATEGORY_LABEL } from "@/components/seo-audit/shared";
 import { CHECK_TOTAL, catalogByCategory } from "@/lib/seo-audit/catalog";
 import { MAX_PAGES } from "@/lib/seo-audit/audit";
+import {
+  FeatureGrid,
+  Limits,
+  Steps,
+  ToolFaq,
+  ToolHero,
+  ToolNextStep,
+  ToolSection,
+} from "@/components/tools/layout";
 import { site } from "@/lib/site";
 
 const url = `${site.url}/tools/seo-audit`;
 
 const title = "Free SEO Audit Tool & Website SEO Checker";
 const description =
-  "Enter your website address and find out what stops your pages showing up in Google: missing titles, broken links, hidden pages, and what to fix first.";
+  "Enter your website address to see what stops your pages from showing up in Google, such as missing titles, broken links and hidden pages, and learn what to fix first.";
 
 export const metadata: Metadata = {
   title,
@@ -55,35 +63,35 @@ export const metadata: Metadata = {
 const faqs: Array<{ q: string; a: string }> = [
   {
     q: "What is a technical SEO audit?",
-    a: "A technical SEO audit is a check of whether a search engine can crawl, render, understand and index your pages. It looks at the machinery rather than the words: robots.txt rules, status codes, redirects, canonical tags, sitemaps, headings, structured data and internal links. The output is a list of faults that stop pages ranking, ordered by how much damage each one does.",
+    a: "A technical SEO audit checks whether a search engine can read and index your pages, so it looks at how the site works rather than at the words. It covers robots.txt rules, status codes, redirects, canonical tags, sitemaps, headings, structured data and internal links. You get a list of the problems that stop pages from ranking, with the worst ones first.",
   },
   {
     q: "What should an SEO audit include?",
-    a: "A complete audit covers five areas. Crawlability and indexing, which decide whether a page can appear at all. On-page elements: titles, meta descriptions, headings and content. Site architecture: internal links, URL structure, redirects and orphan pages. Machine-readable markup: canonicals, hreflang, structured data and Open Graph tags. And performance, meaning how fast the server answers and how the page behaves once loaded.",
+    a: "A complete audit covers five areas. The first is crawling and indexing, which decide whether a page can appear in Google at all. The second is the page itself, meaning its title, meta description, headings and text. The third is site structure, which covers internal links, URLs, redirects and orphan pages. The fourth is the tags that machines read, such as canonicals, hreflang, structured data and Open Graph tags. The fifth is speed, which means how fast the server answers and how the page behaves once it loads.",
   },
   {
     q: "How often should you audit a website?",
-    a: "Once a month is enough for a site that is not changing much, and once a quarter is the minimum for anything. Always run an audit after a redesign, a domain migration, a CMS upgrade or a platform change, because that is when canonicals, redirects and robots.txt rules break. Those faults are invisible on screen and expensive in the results pages, which is why they need checking rather than noticing.",
+    a: "Audit your site once a month, or at least once a quarter if it does not change much. Always run an audit after a redesign, a domain move, a CMS upgrade or a platform change, because those changes often break canonicals, redirects and robots.txt rules. You cannot see these problems on screen, but they can cost you a lot of search traffic, so it pays to check for them.",
   },
   {
     q: "What is the difference between technical SEO and on-page SEO?",
-    a: "Technical SEO is about access: can a crawler reach the page, read it and index it. On-page SEO is about relevance: does the title, the content and the markup match what someone searched for. Technical work has to come first, because the best page on the internet earns nothing if a Disallow rule is hiding it.",
+    a: "Technical SEO is about access, which means whether a crawler can reach, read and index the page. On-page SEO is about relevance, which means whether the title, text and tags match what someone searched for. Do the technical work first, because the best page on the internet earns nothing if a robots.txt rule hides it.",
   },
   {
     q: "What are the most common technical SEO problems?",
-    a: "The recurring ones are missing or duplicated title tags, pages blocked by robots.txt or a stray noindex tag, canonical tags pointing at the wrong URL, redirect chains left behind by a migration, broken internal links, and URLs that exist but appear in no sitemap and no menu. Most of these come from a change made for another reason. None of them announce themselves.",
+    a: "The same problems come up again and again: missing or repeated title tags, pages blocked by robots.txt or a stray noindex tag, and canonical tags that point to the wrong URL. Site moves often leave redirect chains behind, internal links break, and some pages end up in no sitemap and no menu. Most of these come from a change that was made for another reason, and none of them warn you when they happen.",
   },
   {
     q: "What is a canonical tag and when do you need one?",
-    a: "A canonical tag tells a search engine which URL is the real version of a page when several URLs show the same content. You need one whenever the same content is reachable at more than one address: tracking parameters, print versions, filtered category pages, or the same article under two paths. Without it the search engine picks for you, and it often picks the wrong one.",
+    a: "A canonical tag tells a search engine which URL is the real one when several URLs show the same content. You need one when the same content lives at more than one address, for example through tracking links, print versions, filtered category pages or one article under two paths. Without the tag, the search engine picks a URL for you, and it often picks the wrong one.",
   },
   {
     q: "How do you check whether Google can index a page?",
-    a: "Check four things in order. Does robots.txt allow the URL, does the server return a 200 rather than a redirect or an error, does the page carry a noindex directive in its HTML or HTTP headers, and does the canonical tag point at itself rather than at somewhere else. If all four are clean the page is indexable, and anything still missing from the index is a quality or discovery problem rather than a technical one.",
+    a: "Check four things in order. First, make sure robots.txt allows the URL. Second, make sure the server returns a 200 code rather than a redirect or an error. Third, look for a noindex rule in the page's HTML or headers. Fourth, check that the canonical tag points to the page itself. If all four pass, Google can index the page. If it is still missing from Google, the cause is not technical: Google may not have found it yet, or it may think the page is low quality.",
   },
   {
     q: "Should you let AI crawlers access your site?",
-    a: "It is two separate decisions, and it helps to treat them that way. Search crawlers such as OAI-SearchBot, PerplexityBot and Claude-SearchBot decide whether your pages can be cited in AI answers, so blocking them removes you from that surface. Training crawlers only feed model training and give nothing back directly. Many sites allow the first group and block the second, which robots.txt lets you do with one rule per user agent.",
+    a: "This is really two separate choices. Search crawlers such as OAI-SearchBot, PerplexityBot and Claude-SearchBot decide whether AI answers can cite your pages, so blocking them leaves you out of those answers. Training crawlers only collect data to train AI models and give you nothing back directly. Many sites allow the first group and block the second, which robots.txt lets you do with one rule per crawler.",
   },
 ];
 
@@ -91,47 +99,47 @@ const highlights = [
   {
     icon: FileSearch,
     title: "Tells you what is holding your pages back",
-    body: `${CHECK_TOTAL} checks on titles, descriptions, headings and the tags Google reads — each one naming the page it found the problem on and what to change.`,
+    body: `${CHECK_TOTAL} checks look at your titles, descriptions, headings and the tags Google reads. Each problem names the page it is on and tells you what to change.`,
   },
   {
     icon: Link2,
     title: "Finds the links that stopped working",
-    body: "Broken internal links, redirects pointing at redirects, and pages nothing on your site links to — the faults visitors and Google both trip over, and nobody notices.",
+    body: "It finds broken internal links, redirects that point to other redirects, and pages that nothing on your site links to. Visitors and Google both run into these problems, yet they usually go unnoticed.",
   },
   {
     icon: Bot,
     title: "Shows whether AI search can read you",
-    body: "Whether the crawlers behind ChatGPT, Claude, Perplexity and Google's AI answers are allowed on your site, so being left out of AI answers is a choice rather than an accident.",
+    body: "It checks whether your site lets in the crawlers behind ChatGPT, Claude, Perplexity and Google's AI answers. If AI answers leave you out, that should be your choice and not an accident.",
   },
   {
     icon: ShieldCheck,
     title: "Says why a page could not be read",
-    body: "Blocked in robots.txt, a server refusing the request, a security challenge, a host that never answers — named plainly, because the same thing stops Google.",
+    body: "A page may be blocked by robots.txt, refused by the server, stopped by a security check, or never answered at all. The audit names the cause in plain words, because the same cause stops Google too.",
   },
   {
     icon: Download,
-    title: "CSV export, no sign-up",
-    body: "The whole issue list, downloadable. Open it in Excel or Sheets, or hand it straight to whoever is doing the fixing.",
+    title: "Export to CSV without signing up",
+    body: "Download the whole list of issues to open in Excel or Sheets, or send it to the person who will fix them.",
   },
   {
     icon: Gauge,
     title: "Done in under a minute",
-    body: "Enter an address and watch it work. Nothing to install, no Java, no account, no queue.",
+    body: "Enter an address and watch it work. You do not need an account, and you never wait in a queue.",
   },
 ];
 
 const steps = [
   {
     name: "Enter your website address",
-    text: "A domain, a single page or a sitemap link. example.com is enough — the audit finds the rest of your pages itself.",
+    text: "Enter a domain, a single page or a sitemap link. Just example.com is enough, because the audit finds the rest of your pages on its own.",
   },
   {
     name: "Watch it read your pages",
-    text: "It fetches your pages the way Google would, gently, so it never becomes load on your server. Progress shows as it goes.",
+    text: "The audit reads your pages the way Google does, but slowly enough that it never puts load on your server. You can watch its progress as it goes.",
   },
   {
     name: "Fix the top of the list",
-    text: "Problems are ranked worst first, each with the page it was found on, what is wrong and how to put it right. Download the CSV to work through them.",
+    text: "The worst problems come first, and each one shows the page and how to fix it. Download the CSV to work through them.",
   },
 ];
 
@@ -140,117 +148,65 @@ export default function SeoAuditPage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-edge">
-        <div aria-hidden className="grain absolute inset-0" />
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(55% 45% at 50% 0%, var(--color-accent-soft), transparent 72%)",
-          }}
-        />
-        <div className="relative mx-auto w-full max-w-3xl px-6 py-16 sm:py-20">
-          <nav
-            aria-label="Breadcrumb"
-            className="font-mono text-xs text-faint"
-          >
-            <Link href="/tools" className="transition-colors hover:text-accent">
-              Free tools
-            </Link>
-            <span className="px-1.5">/</span>
-            <span>SEO audit</span>
-          </nav>
-          <h1 className="mt-4 font-display text-4xl leading-[1.1] tracking-tight text-ink text-balance sm:text-5xl">
-            Free SEO audit tool
-          </h1>
-          <p className="mt-4 text-base text-sub text-pretty sm:text-lg">
-            Your pages are not showing up in Google and you cannot see why. Enter
-            your website address and this free SEO checker reads your pages the
-            way Google does, then hands you a list of what is wrong and what to
-            fix first. No sign-up, nothing to install.
+      <ToolHero
+        crumb="SEO audit"
+        title="Free SEO audit tool"
+        intro={
+          <p>
+            Your pages do not show up in Google, and you cannot see why. Enter
+            your website address, and this free SEO checker reads your pages the
+            way Google does. Then it lists what is wrong and what to fix first,
+            and you do not need to sign up.
           </p>
+        }
+        badges={[
+          "No account",
+          "No card",
+          "Ranked worst first",
+          "CSV export",
+          "Whole site or one page",
+        ]}
+      >
+        <AuditTool />
+      </ToolHero>
 
-          <div className="mt-8">
-            <AuditTool />
-          </div>
+      <ToolSection tone="tint" eyebrow="What you get" title="What this website SEO checker does">
+        <FeatureGrid items={highlights} />
+      </ToolSection>
 
-          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-faint">
-            {[
-              "No account",
-              "No card",
-              "Ranked worst first",
-              "CSV export",
-              "Whole site or one page",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <CheckCircle2 size={12} className="text-good" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <ToolSection eyebrow="How it works" title="How to run a technical SEO audit">
+        <Steps steps={steps} />
+      </ToolSection>
 
-      <section className="mx-auto w-full max-w-5xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          What this website SEO checker does
-        </h2>
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {highlights.map(({ icon: Icon, title: heading, body }) => (
-            <article
-              key={heading}
-              className="rounded-2xl border border-edge bg-panel p-5"
-            >
-              <Icon size={18} className="text-accent" />
-              <h3 className="mt-3 text-base font-medium text-ink">{heading}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-sub">{body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-5xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            How to run a technical SEO audit
-          </h2>
-          <ol className="mt-8 grid gap-5 sm:grid-cols-3">
-            {steps.map((step, i) => (
-              <li key={step.name} className="rounded-2xl border border-edge bg-panel p-5">
-                <span className="font-mono text-xs text-faint">
-                  Step {i + 1}
-                </span>
-                <h3 className="mt-2 text-base font-medium text-ink">{step.name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-sub">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section id="checks" className="mx-auto w-full max-w-5xl px-6 py-16 scroll-mt-20">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          Everything it checks
-        </h2>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-sub">
-          The whole list, grouped the way you would work through it. Nothing is
-          held back for a paid upgrade — this is what you get.
-        </p>
-        <div className="mt-8 flex flex-col gap-8">
+      <ToolSection
+        id="checks"
+        tone="tint"
+        eyebrow={`${CHECK_TOTAL} checks`}
+        title="Everything it checks"
+        lead={
+          <p>
+            Here is the whole list, grouped in the order you would work through it.
+            We hold nothing back for a paid plan, so this is everything you get.
+          </p>
+        }
+      >
+        <div className="gap-4 md:columns-2 lg:columns-3">
           {catalog.map(({ category, checks }) => (
-            <div key={category}>
-              <h3 className="font-mono text-xs uppercase tracking-widest text-faint">
+            <div
+              key={category}
+              className="mb-4 break-inside-avoid rounded-[20px] border border-edge bg-white p-[22px] sm:p-[26px]"
+            >
+              <h3 className="font-display text-[19px] font-bold text-ink">
                 {CATEGORY_LABEL[category]}
               </h3>
-              <ul className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+              <ul className="mt-3">
                 {checks.map((check) => (
                   <li
                     key={`${check.scope}-${check.id}`}
-                    className="flex items-start gap-2 border-b border-edge/60 py-2 text-sm"
+                    className="flex items-start gap-2.5 border-t border-edge/70 py-2.5 text-[15px] first:border-t-0"
                   >
                     <span
-                      className={`mt-1.5 size-1.5 shrink-0 rounded-full ${
+                      className={`mt-2 size-2 shrink-0 rounded-full ${
                         check.severity === "critical"
                           ? "bg-bad"
                           : check.severity === "high"
@@ -268,99 +224,58 @@ export default function SeoAuditPage() {
             </div>
           ))}
         </div>
-      </section>
+      </ToolSection>
 
-      <section className="border-y border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            What it does not do
-          </h2>
-          <p className="mt-3 text-sm leading-relaxed text-sub">
-            Free SEO checkers tend to be quiet about their limits, which makes the
-            report harder to trust. Here are ours.
+      <Limits
+        lead={
+          <p>
+            Free SEO checkers often hide their limits, which makes their reports
+            harder to trust. Here are ours.
           </p>
-          <ul className="mt-6 space-y-3 text-sm leading-relaxed text-ink/90">
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">No JavaScript rendering.</strong> It
-              reads the HTML your server returns. If your content only appears
-              after a client-side render, this audit reports it missing — which is
-              itself worth knowing.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">No Core Web Vitals.</strong> Server
-              response time is measured; LCP, INP and CLS are not. Those need a
-              real browser and a real device profile.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">No backlinks or rankings.</strong>{" "}
-              Those need a third-party crawl index behind them. This audit only
-              reads your own pages.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">
-                {MAX_PAGES} pages, and it says so.
-              </strong>{" "}
-              On a larger site the checks that need a complete link graph — orphan
-              pages, pages missing from the sitemap, crawl depth — are skipped
-              rather than guessed at from a partial crawl.
-            </li>
-            <li className="rounded-xl border border-edge bg-panel p-4">
-              <strong className="font-medium">A link, not a history.</strong> Each
-              report is saved under a private link you can share. There is no
-              trend line across runs. Download the CSV if you want the raw rows.
-            </li>
-          </ul>
-        </div>
-      </section>
+        }
+      >
+        <li>
+          <strong>No JavaScript rendering.</strong> It
+          reads the HTML your server sends, so any content that only appears
+          after JavaScript runs in the browser is reported as missing. That is
+          useful to know too.
+        </li>
+        <li>
+          <strong>No Core Web Vitals.</strong> It
+          measures how fast your server answers, but not LCP, INP or CLS,
+          because those need a real browser on a real device.
+        </li>
+        <li>
+          <strong>No backlinks or rankings.</strong>{" "}
+          Those need a large index of the whole web, and this audit only reads
+          your own pages.
+        </li>
+        <li>
+          <strong>{MAX_PAGES} pages, and it says so.</strong>{" "}
+          Some checks, such as orphan pages, pages missing from the sitemap and
+          crawl depth, need every link on the site. On a larger site the audit
+          skips them instead of guessing from a partial crawl.
+        </li>
+        <li>
+          <strong>A link, not a history.</strong> Each
+          report gets a private link you can share, but the tool does not track
+          changes between runs. Download the CSV if you want the raw rows.
+        </li>
+      </Limits>
 
-      <section className="mx-auto w-full max-w-3xl px-6 py-16">
-        <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-          Frequently asked questions
-        </h2>
-        <div className="mt-8 flex flex-col gap-3">
-          {faqs.map((faq) => (
-            <details
-              key={faq.q}
-              className="group rounded-2xl border border-edge bg-panel p-5"
-            >
-              <summary className="cursor-pointer list-none text-base font-medium text-ink marker:hidden">
-                {faq.q}
-              </summary>
-              <p className="mt-3 text-sm leading-relaxed text-sub">{faq.a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+      <ToolFaq tone="tint" faqs={faqs} />
 
-      <section className="border-t border-edge bg-panel/60">
-        <div className="mx-auto w-full max-w-3xl px-6 py-16">
-          <h2 className="font-display text-2xl tracking-tight text-ink sm:text-3xl">
-            This is one page of a bigger idea
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed text-sub">
-            The crawler behind this tool is part of{" "}
-            <Link href="/" className="font-medium text-accent hover:text-accent-hi">
-              Meelu
-            </Link>
-            , a web app where an AI marketing agent crawls your site, audits
-            every page and suggests the fixes, and you decide what changes.
-          </p>
-          <p className="mt-4 text-sm leading-relaxed text-sub">
-            It is in development and built in the open.{" "}
-            <a
-              href={signUpUrl}
-              className="font-medium text-accent hover:text-accent-hi"
-            >
-              Get started
-            </a>{" "}
-            or read how the audit thinks on the{" "}
-            <Link href="/blog" className="font-medium text-accent hover:text-accent-hi">
-              blog
-            </Link>
-            .
-          </p>
-        </div>
-      </section>
+      <ToolNextStep title="This is one page of a bigger idea">
+        <p>
+          The crawler behind this tool is part of <Link href="/">Meelu</Link>, a web
+          app with an AI marketing agent. The agent crawls your site, audits every
+          page and suggests fixes, and you decide what actually changes.
+        </p>
+        <p>
+          We are still building it in the open. <a href={signUpUrl}>Get started</a>{" "}
+          or read how the audit thinks on the <Link href="/blog">blog</Link>.
+        </p>
+      </ToolNextStep>
 
       <script
         type="application/ld+json"
@@ -401,7 +316,7 @@ export default function SeoAuditPage() {
               "@type": "HowTo",
               name: "How to run a free technical SEO audit",
               description:
-                "Enter your website address, see what is stopping your pages showing up in search, and export the list of fixes to CSV.",
+                "Enter your website address to see what stops your pages from showing up in search, then export the list of fixes to CSV.",
               step: steps.map((step, i) => ({
                 "@type": "HowToStep",
                 position: i + 1,

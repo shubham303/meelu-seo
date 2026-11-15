@@ -75,16 +75,16 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
             className="font-medium text-accent transition-colors hover:text-accent-hi"
           >
             Meelu, an AI assistant for digital marketing
-          </Link>{" "}
-          — site audits, keyword clusters, web page drafts and data analysis,
-          with you approving every change.{" "}
+          </Link>
+          . Meelu audits sites, groups keywords, drafts web pages and analyzes
+          data. You approve every change.{" "}
           <a
             href={signUpUrl}
             className="font-medium text-accent transition-colors hover:text-accent-hi"
           >
             Get started
           </a>{" "}
-          to run it on your own site.
+          to use it on your own site.
         </p>
       </div>
 

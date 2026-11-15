@@ -63,49 +63,49 @@ export const FLESCH_BANDS: FleschBand[] = [
     label: "Easy",
     school: "6th grade",
     tone: "good",
-    audience: "Conversational. This is roughly where consumer email and ad copy sit.",
+    audience: "It reads like conversation, which is roughly where consumer email and ad copy sit.",
   },
   {
     min: 70,
     label: "Fairly easy",
     school: "7th grade",
     tone: "good",
-    audience: "Comfortable for almost everyone. Popular fiction lives here.",
+    audience: "Almost everyone reads this comfortably, and popular fiction sits here.",
   },
   {
     min: 60,
     label: "Plain English",
     school: "8th to 9th grade",
     tone: "good",
-    audience: "Most US adults read comfortably here. It is the target for web writing.",
+    audience: "Most US adults read this comfortably, so it is the usual target for web writing.",
   },
   {
     min: 50,
     label: "Fairly difficult",
     school: "10th to 12th grade",
     tone: "warn",
-    audience: "Fine for a trade audience, heavy going for a general one.",
+    audience: "It is fine for a trade audience but heavy going for a general one.",
   },
   {
     min: 30,
     label: "Difficult",
     school: "College",
     tone: "warn",
-    audience: "Readers will re-read sentences. Acceptable for technical documentation.",
+    audience: "Readers will re-read sentences, which is acceptable for technical documentation.",
   },
   {
     min: 10,
     label: "Very difficult",
     school: "College graduate",
     tone: "bad",
-    audience: "Academic register. Most readers give up rather than decode it.",
+    audience: "This is academic writing, and most readers give up rather than decode it.",
   },
   {
     min: Number.NEGATIVE_INFINITY,
     label: "Extremely difficult",
     school: "Professional",
     tone: "bad",
-    audience: "Legal and scientific writing. Read by people who are paid to.",
+    audience: "This is legal and scientific writing, read mostly by people who are paid to read it.",
   },
 ];
 
@@ -115,16 +115,16 @@ export function fleschBand(score: number): FleschBand {
 
 export function gradeAudience(grade: number): string {
   const years = Math.round(grade);
-  if (years <= 4) return "4th grade or below. Simple enough for anyone, including a child.";
-  if (years === 5) return "5th grade. Very easy. Plain-language public information sits here.";
-  if (years === 6) return "6th grade. Easy. The level most newspapers aim for.";
-  if (years === 7) return "7th grade. Easy for a general audience.";
-  if (years === 8) return "8th grade. Most US adults read comfortably here.";
-  if (years === 9) return "9th grade. Still comfortable, slightly formal.";
-  if (years === 10) return "10th grade. Fine for a trade or B2B audience.";
-  if (years === 11 || years === 12) return "11th to 12th grade. Demanding for a general reader.";
-  if (years <= 16) return "College. Expect readers to skim rather than read.";
-  return "Postgraduate. Almost nobody reads this voluntarily.";
+  if (years <= 4) return "At 4th grade or below, it is simple enough for anyone, including a child.";
+  if (years === 5) return "At 5th grade, it is very easy, and plain-language public information sits here.";
+  if (years === 6) return "At 6th grade, it is easy, and it is the level most newspapers aim for.";
+  if (years === 7) return "At 7th grade, it is easy for a general audience.";
+  if (years === 8) return "At 8th grade, most US adults read it comfortably.";
+  if (years === 9) return "At 9th grade, it is still comfortable but slightly formal.";
+  if (years === 10) return "At 10th grade, it is fine for a trade or B2B audience.";
+  if (years === 11 || years === 12) return "At 11th to 12th grade, it is demanding for a general reader.";
+  if (years <= 16) return "At college level, expect readers to skim rather than read.";
+  return "At postgraduate level, almost nobody reads it voluntarily.";
 }
 
 export function gradeLabel(grade: number): string {

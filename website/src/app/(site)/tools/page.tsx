@@ -15,11 +15,12 @@ import { CHECK_TOTAL } from "@/lib/seo-audit/catalog";
 import { MAX_PAGES } from "@/lib/seo-audit/audit";
 import { MAX_LINKS } from "@/lib/link-check/run";
 import { CLUSTER_LIMITS } from "@/lib/keyword-clusters/limits";
+import { ToolSection, toolContainer } from "@/components/tools/layout";
 import { site } from "@/lib/site";
 
 const title = "Free SEO and marketing tools";
 const description =
-  "Seven free SEO and content tools: SEO audit, broken links, keyword clustering, readability, similarity, AI detection and review sentiment. No sign-up.";
+  "Seven free SEO and content tools, including an SEO audit, a broken link checker, keyword clustering and an AI content detector. You can use all of them without signing up.";
 
 export const metadata: Metadata = {
   title,
@@ -46,35 +47,35 @@ type Group = {
 const groups: Group[] = [
   {
     heading: "Search and content",
-    blurb: "Crawl a site, then check what it says once you get there.",
+    blurb: "Crawl a site to find technical problems, then check what its pages actually say.",
     tools: [
       {
         href: "/tools/seo-audit",
         icon: Search,
         name: "SEO audit",
         tagline: "Website SEO checker and technical site crawler",
-        body: `Crawl a domain, page or sitemap — up to ${MAX_PAGES} URLs — and get ${CHECK_TOTAL} technical checks in a table you can export. Titles, canonicals, redirects, structured data, hreflang and AI crawler access.`,
+        body: `Crawl a domain, a page or a sitemap of up to ${MAX_PAGES} URLs and get ${CHECK_TOTAL} technical checks in a table you can export. The checks cover titles, canonicals, redirects, structured data, hreflang and whether AI crawlers can get in.`,
       },
       {
         href: "/tools/broken-link-checker",
         icon: Unlink,
         name: "Broken link checker",
         tagline: "Dead link finder and 404 checker",
-        body: `Test every internal link, external link and image — up to ${MAX_LINKS} destinations — for 404s, dead domains and redirect chains. Shows the page and anchor text for each one.`,
+        body: `Test up to ${MAX_LINKS} internal links, external links and images to find 404s, dead domains and redirect chains. Each problem shows the page it is on and the link text, so you can fix it quickly.`,
       },
       {
         href: "/tools/keyword-clustering-tool",
         icon: Layers,
         name: "Keyword clustering tool",
         tagline: "Group keywords into pages by search intent",
-        body: `Expand up to ${CLUSTER_LIMITS.maxSeeds} seed keywords, split them by what the searcher wants, and check each cluster against Google's top 10 and real per-phrase search volume.`,
+        body: `Start from up to ${CLUSTER_LIMITS.maxSeeds} seed keywords and the tool groups them by what the searcher wants. Each group is checked against Google's top 10 results and the real search volume of each phrase.`,
       },
       {
         href: "/tools/readability-checker",
         icon: Gauge,
         name: "Readability checker",
-        tagline: "Flesch, grade level and the sentences dragging you down",
-        body: "Six readability formulas computed exactly, plus the long sentences, complex words and passive constructions behind the number.",
+        tagline: "Flesch, grade level and the sentences that hurt your score",
+        body: "Get six readability scores and see the long sentences, hard words and passive voice that pull each score down.",
         note: "Nothing uploaded",
       },
       {
@@ -82,7 +83,7 @@ const groups: Group[] = [
         icon: Copy,
         name: "Similarity checker",
         tagline: "Duplicate content and shared passages",
-        body: "Compare two documents or URLs and see how much they share — in both directions, since how much of yours is in theirs is a different question from the reverse.",
+        body: "Compare two documents or URLs to see how much text they share. The tool checks in both directions, because your text in theirs is not the same as their text in yours.",
         note: "Nothing uploaded",
       },
       {
@@ -90,21 +91,21 @@ const groups: Group[] = [
         icon: Bot,
         name: "AI content detector",
         tagline: "Does this text read as machine-written?",
-        body: "A real classifier running in your browser, not a heuristic. States its own error rate plainly, including the false positives on formal and non-native English.",
+        body: "A real AI model runs in your browser instead of a rule of thumb. It tells you its own error rate and warns you that it can wrongly flag formal or non-native English.",
         note: "Runs in browser",
       },
     ],
   },
   {
     heading: "Customers and feedback",
-    blurb: "A file people already have, read properly instead of skimmed.",
+    blurb: "Upload a file you already have, and the tool reads every row in it.",
     tools: [
       {
         href: "/tools/review-sentiment-analyzer",
         icon: SmilePlus,
         name: "Review sentiment analysis",
         tagline: "Score a CSV of reviews positive, negative or neutral",
-        body: "Every review labelled, the complaints ranked by how often they come up, and the reviews whose star rating disagrees with their wording.",
+        body: "The tool labels every review and ranks complaints by how often they come up. It also finds reviews where the star rating does not match the words.",
         note: "Nothing uploaded",
       },
     ],
@@ -113,54 +114,58 @@ const groups: Group[] = [
 
 export default function ToolsPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-6 py-20">
-      <h1 className="font-display text-4xl leading-[1.1] tracking-tight text-ink text-balance sm:text-5xl">
-        Free tools
-      </h1>
+    <div>
+      <section
+        className="border-b border-edge"
+        style={{ background: "radial-gradient(1200px 500px at 70% 0%, #eef2ff, #fff 70%)" }}
+      >
+        <div className={`${toolContainer} pb-16 pt-14 sm:pb-20 sm:pt-[72px]`}>
+          <h1 className="font-display text-[40px] font-extrabold leading-[1.04] tracking-[-0.025em] text-ink text-balance sm:text-[52px] lg:text-[60px]">
+            Free tools
+          </h1>
+          <p className="mt-5 max-w-[680px] text-lg leading-relaxed text-sub text-pretty">{description}</p>
+        </div>
+      </section>
 
-      <div className="mt-14 flex flex-col gap-14">
-        {groups.map((group) => (
-          <section key={group.heading}>
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 className="font-display text-2xl tracking-tight text-ink">
-                {group.heading}
-              </h2>
-              <span className="font-mono text-xs text-faint">
-                {group.tools.length} {group.tools.length === 1 ? "tool" : "tools"}
-              </span>
-            </div>
-            <p className="mt-1.5 text-sm text-sub">{group.blurb}</p>
-
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              {group.tools.map((tool) => (
-                <Link
-                  key={tool.href}
-                  href={tool.href}
-                  className="group flex flex-col rounded-2xl border border-edge bg-panel p-5 transition-colors hover:border-edge2"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <tool.icon size={18} className="shrink-0 text-accent" />
-                    <ArrowRight
-                      size={16}
-                      className="mt-0.5 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
-                    />
+      {groups.map((group, index) => (
+        <ToolSection
+          key={group.heading}
+          tone={index % 2 === 0 ? "tint" : "white"}
+          eyebrow={`${group.tools.length} ${group.tools.length === 1 ? "tool" : "tools"}`}
+          title={group.heading}
+          lead={<p>{group.blurb}</p>}
+        >
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {group.tools.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="group flex flex-col rounded-[20px] border border-edge bg-white p-[22px] transition duration-200 hover:-translate-y-1 hover:shadow-[0_16px_40px_rgba(79,70,229,0.12)] motion-reduce:hover:translate-y-0 sm:p-[26px]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex size-11 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                    <tool.icon size={20} />
                   </div>
-                  <h3 className="mt-3 font-display text-lg tracking-tight text-ink">
-                    {tool.name}
-                  </h3>
-                  <p className="mt-1 text-sm text-sub">{tool.tagline}</p>
-                  <p className="mt-3 text-sm leading-relaxed text-sub">{tool.body}</p>
-                  {tool.note ? (
-                    <span className="mt-4 inline-flex w-fit items-center rounded-full border border-good/25 bg-good/5 px-2 py-0.5 font-mono text-[10px] text-good">
+                  <ArrowRight
+                    size={18}
+                    className="mt-1 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
+                  />
+                </div>
+                <h3 className="mt-4 font-display text-[19px] font-bold leading-snug text-ink">{tool.name}</h3>
+                <p className="mt-1 text-[15px] font-medium text-ink/80">{tool.tagline}</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-sub">{tool.body}</p>
+                {tool.note ? (
+                  <div className="mt-auto pt-4">
+                    <span className="inline-flex items-center rounded-full bg-[#ecfdf5] px-3 py-[3px] text-[13px] font-semibold text-good">
                       {tool.note}
                     </span>
-                  ) : null}
-                </Link>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+                  </div>
+                ) : null}
+              </Link>
+            ))}
+          </div>
+        </ToolSection>
+      ))}
     </div>
   );
 }

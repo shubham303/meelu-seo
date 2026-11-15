@@ -16,6 +16,15 @@ const retiredPosts = [
   "small-business-expense-analysis",
 ];
 
+const retiredUseCases: Record<string, string> = {
+  seo: "/seo",
+  "ai-search": "/ai-search",
+  "technical-seo": "/seo",
+  "internal-links": "/seo",
+  "content-writing": "/seo",
+  "data-analysis": "/seo",
+};
+
 const local = process.env.NODE_ENV === "development";
 const docsUrl =
   process.env.NEXT_PUBLIC_DOCS_URL ??
@@ -73,6 +82,12 @@ const nextConfig: NextConfig = {
         destination: `${siteUrl}/pricing`,
         permanent: true,
       },
+      {
+        source: "/concepts/credits",
+        has: onDocsHost,
+        destination: "/concepts/plans",
+        permanent: true,
+      },
       { source: "/docs", has: onDocsHost, destination: "/", permanent: true },
       {
         source: docsPage,
@@ -108,6 +123,14 @@ const nextConfig: NextConfig = {
         destination: `${process.env.NEXT_PUBLIC_APP_URL ?? (local ? "http://localhost:3000" : "https://ui.meelu.tech")}/signup`,
         permanent: false,
       },
+      ...Object.entries(retiredUseCases).map(([slug, destination]) => ({
+        source: `/use-cases/${slug}`,
+        destination,
+        permanent: true,
+      })),
+      { source: "/use-cases/:path*", destination: "/", permanent: true },
+      { source: "/technical-seo", destination: "/seo", permanent: true },
+      { source: "/seo-analytics", destination: "/seo", permanent: true },
       {
         source: "/open-source/:path*",
         destination: "/blog/analyze-tabular-data-with-meelu-analytics-mcp",

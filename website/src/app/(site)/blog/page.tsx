@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Blog — AI data analysis, SEO and building Meelu",
   description:
-    "Notes from building Meelu in the open: analyzing real data with AI, technical SEO, MCP servers, and building a marketing agent that suggests while you decide.",
+    "Notes from building Meelu in the open, a marketing agent that suggests while you decide. We write about analyzing real data with AI, technical SEO and MCP servers.",
   alternates: { canonical: `${site.url}/blog` },
 };
 

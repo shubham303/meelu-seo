@@ -1,5 +1,6 @@
 "use client";
 
+import { toolButton, toolCard, toolEmpty, toolInput, toolLabel, toolTab, toolTabs, toolTextarea } from "@/components/tools/ui";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
@@ -47,7 +48,7 @@ export function ReadabilityChecker() {
 
   return (
     <div>
-      <div className="mb-3 inline-flex items-center gap-1 rounded-lg border border-edge2 bg-panel p-1">
+      <div className={`mb-3 ${toolTabs}`}>
         <ModeButton
           active={mode === "paste"}
           onClick={() => {
@@ -110,9 +111,7 @@ function ModeButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors ${
-        active ? "bg-panel2 text-ink" : "text-sub hover:text-ink"
-      }`}
+      className={toolTab(active)}
     >
       {icon}
       {label}
@@ -154,11 +153,11 @@ function PasteMode({
 
   return (
     <div>
-      <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <div className={toolCard}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label
             htmlFor="readability-text"
-            className="font-mono text-[11px] uppercase tracking-widest text-faint"
+            className={toolLabel}
           >
             Paste your text
           </label>
@@ -166,7 +165,7 @@ function PasteMode({
             <button
               type="button"
               onClick={() => setText(SAMPLE_TEXT)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-edge2 bg-panel px-2.5 py-1.5 text-xs text-ink transition-colors hover:bg-panel2"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-edge2 bg-white px-3 py-1.5 text-sm text-ink transition-colors hover:bg-panel2"
             >
               <Wand2 size={13} />
               Paste a sample
@@ -175,7 +174,7 @@ function PasteMode({
               <button
                 type="button"
                 onClick={() => setText("")}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-sub transition-colors hover:bg-panel2 hover:text-ink"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-sub transition-colors hover:bg-panel2 hover:text-ink"
               >
                 <RotateCcw size={13} />
                 Clear
@@ -191,14 +190,14 @@ function PasteMode({
           onChange={(event) => setText(event.target.value)}
           spellCheck={false}
           rows={12}
-          placeholder="Paste your article, landing page, email or product description here. Scores appear as you type."
-          className="mt-3 w-full resize-y rounded-lg border border-edge2 bg-bg p-3.5 text-sm leading-relaxed text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+          placeholder="Paste your article, landing page, email or product description here, and the scores will show as you type."
+          className={`${toolTextarea} mt-3`}
         />
 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+          <p className="inline-flex items-center gap-1.5 text-sm text-faint">
             <Lock size={12} className="text-good" />
-            Analysed in this browser tab. Your text is never uploaded.
+            This browser tab checks your text, and we never upload it.
           </p>
           <p
             className={`font-mono text-xs tabular-nums ${nearLimit ? "text-warn" : "text-faint"}`}
@@ -211,10 +210,9 @@ function PasteMode({
       {shown ? (
         <ReadabilityResults report={shown} />
       ) : (
-        <p className="mt-6 rounded-2xl border border-dashed border-edge2 bg-panel/40 p-10 text-center text-sm text-sub">
-          Six readability formulas, the sentence-by-sentence breakdown and the
-          arithmetic behind every number appear here as soon as there is text to
-          score.
+        <p className={toolEmpty}>
+          Add some text to see six readability formulas here, along with each sentence
+          and the math behind every number.
         </p>
       )}
     </div>
@@ -250,8 +248,8 @@ function UrlMode({
       setPhase({
         kind: "failed",
         failure: {
-          error: "Could not reach the page fetcher.",
-          hint: "Paste the text instead — that path never touches our server.",
+          error: "We could not reach the page fetcher.",
+          hint: "Paste the text instead, because pasted text never touches our server.",
           code: "unreachable",
         },
       });
@@ -269,7 +267,7 @@ function UrlMode({
       setPhase({
         kind: "failed",
         failure: {
-          error: payload?.error ?? "The page could not be read.",
+          error: payload?.error ?? "We could not read the page.",
           hint: payload?.hint,
           code: payload?.code ?? "unreachable",
         },
@@ -283,8 +281,8 @@ function UrlMode({
       setPhase({
         kind: "failed",
         failure: {
-          error: "No readable sentences came back from that page.",
-          hint: "The page may build its content with JavaScript. Paste the text instead.",
+          error: "We found no readable sentences on that page.",
+          hint: "The page may load its text with JavaScript, so paste the text instead.",
           code: "empty",
         },
       });
@@ -296,10 +294,10 @@ function UrlMode({
 
   return (
     <div>
-      <form onSubmit={submit} className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <form onSubmit={submit} className={toolCard}>
         <label
           htmlFor="readability-url"
-          className="font-mono text-[11px] uppercase tracking-widest text-faint"
+          className={toolLabel}
         >
           Page address
         </label>
@@ -314,12 +312,12 @@ function UrlMode({
             value={url}
             onChange={(event) => setUrl(event.target.value.slice(0, 2000))}
             placeholder="example.com/blog/post"
-            className="h-11 min-w-0 flex-1 rounded-lg border border-edge2 bg-bg px-3.5 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+            className={`${toolInput} min-w-0 flex-1`}
           />
           <button
             type="submit"
             disabled={busy || url.trim().length === 0}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent-hi disabled:opacity-60"
+            className={toolButton}
           >
             {busy && <Loader2 size={15} className="animate-spin" />}
             {busy ? "Reading the page…" : "Score this page"}
@@ -329,7 +327,7 @@ function UrlMode({
         {onScoreAsText && (
           <p className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-xs text-sub">
             <Link2 size={12} className="text-accent" />
-            That looked like a web address, so we will fetch the page.
+            That looks like a web address, so we will fetch the page.
             <button
               type="button"
               onClick={onScoreAsText}
@@ -340,10 +338,10 @@ function UrlMode({
           </p>
         )}
 
-        <p className="mt-3 text-xs text-faint">
-          Free, no sign-up. We fetch the page once, strip the navigation, headers,
-          footers and scripts, and score what is left — both as a whole and
-          passage by passage. Nothing is stored.
+        <p className="mt-3 text-sm text-faint">
+          It is free and needs no sign-up. We fetch the page once and remove the menus,
+          headers, footers and scripts. Then we score what is left, both as a whole and
+          passage by passage, and we store nothing.
         </p>
       </form>
 
@@ -372,11 +370,11 @@ function UrlMode({
             <p className="mt-2 text-xs text-faint">
               {phase.page.blocks.length.toLocaleString()} readable blocks,{" "}
               {phase.page.words.toLocaleString()} words.
-              {phase.page.truncated && " The page is very long, so only the first part was read."}
+              {phase.page.truncated && " The page is very long, so we read only the first part."}
               {phase.page.words > MAX_WORDS &&
-                ` The whole-page score covers the first ${MAX_WORDS.toLocaleString()} words; every passage below is scored in full.`}
+                ` The whole-page score covers the first ${MAX_WORDS.toLocaleString()} words, but we score every passage below in full.`}
               {phase.page.usedFallback &&
-                " This page has no paragraph markup, so the passages were split on its line breaks and may be rougher than usual."}
+                " This page has no paragraph tags, so we split the passages at line breaks and they may be rougher than usual."}
 
             </p>
           </div>
@@ -387,10 +385,10 @@ function UrlMode({
       )}
 
       {phase.kind === "idle" && (
-        <p className="mt-6 rounded-2xl border border-dashed border-edge2 bg-panel/40 p-10 text-center text-sm text-sub">
-          Give it a URL and you get the six formulas for the whole page, plus
-          every paragraph, heading and list item scored on its own so the hard
-          passages are easy to find.
+        <p className={toolEmpty}>
+          Give it a URL to get the six formulas for the whole page. Each paragraph,
+          heading and list item also gets its own score, so you can find the hard
+          passages fast.
         </p>
       )}
     </div>

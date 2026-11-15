@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CircleCheck, CircleX } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Payment received",
+  title: "You're subscribed",
   robots: { index: false, follow: false },
 };
 
@@ -22,12 +22,12 @@ export default async function PaymentCompletePage({
         <CircleCheck size={40} className="text-accent" />
       )}
       <h1 className="mt-6 font-display text-3xl tracking-tight text-ink">
-        {failed ? "The payment did not go through" : "Payment received"}
+        {failed ? "The payment did not go through" : "You're subscribed"}
       </h1>
       <p className="mt-4 text-base text-sub text-pretty">
         {failed
-          ? "Nothing was charged. Go back to Meelu and try again from the Credits page."
-          : "You can close this tab and go back to Meelu. Your credits appear on the Credits page within a few seconds."}
+          ? "You were not charged. Go back to Meelu and try again from the Plan page in Settings."
+          : "Payment received, and your plan is on. You can close this tab and go back to Meelu, where your new plan shows up in a few seconds."}
       </p>
     </section>
   );

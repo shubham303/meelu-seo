@@ -351,12 +351,12 @@ const VERDICTS: Record<Band, { verdict: string; advice: string }> = {
   partial: {
     verdict: "Moderate overlap",
     advice:
-      "Enough shared wording to be worth a look. Work down the matched sentences: quoted material and boilerplate are fine, whole paragraphs that turned up twice are not.",
+      "The texts share enough wording to be worth a closer look. Work down the matched sentences, keeping in mind that quotes and boilerplate are fine but whole paragraphs that turn up twice are not.",
   },
   high: {
     verdict: "Heavily duplicated — rewrite",
     advice:
-      "Most of one document is the other document. If both are yours, canonicalise one or merge them. If one is somebody else's, rewrite it or cite it.",
+      "Most of one document is the other document. If both are yours, set a canonical on one or merge them, and if one belongs to somebody else, rewrite it or cite it.",
   },
 };
 

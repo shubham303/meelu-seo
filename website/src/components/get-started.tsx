@@ -31,7 +31,6 @@ export function GetStarted({
         {children}
       </div>
       <p className="mt-3 text-xs text-faint">
-        Meelu runs in your browser; nothing to install. ·{" "}
         <a
           href={signInUrl}
           className="text-sub underline decoration-edge underline-offset-4 transition-colors hover:text-ink hover:decoration-accent"

@@ -133,8 +133,9 @@ export function SentimentResults({
         <section>
           <h3 className="font-display text-lg tracking-tight text-ink">What drove the scores</h3>
           <p className="mt-1 text-sm text-sub">
-            The words doing the work, by how often they appear. This is the part you
-            act on — a label tells you the mood, these tell you the cause.
+            These words drive the scores, sorted by how often they appear. This is the
+            part to act on, because a label tells you the mood while these words tell you
+            the cause.
           </p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2">
             <TermList title="Praised" terms={summary.positiveTerms} tone="good" />
@@ -149,8 +150,8 @@ export function SentimentResults({
             Sentiment against the star rating
           </h3>
           <p className="mt-1 text-sm text-sub">
-            Where the words and the stars disagree, the words are usually closer to
-            the truth.
+            Sometimes the words and the stars disagree. Then the words are usually
+            closer to the truth.
           </p>
           <div className="mt-4 overflow-x-auto rounded-xl border border-edge bg-panel">
             <table className="w-full min-w-[34rem] text-sm">
@@ -198,9 +199,9 @@ export function SentimentResults({
             {summary.mismatches.length} reviews where the stars and the words disagree
           </h3>
           <p className="mt-1 text-sm text-sub">
-            A five-star review that reads like a complaint is usually a mis-click, a
-            sarcastic customer, or a support case someone closed too early. These are
-            the most interesting rows in the file.
+            Some five-star reviews read like complaints, usually because the customer
+            clicked the wrong star, was being sarcastic or had their support case closed
+            too early. These are often the most interesting rows in the file.
           </p>
           <ul className="mt-4 flex flex-col gap-2">
             {summary.mismatches.slice(0, 10).map((row) => (
@@ -423,8 +424,8 @@ export function SingleResult({
         </p>
       ) : (
         <p className="mt-4 text-sm text-sub">
-          No sentiment-bearing words found. Statements of fact score neutral, which
-          is the correct answer rather than a failure.
+          The tool found no positive or negative words. Plain facts score neutral, and
+          that is the correct answer rather than a failure.
         </p>
       )}
     </div>

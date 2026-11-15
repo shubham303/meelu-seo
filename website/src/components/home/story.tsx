@@ -10,25 +10,25 @@ const steps = [
   {
     label: "Reads your site",
     title: "Meelu reads every page of your site",
-    text: "Like Google does, on a computer and a phone, and flags what holds each page back.",
+    text: "It reads them the way Google does, on a computer and on a phone, and flags whatever holds each page back.",
     line: "Reading 214 pages of yourcompany.com…",
   },
   {
     label: "Checks Google",
     title: "It checks what people search on Google",
-    text: "Using your Search Console data, it spots searches where you are close to page 1.",
+    text: "It reads your Search Console data and spots the searches where you are close to page 1.",
     line: "Checking 16 months of Google searches…",
   },
   {
     label: "You decide",
     title: "It suggests one clear next step",
-    text: "With the reason and the numbers. You pick Fix now or Discard, and nothing on your site changes without your OK.",
+    text: "It explains the reason and shows the numbers, and you pick Fix now or Discard. Nothing on your site changes without your OK.",
     line: "One suggestion ready — waiting for you",
   },
   {
     label: "You climb",
     title: "You move up on Google",
-    text: "Once the page is live, your Search Console data shows the result and Meelu tells you what changed.",
+    text: "Once you put the page live, your Search Console data shows the result and Meelu tells you what changed.",
     line: "Watching your rankings every day…",
   },
 ];
