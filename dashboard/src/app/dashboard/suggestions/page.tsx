@@ -20,6 +20,8 @@ import {
   type SuggestionType,
 } from "@/components/suggestions";
 import { cn, formatRelative } from "@/lib/utils";
+import { useApi } from "@/lib/use-api";
+import type { SiteProfile } from "@/lib/types";
 import { plainChips } from "@/features/prompt-chips/lib";
 
 type SuggestionOutcome = "working" | "discarded";
@@ -239,6 +241,8 @@ function Detail({
   onUndo: () => void;
   onOpenChat: () => void;
 }) {
+  const { data: site } = useApi<SiteProfile>("/api/v1/site");
+  const siteOrigin = site?.domain ? `https://${site.domain.replace(/^https?:\/\//, "").replace(/\/$/, "")}` : null;
   return (
     <section
       aria-label="Suggestion detail"
@@ -288,11 +292,25 @@ function Detail({
             Page{s.pages.length === 1 ? "" : "s"} involved
           </div>
           <ul className="flex flex-col gap-1">
-            {s.pages.slice(0, 10).map((u) => (
-              <li key={u} className="truncate font-mono text-[13px] text-ink" title={u}>
-                {pathOf(u)}
-              </li>
-            ))}
+            {s.pages.slice(0, 10).map((u) => {
+              const href = u.startsWith("http") ? u : siteOrigin ? `${siteOrigin}${u.startsWith("/") ? "" : "/"}${u}` : null;
+              return (
+                <li key={u} className="truncate font-mono text-[13px]" title={href ?? u}>
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent-hi underline decoration-accent-soft underline-offset-2 hover:decoration-accent-hi"
+                    >
+                      {href.replace(/^https?:\/\//, "")}
+                    </a>
+                  ) : (
+                    <span className="text-ink">{u}</span>
+                  )}
+                </li>
+              );
+            })}
             {s.pages.length > 10 && <li className="text-[13px] text-faint">and {s.pages.length - 10} more</li>}
           </ul>
         </div>
