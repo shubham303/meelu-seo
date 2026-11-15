@@ -58,9 +58,9 @@ class Plan:
 
 PLANS: tuple[Plan, ...] = (
     Plan(FREE, "Free", 0, 0, 0, 1, 1_000, 0, FREE_DESKS, False, False),
-    Plan("starter", "Starter", 1, 3_900, 39_000, 1, 5_000, 1_500, ALL_DESKS, True, True),
-    Plan("growth", "Growth", 2, 9_900, 99_000, 3, 10_000, 5_000, ALL_DESKS, True, True),
-    Plan("pro", "Pro", 3, 19_900, 199_000, 10, 25_000, 10_000, ALL_DESKS, True, True),
+    Plan("starter", "Starter", 1, 3_900, 39_000, 1, 5_000, 2_000, ALL_DESKS, True, True),
+    Plan("growth", "Growth", 2, 9_900, 99_000, 3, 10_000, 6_250, ALL_DESKS, True, True),
+    Plan("pro", "Pro", 3, 19_900, 199_000, 10, 25_000, 12_500, ALL_DESKS, True, True),
 )
 
 PLANS_BY_KEY: dict[str, Plan] = {p.key: p for p in PLANS}

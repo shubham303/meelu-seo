@@ -103,14 +103,14 @@ async def test_admin_reads_and_edits(client, email, monkeypatch):
     assert me["sites"] == 1
     assert me["recentRuns"] == 1
     assert me["plan"]["key"] == "pro"
-    assert me["credits"]["monthlyGrant"] == 10_000
-    assert me["credits"]["balance"] == 10_000
+    assert me["credits"]["monthlyGrant"] == 12_500
+    assert me["credits"]["balance"] == 12_500
 
     r = await client.post(
         f"/api/v1/admin/users/{me['id']}/credits", json={"credits": 250, "note": "Thanks"}
     )
     assert r.status_code == 200, r.text
-    assert r.json()["data"]["credits"]["balance"] == 10_250
+    assert r.json()["data"]["credits"]["balance"] == 12_750
     assert r.json()["data"]["credits"]["extraCredits"] == 250
     r = await client.post(f"/api/v1/admin/users/{me['id']}/credits", json={"credits": 0})
     assert r.status_code == 400

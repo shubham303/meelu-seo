@@ -210,8 +210,8 @@ async def test_me_and_plan_report_the_plan_its_desks_and_credits(client, email):
     assert plan["current"]["plan"] == "free"
     assert plan["current"]["period"] is None
     assert [p["key"] for p in plan["plans"]] == ["free", "starter", "growth", "pro"]
-    assert [p["monthlyCredits"] for p in plan["plans"]] == [0, 1_500, 5_000, 10_000]
-    assert [p["rolloverCredits"] for p in plan["plans"]] == [0, 4_500, 15_000, 30_000]
+    assert [p["monthlyCredits"] for p in plan["plans"]] == [0, 2_000, 6_250, 12_500]
+    assert [p["rolloverCredits"] for p in plan["plans"]] == [0, 6_000, 18_750, 37_500]
     credits_view = plan["credits"]
     assert credits_view["balance"] == 0
     assert credits_view["planCredits"] == 0
@@ -234,8 +234,8 @@ async def test_me_and_plan_report_the_plan_its_desks_and_credits(client, email):
     assert {"geo", "social", "local-seo", "seo"} <= set(me["desks"])
     plan = await current_plan(client)
     assert plan["current"]["period"] == "yearly"
-    assert plan["credits"]["balance"] == 5_000
-    assert plan["credits"]["monthlyGrant"] == 5_000
+    assert plan["credits"]["balance"] == 6_250
+    assert plan["credits"]["monthlyGrant"] == 6_250
     assert plan["maxSites"] == 3
 
 
@@ -414,7 +414,7 @@ async def test_paid_data_uses_credits_and_stops_when_they_run_out(client, email)
     facade = ThingFacade([stable])
 
     await facade.get(Caller(user_id=user_id), uuid.uuid4().hex)
-    assert (await credits_of(client))["balance"] == 1_497
+    assert (await credits_of(client))["balance"] == 1_997
 
     await set_balance(user_id, 1)
     await facade.get(Caller(user_id=user_id), uuid.uuid4().hex)
@@ -430,20 +430,20 @@ async def test_plan_credits_roll_over_up_to_the_cap(client, email):
     await ThingFacade([StableAdapter(cost=3_000_000)]).get(
         Caller(user_id=user_id), uuid.uuid4().hex
     )
-    assert (await credits_of(client))["balance"] == 1_200
+    assert (await credits_of(client))["balance"] == 1_700
 
     await next_month(user_id)
-    assert (await credits_of(client))["balance"] == 2_700
+    assert (await credits_of(client))["balance"] == 3_700
     await next_month(user_id)
-    assert (await credits_of(client))["balance"] == 4_200
+    assert (await credits_of(client))["balance"] == 5_700
     await next_month(user_id)
     view = await credits_of(client)
-    assert (view["balance"], view["planCredits"], view["grantedThisMonth"]) == (4_500, 4_500, 300)
+    assert (view["balance"], view["planCredits"], view["grantedThisMonth"]) == (6_000, 6_000, 300)
 
     grants = (await client.get("/api/v1/plan/credits/grants")).json()["data"]
     assert [(g["kind"], g["credits"], g["cappedCredits"]) for g in grants[:2]] == [
-        ("monthly", 300, 1_200),
-        ("monthly", 1_500, 0),
+        ("monthly", 300, 1_700),
+        ("monthly", 2_000, 0),
     ]
     assert grants[0]["plan"] == "starter"
 
@@ -637,7 +637,7 @@ async def test_a_downgrade_waits_for_renewal_and_can_be_dropped(client, email, f
     assert calls[-1] == ("cancel_scheduled",)
     assert r.json()["data"]["current"]["scheduledPlan"] is None
 
-    assert (await credits_of(client))["balance"] == 10_000
+    assert (await credits_of(client))["balance"] == 12_500
     await client.post("/api/v1/plan/change", json={"plan": "starter", "period": "monthly"})
     now = datetime.now(UTC)
     renewed = subscription_payload(
@@ -650,10 +650,10 @@ async def test_a_downgrade_waits_for_renewal_and_can_be_dropped(client, email, f
     await send_event(client, "subscription.renewed", renewed)
     plan = await current_plan(client)
     assert (plan["current"]["plan"], plan["current"]["scheduledPlan"]) == ("starter", None)
-    assert plan["credits"]["balance"] == 10_000
-    assert plan["credits"]["rolloverCap"] == 4_500
+    assert plan["credits"]["balance"] == 12_500
+    assert plan["credits"]["rolloverCap"] == 6_000
     newest = (await client.get("/api/v1/plan/credits/grants")).json()["data"][0]
-    assert (newest["plan"], newest["credits"], newest["cappedCredits"]) == ("starter", 0, 1_500)
+    assert (newest["plan"], newest["credits"], newest["cappedCredits"]) == ("starter", 0, 2_000)
 
 
 async def test_yearly_to_monthly_is_a_downgrade_and_cancel_ends_at_period_end(
@@ -749,19 +749,19 @@ async def test_credit_packs_are_bought_granted_once_and_never_capped(client, ema
         await client.post("/api/v1/plan/credits/checkout", json={"quantity": 11})
     ).status_code == 400
 
-    await set_balance(user_id, 4_500)
+    await set_balance(user_id, 6_000)
     payment = pack_payment(user_id, f"pay_{uuid.uuid4().hex}")
     assert (await pay(client, state, payment)).status_code == 200
     assert (await pay(client, state, payment)).status_code == 200
     view = await credits_of(client)
-    assert (view["planCredits"], view["extraCredits"], view["balance"]) == (4_500, 2_000, 6_500)
+    assert (view["planCredits"], view["extraCredits"], view["balance"]) == (6_000, 2_000, 8_000)
 
     await next_month(user_id)
     view = await credits_of(client)
-    assert (view["planCredits"], view["extraCredits"]) == (4_500, 2_000)
+    assert (view["planCredits"], view["extraCredits"]) == (6_000, 2_000)
     grants = (await client.get("/api/v1/plan/credits/grants")).json()["data"]
     assert [(g["kind"], g["credits"], g["cappedCredits"]) for g in grants[:2]] == [
-        ("monthly", 0, 1_500),
+        ("monthly", 0, 2_000),
         ("pack", 2_000, 0),
     ]
 
@@ -895,15 +895,15 @@ def month_start(at: datetime) -> datetime:
 async def test_free_months_after_a_paid_plan_add_no_grants(client, email):
     await signup(client, email, plan="starter")
     user_id = await user_id_of(client)
-    assert (await credits_of(client))["balance"] == 1_500
+    assert (await credits_of(client))["balance"] == 2_000
     async with unit_of_work() as db:
         await account_subscriptions.update(db, user_id, {"status": "expired"})
     await idle(user_id, 3)
 
     view = await credits_of(client)
-    assert (view["balance"], view["grantedThisMonth"], view["monthlyGrant"]) == (1_500, 0, 0)
+    assert (view["balance"], view["grantedThisMonth"], view["monthlyGrant"]) == (2_000, 0, 0)
     grants = await monthly_grants(user_id)
-    assert [(g[1], g[2]) for g in grants] == [("starter", 1_500)]
+    assert [(g[1], g[2]) for g in grants] == [("starter", 2_000)]
 
 
 async def test_idle_paid_months_are_backfilled_on_next_use(client, email):
@@ -921,7 +921,7 @@ async def test_idle_paid_months_are_backfilled_on_next_use(client, email):
             {
                 "kind": "monthly",
                 "ref": f"monthly:{start.isoformat()}",
-                "credits": 5_000,
+                "credits": 6_250,
                 "capped_credits": 0,
                 "plan": "growth",
                 "period_start": start,
@@ -931,7 +931,7 @@ async def test_idle_paid_months_are_backfilled_on_next_use(client, email):
             db,
             user_id,
             {
-                "plan_credits_micros": 5_000 * MICROS_PER_CREDIT,
+                "plan_credits_micros": 6_250 * MICROS_PER_CREDIT,
                 "extra_credits_micros": 0,
                 "settled_usage_micros": await credits.total_usage(db, user_id),
             },
@@ -939,12 +939,12 @@ async def test_idle_paid_months_are_backfilled_on_next_use(client, email):
 
     await ThingFacade([StableAdapter(cost=30_000)]).get(Caller(user_id=user_id), uuid.uuid4().hex)
     view = await credits_of(client)
-    assert view["planCredits"] == 15_000 - 3
+    assert view["planCredits"] == 18_750 - 3
     grants = await monthly_grants(user_id)
     assert [(g[0], g[1], g[2], g[3]) for g in grants] == [
-        (start, "growth", 5_000, 0),
-        (add_months(start, 1), "growth", 5_000, 0),
-        (add_months(start, 2), "growth", 5_000, 0),
+        (start, "growth", 6_250, 0),
+        (add_months(start, 1), "growth", 6_250, 0),
+        (add_months(start, 2), "growth", 6_250, 0),
     ]
 
 
@@ -963,7 +963,7 @@ async def test_backfilled_paid_months_respect_a_full_cap(client, email):
             {
                 "kind": "monthly",
                 "ref": f"monthly:{start.isoformat()}",
-                "credits": 5_000,
+                "credits": 6_250,
                 "capped_credits": 0,
                 "plan": "growth",
                 "period_start": start,
@@ -973,14 +973,14 @@ async def test_backfilled_paid_months_respect_a_full_cap(client, email):
             db,
             user_id,
             {
-                "plan_credits_micros": 15_000 * MICROS_PER_CREDIT,
+                "plan_credits_micros": 18_750 * MICROS_PER_CREDIT,
                 "settled_usage_micros": await credits.total_usage(db, user_id),
             },
         )
     view = await credits_of(client)
-    assert view["planCredits"] == 15_000
+    assert view["planCredits"] == 18_750
     grants = await monthly_grants(user_id)
-    assert [g[1:] for g in grants[1:]] == [("growth", 0, 5_000), ("growth", 0, 5_000)]
+    assert [g[1:] for g in grants[1:]] == [("growth", 0, 6_250), ("growth", 0, 6_250)]
 
 
 def test_a_free_gap_before_a_new_subscription_is_backfilled_as_free():

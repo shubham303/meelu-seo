@@ -41,7 +41,7 @@ export const plans: Plan[] = [
     yearlyCents: 39000,
     maxWebsites: 1,
     pagesPerWebsite: 5000,
-    monthlyCredits: 1500,
+    monthlyCredits: 2000,
     includes: everyDesk,
   },
   {
@@ -52,7 +52,7 @@ export const plans: Plan[] = [
     yearlyCents: 99000,
     maxWebsites: 3,
     pagesPerWebsite: 10000,
-    monthlyCredits: 5000,
+    monthlyCredits: 6250,
     includes: everyDesk,
   },
   {
@@ -63,7 +63,7 @@ export const plans: Plan[] = [
     yearlyCents: 199000,
     maxWebsites: 10,
     pagesPerWebsite: 25000,
-    monthlyCredits: 10000,
+    monthlyCredits: 12500,
     includes: everyDesk,
   },
 ];
