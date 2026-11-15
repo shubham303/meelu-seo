@@ -13,7 +13,7 @@ export const DESK_ORDER: DeskId[] = [
   "social",
 ];
 
-export const DEFAULT_DESKS: DeskId[] = ["seo", "technical-seo", "analytics", "internal-links"];
+export const DEFAULT_DESKS: DeskId[] = DESK_ORDER;
 
 export const DESK_DOES: Record<DeskId, string> = {
   seo: "Keywords, pages to write and pages to improve",

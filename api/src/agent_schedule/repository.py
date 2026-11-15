@@ -101,13 +101,17 @@ class SiteDeskRepository:
         )
         return SiteDeskRecord.model_validate((await db.execute(stmt)).scalars().one())
 
-    async def enabled_pairs(self, db: AsyncSession) -> set[tuple[str, str]]:
-        rows = await db.execute(select(SiteDesk.site_id, SiteDesk.desk).where(SiteDesk.enabled))
+    async def disabled_pairs(self, db: AsyncSession) -> set[tuple[str, str]]:
+        rows = await db.execute(
+            select(SiteDesk.site_id, SiteDesk.desk).where(SiteDesk.enabled.is_(False))
+        )
         return {(r.site_id, r.desk) for r in rows}
 
-    async def count_enabled_by_desk(self, db: AsyncSession) -> dict[str, int]:
+    async def count_disabled_by_desk(self, db: AsyncSession) -> dict[str, int]:
         rows = await db.execute(
-            select(SiteDesk.desk, func.count()).where(SiteDesk.enabled).group_by(SiteDesk.desk)
+            select(SiteDesk.desk, func.count())
+            .where(SiteDesk.enabled.is_(False))
+            .group_by(SiteDesk.desk)
         )
         return {desk: int(n) for desk, n in rows}
 

@@ -54,7 +54,7 @@ async def test_desks_list_and_toggle(client, email):
     assert r.status_code == 200, r.text
     desks = r.json()["data"]
     assert [d["desk"] for d in desks] == list(DESKS)
-    assert not any(d["enabled"] for d in desks)
+    assert all(d["enabled"] for d in desks)
     seo = next(d for d in desks if d["desk"] == "seo")
     striking = next(a for a in seo["agents"] if a["key"] == "striking-distance")
     assert striking["everyDays"] == 3
@@ -64,10 +64,10 @@ async def test_desks_list_and_toggle(client, email):
     assert next(d for d in desks if d["desk"] == "social")["agents"] == []
     assert sum(len(d["agents"]) for d in desks) == len(SEED)
 
-    r = await client.put("/api/v1/site/desks/seo", json={"enabled": True}, headers=headers(site))
+    r = await client.put("/api/v1/site/desks/seo", json={"enabled": False}, headers=headers(site))
     assert r.status_code == 200, r.text
     assert r.json()["data"]["desk"] == "seo"
-    assert r.json()["data"]["enabled"] is True
+    assert r.json()["data"]["enabled"] is False
 
     r = await client.put(
         "/api/v1/site/desks", json={"desks": ["analytics", "local-seo"]}, headers=headers(site)
@@ -127,6 +127,16 @@ async def test_agent_runs_queue_and_list(client, email):
         "/api/v1/site/agent-runs", params={"status": "bogus"}, headers=headers(site)
     )
     assert r.status_code == 400
+
+
+async def test_a_new_site_runs_every_desk_by_default(client, email):
+    site = await new_site(client, email)
+
+    async with unit_of_work() as db:
+        await agent_schedule_service.plan_queue(db)
+    async with unit_of_work() as db:
+        runs, _ = await site_agent_runs.page(db, site["id"], None, 100, 0)
+    assert {r.agent_key for r in runs} == {d.key for d in SEED}
 
 
 async def test_scheduler_queues_only_enabled_desks(client, email):

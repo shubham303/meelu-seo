@@ -55,7 +55,8 @@ class AdminService:
         counts = await admin_repository.run_counts(db, since)
         desk_rates = await admin_repository.suggestion_rates(db, since)
         insight_rates = await admin_repository.insight_rates(db, since)
-        sites_on = await site_desks.count_enabled_by_desk(db)
+        sites_off = await site_desks.count_disabled_by_desk(db)
+        active_sites = await admin_repository.active_site_count(db)
         out = []
         for d in definitions:
             c = counts.get(d.key, {})
@@ -69,7 +70,7 @@ class AdminService:
                     approval_rate=insight_rates.get(d.key)
                     if d.desk == INSIGHTS_DESK
                     else desk_rates.get(d.desk),
-                    sites_on=sites_on.get(d.desk, 0),
+                    sites_on=active_sites - sites_off.get(d.desk, 0),
                 )
             )
         return out

@@ -103,7 +103,7 @@ class AgentScheduleService:
         return [
             DeskResponse(
                 desk=desk,
-                enabled=enabled.get(desk, False),
+                enabled=enabled.get(desk, True),
                 agents=[
                     DeskAgent(
                         key=d.key,
@@ -169,14 +169,14 @@ class AgentScheduleService:
         definitions = [d for d in await self.definitions(db) if d.enabled]
         if not definitions:
             return 0
-        desks_on = await site_desks.enabled_pairs(db)
+        desks_off = await site_desks.disabled_pairs(db)
         latest = await site_agent_runs.latest_all(db)
         queued = 0
         for site in await sites.list_refs(db, status=ACTIVE_SITE):
             for definition in definitions:
                 if not should_queue(
                     definition,
-                    (site.id, definition.desk) in desks_on,
+                    (site.id, definition.desk) not in desks_off,
                     latest.get((site.id, definition.key)),
                     now,
                 ):

@@ -10,6 +10,10 @@ async def _rows(db: AsyncSession, sql: str, **params: Any) -> list[dict[str, Any
 
 
 class AdminRepository:
+    async def active_site_count(self, db: AsyncSession) -> int:
+        found = await _rows(db, "select count(*) as n from site where status = 'active'")
+        return int(found[0]["n"])
+
     async def run_counts(self, db: AsyncSession, since: datetime) -> dict[str, dict[str, int]]:
         counts: dict[str, dict[str, int]] = {}
         for r in await _rows(
