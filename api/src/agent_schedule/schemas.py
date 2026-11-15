@@ -1,8 +1,9 @@
 from datetime import datetime
+from typing import Any
 
 from pydantic import Field
 
-from src.agent_schedule.constants import RUN_LIMIT_MAX, DeskName, RunStatus
+from src.agent_schedule.constants import RUN_LIMIT_MAX, DeskName, RunEventKind, RunStatus
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 
 
@@ -37,7 +38,7 @@ class SiteDeskRecord(EntityModel):
 
 class RunRecord(EntityModel):
     keep_null = frozenset(
-        {"skipReason", "summary", "startedAt", "finishedAt", "heartbeatAt", "error"}
+        {"skipReason", "summary", "step", "startedAt", "finishedAt", "heartbeatAt", "error"}
     )
 
     id: str
@@ -47,6 +48,7 @@ class RunRecord(EntityModel):
     status: str
     skip_reason: str | None
     summary: str | None
+    step: str | None
     started_at: JsDateTime | None
     finished_at: JsDateTime | None
     heartbeat_at: JsDateTime | None
@@ -101,7 +103,7 @@ class RunCreateRequest(RequestModel):
 
 
 class RunFilters(RequestModel):
-    status: RunStatus | None = None
+    status: list[RunStatus] | None = None
     limit: int = Field(default=20, ge=1, le=RUN_LIMIT_MAX)
     offset: int = Field(default=0, ge=0)
 
@@ -122,6 +124,7 @@ class RunChanges(RequestModel):
     status: RunStatus | None = None
     skip_reason: str | None = None
     summary: str | None = None
+    step: str | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
     heartbeat_at: datetime | None = None
@@ -136,3 +139,21 @@ class DefinitionChanges(RequestModel):
     prompt: str | None = None
     check: str | None = None
     version: int | None = None
+
+
+class RunEventDraft(RequestModel):
+    kind: RunEventKind
+    data: dict[str, Any]
+
+
+class RunEvent(EntityModel):
+    seq: int
+    kind: str
+    data: dict[str, Any]
+    created_at: JsDateTime
+
+
+class RunEventsPage(EntityModel):
+    run: RunRecord
+    events: list[RunEvent]
+    has_more: bool

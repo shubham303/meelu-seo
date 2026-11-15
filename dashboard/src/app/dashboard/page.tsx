@@ -6,13 +6,14 @@ import { LineChart } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import { Spinner } from "@/components/ui";
 import { AskMeeluButton } from "@/components/page";
-import { useAgentRuns, useSiteDesks } from "@/components/agents";
+import { isActiveRun, useAgentRuns, useSiteDesks } from "@/components/agents";
 import { useSiteHealth } from "@/components/site-health";
 import { useApi, usePagedApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
 import type { SiteProfile } from "@/lib/types";
 import type { PromptChip } from "@/features/prompt-chips/lib";
-import { AgentsStrip, FirstLook, WaitingForHistory } from "./_home/agents";
+import { useAgentTasks } from "./agent-tasks";
+import { AgentsStrip, FirstLook, WaitingForHistory, WorkingNow } from "./_home/agents";
 import { BriefList, MoreLinks, useBrief } from "./_home/brief";
 import { ConnectionsBlock } from "./_home/connections";
 import { HealthCard, type CrawlStatus } from "./_home/health";
@@ -20,6 +21,8 @@ import { DAY_MS, FIRST_DAYS, greeting, plural, type Stage } from "./_home/lib";
 import { usePreviousVisit } from "./_home/store";
 
 const POLL_MS = 5000;
+const LIVE_POLL_MS = 4000;
+const IDLE_POLL_MS = 30000;
 
 const STARTERS: PromptChip[] = [
   { label: "Why are these the top 3 today?", prompt: "Look at my open suggestions and insights. Why are these the most important today, and what can wait?" },
@@ -73,6 +76,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
   const health = useSiteHealth();
   const crawlJobs = usePagedApi<unknown, { status: CrawlStatus }>("/api/v1/site/crawl-jobs?page_size=1");
   const previousVisit = usePreviousVisit(site.id);
+  const { openRun } = useAgentTasks();
 
   const agents = useMemo(() => [...desks.agents.values()].filter((a) => a.deskEnabled), [desks.agents]);
 
@@ -108,6 +112,13 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
     }, POLL_MS);
     return () => clearInterval(timer);
   }, [stage, refreshSiteData, refreshCrawl, refreshHealth, refreshRuns, refreshDesks, refreshBrief]);
+
+  const anyActive = (runs.data ?? []).some(isActiveRun);
+  useEffect(() => {
+    if (stage === null || stage === "just") return;
+    const timer = setInterval(() => void refreshRuns(), anyActive ? LIVE_POLL_MS : IDLE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [stage, anyActive, refreshRuns]);
 
   useEffect(() => {
     const onFocus = () => void refreshDesks();
@@ -180,6 +191,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
                       runs={runs.data}
                       agents={agents}
                     />
+                    <WorkingNow runs={runs.data} agents={desks.agents} onOpen={openRun} />
                     {health.checked && brief.items.length > 0 && <BriefList brief={brief} quickWin />}
                   </>
                 ) : (
@@ -207,6 +219,7 @@ function Home({ site, refreshSite }: { site: SiteProfile; refreshSite: () => Pro
                 agents={desks.agents}
                 previousVisit={previousVisit}
                 addedAt={site.createdAt}
+                onOpen={openRun}
               />
             )}
           </>

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Download, Search as SearchIcon } from "lucide-react";
 import { FilterChip } from "@/components/page";
 import { Spinner } from "@/components/ui";
+import { usePlan } from "@/features/plan/plan";
+import { showPaywall } from "@/features/plan/paywall-signal";
 import { api, useApi, usePagedApi } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import {
@@ -131,6 +133,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
   const gsc = useApi<QueriesResponse>(
     `/api/v1/site/search-data/queries?days=${range}&limit=${GSC_PAGE}&offset=${offset}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
   );
+  const { ai } = usePlan();
   const tracked = useApi<TrackedOverview>(`/api/v1/site/seo/tracked${market ? `?locationCode=${market}` : ""}`);
   const { data: clusters } = usePagedApi<KeywordCluster>("/api/v1/site/seo/clusters?page_size=100");
 
@@ -243,6 +246,10 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
     );
 
   const track = async (k: string) => {
+    if (!ai) {
+      showPaywall();
+      return;
+    }
     setTracking(k);
     setProblem(null);
     try {
@@ -273,6 +280,10 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
     e.preventDefault();
     const s = seed.trim();
     if (!s) return;
+    if (!ai) {
+      showPaywall();
+      return;
+    }
     setFinding(true);
     setProblem(null);
     try {

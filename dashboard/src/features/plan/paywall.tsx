@@ -42,25 +42,11 @@ const PAID_ROUTES: PaidRoute[] = [
     does: deskSentence("analytics"),
   },
   {
-    prefix: "/dashboard/search",
-    desks: ["seo"],
-    title: "Search",
-    subtitle: "See how people find your site on Google. Meelu updates this every day from Search Console.",
-    does: deskSentence("seo"),
-  },
-  {
     prefix: "/dashboard/competitors",
     desks: ["seo"],
     title: "Competitors",
     subtitle: "See the sites you compete with on Google, where they beat you, and which of their pages win.",
     does: "Meelu finds the sites that rank for the same searches as you and shows where they are ahead.",
-  },
-  {
-    prefix: "/dashboard/traffic",
-    desks: ["analytics"],
-    title: "Traffic",
-    subtitle: "See who visits your site, where they come from and what changed, using data from Google Analytics.",
-    does: deskSentence("analytics"),
   },
   {
     prefix: "/dashboard/report",

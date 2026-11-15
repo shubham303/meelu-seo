@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, insert, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -10,11 +10,13 @@ from src.agent_schedule.constants import (
     RUN_ID_PREFIX,
     SITE_DESK_ID_PREFIX,
 )
-from src.agent_schedule.models import AgentDefinition, SiteAgentRun, SiteDesk
+from src.agent_schedule.models import AgentDefinition, SiteAgentRun, SiteAgentRunEvent, SiteDesk
 from src.agent_schedule.schemas import (
     DefinitionChanges,
     DefinitionRecord,
     RunChanges,
+    RunEvent,
+    RunEventDraft,
     RunOwned,
     RunRecord,
     SiteDeskRecord,
@@ -147,19 +149,25 @@ class SiteAgentRunRepository:
         row = await db.scalar(select(SiteAgentRun).where(SiteAgentRun.id == run_id))
         return None if row is None else RunOwned.model_validate(row)
 
+    async def get_on_site(self, db: AsyncSession, site_id: str, run_id: str) -> RunRecord | None:
+        row = await db.scalar(
+            select(SiteAgentRun).where(SiteAgentRun.id == run_id, SiteAgentRun.site_id == site_id)
+        )
+        return None if row is None else RunRecord.model_validate(row)
+
     async def page(
         self,
         db: AsyncSession,
         site_id: str | None,
-        status: str | None,
+        statuses: list[str] | None,
         limit: int,
         offset: int,
     ) -> tuple[list[RunRecord], int]:
         query = select(SiteAgentRun)
         if site_id is not None:
             query = query.where(SiteAgentRun.site_id == site_id)
-        if status is not None:
-            query = query.where(SiteAgentRun.status == status)
+        if statuses:
+            query = query.where(SiteAgentRun.status.in_(statuses))
         total = await db.scalar(select(func.count()).select_from(query.subquery()))
         rows = await db.scalars(query.order_by(SiteAgentRun.seq.desc()).limit(limit).offset(offset))
         return [RunRecord.model_validate(r) for r in rows], int(total or 0)
@@ -244,6 +252,53 @@ class SiteAgentRunRepository:
         return len((await db.execute(stmt)).scalars().all())
 
 
+class SiteAgentRunEventRepository:
+    async def last_seq(self, db: AsyncSession, run_id: str) -> int:
+        found = await db.scalar(
+            select(func.max(SiteAgentRunEvent.seq)).where(SiteAgentRunEvent.run_id == run_id)
+        )
+        return int(found or 0)
+
+    async def add_many(
+        self, db: AsyncSession, run_id: str, first_seq: int, events: list[RunEventDraft]
+    ) -> int:
+        if not events:
+            return 0
+        now = datetime.now(UTC)
+        await db.execute(
+            insert(SiteAgentRunEvent),
+            [
+                {
+                    "run_id": run_id,
+                    "seq": first_seq + i,
+                    "kind": e.kind,
+                    "data": e.data,
+                    "created_at": now,
+                }
+                for i, e in enumerate(events)
+            ],
+        )
+        return len(events)
+
+    async def after(
+        self, db: AsyncSession, run_id: str, after_seq: int, limit: int
+    ) -> list[RunEvent]:
+        rows = await db.scalars(
+            select(SiteAgentRunEvent)
+            .where(SiteAgentRunEvent.run_id == run_id, SiteAgentRunEvent.seq > after_seq)
+            .order_by(SiteAgentRunEvent.seq.asc())
+            .limit(limit)
+        )
+        return [RunEvent.model_validate(r) for r in rows]
+
+    async def delete_before(self, db: AsyncSession, cutoff: datetime) -> int:
+        result = await db.execute(
+            delete(SiteAgentRunEvent).where(SiteAgentRunEvent.created_at < cutoff)
+        )
+        return int(result.rowcount or 0)
+
+
 agent_definitions = AgentDefinitionRepository()
 site_desks = SiteDeskRepository()
 site_agent_runs = SiteAgentRunRepository()
+site_agent_run_events = SiteAgentRunEventRepository()

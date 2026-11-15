@@ -87,6 +87,24 @@ function scoreWord(score: number): string {
 export default function SiteHealthPage() {
   const health = useSiteHealth();
   const groups = useApi<SiteIssueGroup[]>("/api/v1/site/technical-seo/groups?state=open");
+  const discarded = useApi<SiteIssueGroup[]>("/api/v1/site/technical-seo/groups?state=rejected");
+  const [restoring, setRestoring] = useState<string | null>(null);
+  const restore = async (g: SiteIssueGroup) => {
+    const key = `${g.scope}:${g.kind}`;
+    setRestoring(key);
+    setProblem(null);
+    try {
+      await api(g.scope === "site" ? "/api/v1/site/technical-seo/issues" : "/api/v1/site/technical-seo/page-issues", {
+        method: "PATCH",
+        body: { kind: g.kind, state: "open" },
+      });
+      await Promise.all([groups.refresh(), discarded.refresh(), suggestions.refresh()]);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : "Meelu could not bring this problem back.");
+    } finally {
+      setRestoring(null);
+    }
+  };
   const { data: mobile } = useApi<{ status: SiteRenderStatus }>("/api/v1/site/page-renders/status?device=mobile");
   const { audit } = useSiteDesks();
   const { hasDesk } = usePlan();
@@ -219,7 +237,7 @@ export default function SiteHealthPage() {
             </div>
             <p className="w-full text-[13px] text-faint">
               Meelu rebuilds this list on every check, so it always shows your site as it is today. Problems you
-              fix disappear, and problems you discard stay hidden.
+              fix disappear, and problems you discard move to the list below.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5 px-1 pb-3">
@@ -252,12 +270,50 @@ export default function SiteHealthPage() {
                 onFixNow={(s) => void suggestions.fixNow(s)}
                 onDiscard={async (s) => {
                   await suggestions.discard(s);
-                  await Promise.all([groups.refresh(), suggestions.refresh()]);
+                  await Promise.all([groups.refresh(), discarded.refresh(), suggestions.refresh()]);
                 }}
               />
             ))
           )}
         </section>
+
+        {(discarded.data ?? []).length > 0 && (
+          <details className="group rounded-2xl border border-edge bg-panel px-5 py-3">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 [&::-webkit-details-marker]:hidden">
+              <span className="font-display text-base font-bold text-ink">
+                Discarded problems <span className="font-sans text-sm font-normal text-faint">({discarded.data?.length})</span>
+              </span>
+              <span className="text-sm text-sub group-open:hidden">Show</span>
+              <span className="hidden text-sm text-sub group-open:inline">Hide</span>
+            </summary>
+            <p className="mt-1 text-[13px] text-faint">
+              These problems are still on your site, but you chose to ignore them. Restore one to see it in the list above again.
+            </p>
+            <ul className="mt-2 divide-y divide-edge">
+              {(discarded.data ?? []).map((g) => {
+                const key = `${g.scope}:${g.kind}`;
+                return (
+                  <li key={key} className="flex items-center justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-[15px] font-semibold text-sub">{g.title}</div>
+                      <div className="text-[13px] text-faint">
+                        {g.scope === "site" ? "Whole site" : `${g.pages} page${g.pages === 1 ? "" : "s"}`}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={restoring === key}
+                      onClick={() => void restore(g)}
+                      className="inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-[10px] border border-edge2 bg-panel px-3.5 text-sm font-semibold text-ink hover:bg-panel2 disabled:opacity-50"
+                    >
+                      {restoring === key ? "Restoring…" : "Restore"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        )}
       </Page>
     </PageEnter>
   );

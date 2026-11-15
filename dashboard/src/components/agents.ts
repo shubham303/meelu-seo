@@ -38,9 +38,30 @@ export interface AgentRun {
   status: AgentRunStatus;
   skipReason?: string | null;
   summary?: string | null;
+  step?: string | null;
+  error?: string | null;
   startedAt?: string | null;
   finishedAt?: string | null;
   createdAt: string;
+}
+
+export type AgentRunEventKind = "brief" | "text" | "tool" | "result" | "wrote" | "note";
+
+export interface AgentRunEvent {
+  seq: number;
+  kind: AgentRunEventKind;
+  data: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AgentRunEventsPage {
+  run: AgentRun;
+  events: AgentRunEvent[];
+  hasMore: boolean;
+}
+
+export function isActiveRun(run: Pick<AgentRun, "status">): boolean {
+  return run.status === "running" || run.status === "queued";
 }
 
 export const NEED_LABEL: Record<AgentNeed, string> = {
@@ -70,8 +91,8 @@ export function useSiteDesks() {
   return { ...desks, agents, audit };
 }
 
-export function useAgentRuns(limit = 30, status?: AgentRunStatus) {
+export function useAgentRuns(limit = 30, status?: AgentRunStatus | AgentRunStatus[]) {
   const params = new URLSearchParams({ limit: String(limit) });
-  if (status) params.set("status", status);
+  for (const s of status === undefined ? [] : [status].flat()) params.append("status", s);
   return useApi<AgentRun[]>(`/api/v1/site/agent-runs?${params}`);
 }

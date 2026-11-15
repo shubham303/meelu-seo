@@ -5,6 +5,7 @@ from typing import Any
 
 from src.agent_runner.api_client import ApiError
 from src.agent_runner.hub import hub
+from src.agent_runner.run_log import RunLog
 from src.agent_runner.schemas import TurnRequest
 from src.agent_runner.session import LiveSession, Turn, TurnError, new_turn_id
 from src.agent_schedule.schemas import RunChanges, RunOwned
@@ -75,12 +76,17 @@ async def run_session(plan: RunPlan) -> RunChanges:
         model=definition.model,
     )
     texts: list[str] = []
+    run_log = RunLog(plan.run.id)
+    if plan.context.strip():
+        run_log.add("brief", {"text": plan.context.strip()})
 
     def emit(event: str, data: dict[str, Any]) -> None:
         if event == "text":
             texts.append(str(data.get("text") or ""))
+        run_log.on_event(event, data)
 
-    turn = Turn(turn_id=new_turn_id(), user_id=plan.run.user_id, emit=emit)
+    turn = Turn(turn_id=new_turn_id(), user_id=plan.run.user_id, emit=emit, detailed=True)
+    run_log.start()
     try:
         done = await asyncio.wait_for(session.send(payload, turn), RUN_SECONDS)
     except TimeoutError:
@@ -99,6 +105,7 @@ async def run_session(plan: RunPlan) -> RunChanges:
         )
     finally:
         await session.destroy()
+        await run_log.close()
     tokens = {"tokens_in": done["inputTokens"], "tokens_out": done["outputTokens"]}
     if not done["ok"]:
         return ended("failed", error=done["error"], **tokens)
@@ -159,6 +166,7 @@ async def tick() -> int:
         async with unit_of_work() as db:
             await agent_schedule_service.ensure_seeded(db)
             stalled = await agent_schedule_service.fail_stalled(db)
+            await agent_schedule_service.prune_events(db)
             queued = await agent_schedule_service.plan_queue(db)
         if queued or stalled:
             log.info("agent_schedule.queued", queued=queued, stalled=stalled)

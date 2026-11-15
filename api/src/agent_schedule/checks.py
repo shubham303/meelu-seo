@@ -1,3 +1,4 @@
+import re
 from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -1638,10 +1639,127 @@ async def find_competitors(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     return CheckResult(work=True, context="\n\n".join([profile, current, searches]))
 
 
+QUESTION_WORDS = (
+    "who",
+    "what",
+    "when",
+    "where",
+    "why",
+    "how",
+    "which",
+    "is",
+    "are",
+    "does",
+    "should",
+)
+QUESTION_PATTERN = rf"^({'|'.join(QUESTION_WORDS)})\s+\S"
+QUESTION = re.compile(QUESTION_PATTERN, re.IGNORECASE)
+QUESTION_DAYS = 90
+QUESTION_IMPRESSIONS = 20
+QUESTION_LIMIT = 15
+QUESTION_CANDIDATES = 300
+
+
+def is_question(query: str) -> bool:
+    return bool(QUESTION.match(query.strip()))
+
+
+def pick_questions(found: list[dict[str, Any]], brand: list[str]) -> list[dict[str, Any]]:
+    kept = [
+        r
+        for r in found
+        if is_question(r["query"])
+        and r["imp"] >= QUESTION_IMPRESSIONS
+        and not any(w in r["query"].lower() for w in brand)
+    ]
+    kept.sort(key=lambda r: (-r["imp"], r["query"]))
+    return kept[:QUESTION_LIMIT]
+
+
+def group_by_page(picked: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for r in picked:
+        groups.setdefault(r["page"], []).append(r)
+    return sorted(groups.items(), key=lambda g: (-sum(r["imp"] for r in g[1]), g[0]))
+
+
+def question_line(r: dict[str, Any]) -> str:
+    rate = r["clk"] / r["imp"] * 100 if r["imp"] else 0
+    return (
+        f'  "{r["query"]}" · {r["imp"]} impressions · {r["clk"]} clicks'
+        f" ({rate:.1f}% click rate) · position {r['pos']:.1f}"
+    )
+
+
+def page_line(page: str, r: dict[str, Any]) -> str:
+    if r["page_id"] is None:
+        return f"- {page} (not in the crawl)"
+    return (
+        f"- {page} (page id {r['page_id']}) · title: {r['title'] or '(none)'}"
+        f" · H1: {r['h1'] or '(none)'}"
+    )
+
+
+async def question_gaps(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await grew_since(db, "site_search_daily", ctx.site_id, ctx.since):
+        return NO_WORK
+    site = (await rows(db, "select name, domain from site where id = :site", site=ctx.site_id))[0]
+    found = await rows(
+        db,
+        f"""
+        with last as (select max(day) as d from site_search_daily where site_id = :site),
+        qp as (
+            select s.query, s.page, sum(s.impressions) as imp, sum(s.clicks) as clk,
+                   sum(s.position * s.impressions) as pos_imp
+            from site_search_daily s, last
+            where s.site_id = :site and s.day > last.d - {QUESTION_DAYS}
+              and s.query ~* :pattern
+            group by s.query, s.page
+        ),
+        q as (
+            select query, sum(imp) as imp, sum(clk) as clk,
+                   sum(pos_imp) / nullif(sum(imp), 0) as pos,
+                   (array_agg(page order by imp desc, page))[1] as page
+            from qp group by query
+        )
+        select q.query, q.imp, q.clk, q.pos, q.page,
+               sp.id as page_id, sp.title, sp.h1[1] as h1
+        from q
+        left join site_pages sp on sp.site_id = :site and sp.url = q.page
+        where q.imp >= {QUESTION_IMPRESSIONS}
+          and not exists (
+              select 1 from seo_suggestions s
+              where s.site_id = :site
+                and position(lower(q.query) in lower(
+                    s.title || ' ' || s.suggestion || ' ' || coalesce(s.keyword, ''))) > 0
+          )
+        order by q.imp desc, q.query
+        limit {QUESTION_CANDIDATES}
+        """,
+        site=ctx.site_id,
+        pattern=QUESTION_PATTERN,
+    )
+    picked = pick_questions(found, brand_words(site["name"], site["domain"]))
+    if not picked:
+        return CheckResult(work=False, reason="no_question_searches")
+    return CheckResult(
+        work=True,
+        context=lines(
+            f"Question searches that show this site on Google (last {QUESTION_DAYS} days),"
+            " grouped by the page Google shows for each:",
+            [
+                "\n".join([page_line(page, group[0]), *map(question_line, group)])
+                for page, group in group_by_page(picked)
+            ],
+        ),
+    )
+
+
 CHECKS: dict[str, Check] = {
     "striking_distance": striking_distance,
     "low_ctr_titles": low_ctr_titles,
     "split_searches": split_searches,
+    "question_gaps": question_gaps,
     "fading_pages": fading_pages,
     "competitor_gaps": competitor_gaps,
     "find_competitors": find_competitors,

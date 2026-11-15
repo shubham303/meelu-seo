@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agent_schedule.constants import RUN_LIMIT_MAX, RunStatus
+from src.agent_schedule.constants import EVENT_LIMIT_MAX, RUN_LIMIT_MAX, RunStatus
 from src.agent_schedule.schemas import (
     DeskResponse,
     DesksUpdateRequest,
     DeskUpdateRequest,
     RunCreateRequest,
+    RunEventsPage,
     RunFilters,
     RunPage,
     RunRecord,
@@ -47,7 +48,7 @@ async def set_desk(
 
 @router.get("/site/agent-runs")
 async def list_runs(
-    status: RunStatus | None = Query(None),
+    status: list[RunStatus] | None = Query(None),
     limit: int = Query(20, ge=1, le=RUN_LIMIT_MAX),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -64,3 +65,23 @@ async def queue_run(
     ctx: AuthContext = Depends(require_site),
 ) -> RunRecord:
     return await agent_schedule_service.queue_run(db, ctx.user_id, ctx.site_id, body.agent_key)
+
+
+@router.get("/site/agent-runs/{run_id}")
+async def get_run(
+    run_id: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> RunRecord:
+    return await agent_schedule_service.get_run(db, ctx.site_id, run_id)
+
+
+@router.get("/site/agent-runs/{run_id}/events")
+async def list_run_events(
+    run_id: str,
+    after: int = Query(0, ge=0),
+    limit: int = Query(200, ge=1, le=EVENT_LIMIT_MAX),
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> RunEventsPage:
+    return await agent_schedule_service.run_events(db, ctx.site_id, run_id, after, limit)

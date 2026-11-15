@@ -90,6 +90,18 @@ For each search, read every competing page from the crawl in site_pages. Say wha
 
 Save at most 3 suggestions with save_seo_suggestion, kind fix_split, biggest searches first, with a short title naming the search, under 90 characters, the search as its keyword and every competing page in its urls. What each page adds goes in the suggestion and evidence."""
 
+QUESTION_GAPS = """Your job: find questions people ask Google that show this website, but that the page Google shows does not answer well, and say what answer to add.
+
+Below are up to 15 question searches (who, what, when, where, why, how, which and the like) from the last 90 days of Search Console, grouped by the page Google shows for each, with impressions, clicks, click rate and average position.
+
+For each page, read its title, headings and body text from the crawl in site_pages, then decide for each question whether the page already answers it clearly. Leave out questions the page already answers, questions off-topic for the business, and questions about another company.
+
+Save at most 5 suggestions with save_seo_suggestion, biggest impressions first, one per page with all its unanswered questions together:
+- improve_page: the page fits the questions. Propose a short answer section or FAQ entry for each, with the question as the heading and what the answer should cover in two or three plain sentences.
+- new_page: no page on the site fits, or the page is not in the crawl. Say what the new page should answer.
+
+Each one has a short plain title, under 90 characters, the page in its urls, the main question as its keyword, the questions and what each answer should cover in the suggestion, and the impressions, clicks and positions as the evidence, with two to four of them as facts. Never write the final page copy; the owner writes it. When a save says the suggestion already exists, move on to the next page."""
+
 FADING_PAGES = """Your job: find pages that are losing Google clicks and say whether the page itself needs a refresh.
 
 Below are pages whose clicks in the last 90 days are at least 30% below the 90 days before, with both numbers.
@@ -421,6 +433,19 @@ SEED: tuple[SeedDefinition, ...] = (
         check="split_searches",
         every_days=14,
         prompt=SPLIT_SEARCHES,
+        writes=SEO_WRITES,
+        needs=[SEARCH_CONSOLE],
+    ),
+    SeedDefinition(
+        key="question-gaps",
+        desk="seo",
+        desks=["seo"],
+        name="Unanswered questions",
+        job="Questions people ask Google that show your pages, but that the page does not answer",
+        action="ask-seo",
+        check="question_gaps",
+        every_days=14,
+        prompt=QUESTION_GAPS,
         writes=SEO_WRITES,
         needs=[SEARCH_CONSOLE],
     ),

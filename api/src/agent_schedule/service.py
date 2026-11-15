@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,12 +9,18 @@ from src.agent_schedule.checks import CHECKS, CheckContext, connections
 from src.agent_schedule.constants import (
     ACTIVE_STATUSES,
     DESKS,
+    EVENT_CHARS,
     NO_CREDITS,
     STALE_RUN_MINUTES,
     SUBSCRIPTION,
 )
 from src.agent_schedule.definitions import SEED
-from src.agent_schedule.repository import agent_definitions, site_agent_runs, site_desks
+from src.agent_schedule.repository import (
+    agent_definitions,
+    site_agent_run_events,
+    site_agent_runs,
+    site_desks,
+)
 from src.agent_schedule.schemas import (
     DefinitionRecord,
     DeskAgent,
@@ -21,6 +28,8 @@ from src.agent_schedule.schemas import (
     LastRun,
     OffsetPagination,
     RunChanges,
+    RunEventDraft,
+    RunEventsPage,
     RunFilters,
     RunOwned,
     RunPage,
@@ -28,6 +37,7 @@ from src.agent_schedule.schemas import (
 )
 from src.core.logging import get_logger
 from src.providers.errors import NoCreditsError
+from src.settings import settings
 from src.sites.repository import sites
 from src.subscription import credits
 from src.subscription.access import account_plan, plans_by_user
@@ -106,6 +116,16 @@ def needs_reason(missing: list[str]) -> str:
 
 def ended(status: str, **fields) -> RunChanges:
     return RunChanges(status=status, finished_at=datetime.now(UTC), **fields)
+
+
+def clipped(value: Any) -> Any:
+    if isinstance(value, str):
+        return value if len(value) <= EVENT_CHARS else value[: EVENT_CHARS - 1] + "…"
+    if isinstance(value, dict):
+        return {k: clipped(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [clipped(v) for v in value]
+    return value
 
 
 class AgentScheduleService:
@@ -190,6 +210,46 @@ class AgentScheduleService:
                 has_next=filters.offset + len(data) < total,
             ),
         )
+
+    async def get_run(self, db: AsyncSession, site_id: str, run_id: str) -> RunRecord:
+        run = await site_agent_runs.get_on_site(db, site_id, run_id)
+        if run is None:
+            raise HTTPException(404, f"No agent run {run_id} on this website.")
+        return run
+
+    async def run_events(
+        self, db: AsyncSession, site_id: str, run_id: str, after_seq: int, limit: int
+    ) -> RunEventsPage:
+        run = await self.get_run(db, site_id, run_id)
+        events = await site_agent_run_events.after(db, run_id, after_seq, limit + 1)
+        return RunEventsPage(run=run, events=events[:limit], has_more=len(events) > limit)
+
+    async def last_event_seq(self, db: AsyncSession, run_id: str) -> int:
+        return await site_agent_run_events.last_seq(db, run_id)
+
+    async def record_events(
+        self,
+        db: AsyncSession,
+        run_id: str,
+        first_seq: int,
+        events: list[RunEventDraft],
+        step: str | None = None,
+    ) -> int:
+        added = await site_agent_run_events.add_many(
+            db,
+            run_id,
+            first_seq,
+            [RunEventDraft(kind=e.kind, data=clipped(e.data)) for e in events],
+        )
+        if step:
+            await site_agent_runs.update(db, run_id, RunChanges(step=step))
+        return added
+
+    async def prune_events(self, db: AsyncSession, now: datetime | None = None) -> int:
+        cutoff = (now or datetime.now(UTC)) - timedelta(
+            days=settings.meelu_agent_run_events_keep_days
+        )
+        return await site_agent_run_events.delete_before(db, cutoff)
 
     async def queue_run(
         self, db: AsyncSession, user_id: str, site_id: str, agent_key: str

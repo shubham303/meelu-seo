@@ -26,6 +26,7 @@ class SiteAgentRun(EntityMixin, SiteScopedMixin, Base):
     status: Mapped[str] = mapped_column(nullable=False, server_default=text("'queued'"))
     skip_reason: Mapped[str | None]
     summary: Mapped[str | None]
+    step: Mapped[str | None]
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

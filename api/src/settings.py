@@ -112,6 +112,7 @@ class Settings(EnvSettings):
     meelu_agent_schedule_minutes: int = 5
     meelu_agent_schedule_concurrency: int = 2
     meelu_agent_schedule_first_seconds: int = 90
+    meelu_agent_run_events_keep_days: int = 30
 
     @field_validator("cors_origins")
     @classmethod

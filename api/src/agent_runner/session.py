@@ -185,6 +185,7 @@ class Turn:
     output_tokens: int = 0
     permissions: set[str] = field(default_factory=set)
     result: asyncio.Future[ResultMessage] | None = None
+    detailed: bool = False
 
 
 @dataclass
@@ -699,13 +700,29 @@ class LiveSession:
             for block in m.content:
                 if isinstance(block, ToolUseBlock):
                     turn.tool_names[block.id] = block.name
+                    if turn.detailed:
+                        turn.emit(
+                            "tool_call",
+                            {"id": block.id, "name": short_name(block.name), "input": block.input},
+                        )
         elif isinstance(m, UserMessage):
             if not isinstance(m.content, list) or self.config is None:
                 return
             creates = self.config.scope.get("createToolName")
             create_names = creates if isinstance(creates, list) else [creates] if creates else []
             for block in m.content:
-                if not isinstance(block, ToolResultBlock) or block.is_error:
+                if not isinstance(block, ToolResultBlock):
+                    continue
+                if turn.detailed:
+                    turn.emit(
+                        "tool_result",
+                        {
+                            "id": block.tool_use_id,
+                            "error": bool(block.is_error),
+                            "content": block.content,
+                        },
+                    )
+                if block.is_error:
                     continue
                 full = turn.tool_names.get(block.tool_use_id, "")
                 finished = short_name(full)

@@ -15,8 +15,6 @@ import {
   Check,
   ChevronLeft,
   ListTodo,
-  Maximize2,
-  Minimize2,
   Paperclip,
   Sparkles,
   X,
@@ -32,6 +30,7 @@ import { usePlan } from "@/features/plan/plan";
 import { showPaywall } from "@/features/plan/paywall-signal";
 import { UpgradeLink } from "@/features/plan/limits";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
+import { DESK_ASK_ACTION } from "@/components/desks";
 import { ChartFrame } from "@/components/chart-frame";
 import { PermissionPrompt } from "@/components/agent/permission-prompt";
 import { bridge } from "@/components/agent/bridge";
@@ -46,6 +45,8 @@ import {
   updateTaskStatus,
   type StoredChat,
 } from "./agent-task-store";
+import { AgentRunView, type RunAskInit } from "./agent-run-view";
+import { SHEET_DEFAULT, SidePanel } from "./side-panel";
 
 type AgentTaskStatus = "idle" | "running" | "done" | "failed";
 
@@ -79,6 +80,7 @@ interface AgentTask extends Omit<AgentTaskInit, keyof AgentTaskHooks> {
 interface AgentTasksApi {
   launchTask: (init: AgentTaskInit) => string;
   openTask: (id: string) => void;
+  openRun: (runId: string) => void;
   hasTask: (id: string) => boolean;
   findTask: (key: string) => string | null;
   tasksReady: boolean;
@@ -101,6 +103,8 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const [instantId, setInstantId] = useState<string | null>(null);
   const [panelWidth, setPanelWidth] = useState(SHEET_DEFAULT);
   const [panelMaximized, setPanelMaximized] = useState(false);
+  const [runView, setRunView] = useState<{ id: string; siteId: string | null } | null>(null);
+  const [runOpen, setRunOpen] = useState(false);
   const tasksRef = useRef<AgentTask[]>([]);
   const hooksRef = useRef(new Map<string, AgentTaskHooks>());
   const { data: session } = useSession();
@@ -168,6 +172,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
         tasksRef.current = next;
         return next;
       });
+      setRunOpen(false);
       setInstantId(null);
       setOpenTaskId(id);
       setLastTaskId(id);
@@ -176,10 +181,34 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     [canAsk],
   );
   const openTask = useCallback((id: string) => {
+    setRunOpen(false);
     setInstantId(null);
     setOpenTaskId(id);
     setLastTaskId(id);
   }, []);
+  const openRun = useCallback((runId: string) => {
+    setOpenTaskId(null);
+    setListOpen(false);
+    setInstantId(null);
+    setRunView({ id: runId, siteId: currentSiteId() });
+    setRunOpen(true);
+  }, []);
+  const askAboutRun = useCallback(
+    ({ agentName, desk, summary, finishedAt }: RunAskInit) => {
+      if (!desk) return;
+      const day = finishedAt
+        ? ` on ${new Date(finishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+        : "";
+      launchTask({
+        title: `Ask Meelu about ${agentName}`,
+        endpoint: `/api/agent/${DESK_ASK_ACTION[desk]}`,
+        emptyHint: "Ask what the agent found, or what you could do about it.",
+        draft: {},
+        autoStart: `My ${agentName} agent finished a run${day} and reported this: "${summary}" Explain what it found, why it matters for my site, and what I could do about it.`,
+      });
+    },
+    [launchTask],
+  );
   const updateTaskHooks = useCallback((id: string, hooks: AgentTaskHooks) => {
     hooksRef.current.set(id, { ...hooksRef.current.get(id), ...hooks });
   }, []);
@@ -240,12 +269,13 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
     () => ({
       launchTask,
       openTask,
+      openRun,
       hasTask,
       findTask,
       tasksReady: restoredFor !== null,
       updateTaskHooks,
     }),
-    [launchTask, openTask, hasTask, findTask, restoredFor, updateTaskHooks],
+    [launchTask, openTask, openRun, hasTask, findTask, restoredFor, updateTaskHooks],
   );
 
   return (
@@ -297,6 +327,20 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
           }}
         />
         ))}
+
+      {runView && (
+        <AgentRunView
+          key={runView.id}
+          runId={runView.id}
+          open={runOpen && runView.siteId === here}
+          width={panelWidth}
+          onWidthChange={setPanelWidth}
+          maximized={panelMaximized}
+          onMaximizedChange={setPanelMaximized}
+          onOpenChange={setRunOpen}
+          onAsk={askAboutRun}
+        />
+      )}
 
       {mine.length > 0 && (
         <button
@@ -566,9 +610,6 @@ function TasksSheet({
   );
 }
 
-const SHEET_MIN = 360;
-const SHEET_DEFAULT = 672;
-
 type ChatItem =
   | { kind: "user"; text: string; files?: string[] }
   | { kind: "assistant"; text: string }
@@ -684,81 +725,6 @@ function AgentTaskChat({
     const t = setTimeout(persist, busy ? 1000 : 300);
     return () => clearTimeout(t);
   }, [userId, loaded, taskId, items, done, busy]);
-
-  const [closing, setClosing] = useState(false);
-  const visible = open || closing;
-  const panelRef = useRef<HTMLDivElement>(null);
-  const backdropRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ startX: number; startWidth: number; overshoot: number } | null>(null);
-
-  const close = () => {
-    if (!open) return;
-    setClosing(true);
-    onOpenChange(false);
-  };
-
-  useGSAP(
-    () => {
-      if (!panelRef.current) return;
-      if (open && instant) {
-        gsap.set(panelRef.current, { xPercent: 0, x: 0 });
-        gsap.set(backdropRef.current, { opacity: 1 });
-      } else if (open) {
-        gsap.fromTo(
-          panelRef.current,
-          { xPercent: 100, x: 0 },
-          { xPercent: 0, duration: 0.4, ease: "power3.out" },
-        );
-        gsap.fromTo(backdropRef.current, { opacity: 0 }, { opacity: 1, duration: 0.25 });
-      } else if (closing) {
-        gsap.to(panelRef.current, { xPercent: 100, duration: 0.3, ease: "power3.in" });
-        gsap.to(backdropRef.current, {
-          opacity: 0,
-          duration: 0.25,
-          onComplete: () => setClosing(false),
-        });
-      }
-    },
-    { dependencies: [open, closing] },
-  );
-
-  function onHandleDown(e: React.PointerEvent<HTMLDivElement>) {
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { startX: e.clientX, startWidth: width, overshoot: 0 };
-  }
-  function onHandleMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (!drag.current) return;
-    const max = Math.floor(window.innerWidth * 0.85);
-    const min = Math.min(SHEET_MIN, max);
-    const desired = drag.current.startWidth + (drag.current.startX - e.clientX);
-    onWidthChange(Math.min(Math.max(desired, min), max));
-    const overshoot = Math.max(0, min - desired);
-    drag.current.overshoot = overshoot;
-    if (panelRef.current) gsap.set(panelRef.current, { x: overshoot });
-  }
-  function onHandleUp() {
-    if (!drag.current) return;
-    const { overshoot } = drag.current;
-    drag.current = null;
-    if (overshoot > 90) close();
-    else if (panelRef.current) {
-      gsap.to(panelRef.current, { x: 0, duration: 0.25, ease: "power3.out" });
-    }
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopImmediatePropagation();
-        setClosing(true);
-        onOpenChange(false);
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, onOpenChange]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -939,8 +905,6 @@ function AgentTaskChat({
     }
   }
 
-  if (!visible || typeof document === "undefined") return null;
-
   const agentItems: AgentChatItem[] = items.map((item, i) => {
     if (item.kind === "user") {
       return { kind: "user", key: i, text: item.text, files: item.files };
@@ -966,126 +930,93 @@ function AgentTaskChat({
     };
   });
 
-  return createPortal(
-    <div className="fixed inset-0 z-[60]">
-      <div
-        ref={backdropRef}
-        className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
-        onClick={close}
-      />
-      <div
-        ref={panelRef}
-        style={maximized ? { width: "100vw" } : { width }}
-        className="absolute right-0 top-0 h-full max-w-[85vw] bg-panel border-l border-edge2 flex flex-col will-change-transform"
-      >
-        {!maximized && (
-          <div
-            onPointerDown={onHandleDown}
-            onPointerMove={onHandleMove}
-            onPointerUp={onHandleUp}
-            className="absolute left-0 top-0 z-10 h-full w-4 -translate-x-1/2 cursor-col-resize group flex items-center justify-center touch-none"
-            aria-hidden
-          >
-            <div className="h-16 w-1 rounded-full bg-edge2 group-hover:bg-accent transition-colors" />
+  return (
+    <SidePanel
+      open={open}
+      instant={instant}
+      width={width}
+      onWidthChange={onWidthChange}
+      maximized={maximized}
+      onMaximizedChange={onMaximizedChange}
+      onOpenChange={onOpenChange}
+      icon={done ? <Check size={15} className="text-good shrink-0" /> : <Sparkles size={15} className="text-accent shrink-0" />}
+      title={title}
+    >
+    {tabs}
+
+    <input
+      ref={fileInputRef}
+      type="file"
+      multiple
+      hidden
+      onChange={(e) => {
+        void addFiles(e.target.files);
+        e.target.value = "";
+      }}
+    />
+
+    <AgentChat
+      className="flex-1 min-h-0 px-5 py-4"
+      items={agentItems}
+      busy={busy}
+      thinkingLabel="Meelu is thinking"
+      emptyState={<p className="text-sm text-faint">{emptyHint}</p>}
+      chips={suggestions ?? []}
+      onPickChip={(chip) => void send(chip.prompt, chip.label)}
+      onSend={(text) => void send(text)}
+      onStop={() => abortRef.current?.abort()}
+      allowEmptySend={files.length > 0}
+      draftKey={taskDraftKey(taskId)}
+      placeholder="Tell Meelu what you want…"
+      busyPlaceholder="Meelu is working…"
+      onAttach={() => fileInputRef.current?.click()}
+      attachmentsSlot={
+        files.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            {files.map((f, i) => (
+              <span
+                key={`${f.name}-${i}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel2 px-2.5 py-1 text-[11px] text-sub"
+              >
+                <Paperclip size={10} className="shrink-0" />
+                <span className="max-w-40 truncate">{f.name}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                  className="text-faint hover:text-bad transition-colors cursor-pointer"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
           </div>
-        )}
-
-        <div className="flex items-center gap-2.5 px-5 py-4 border-b border-edge">
-          {done ? (
-            <Check size={15} className="text-good shrink-0" />
-          ) : (
-            <Sparkles size={15} className="text-accent shrink-0" />
-          )}
-          <h2 className="font-display text-lg text-ink flex-1 truncate">{title}</h2>
-          <IconButton
-            onClick={() => onMaximizedChange(!maximized)}
-            aria-label={maximized ? "Restore" : "Maximize"}
-            title={maximized ? "Restore" : "Maximize"}
-          >
-            {maximized ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </IconButton>
-          <IconButton onClick={close} aria-label="Close chat">
-            <X size={16} />
-          </IconButton>
-        </div>
-
-        {tabs}
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            void addFiles(e.target.files);
-            e.target.value = "";
-          }}
-        />
-
-        <AgentChat
-          className="flex-1 min-h-0 px-5 py-4"
-          items={agentItems}
-          busy={busy}
-          thinkingLabel="Meelu is thinking"
-          emptyState={<p className="text-sm text-faint">{emptyHint}</p>}
-          chips={suggestions ?? []}
-          onPickChip={(chip) => void send(chip.prompt, chip.label)}
-          onSend={(text) => void send(text)}
-          onStop={() => abortRef.current?.abort()}
-          allowEmptySend={files.length > 0}
-          draftKey={taskDraftKey(taskId)}
-          placeholder="Tell Meelu what you want…"
-          busyPlaceholder="Meelu is working…"
-          onAttach={() => fileInputRef.current?.click()}
-          attachmentsSlot={
-            files.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5 mb-2">
-                {files.map((f, i) => (
-                  <span
-                    key={`${f.name}-${i}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel2 px-2.5 py-1 text-[11px] text-sub"
-                  >
-                    <Paperclip size={10} className="shrink-0" />
-                    <span className="max-w-40 truncate">{f.name}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${f.name}`}
-                      onClick={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
-                      className="text-faint hover:text-bad transition-colors cursor-pointer"
-                    >
-                      <X size={11} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            ) : undefined
-          }
-          error={
-            error && outOfCredits ? (
-              <>
-                {error} <UpgradeLink credits />
-              </>
-            ) : (
-              error
-            )
-          }
-          footer={
-            done ? (
-              <div>
-                <p className="flex items-center gap-2 text-sm text-good">
-                  <Check size={14} className="shrink-0" />
-                  The task is complete and this chat is now closed.
-                </p>
-                <p className="text-xs text-faint mt-1">
-                  Meelu saved its work on the page, so ask Meelu again when you want the next thing done.
-                </p>
-              </div>
-            ) : undefined
-          }
-          autoFocus
-        />
-      </div>
-    </div>,
-    document.body,
+        ) : undefined
+      }
+      error={
+        error && outOfCredits ? (
+          <>
+            {error} <UpgradeLink credits />
+          </>
+        ) : (
+          error
+        )
+      }
+      footer={
+        done ? (
+          <div>
+            <p className="flex items-center gap-2 text-sm text-good">
+              <Check size={14} className="shrink-0" />
+              The task is complete and this chat is now closed.
+            </p>
+            <p className="text-xs text-faint mt-1">
+              Meelu saved its work on the page, so ask Meelu again when you want the next thing done.
+            </p>
+          </div>
+        ) : undefined
+      }
+      autoFocus
+    />
+    </SidePanel>
   );
 }

@@ -22,6 +22,7 @@ DeskName = Literal[
 ]
 
 RunStatus = Literal["queued", "running", "done", "skipped", "failed"]
+RunEventKind = Literal["brief", "text", "tool", "result", "wrote", "note"]
 ACTIVE_STATUSES = ("queued", "running")
 
 SEARCH_CONSOLE = "search_console"
@@ -40,3 +41,6 @@ SUBSCRIPTION = "subscription"
 NO_CREDITS = "no_credits"
 RUN_LIMIT_MAX = 100
 STALE_RUN_MINUTES = 15
+EVENT_LIMIT_MAX = 500
+EVENT_CHARS = 4000
+RUN_EVENTS_MAX = 1500

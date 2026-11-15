@@ -31,7 +31,7 @@ export const MAIN_NAV: NavItem[] = [
   { id: "home", href: "/dashboard", label: "Home", icon: House, exact: true },
   { id: "suggestions", href: "/dashboard/suggestions", label: "Suggestions", icon: Inbox, count: "suggestions" },
   { id: "insights", href: "/dashboard/insights", label: "Insights", icon: Lightbulb, count: "insights" },
-  { id: "search", href: "/dashboard/search", label: "Search", icon: Search },
+  { id: "search", href: "/dashboard/search", label: "SEO", icon: Search },
   { id: "competitors", href: "/dashboard/competitors", label: "Competitors", icon: Target },
   { id: "traffic", href: "/dashboard/traffic", label: "Traffic", icon: LineChart },
   { id: "site-health", href: "/dashboard/site-health", label: "Site health", icon: Activity },

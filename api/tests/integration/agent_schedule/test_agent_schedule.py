@@ -165,7 +165,7 @@ async def test_scheduler_queues_only_enabled_desks(client, email):
                 RunChanges(status="done", finished_at=datetime.now(UTC) - timedelta(days=40)),
             )
         await agent_schedule_service.plan_queue(db)
-        later, total = await site_agent_runs.page(db, site["id"], "queued", 100, 0)
+        later, total = await site_agent_runs.page(db, site["id"], ["queued"], 100, 0)
     assert {r.agent_key for r in later} == expected
 
 
@@ -299,5 +299,5 @@ async def test_a_run_goes_back_to_the_queue_when_the_api_is_down(client, email, 
     changes = await run_now(client, site, "striking-distance")
     assert changes.status == "queued"
     async with unit_of_work() as db:
-        runs, _ = await site_agent_runs.page(db, site["id"], "queued", 10, 0)
+        runs, _ = await site_agent_runs.page(db, site["id"], ["queued"], 10, 0)
     assert [r.agent_key for r in runs] == ["striking-distance"]

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Check, Clock } from "lucide-react";
-import { NEED_LABEL, type AgentNeed, type AgentRun } from "@/components/agents";
+import { CalendarDays, Check, ChevronRight, Clock } from "lucide-react";
+import { stepLine } from "@/components/agent/tool-labels";
+import { NEED_LABEL, isActiveRun, type AgentNeed, type AgentRun } from "@/components/agents";
+import { DESK_LABEL } from "@/components/desks";
 import type { useSiteHealth } from "@/components/site-health";
 import { Spinner } from "@/components/ui";
 import type { SiteProfile } from "@/lib/types";
@@ -23,6 +25,74 @@ function short(text: string): string {
   return s.length > 140 ? `${s.slice(0, 137).trimEnd()}…` : s;
 }
 
+function activeFirst(a: AgentRun, b: AgentRun): number {
+  const rank = (r: AgentRun) => (r.status === "running" ? 0 : 1);
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  return (a.startedAt ?? a.createdAt).localeCompare(b.startedAt ?? b.createdAt);
+}
+
+export function WorkingNow({
+  runs,
+  agents,
+  onOpen,
+}: {
+  runs: AgentRun[] | null;
+  agents: Map<string, HomeAgent>;
+  onOpen: (runId: string) => void;
+}) {
+  const active = (runs ?? []).filter((r) => isActiveRun(r) && agents.has(r.agentKey)).sort(activeFirst);
+  if (active.length === 0) return null;
+  const running = active.filter((r) => r.status === "running").length;
+  const waiting = active.length - running;
+  const line = [
+    running > 0 ? `${plural(running, "agent")} ${running === 1 ? "is" : "are"} working on your site right now` : "",
+    waiting > 0 ? `${plural(waiting, "agent")} ${waiting === 1 ? "is" : "are"} waiting for a turn` : "",
+  ]
+    .filter(Boolean)
+    .join(", and ");
+
+  return (
+    <section aria-label="Agents working now" className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2.5">
+        <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">Working now</div>
+        <span className="text-[13px] text-sub">{line}. Open one to watch it work.</span>
+      </div>
+      <div className="flex flex-col divide-y divide-panel2 rounded-[14px] border border-edge bg-panel">
+        {active.map((r) => {
+          const agent = agents.get(r.agentKey)!;
+          const live = r.status === "running";
+          return (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => onOpen(r.id)}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors first:rounded-t-[14px] last:rounded-b-[14px] hover:bg-panel2/60 cursor-pointer"
+            >
+              <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
+                {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />}
+                <span className={cn("relative inline-flex h-2.5 w-2.5 rounded-full", live ? "bg-accent" : "bg-[#94a3b8]")} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-ink">
+                  {agent.name}
+                  <span className="ml-2 text-xs font-normal text-faint">{DESK_LABEL[agent.desk]}</span>
+                </span>
+                <span className={cn("block truncate text-[13px]", live ? "text-accent-hi" : "text-sub")}>
+                  {live ? `${stepLine(r.step)}…` : "Waiting for its turn, and it will start on its own."}
+                </span>
+              </span>
+              <span className="shrink-0 text-xs text-faint">
+                {live ? `Started ${formatRelative(r.startedAt ?? r.createdAt)}` : `Queued ${formatRelative(r.createdAt)}`}
+              </span>
+              <ChevronRight size={15} className="shrink-0 text-faint" aria-hidden />
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function AgentsStrip({
   runs,
   loading,
@@ -30,6 +100,7 @@ export function AgentsStrip({
   agents,
   previousVisit,
   addedAt,
+  onOpen,
 }: {
   runs: AgentRun[] | null;
   loading: boolean;
@@ -37,28 +108,26 @@ export function AgentsStrip({
   agents: Map<string, HomeAgent>;
   previousVisit: string | null;
   addedAt: string;
+  onOpen: (runId: string) => void;
 }) {
   const nameOf = (key: string) => agents.get(key)?.name ?? key;
   const since = previousVisit ?? addedAt;
   const entries = (runs ?? [])
     .filter((r) => {
-      if (!agents.has(r.agentKey)) return false;
-      if (r.status === "running") return true;
+      if (!agents.has(r.agentKey) || isActiveRun(r)) return false;
       const at = r.finishedAt ?? r.createdAt;
       if (at <= since) return false;
       return r.status === "done" || (r.status === "skipped" && needOf(r.skipReason) !== null);
     })
     .map((r) => {
       const name = nameOf(r.agentKey);
-      if (r.status === "running") return { id: r.id, text: `${name} is working now`, color: "#4f46e5", live: true };
       if (r.status === "skipped") {
-        return { id: r.id, text: `${name} waits for ${NEED_LABEL[needOf(r.skipReason)!]}`, color: "#f59e0b", live: false };
+        return { id: r.id, text: `${name} waits for ${NEED_LABEL[needOf(r.skipReason)!]}`, color: "#f59e0b" };
       }
       return {
         id: r.id,
         text: r.summary ? `${name}: ${short(r.summary)}` : `${name} finished its check`,
         color: "#10b981",
-        live: false,
       };
     });
 
@@ -67,36 +136,41 @@ export function AgentsStrip({
     : `Since you added the site ${formatRelative(addedAt)}`;
 
   return (
-    <section aria-label="What your agents did" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-        <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">{label}</div>
-        <Link href="/dashboard/settings?tab=desks" className="text-[13px] font-semibold text-accent-hi">
-          All agents
-        </Link>
-      </div>
-      {loading && !runs ? (
-        <Spinner className="py-4" />
-      ) : error && !runs ? (
-        <p className="text-sm text-bad">{error}</p>
-      ) : entries.length === 0 ? (
-        <div className="rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
-          No agent has finished a run since then, because each one runs on its own schedule.
+    <div className="flex flex-col gap-[22px]">
+      <WorkingNow runs={runs} agents={agents} onOpen={onOpen} />
+      <section aria-label="What your agents did" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2.5">
+          <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">{label}</div>
+          <Link href="/dashboard/settings?tab=desks" className="text-[13px] font-semibold text-accent-hi">
+            All agents
+          </Link>
         </div>
-      ) : (
-        <div className="flex gap-[22px] overflow-x-auto whitespace-nowrap rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
-          {entries.map((e) => (
-            <span key={e.id} className="inline-flex max-w-[460px] items-center gap-2" title={e.text}>
-              <span
-                className={cn("h-2 w-2 shrink-0 rounded-full", e.live && "animate-pulse")}
-                style={{ background: e.color }}
-                aria-hidden
-              />
-              <span className="truncate">{e.text}</span>
-            </span>
-          ))}
-        </div>
-      )}
-    </section>
+        {loading && !runs ? (
+          <Spinner className="py-4" />
+        ) : error && !runs ? (
+          <p className="text-sm text-bad">{error}</p>
+        ) : entries.length === 0 ? (
+          <div className="rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
+            No agent has finished a run since then, because each one runs on its own schedule.
+          </div>
+        ) : (
+          <div className="flex gap-[22px] overflow-x-auto whitespace-nowrap rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
+            {entries.map((e) => (
+              <button
+                key={e.id}
+                type="button"
+                onClick={() => onOpen(e.id)}
+                className="inline-flex max-w-[460px] items-center gap-2 text-left hover:text-ink cursor-pointer"
+                title={`${e.text}. Open the run to see what the agent did.`}
+              >
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
+                <span className="truncate">{e.text}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 

@@ -92,7 +92,7 @@ export default function SearchPage() {
   return (
     <PageEnter>
       <Page
-        title="Search"
+        title="SEO"
         subtitle={`See how people find ${site?.domain ?? "your site"} on Google. Meelu updates this every day from Search Console.`}
         askAction="ask-seo"
         askTitle="Ask Meelu — Search"
