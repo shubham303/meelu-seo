@@ -22,7 +22,18 @@ from src.agent_schedule.schemas import (
 from src.core.ids import uid
 
 
-SEED_OWNED_FIELDS = ("desk", "name", "job", "action", "check", "writes", "needs")
+SEED_OWNED_FIELDS = (
+    "desk",
+    "name",
+    "job",
+    "action",
+    "check",
+    "writes",
+    "needs",
+    "desks",
+    "providers",
+    "web",
+)
 
 
 class AgentDefinitionRepository:

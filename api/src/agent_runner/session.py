@@ -62,6 +62,7 @@ PERMISSION_WAIT_SECONDS = 30 * 60
 JUDGE_SYSTEM = "You answer with one JSON object and nothing else."
 IMAGE_TYPES = frozenset({"image/jpeg", "image/png", "image/gif", "image/webp"})
 BUILTIN_TOOLS = ["Agent", "Task"]
+BACKGROUND_SHARED_READS = frozenset({"run_sql"})
 BLOCKED_BUILTINS = [
     "Bash",
     "BashOutput",
@@ -224,6 +225,11 @@ def desk_access(
     )
 
 
+def background_tools(catalog: list[CatalogTool], allowed: set[str], writes: list[str]) -> set[str]:
+    shared = {t.name for t in catalog if t.desk is None and t.provider is None and not t.writes}
+    return {n for n in allowed if n in writes or n not in shared or n in BACKGROUND_SHARED_READS}
+
+
 def providers_for(scope_providers: list[str] | None, read_only: bool, with_web: bool) -> list[str]:
     return [
         *([] if read_only else (scope_providers or [])),
@@ -238,8 +244,12 @@ class LiveSession:
         payload: TurnRequest,
         auto_allow: set[str] | None = None,
         auto_limits: dict[str, tuple[str, frozenset[str]]] | None = None,
+        agent_key: str | None = None,
+        extra_writes: list[str] | None = None,
     ) -> None:
         self.user_id = user_id
+        self.agent_key = agent_key
+        self.extra_writes = extra_writes or []
         self.auto_allow = auto_allow
         self.auto_limits = auto_limits or {}
         self.action = payload.action
@@ -276,6 +286,10 @@ class LiveSession:
         return (projects / project_key_for_directory(self.cwd) / f"{session_id}.jsonl").exists()
 
     async def _fetch_scope(self, api_key: str) -> dict[str, Any]:
+        if self.agent_key:
+            return await meelu_api(
+                "/agent/scope", api_key, site_id=self.site_id, params={"agent": self.agent_key}
+            )
         query = {"action": self.action, **self.params}
         if self.desks:
             query["desks"] = ",".join(self.desks)
@@ -293,7 +307,8 @@ class LiveSession:
         mcp_url = settings.agent_runner_mcp_url
         catalog = await agent_tool_catalog(mcp_url, meelu_headers)
 
-        writes: list[str] = list(scope.get("writes") or [])
+        background = self.agent_key is not None
+        writes: list[str] = list(dict.fromkeys([*(scope.get("writes") or []), *self.extra_writes]))
         missing = [w for w in writes if not any(t.name == w for t in catalog)]
         if missing:
             forget_tool_catalog(mcp_url)
@@ -303,7 +318,7 @@ class LiveSession:
             )
         read_only = not writes
         desk = scope.get("desk") or ""
-        with_web = desk not in NO_WEB_DESKS
+        with_web = bool(scope["web"]) if background else desk not in NO_WEB_DESKS
         local_tools: list[str] = list(scope.get("localTools") or [])
         runs_link_pipeline = not read_only and LINK_REVIEW_TOOL in local_tools
         loaded_desks = [desk, *(scope.get("loadedDesks") or [])]
@@ -314,6 +329,8 @@ class LiveSession:
             providers_for(scope.get("providers"), read_only, with_web),
             scope.get("silentWrites"),
         )
+        if background:
+            self.access.allowed = background_tools(catalog, self.access.allowed, writes)
         if self.proxy is not None:
             self.proxy.close()
         proxy = MeeluProxy(mcp_url, meelu_headers, catalog, self.access.allowed)
@@ -361,7 +378,7 @@ class LiveSession:
         desk_names = list(
             dict.fromkeys([*(d["name"] for d in offers if d.get("name")), *self.desks])
         )
-        desks_server = self._desks_server(desk_names, on_add, on_remove)
+        desks_server = None if background else self._desks_server(desk_names, on_add, on_remove)
 
         judge = messages_judge(llm, JUDGE_SYSTEM)
 
@@ -380,14 +397,18 @@ class LiveSession:
             *read_tools,
             *([f"mcp__{WEB_PAGE_SERVER}__{READ_WEB_PAGE}"] if with_web else []),
         ]
-        agents = {
-            "reader": AgentDefinition(
-                description=prompts.READER_DESCRIPTION,
-                prompt=prompts.reader_agent_prompt(self.site_id),
-                tools=reader_tools,
-                maxTurns=READER_MAX_TURNS,
-            )
-        }
+        agents = (
+            {}
+            if background
+            else {
+                "reader": AgentDefinition(
+                    description=prompts.READER_DESCRIPTION,
+                    prompt=prompts.reader_agent_prompt(self.site_id),
+                    tools=reader_tools,
+                    maxTurns=READER_MAX_TURNS,
+                )
+            }
+        )
 
         structure = (
             prompts.STRUCTURE_PROMPT
@@ -398,6 +419,11 @@ class LiveSession:
         )
         system_prompt = (
             (scope.get("systemPrompt") or "")
+            + (prompts.WEB_TOOLS_PROMPT if with_web else "")
+            + prompts.vendor_prompt(vendor_tools)
+            + prompts.background_writes_prompt(writes)
+            if background
+            else (scope.get("systemPrompt") or "")
             + (prompts.WEB_TOOLS_PROMPT if with_web else prompts.NO_WEB_PROMPT)
             + structure
             + prompts.reader_prompt(with_web)
@@ -569,7 +595,7 @@ class LiveSession:
             resume=resume_id,
             system_prompt=config.system_prompt,
             mcp_servers=config.mcp_servers,
-            tools=BUILTIN_TOOLS,
+            tools=BUILTIN_TOOLS if config.agents else [],
             disallowed_tools=BLOCKED_BUILTINS,
             agents=config.agents,
             allowed_tools=[],

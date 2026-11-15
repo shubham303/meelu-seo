@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { useAgentTasks } from "@/app/dashboard/agent-tasks";
+import { LogoMark } from "@/components/logo";
 import type { PromptChip } from "@/features/prompt-chips/lib";
 import { cn } from "@/lib/utils";
 
@@ -160,12 +161,8 @@ export function FilterChip({
 
 export function MeeluAvatar({ size = 32 }: { size?: number }) {
   return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-[10px] bg-accent font-display font-bold text-white"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.47) }}
-      aria-hidden
-    >
-      m
+    <div className="flex shrink-0 items-center justify-center" style={{ width: size, height: size }} aria-hidden>
+      <LogoMark size={Math.round(size * 0.66)} />
     </div>
   );
 }

@@ -79,8 +79,9 @@ async def run_session(plan: RunPlan) -> RunChanges:
         payload,
         auto_allow={*definition.writes, *plan.limited_writes},
         auto_limits=plan.limited_writes,
+        agent_key=definition.key,
+        extra_writes=list(plan.limited_writes),
     )
-    session.desks = [definition.desk]
     texts: list[str] = []
 
     def emit(event: str, data: dict[str, Any]) -> None:

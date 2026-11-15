@@ -21,6 +21,9 @@ class DefinitionRecord(EntityModel):
     model: str | None
     writes: list[str]
     needs: list[str]
+    desks: list[str]
+    providers: list[str]
+    web: bool
     created_at: JsDateTime
     updated_at: JsDateTime
 

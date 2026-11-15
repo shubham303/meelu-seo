@@ -1568,12 +1568,83 @@ async def profile_vs_website(db: AsyncSession, ctx: CheckContext) -> CheckResult
     )
 
 
+COMPETITOR_TARGET = 10
+COMPETITOR_QUERIES = 10
+
+
+def brand_words(name: str, domain: str) -> list[str]:
+    stem = domain.lower().removeprefix("www.").split(".")[0]
+    words = {stem, name.lower().replace(" ", ""), *name.lower().split()}
+    return sorted(w for w in words if len(w) >= 3)
+
+
+async def find_competitors(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    site = (
+        await rows(
+            db,
+            "select name, domain, summary, markets from site where id = :site",
+            site=ctx.site_id,
+        )
+    )[0]
+    if not (site["summary"] or "").strip():
+        return CheckResult(work=False, reason="no_site_profile")
+    saved = await rows(
+        db,
+        "select domain, domain_rank from site_competitors where site_id = :site order by domain",
+        site=ctx.site_id,
+    )
+    room = COMPETITOR_TARGET - len(saved)
+    if room <= 0:
+        return CheckResult(work=False, reason="competitors_full")
+    brand = brand_words(site["name"], site["domain"])
+    queries = await rows(
+        db,
+        """
+        with last as (select max(day) as d from site_search_daily where site_id = :site)
+        select s.query, sum(s.impressions) as imp,
+               sum(s.position * s.impressions) / nullif(sum(s.impressions), 0) as pos
+        from site_search_daily s, last
+        where s.site_id = :site and s.day > last.d - 90
+          and not (lower(s.query) like any(:brand))
+        group by s.query
+        having sum(s.position * s.impressions) / nullif(sum(s.impressions), 0) > 1.5
+        order by imp desc limit :limit
+        """,
+        site=ctx.site_id,
+        brand=[f"%{w}%" for w in brand],
+        limit=COMPETITOR_QUERIES,
+    )
+    profile = lines(
+        "The website:",
+        [
+            f"- {site['name']} ({site['domain']})",
+            f"- Markets: {', '.join(site['markets'] or []) or 'not set'}",
+            f"- What it sells: {site['summary'].strip()}",
+        ],
+    )
+    current = lines(
+        f"Competitors already saved ({len(saved)}); add at most {room} more:",
+        [f"- {c['domain']} · domain rank {c['domain_rank'] or 'unknown'}" for c in saved]
+        or ["- (none yet)"],
+    )
+    searches = lines(
+        "Non-brand searches this site shows for where others rank above it (last 90 days):",
+        [
+            f'- "{q["query"]}" · {q["imp"]} impressions · average position {q["pos"]:.1f}'
+            for q in queries
+        ]
+        or ["- (no Search Console data; use web search only)"],
+    )
+    return CheckResult(work=True, context="\n\n".join([profile, current, searches]))
+
+
 CHECKS: dict[str, Check] = {
     "striking_distance": striking_distance,
     "low_ctr_titles": low_ctr_titles,
     "split_searches": split_searches,
     "fading_pages": fading_pages,
     "competitor_gaps": competitor_gaps,
+    "find_competitors": find_competitors,
     "site_audit": site_audit,
     "orphan_pages": orphan_pages,
     "unlinked_mentions": unlinked_mentions,

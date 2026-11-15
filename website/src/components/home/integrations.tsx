@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { LogoMark } from "@/components/logo";
 
 type App = { name: string; icon?: string; mark?: string; color?: string };
 
@@ -200,8 +201,8 @@ export function Integrations() {
             {cat.ask}
           </div>
           <div className="flex gap-2.5">
-            <div className="flex size-[30px] flex-none items-center justify-center rounded-[9px] bg-[#6366f1] font-display text-[15px] font-extrabold text-white">
-              m
+            <div className="flex size-[30px] flex-none items-center justify-center">
+              <LogoMark size={20} tone="dark" />
             </div>
             <div className="rounded-[4px_16px_16px_16px] bg-white/[.08] px-4 py-3 text-[15px] text-[#e0e7ff]">{cat.reply}</div>
           </div>

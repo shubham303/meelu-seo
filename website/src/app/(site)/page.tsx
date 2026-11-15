@@ -3,6 +3,7 @@ import Image from "next/image";
 import { signUpUrl } from "@/components/get-started";
 import { AuditForm } from "@/components/home/audit-form";
 import { Integrations } from "@/components/home/integrations";
+import { LogoMark } from "@/components/logo";
 import { Story } from "@/components/home/story";
 import { MAX_PAGES } from "@/lib/seo-audit/crawl";
 import { site } from "@/lib/site";
@@ -24,6 +25,7 @@ const desks: Desk[] = [
       { name: "Low click rate titles", job: "Pages that rank well but few people click, with a better title and description." },
       { name: "Split searches", job: "Two of your pages competing for one search, and which one should lead." },
       { name: "Fading pages", job: "Pages that slowly lost their Google clicks and need a refresh." },
+      { name: "Find competitors", job: "Your ten closest competitors, from the web and from who outranks you on Google." },
       { name: "Competitor gaps", job: "Searches your competitors win and you do not, as new page ideas." },
     ],
   },
@@ -459,8 +461,8 @@ export default function Home() {
                 Why did signups drop last week?
               </div>
               <div className="flex gap-2.5">
-                <div className="flex size-[30px] flex-none items-center justify-center rounded-[9px] bg-[#6366f1] font-display text-[15px] font-extrabold">
-                  m
+                <div className="flex size-[30px] flex-none items-center justify-center">
+                  <LogoMark size={20} tone="dark" />
                 </div>
                 <div className="rounded-[4px_16px_16px_16px] bg-white/[.08] px-4 py-3 text-[15px] text-[#e0e7ff]">
                   Signups fell 23%. Almost all of it is Google visits to /pricing, which dropped 61% after Nov 12, the

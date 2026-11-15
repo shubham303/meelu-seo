@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 const marks = {
   regular: {
     viewBox: "5 11 38 26",
@@ -13,28 +15,58 @@ const marks = {
   },
 } as const;
 
-export function Logo({ size = 22, withWordmark = true }: { size?: number; withWordmark?: boolean }) {
+const tones = {
+  light: { disk: "var(--color-accent)", ring: "var(--color-ink)", text: "text-ink" },
+  dark: { disk: "#6b9bff", ring: "#f8f5eb", text: "text-white" },
+} as const;
+
+export function LogoMark({
+  size = 22,
+  tone = "light",
+  className,
+}: {
+  size?: number;
+  tone?: keyof typeof tones;
+  className?: string;
+}) {
   const mark = size < 32 ? marks.small : marks.regular;
+  const { disk, ring } = tones[tone];
   return (
-    <span className="inline-flex items-center gap-2">
-      <svg
-        width={Math.round(size * mark.ratio)}
-        height={size}
-        viewBox={mark.viewBox}
-        fill="none"
-        aria-hidden
-      >
-        <circle cx={mark.disk.cx} cy="24" r={mark.disk.r} fill="var(--color-accent)" />
-        <circle
-          cx={mark.ring.cx}
-          cy="24"
-          r={mark.ring.r}
-          fill="none"
-          stroke="var(--color-ink)"
-          strokeWidth={mark.ring.width}
-        />
-      </svg>
-      {withWordmark && <span className="font-display text-lg text-ink tracking-tight">Meelu</span>}
+    <svg
+      width={Math.round(size * mark.ratio)}
+      height={size}
+      viewBox={mark.viewBox}
+      fill="none"
+      className={className}
+      aria-hidden
+    >
+      <circle cx={mark.disk.cx} cy="24" r={mark.disk.r} fill={disk} />
+      <circle cx={mark.ring.cx} cy="24" r={mark.ring.r} fill="none" stroke={ring} strokeWidth={mark.ring.width} />
+    </svg>
+  );
+}
+
+export function Logo({
+  size = 22,
+  withWordmark = true,
+  tone = "light",
+  className,
+  wordmarkClassName = "text-xl",
+}: {
+  size?: number;
+  withWordmark?: boolean;
+  tone?: keyof typeof tones;
+  className?: string;
+  wordmarkClassName?: string;
+}) {
+  return (
+    <span className={cn("inline-flex items-center gap-2", className)}>
+      <LogoMark size={size} tone={tone} />
+      {withWordmark && (
+        <span className={cn("font-display font-extrabold tracking-tight", tones[tone].text, wordmarkClassName)}>
+          meelu
+        </span>
+      )}
     </span>
   );
 }

@@ -161,3 +161,30 @@ def test_llm_env_never_leaks_server_secrets(monkeypatch):
     env = llm_env(own, "/data/u1/home")
     assert env["ANTHROPIC_API_KEY"] == "sk-ant" and env["ANTHROPIC_AUTH_TOKEN"] == ""
     assert not own.gateway.charges_credits
+
+
+def test_background_runs_keep_only_run_sql_of_the_shared_reads():
+    from src.agent_runner.catalog import CatalogTool
+    from src.agent_runner.session import background_tools
+
+    catalog = [
+        CatalogTool("run_sql", None, None, False, {}),
+        CatalogTool("search_page", None, None, False, {}),
+        CatalogTool("save_note", None, None, True, {}),
+        CatalogTool("profile", "analytics", None, False, {}),
+        CatalogTool("keyword_ideas", None, "seo-data", False, {}),
+        CatalogTool("save_insight", "analytics", None, True, {}),
+    ]
+    allowed = {"run_sql", "search_page", "profile", "keyword_ideas", "save_insight"}
+    assert background_tools(catalog, allowed, ["save_insight"]) == {
+        "run_sql",
+        "profile",
+        "keyword_ideas",
+        "save_insight",
+    }
+
+
+def test_background_writes_prompt_names_only_the_runs_writes():
+    text = prompts.background_writes_prompt(["save_insight"])
+    assert "`save_insight`" in text
+    assert "add_desk" not in text

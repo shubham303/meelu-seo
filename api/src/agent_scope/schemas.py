@@ -25,3 +25,4 @@ class AgentScopeResponse(EntityModel):
     desks: list[DeskOffer]
     loaded_desks: list[str]
     system_prompt: str
+    web: bool | None = None

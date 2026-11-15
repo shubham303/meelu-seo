@@ -214,3 +214,67 @@ async def test_endpoint_rejects_an_unknown_action(scope_client, email):
 async def test_endpoint_needs_authentication(scope_client):
     r = await scope_client.get("/api/v1/agent/scope", params={"action": "profile-setup"})
     assert r.status_code == 401
+
+
+async def test_background_scope_loads_only_the_agents_desks(scope_client, email):
+    await signup(scope_client, email)
+    site = await make_site(scope_client)
+
+    r = await scope_client.get(
+        "/api/v1/agent/scope",
+        params={"agent": "unlinked-mentions"},
+        headers={"x-meelu-site": site["id"]},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()["data"]
+    assert body["desk"] == "internal-links"
+    assert body["desks"] == []
+    assert body["loadedDesks"] == []
+    assert "propose_unlinked_mentions" in body["writes"]
+    assert "save_note" not in body["writes"]
+    assert body["localTools"] == ["review_link_suggestions"]
+    assert body["web"] is False
+    assert body["limits"] == {"maxTurns": 30}
+    prompt = body["systemPrompt"]
+    assert site["id"] in prompt
+    assert "- site_pages:" in prompt
+    assert "- notes:" not in prompt
+    assert "Other desks" not in prompt
+    assert len(prompt) < 12_000
+
+
+async def test_background_scope_adds_declared_desks_providers_and_web(scope_client, email):
+    await signup(scope_client, email)
+    site = await make_site(scope_client)
+    headers = {"x-meelu-site": site["id"]}
+
+    social = (
+        await scope_client.get(
+            "/api/v1/agent/scope", params={"agent": "social-post-impact"}, headers=headers
+        )
+    ).json()["data"]
+    assert social["loadedDesks"] == ["social"]
+
+    gaps = (
+        await scope_client.get(
+            "/api/v1/agent/scope", params={"agent": "competitor-gaps"}, headers=headers
+        )
+    ).json()["data"]
+    assert gaps["providers"] == ["seo-data"]
+
+    links = (
+        await scope_client.get(
+            "/api/v1/agent/scope", params={"agent": "link-opportunities"}, headers=headers
+        )
+    ).json()["data"]
+    assert links["web"] is True
+
+
+async def test_background_scope_rejects_an_unknown_agent(scope_client, email):
+    await signup(scope_client, email)
+    site = await make_site(scope_client)
+
+    r = await scope_client.get(
+        "/api/v1/agent/scope", params={"agent": "nope"}, headers={"x-meelu-site": site["id"]}
+    )
+    assert r.status_code == 404

@@ -14,9 +14,12 @@ async def agent_scope(
     action: str | None = Query(None),
     name: str | None = Query(None),
     desks: str | None = Query(None),
+    agent: str | None = Query(None),
     site_id: str | None = Header(None, alias="x-meelu-site"),
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(current_user_id),
 ) -> AgentScopeResponse:
+    if agent:
+        return await agent_scope_service.background(db, user_id, agent, site_id)
     resolved_action = action if action is not None else (name or "")
     return await agent_scope_service.scope(db, user_id, resolved_action, site_id, desks or "")

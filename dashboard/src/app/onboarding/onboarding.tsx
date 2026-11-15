@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { Logo } from "@/components/logo";
 import { siteParam } from "@/lib/after-sign-in";
 import { useApi, useCurrentSite } from "@/lib/use-api";
 import type { SiteProfile } from "@/lib/types";
@@ -47,12 +48,7 @@ export function Onboarding({ step, site }: { step: OnboardingStep; site: string 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
       <header className="flex flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-8">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent font-display text-[15px] font-extrabold text-white">
-            m
-          </div>
-          <span className="font-display text-xl font-extrabold text-ink">meelu</span>
-        </div>
+        <Logo size={24} />
         <nav className="flex flex-wrap gap-5" aria-label="Steps">
           <StepMark n={1} label={step !== "site" && current ? current.domain : "Your website"} state={state("site")} />
           <StepMark n={2} label="Connect" state={state("connect")} />

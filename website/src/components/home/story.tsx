@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { LogoMark } from "@/components/logo";
 
 const STEP_MS = 5500;
 
@@ -133,8 +134,8 @@ export function Story() {
           {step === 3 && <ClimbScene />}
         </div>
         <div className="absolute inset-x-3.5 bottom-3 flex h-10 items-center gap-2.5 rounded-xl bg-[rgba(19,17,46,0.92)] px-3 text-[13px] text-[#e0e7ff]">
-          <div className="flex size-6 items-center justify-center rounded-[7px] bg-[#6366f1] font-display text-xs font-extrabold text-white">
-            m
+          <div className="flex size-6 flex-none items-center justify-center">
+            <LogoMark size={16} tone="dark" />
           </div>
           <span className="st-pulse size-2 flex-none rounded-full bg-[#34d399]" />
           <span key={step} className="st-line truncate">

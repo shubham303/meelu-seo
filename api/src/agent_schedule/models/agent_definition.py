@@ -25,3 +25,10 @@ class AgentDefinition(TimestampedMixin, Base):
     needs: Mapped[list[str]] = mapped_column(
         ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
     )
+    desks: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
+    )
+    providers: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
+    )
+    web: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))

@@ -173,12 +173,7 @@ export function AuthSplit({
   return (
     <main className="flex min-h-screen flex-wrap bg-panel">
       <section className="flex flex-[1_1_480px] flex-col gap-8 bg-[#13112e] p-8 text-white sm:p-12">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#6366f1] font-display text-[17px] font-extrabold">
-            m
-          </div>
-          <span className="font-display text-[22px] font-extrabold">meelu</span>
-        </div>
+        <Logo size={28} tone="dark" wordmarkClassName="text-[22px]" className="self-start" />
         <div className="mt-auto">
           <h2 className="mb-3.5 max-w-[460px] font-display text-[32px] font-bold leading-tight sm:text-[38px]">
             Your website&apos;s growth team.

@@ -10,9 +10,11 @@ from src.agent_scope.registry import (
     LOADABLE_DESKS,
     desk_addition,
 )
+from src.agent_schedule.service import agent_schedule_service
 from src.agent_scope.schemas import AgentScopeResponse, DeskOffer
 from src.connected_apps.catalog import DESKS as ACCOUNT_DESKS
 from src.core.orm import Base
+from src.notes.models.notes import Note
 from src.sites.repository import sites
 
 ACCOUNTS_PROMPT = """
@@ -20,6 +22,14 @@ ACCOUNTS_PROMPT = """
 ## The user's own accounts
 
 The {desks} desks act inside accounts the user connects: draft emails and newsletters, sent email, CMS drafts and live Webflow items, new CRM contacts, Notion and Google Docs pages, posts and replies on Reddit and LinkedIn, and new issues and issue comments in GitHub, Linear or Jira. When the user asks for one of those, load that desk; if the account is not connected yet, it hands you a sign-in link for the user. Where this prompt says Meelu never sends, posts or publishes, that means never on its own: through those desks you act only when the user asks, and the user approves each write. No desk can send a LinkedIn direct message or post on X; say so plainly when asked."""
+
+
+BACKGROUND_PROMPT = """You are one of Meelu's background agents, working on "{name}" ({domain}), website id {id}. A schedule started this run and nobody reads along. Do the one job in the message and nothing else.
+
+## The website
+
+Everything here belongs to this website. The tools already know which website you mean. When you write SQL over site-scoped tables, filter with `site_id = '{id}'`; the database also holds this user's other websites."""
+BACKGROUND_MAX_TURNS = 30
 
 
 class AgentScopeService:
@@ -41,6 +51,43 @@ class AgentScopeService:
                 raise HTTPException(404, f"No website {site_id} in this workspace.")
             site_ref = SiteRef(id=site.id, name=site.name, domain=site.domain)
         return self.scope_response(action, scope, site_ref, desks)
+
+    async def background(
+        self, db: AsyncSession, user_id: str, agent_key: str, site_id: str | None
+    ) -> AgentScopeResponse:
+        definition = await agent_schedule_service.definition(db, agent_key)
+        if not site_id:
+            raise HTTPException(400, "A background agent needs a website — send x-meelu-site.")
+        site = await sites.get(db, user_id, site_id)
+        if site is None:
+            raise HTTPException(404, f"No website {site_id} in this workspace.")
+        desks = list(dict.fromkeys([definition.desk, *definition.desks]))
+        additions = [desk_addition(name) for name in desks]
+        tables = tuple(
+            dict.fromkeys(t for a in additions for t in (a.tables or ()) if t is not Note)
+        )
+        local_tools = [
+            t
+            for t in dict.fromkeys(t for a in additions for t in a.local_tools)
+            if t in definition.writes
+        ]
+        prompt = BACKGROUND_PROMPT.format(name=site.name, domain=site.domain, id=site.id)
+        return AgentScopeResponse(
+            action=definition.action,
+            writes=[w for w in definition.writes if w not in local_tools],
+            desk=definition.desk,
+            create_tool_name=None,
+            is_global=False,
+            allow_attachments=False,
+            limits={"maxTurns": BACKGROUND_MAX_TURNS},
+            providers=list(definition.providers),
+            local_tools=local_tools,
+            silent_writes=[],
+            loaded_desks=desks[1:],
+            desks=[],
+            system_prompt=prompt + self.render_tables(tables),
+            web=definition.web,
+        )
 
     def resolve_scope(self, action: str) -> AgentScope:
         scope = AGENT_SCOPES.get(action)

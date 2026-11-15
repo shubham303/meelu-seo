@@ -196,6 +196,15 @@ def vendor_prompt(vendor_tools: Sequence[str]) -> str:
     )
 
 
+def background_writes_prompt(writes: Sequence[str]) -> str:
+    listed = ", ".join(f"`{w}`" for w in writes) or "none"
+    return (
+        f"\n\n## What this run may write\n\nOnly {listed}. Every other change is refused. Read with run_sql: "
+        "shape bulk data into a table in your workspace schema and pass the table name on, never the rows. "
+        "Your workspace schema is scratch space, not a save."
+    )
+
+
 def writes_prompt(writes: Sequence[str], read_only: bool) -> str:
     if read_only or not writes:
         return ""

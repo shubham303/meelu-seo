@@ -20,7 +20,7 @@ const tones = {
   dark: { disk: "#6b9bff", ring: "var(--color-bg)", text: "text-bg" },
 } as const;
 
-function LogoMark({
+export function LogoMark({
   size = 22,
   tone = "light",
   className,

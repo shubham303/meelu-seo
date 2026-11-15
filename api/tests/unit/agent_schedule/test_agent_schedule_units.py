@@ -27,6 +27,9 @@ def definition(**overrides) -> DefinitionRecord:
         "model": None,
         "writes": ["save_seo_suggestion"],
         "needs": ["search_console"],
+        "desks": ["seo"],
+        "providers": [],
+        "web": False,
         "created_at": NOW,
         "updated_at": NOW,
     }
@@ -86,7 +89,7 @@ def test_needs_missing():
 
 def test_seed_is_consistent():
     keys = [d.key for d in SEED]
-    assert len(keys) == len(set(keys)) == 25
+    assert len(keys) == len(set(keys)) == 26
     for d in SEED:
         assert d.desk in DESKS
         assert d.check in CHECKS
@@ -172,3 +175,8 @@ def test_skeleton_edges_follow_the_url_structure():
         ("guides", "blog"),
     }
     assert skeleton_edges([page("blog", "/blog", "hub")]) == {}
+
+
+def test_every_agent_declares_its_own_desk_first():
+    for d in SEED:
+        assert d.desks and d.desks[0] == d.desk, d.key

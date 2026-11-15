@@ -21,6 +21,9 @@ class SeedDefinition:
     prompt: str = ""
     writes: list[str] = field(default_factory=list)
     needs: list[str] = field(default_factory=list)
+    desks: list[str] = field(default_factory=list)
+    providers: list[str] = field(default_factory=list)
+    web: bool = False
 
     def values(self) -> dict:
         return asdict(self)
@@ -95,6 +98,16 @@ For each page, compare its searches then and now in site_search_daily and say wh
 
 Save at most 3 suggestions with save_seo_suggestion, kind improve_page. When the cause is outside the page, save nothing for it."""
 
+FIND_COMPETITORS = """Your job: find this website's ten closest competitors and save them, so the other agents can compare the site with them.
+
+Below are what the website sells, the competitors already saved and the non-brand searches it shows for where other sites rank above it.
+
+1. From what the site sells, search the web with web_search for businesses that sell the same kind of product to the same buyers: alternatives lists, comparison and review pages, directories. At most 5 searches.
+2. Read the live Google results with get_serp_results for each listed search, once each. Note the domains that rank above this site. Skip directories, marketplaces, media and forums unless they sell the same product.
+3. Compare every candidate on how close its product and buyers are to this site's, and on its strength: how often it ranks above this site, and its domain rank. A big site that sells something else is not a competitor; a smaller one that sells the same thing to the same buyers is.
+4. Save the best with add_competitors, in one call, up to the number the list below allows. Never save this site's own domain or one already saved.
+
+Name each saved competitor in your summary with one reason."""
 COMPETITOR_GAPS = """Your job: find topics the competitors get search traffic for that this website has no page about, and suggest new pages that fit what the business sells.
 
 Below are the saved competitors and the searches this site already shows for in Google.
@@ -375,6 +388,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="striking-distance",
         desk="seo",
+        desks=["seo"],
         name="Striking distance",
         job="Searches just below page one of Google, and what would move each one up",
         action="ask-seo",
@@ -387,6 +401,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="low-ctr-titles",
         desk="seo",
+        desks=["seo"],
         name="Low click rate titles",
         job="Pages near the top of Google that few people click, with new titles and descriptions",
         action="ask-seo",
@@ -399,6 +414,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="split-searches",
         desk="seo",
+        desks=["seo"],
         name="Split searches",
         job="Two or more pages competing for one search, and which should be the main page",
         action="ask-seo",
@@ -411,6 +427,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="fading-pages",
         desk="seo",
+        desks=["seo"],
         name="Fading pages",
         job="Pages that lost 30% or more of their Google clicks, and whether to refresh them",
         action="ask-seo",
@@ -421,8 +438,24 @@ SEED: tuple[SeedDefinition, ...] = (
         needs=[SEARCH_CONSOLE],
     ),
     SeedDefinition(
+        key="find-competitors",
+        desk="seo",
+        desks=["seo"],
+        providers=["seo-data"],
+        web=True,
+        name="Find competitors",
+        job="Finds your ten closest competitors from the web and from who outranks you on Google",
+        action="ask-seo",
+        check="find_competitors",
+        every_days=30,
+        prompt=FIND_COMPETITORS,
+        writes=["add_competitors"],
+    ),
+    SeedDefinition(
         key="competitor-gaps",
         desk="seo",
+        desks=["seo"],
+        providers=["seo-data"],
         name="Competitor gaps",
         job="Searches competitors get traffic for that you have no page about",
         action="ask-seo",
@@ -435,6 +468,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="site-audit",
         desk="technical-seo",
+        desks=["technical-seo"],
         name="Site audit",
         job="Checks every crawled page for technical problems after each crawl",
         action="ask-technical-seo",
@@ -444,6 +478,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="internal-links",
         desk="internal-links",
+        desks=["internal-links"],
         name="Orphan and buried pages",
         job="Pages nothing links to, or buried 4 or more clicks deep, and where links to them fit",
         action="ask-internal-links",
@@ -455,6 +490,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="unlinked-mentions",
         desk="internal-links",
+        desks=["internal-links"],
         name="Unlinked mentions",
         job="Passages that already name a key page, or one close to page one of Google, without linking it",
         action="ask-internal-links",
@@ -466,6 +502,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="money-page-links",
         desk="internal-links",
+        desks=["internal-links"],
         name="Links to money pages",
         job="Links from your strongest articles and hubs to product, service and pricing pages",
         action="ask-internal-links",
@@ -477,6 +514,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="new-page-links",
         desk="internal-links",
+        desks=["internal-links"],
         name="New pages",
         job="A link to each new page from an established page in the same section",
         action="ask-internal-links",
@@ -488,6 +526,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="site-skeleton",
         desk="internal-links",
+        desks=["internal-links"],
         name="Site skeleton",
         job="Links between home, section and utility pages that the URL structure calls for",
         action="ask-internal-links",
@@ -499,6 +538,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="link-cleanup",
         desk="internal-links",
+        desks=["internal-links"],
         name="Link cleanup",
         job="Off-topic links, pages with too many links, and links to broken or hidden pages",
         action="ask-internal-links",
@@ -510,6 +550,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="pillar-pages",
         desk="internal-links",
+        desks=["internal-links"],
         name="Pillar pages",
         job="Topics spread over several pages with no main page that introduces and links them",
         action="ask-internal-links",
@@ -521,6 +562,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="what-changed",
         desk="analytics",
+        desks=["analytics"],
         name="What changed",
         job="Real changes in traffic, and their cause when the data shows one",
         action="ask-analytics",
@@ -532,6 +574,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="funnel-watch",
         desk="analytics",
+        desks=["analytics"],
         name="Funnel watch",
         job="Breaks in the path from visit to signup, by device and browser",
         action="ask-analytics",
@@ -544,6 +587,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="page-change-impact",
         desk="analytics",
+        desks=["analytics"],
         name="Page change impact",
         job="Whether a change to a page helped or hurt its clicks and signups",
         action="ask-analytics",
@@ -555,6 +599,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="social-post-impact",
         desk="analytics",
+        desks=["analytics", "social"],
         name="Social post impact",
         job="Whether X and LinkedIn posts bring visits, searches or signups",
         action="ask-analytics",
@@ -567,6 +612,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="channel-mix",
         desk="analytics",
+        desks=["analytics"],
         name="Channel mix",
         job="Which channels grow, shrink or convert best, AI assistants included",
         action="ask-analytics",
@@ -579,6 +625,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="tracking-check",
         desk="analytics",
+        desks=["analytics"],
         name="Tracking check",
         job="Search Console clicks next to Analytics visits, to find broken tracking",
         action="ask-analytics",
@@ -591,6 +638,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="patterns",
         desk="analytics",
+        desks=["analytics"],
         name="Patterns",
         job="Weekly and yearly rhythms, so normal dips are not chased",
         action="ask-analytics",
@@ -602,6 +650,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="topic-performance",
         desk="analytics",
+        desks=["analytics"],
         name="Topic performance",
         job="Which topics bring visitors and which bring customers",
         action="ask-analytics",
@@ -614,6 +663,8 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="link-opportunities",
         desk="backlinks",
+        desks=["backlinks"],
+        web=True,
         name="Link opportunities",
         job="Sites that link to your competitors and would likely link to you",
         action="ask-backlinks",
@@ -626,6 +677,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="ai-answers-check",
         desk="geo",
+        desks=["geo"],
         name="AI answers check",
         job="Asks AI tools your tracked questions and explains where you are missing",
         action="ask-geo",
@@ -637,6 +689,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="review-replies",
         desk="local-seo",
+        desks=["local-seo"],
         name="Review replies",
         job="Drafts a reply for every new Google review, or posts it when automatic replies are on",
         action="ask-local-seo",
@@ -649,6 +702,7 @@ SEED: tuple[SeedDefinition, ...] = (
     SeedDefinition(
         key="profile-vs-website",
         desk="local-seo",
+        desks=["local-seo"],
         name="Profile vs website",
         job="Business Profile details that do not match the website",
         action="ask-local-seo",

@@ -494,14 +494,21 @@ function Rail({
     .sort((a, b) => (b.lastRun?.finishedAt ?? "").localeCompare(a.lastRun?.finishedAt ?? ""))
     .slice(0, 6);
 
-  const missing = new Map<AgentNeed, DeskId[]>();
+  const missing = new Map<AgentNeed, typeof agents>();
   for (const a of agents) {
-    for (const need of a.missing) {
-      const list = missing.get(need) ?? [];
-      if (!list.includes(a.desk)) list.push(a.desk);
-      missing.set(need, list);
-    }
+    for (const need of a.missing) missing.set(need, [...(missing.get(need) ?? []), a]);
   }
+  const waitingTitle = (waiting: typeof agents) => {
+    const desks = [...new Set(waiting.map((a) => a.desk))];
+    const wholeDesks = desks.filter((d) => agents.filter((a) => a.desk === d).every((a) => waiting.includes(a)));
+    if (wholeDesks.length === desks.length) return `${desks.map((d) => DESK_LABEL[d]).join(" and ")} is waiting`;
+    const names = waiting.map((a) => a.name);
+    return `${names.join(", ")} ${names.length === 1 ? "is" : "are"} waiting`;
+  };
+  const stillRunning = (waiting: typeof agents) =>
+    [...new Set(waiting.map((a) => a.desk))]
+      .filter((d) => agents.some((a) => a.desk === d && !waiting.includes(a)))
+      .map((d) => DESK_LABEL[d]);
 
   return (
     <aside
@@ -575,13 +582,15 @@ function Rail({
         )}
       </div>
 
-      {[...missing.entries()].map(([need, deskIds]) => (
+      {[...missing.entries()].map(([need, waiting]) => (
         <div key={need} className="rounded-[14px] border border-dashed border-[#f59e0b] bg-[#fffbeb] p-4">
-          <div className="mb-1 font-bold text-ink">{deskIds.map((d) => DESK_LABEL[d]).join(" and ")} is waiting</div>
+          <div className="mb-1 font-bold text-ink">{waitingTitle(waiting)}</div>
           <p className="mb-3 text-[13px] text-[#78350f]">
             {need === "competitors"
-              ? "Add the competitors you want to watch and these agents start comparing your site with theirs."
-              : `Connect ${NEED_LABEL[need]} and these agents start working on it.`}
+              ? `Add the competitors you want to watch and ${waiting.length === 1 ? "it starts" : "these start"} comparing your site with theirs.`
+              : `Connect ${NEED_LABEL[need]} and ${waiting.length === 1 ? "it starts" : "they start"} working.`}
+            {stillRunning(waiting).length > 0 &&
+              ` The other ${stillRunning(waiting).join(" and ")} agents keep running without it.`}
           </p>
           <Link
             href={need === "competitors" ? "/dashboard/competitors" : CONNECTIONS_HREF}
