@@ -16,9 +16,16 @@ const retiredPosts = [
   "small-business-expense-analysis",
 ];
 
-const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.meelu.tech";
-const onDocsHost = [{ type: "host" as const, value: new URL(docsUrl).hostname }];
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.meelu.tech";
+const local = process.env.NODE_ENV === "development";
+const docsUrl =
+  process.env.NEXT_PUBLIC_DOCS_URL ??
+  (local ? "http://docs.localhost:3001" : "https://docs.meelu.tech");
+const onDocsHost = [
+  { type: "host" as const, value: new URL(docsUrl).hostname },
+];
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (local ? "http://localhost:3001" : "https://www.meelu.tech");
 const docsPage = "/docs/:path(.*)";
 
 const nextConfig: NextConfig = {
@@ -32,10 +39,19 @@ const nextConfig: NextConfig = {
     return {
       beforeFiles: [
         { source: "/", has: onDocsHost, destination: "/docs/" },
-        { source: "/robots.txt", has: onDocsHost, destination: "/docs/robots.txt" },
-        { source: "/sitemap.xml", has: onDocsHost, destination: "/docs/sitemap.xml" },
         {
-          source: "/:path((?!_next/|api/|docs/|icon|apple-icon|favicon|manifest|opengraph-image|twitter-image)[^.]*)",
+          source: "/robots.txt",
+          has: onDocsHost,
+          destination: "/docs/robots.txt",
+        },
+        {
+          source: "/sitemap.xml",
+          has: onDocsHost,
+          destination: "/docs/sitemap.xml",
+        },
+        {
+          source:
+            "/:path((?!_next/|api/|docs/|icon|apple-icon|favicon|manifest|opengraph-image|twitter-image)[^.]*)",
           has: onDocsHost,
           destination: "/docs/:path",
         },
@@ -46,12 +62,36 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/docs/self-hosting", destination: `${siteUrl}/pricing`, permanent: true },
-      { source: "/self-hosting", has: onDocsHost, destination: `${siteUrl}/pricing`, permanent: true },
+      {
+        source: "/docs/self-hosting",
+        destination: `${siteUrl}/pricing`,
+        permanent: true,
+      },
+      {
+        source: "/self-hosting",
+        has: onDocsHost,
+        destination: `${siteUrl}/pricing`,
+        permanent: true,
+      },
       { source: "/docs", has: onDocsHost, destination: "/", permanent: true },
-      { source: docsPage, has: onDocsHost, destination: "/:path", permanent: true },
-      { source: "/docs", missing: onDocsHost, destination: docsUrl, permanent: true },
-      { source: docsPage, missing: onDocsHost, destination: `${docsUrl}/:path`, permanent: true },
+      {
+        source: docsPage,
+        has: onDocsHost,
+        destination: "/:path",
+        permanent: true,
+      },
+      {
+        source: "/docs",
+        missing: onDocsHost,
+        destination: docsUrl,
+        permanent: true,
+      },
+      {
+        source: docsPage,
+        missing: onDocsHost,
+        destination: `${docsUrl}/:path`,
+        permanent: true,
+      },
       {
         source: "/:path*",
         has: [{ type: "host", value: "meelu.tech" }],
@@ -65,7 +105,7 @@ const nextConfig: NextConfig = {
       })),
       {
         source: "/download",
-        destination: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://ui.meelu.tech"}/signup`,
+        destination: `${process.env.NEXT_PUBLIC_APP_URL ?? (local ? "http://localhost:3000" : "https://ui.meelu.tech")}/signup`,
         permanent: false,
       },
       {
