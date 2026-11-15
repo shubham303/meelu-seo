@@ -68,7 +68,7 @@ export function PageFields({
           value={form.title}
           onChange={(title) => onChange({ title })}
           placeholder="Title"
-          className="text-sm font-medium text-sub"
+          className="font-display text-[34px] font-bold leading-[1.15] text-ink"
         />
         <Counter length={form.title.length} max={TITLE_MAX} />
       </div>
@@ -77,7 +77,7 @@ export function PageFields({
         value={form.h1}
         onChange={(h1) => onChange({ h1 })}
         placeholder="Headline (H1)"
-        className="mt-2 font-display text-[40px] leading-[1.15] text-ink"
+        className="mt-3 font-display text-[22px] font-semibold leading-[1.25] text-sub"
       />
 
       <div className="mt-3 flex items-start gap-3">

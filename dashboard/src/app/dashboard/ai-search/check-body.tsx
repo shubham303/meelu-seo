@@ -6,7 +6,6 @@ import { ExternalLink } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import type { GeoAiAnswer, GeoCheck, GeoPage } from "@/lib/types";
 import { cn, formatRelative } from "@/lib/utils";
-import { usePlan } from "@/features/plan/plan";
 import { INTENT, PLATFORM, POINT, VERDICT, pathOf } from "./lib";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -81,8 +80,7 @@ function AnswerBlock({ answer }: { answer: GeoAiAnswer }) {
 }
 
 export function PrimaryAction({ check }: { check: GeoCheck }) {
-  const { canOpen } = usePlan();
-  if (check.verdict === "low_rank" && canOpen("/dashboard/search")) {
+  if (check.verdict === "low_rank") {
     return (
       <Link href="/dashboard/search">
         <Button>See it in Search</Button>

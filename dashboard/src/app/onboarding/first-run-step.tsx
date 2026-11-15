@@ -6,8 +6,8 @@ import { Check } from "lucide-react";
 import { useAgentRuns, useSiteDesks, type SiteAgent } from "@/components/agents";
 import { DESK_LABEL } from "@/components/desks";
 import { DESK_ORDER, needList } from "@/features/desks/desk-info";
-import { PLAN_HREF, usePlan } from "@/features/plan/plan";
-import { useApi } from "@/lib/use-api";
+import { usePlan } from "@/features/plan/plan";
+import { useApi, usePagedApi } from "@/lib/use-api";
 import type { SiteProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +20,22 @@ interface Row {
   name: string;
   state: RowState;
   text: string;
+  progress?: number;
+}
+
+interface CrawlJob {
+  status: string;
+  fetched: number;
+  queued: number;
+}
+
+function crawlProgress(job: CrawlJob | undefined): { progress: number; text: string } {
+  const total = job ? job.fetched + job.queued : 0;
+  if (!job || total === 0) return { progress: 0, text: "Reading pages the way Google does…" };
+  return {
+    progress: Math.min(99, Math.round((job.fetched / total) * 100)),
+    text: `Read ${job.fetched.toLocaleString()} of about ${total.toLocaleString()} pages, the way Google does…`,
+  };
 }
 
 function RowIcon({ state }: { state: RowState }) {
@@ -101,19 +117,22 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
   const siteRefresh = useApi<SiteProfile>("/api/v1/site");
   const desks = useSiteDesks();
   const runs = useAgentRuns(50);
+  const crawlJobs = usePagedApi<CrawlJob>("/api/v1/site/crawl-jobs?page_size=1");
   const current = siteRefresh.data ?? site;
 
   const refreshSite = siteRefresh.refresh;
   const refreshDesks = desks.refresh;
   const refreshRuns = runs.refresh;
+  const refreshCrawl = crawlJobs.refresh;
   useEffect(() => {
     const timer = setInterval(() => {
       void refreshSite();
       void refreshDesks();
       void refreshRuns();
+      void refreshCrawl();
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [refreshSite, refreshDesks, refreshRuns]);
+  }, [refreshSite, refreshDesks, refreshRuns, refreshCrawl]);
 
   const runningKeys = new Set(
     (runs.data ?? []).filter((r) => r.status === "running" || r.status === "queued").map((r) => r.agentKey),
@@ -123,7 +142,7 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
   const crawlRow = (doneText: string): Row =>
     current?.lastCrawledAt
       ? { key: "crawl", name: "Reading your pages", state: "done", text: doneText }
-      : { key: "crawl", name: "Reading your pages", state: "running", text: "Reading pages the way Google does…" };
+      : { key: "crawl", name: "Reading your pages", state: "running", ...crawlProgress(crawlJobs.data?.data[0]) };
   const enabled = (desks.data ?? [])
     .filter((d) => d.enabled && d.agents.length > 0)
     .sort((a, b) => DESK_ORDER.indexOf(a.desk) - DESK_ORDER.indexOf(b.desk));
@@ -155,8 +174,8 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
         </h1>
         <p className="mb-1.5 text-base text-sub">
           {!free
-            ? "Your agents are taking their first look, which can take a while. You can go to Home now, and the results will show up there when they are ready."
-            : "Meelu is checking your pages for technical problems, which takes a few minutes. You can go to Home now, and the results will show up there."}
+            ? "Your agents are taking their first look, which can take a while. Once Meelu has read your pages you can continue to Home, and the rest will show up there."
+            : "Meelu is checking your pages for technical problems, which takes a few minutes. The results will show up on Home."}
         </p>
         <div className="mb-2 h-1.5 overflow-hidden rounded-full bg-accent-soft">
           <i className="block h-full bg-accent transition-[width] duration-500" style={{ width: `${pct}%` }} />
@@ -167,33 +186,37 @@ export function FirstRunStep({ site }: { site: SiteProfile | null }) {
             <div className="min-w-0 flex-1">
               <div className="font-semibold text-ink">{r.name}</div>
               <div className={cn("text-[13px]", TEXT_COLOR[r.state])}>{r.text}</div>
+              {r.state === "running" && r.progress !== undefined && (
+                <div
+                  className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-accent-soft"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={r.progress}
+                  aria-label="Pages read"
+                >
+                  <i
+                    className={cn(
+                      "block h-full bg-accent transition-[width] duration-500",
+                      r.progress === 0 && "w-1/4 animate-pulse",
+                    )}
+                    style={r.progress > 0 ? { width: `${r.progress}%` } : undefined}
+                  />
+                </div>
+              )}
             </div>
           </div>
         ))}
-        {free && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-edge bg-panel px-4 py-3.5">
-            <span className="text-sm text-sub">
-              Pick a plan when you want a bigger crawl and agents that look for ways to grow your site.
-            </span>
+        {(finished || current?.lastCrawledAt) && (
+          <div className="mt-2.5 flex justify-end">
             <Link
-              href={PLAN_HREF}
-              className="inline-flex min-h-10 items-center justify-center rounded-[10px] bg-accent px-4 text-sm font-semibold text-white hover:bg-accent-hi"
+              href="/dashboard"
+              className="inline-flex min-h-12 items-center rounded-xl bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hi"
             >
-              See plans
+              {finished ? "See what Meelu found" : "Continue to Home"}
             </Link>
           </div>
         )}
-        <div className="mt-2.5 flex justify-end">
-          <Link
-            href="/dashboard"
-            className={cn(
-              "inline-flex min-h-12 items-center rounded-xl px-6 text-[15px] font-semibold",
-              finished ? "bg-accent text-white hover:bg-accent-hi" : "bg-edge text-sub hover:bg-edge2",
-            )}
-          >
-            {finished ? "See what Meelu found" : "Go to Home now"}
-          </Link>
-        </div>
       </div>
     </main>
   );

@@ -11,8 +11,6 @@ import { pathOf, useSiteSuggestions, type SiteSuggestion } from "@/components/su
 import { api, useApi } from "@/lib/use-api";
 import { formatRelative } from "@/lib/utils";
 import { plainChips } from "@/features/prompt-chips/lib";
-import { usePlan } from "@/features/plan/plan";
-import { WriterUpgrade } from "./writer-upgrade";
 import type { ContentPieceSlim } from "./types";
 
 const STARTERS = plainChips([
@@ -32,7 +30,6 @@ type Outcome = "working" | "skipped";
 
 export default function ContentPage() {
   const router = useRouter();
-  const { ai } = usePlan();
   const pieces = useApi<ContentPieceSlim[]>("/api/v1/content/pieces?page_size=100");
   const sugg = useSiteSuggestions();
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
@@ -46,8 +43,9 @@ export default function ContentPage() {
   const act = async (s: SiteSuggestion, outcome: Outcome) => {
     setError(null);
     try {
-      if (outcome === "working") await sugg.fixNow(s);
-      else await sugg.discard(s);
+      if (outcome === "working") {
+        if (!(await sugg.fixNow(s))) return;
+      } else await sugg.discard(s);
       setOutcomes((o) => ({ ...o, [s.key]: outcome }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
@@ -75,11 +73,7 @@ export default function ContentPage() {
     <PageEnter>
       <Page
         title="Content"
-        subtitle={
-          ai
-            ? "Meelu uses your Google data to suggest pages to write and pages to improve, and you write them together before you publish them yourself."
-            : "Write the pages for your website here. Meelu checks each page as you write it, and you publish it yourself."
-        }
+        subtitle="Meelu uses your Google data to suggest pages to write and pages to improve, and you write them together before you publish them yourself."
         askAction="ask-content"
         askTitle="Ask Meelu — Content"
         askChips={STARTERS}
@@ -91,7 +85,6 @@ export default function ContentPage() {
         }
       >
         {error && <p className="text-sm text-bad">{error}</p>}
-        {!ai && <WriterUpgrade />}
 
         <Section title="Drafts in progress">
           {pieces.loading && !pieces.data ? (
@@ -100,9 +93,8 @@ export default function ContentPage() {
             <p className="text-sm text-bad">{pieces.error}</p>
           ) : drafts.length === 0 ? (
             <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-              {ai
-                ? "You have no drafts yet. Pick an idea below or ask Meelu to write a page, and the draft will show up here."
-                : "You have no drafts yet. Click New page to start writing one."}
+              You have no drafts yet. Pick an idea below, ask Meelu to write a page or click New page to write one
+              yourself.
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -130,75 +122,71 @@ export default function ContentPage() {
           )}
         </Section>
 
-        {ai && (
-          <>
-            <Section title="Ideas to write" aside="Found by your SEO agents in your search data">
-              {sugg.loading && ideas.length === 0 ? (
-                <Spinner />
-              ) : ideas.length === 0 ? (
-                <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-                  There are no new page ideas right now. Your SEO agents look for searches you have no page for and add each one here.
-                </div>
-              ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {ideas.map((s) => (
-                    <IdeaCard
-                      key={s.key}
-                      s={s}
-                      outcome={outcomes[s.key]}
-                      onWrite={() => void act(s, "working")}
-                      onSkip={() => void act(s, "skipped")}
-                      onOpenChat={() => sugg.openChat(s)}
-                    />
-                  ))}
-                </div>
-              )}
-            </Section>
+        <Section title="Ideas to write" aside="Found by your SEO agents in your search data">
+          {sugg.loading && ideas.length === 0 ? (
+            <Spinner />
+          ) : ideas.length === 0 ? (
+            <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
+              There are no new page ideas right now. Your SEO agents look for searches you have no page for and add each one here.
+            </div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {ideas.map((s) => (
+                <IdeaCard
+                  key={s.key}
+                  s={s}
+                  outcome={outcomes[s.key]}
+                  onWrite={() => void act(s, "working")}
+                  onSkip={() => void act(s, "skipped")}
+                  onOpenChat={() => sugg.openChat(s)}
+                />
+              ))}
+            </div>
+          )}
+        </Section>
 
-            <Section title="Pages to improve" aside="People see these pages on Google, but they could get more clicks">
-              {sugg.loading && improve.length === 0 ? (
-                <Spinner />
-              ) : improve.length === 0 ? (
-                <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">Nothing to improve right now.</div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {improve.map((s) => {
-                    const outcome = outcomes[s.key];
-                    return (
-                      <div
-                        key={s.key}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-edge bg-panel px-[18px] py-3.5"
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate font-semibold text-ink">
-                            {s.pages[0] ? pathOf(s.pages[0]) : s.title}
-                          </div>
-                          <div className="line-clamp-2 text-[13px] text-sub">{s.pages[0] ? s.title : s.why}</div>
-                        </div>
-                        {outcome === "working" ? (
-                          <button type="button" onClick={() => sugg.openChat(s)} className="text-[13px] font-semibold text-accent-hi cursor-pointer">
-                            Meelu is on it · open chat
-                          </button>
-                        ) : outcome === "skipped" ? (
-                          <span className="text-[13px] text-faint">Skipped</span>
-                        ) : (
-                          <div className="flex gap-2">
-                            <PlainButton variant="primary" onClick={() => void act(s, "working")}>
-                              {IMPROVE_CTA[s.kind] ?? "Improve it with me"}
-                            </PlainButton>
-                            <PlainButton variant="ghost" onClick={() => void act(s, "skipped")}>
-                              Skip
-                            </PlainButton>
-                          </div>
-                        )}
+        <Section title="Pages to improve" aside="People see these pages on Google, but they could get more clicks">
+          {sugg.loading && improve.length === 0 ? (
+            <Spinner />
+          ) : improve.length === 0 ? (
+            <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">Nothing to improve right now.</div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {improve.map((s) => {
+                const outcome = outcomes[s.key];
+                return (
+                  <div
+                    key={s.key}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-edge bg-panel px-[18px] py-3.5"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate font-semibold text-ink">
+                        {s.pages[0] ? pathOf(s.pages[0]) : s.title}
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-            </Section>
-          </>
-        )}
+                      <div className="line-clamp-2 text-[13px] text-sub">{s.pages[0] ? s.title : s.why}</div>
+                    </div>
+                    {outcome === "working" ? (
+                      <button type="button" onClick={() => sugg.openChat(s)} className="text-[13px] font-semibold text-accent-hi cursor-pointer">
+                        Meelu is on it · open chat
+                      </button>
+                    ) : outcome === "skipped" ? (
+                      <span className="text-[13px] text-faint">Skipped</span>
+                    ) : (
+                      <div className="flex gap-2">
+                        <PlainButton variant="primary" onClick={() => void act(s, "working")}>
+                          {IMPROVE_CTA[s.kind] ?? "Improve it with me"}
+                        </PlainButton>
+                        <PlainButton variant="ghost" onClick={() => void act(s, "skipped")}>
+                          Skip
+                        </PlainButton>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Section>
       </Page>
     </PageEnter>
   );

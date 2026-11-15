@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Check, Loader2, MessageCircle } from "lucide-react";
 import { useAskMeelu } from "@/components/page";
 import { DESK_LABEL } from "@/components/desks";
-import { usePlan } from "@/features/plan/plan";
 import { useSiteSuggestions, type SiteSuggestion } from "@/components/suggestions";
 import { discussInsightMessage, setInsightState, useInsights, type Insight } from "@/components/insights";
 import { Spinner } from "@/components/ui";
@@ -124,7 +123,7 @@ export function useBrief({ agents, quickWinOnly }: { agents: Map<string, HomeAge
     setBusy(item.key);
     setError(null);
     try {
-      await work();
+      if ((await work()) === false) return;
       setKept((prev) => ({ ...prev, [item.key]: item }));
       setOutcomes((prev) => ({ ...prev, [item.key]: outcome }));
       void sugg.refresh();
@@ -327,18 +326,15 @@ function BriefCard({ item, n, brief, quickWin }: { item: BriefItem; n: number; b
 }
 
 export function MoreLinks({ brief }: { brief: Brief }) {
-  const { canOpen } = usePlan();
   const cls =
     "flex min-h-11 flex-[1_1_200px] items-center justify-between gap-2.5 rounded-[14px] border border-edge bg-panel px-[18px] py-3.5 font-semibold text-ink hover:border-[#a5b4fc]";
   return (
     <nav aria-label="Everything else" className="flex flex-wrap gap-2.5">
-      {canOpen("/dashboard/suggestions") && (
-        <Link href="/dashboard/suggestions" className={cls}>
-          {brief.moreSuggestions > 0 ? `${brief.moreSuggestions} more in Suggestions` : "Open Suggestions"}
-          <span className="text-accent-hi">Open →</span>
-        </Link>
-      )}
-      {brief.moreInsights > 0 && canOpen("/dashboard/insights") && (
+      <Link href="/dashboard/suggestions" className={cls}>
+        {brief.moreSuggestions > 0 ? `${brief.moreSuggestions} more in Suggestions` : "Open Suggestions"}
+        <span className="text-accent-hi">Open →</span>
+      </Link>
+      {brief.moreInsights > 0 && (
         <Link href="/dashboard/insights" className={cls}>
           {brief.moreInsights} more in Insights
           <span className="text-accent-hi">Open →</span>

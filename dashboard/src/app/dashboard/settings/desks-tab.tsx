@@ -7,7 +7,8 @@ import { CONNECTIONS_HREF, DESK_LABEL } from "@/components/desks";
 import { Spinner, Switch } from "@/components/ui";
 import { DESK_DOES, DESK_ORDER, everyText, lastRunText, needList } from "@/features/desks/desk-info";
 import { api, useCurrentSite } from "@/lib/use-api";
-import { PLAN_HREF } from "@/features/plan/plan";
+import { PLAN_HREF, usePlan } from "@/features/plan/plan";
+import { showPaywall } from "@/features/plan/paywall-signal";
 import { cn } from "@/lib/utils";
 
 function deskStatus(d: SiteDesk): { text: string; tone: "good" | "warn" | "off" } {
@@ -30,6 +31,7 @@ const TONE = {
 export function DesksTab({ domain }: { domain: string | null }) {
   const site = useCurrentSite();
   const desks = useSiteDesks();
+  const { hasDesk } = usePlan();
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +39,10 @@ export function DesksTab({ domain }: { domain: string | null }) {
   if (!desks.data && !desks.error) return <Spinner />;
 
   const toggle = async (desk: string, enabled: boolean) => {
+    if (!hasDesk(desk)) {
+      showPaywall();
+      return;
+    }
     setSaving(desk);
     setError(null);
     try {

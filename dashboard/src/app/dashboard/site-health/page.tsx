@@ -297,7 +297,7 @@ function IssueRow({
 
   const copy = async () => {
     const urls = await pagesFor(group, 100).catch(() => group.examples);
-    const text = [`${title} (${count})`, `Pages: ${urls.join(", ") || "whole site"}`, `What it means and how to fix it: ${group.issue}`].join(
+    const text = [`${title} (${count})`, `Pages: ${urls.join(", ") || "whole site"}`, group.issue].join(
       "\n",
     );
     try {
@@ -334,7 +334,6 @@ function IssueRow({
             {!open && <div className="line-clamp-1 text-[13px] text-sub">{group.issue}</div>}
             {open && (
               <div className="mt-3 rounded-xl border border-edge bg-bg p-3.5" onClick={(e) => e.stopPropagation()}>
-                <div className="mb-1.5 font-semibold text-ink">What it means and how to fix it</div>
                 <div className="mb-2.5 text-[#334155]">{group.issue}</div>
                 <div className="mb-3 text-[13px] text-faint">
                   {pages === null ? (

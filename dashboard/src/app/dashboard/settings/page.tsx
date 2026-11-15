@@ -8,21 +8,17 @@ import { useApi, useCurrentSite } from "@/lib/use-api";
 import type { SiteProfile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DesksTab } from "./desks-tab";
-import { CONNECTION_GROUP_DESKS, ConnectionsTab } from "./connections-tab";
-import { DESK_ORDER } from "@/features/desks/desk-info";
+import { ConnectionsTab } from "./connections-tab";
 import { SiteTab } from "./site-tab";
 import { PlanTab } from "./plan-tab";
-import { usePlan, type PlanAccess } from "@/features/plan/plan";
 
 type TabKey = "desks" | "connections" | "site" | "plan";
 
-const CONNECTION_DESKS = ["seo", "analytics", "local-seo", ...CONNECTION_GROUP_DESKS];
-
-const TABS: { key: TabKey; label: string; shown: (plan: PlanAccess) => boolean }[] = [
-  { key: "desks", label: "Desks", shown: (p) => DESK_ORDER.some(p.hasDesk) },
-  { key: "connections", label: "Connections", shown: (p) => CONNECTION_DESKS.some(p.hasDesk) },
-  { key: "site", label: "About your site", shown: () => true },
-  { key: "plan", label: "Plan", shown: () => true },
+const TABS: { key: TabKey; label: string }[] = [
+  { key: "desks", label: "Desks" },
+  { key: "connections", label: "Connections" },
+  { key: "site", label: "About your site" },
+  { key: "plan", label: "Plan" },
 ];
 
 function SettingsBody() {
@@ -31,9 +27,7 @@ function SettingsBody() {
   const pathname = usePathname();
   const siteId = useCurrentSite();
   const { data: site } = useApi<SiteProfile>(siteId ? "/api/v1/site" : null);
-  const plan = usePlan();
-  const tabs = TABS.filter((t) => t.shown(plan));
-  const tab: TabKey = tabs.find((t) => t.key === params.get("tab"))?.key ?? (plan.free ? "plan" : tabs[0].key);
+  const tab: TabKey = TABS.find((t) => t.key === params.get("tab"))?.key ?? TABS[0].key;
 
   const pick = (key: TabKey) => {
     const next = new URLSearchParams(params.toString());
@@ -51,7 +45,7 @@ function SettingsBody() {
       }
     >
       <div className="flex flex-wrap gap-1 border-b border-edge" role="tablist">
-        {tabs.map((t) => (
+        {TABS.map((t) => (
           <button
             key={t.key}
             type="button"

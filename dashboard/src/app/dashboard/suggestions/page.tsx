@@ -7,7 +7,6 @@ import { PageEnter } from "@/components/animate";
 import { Spinner } from "@/components/ui";
 import { Chip, Evidence, FilterChip, MeeluAvatar, Page } from "@/components/page";
 import { DESK_COLOR, DESK_LABEL } from "@/components/desks";
-import { usePlan } from "@/features/plan/plan";
 import {
   FIX_NOW_NEXT,
   IMPACT_STYLE,
@@ -54,8 +53,6 @@ function Suggestions() {
   const params = useSearchParams();
   const deskParam = params.get("desk");
   const sugg = useSiteSuggestions();
-  const { hasDesk } = usePlan();
-  const desks = SUGGESTION_DESKS.filter(hasDesk);
   const [desk, setDesk] = useState<SuggestionDesk | "all">(deskFromParam(deskParam));
   const [seenDeskParam, setSeenDeskParam] = useState(deskParam);
   if (deskParam !== seenDeskParam) {
@@ -84,8 +81,9 @@ function Suggestions() {
     setBusy(true);
     setError(null);
     try {
-      if (outcome === "working") await sugg.fixNow(s);
-      else if (outcome === "discarded") await sugg.discard(s);
+      if (outcome === "working") {
+        if (!(await sugg.fixNow(s))) return;
+      } else if (outcome === "discarded") await sugg.discard(s);
       else await sugg.restore(s);
       setKept((prev) => ({ ...prev, [s.key]: s }));
       setOutcomes((prev) => {
@@ -119,7 +117,7 @@ function Suggestions() {
             <FilterChip active={desk === "all"} onClick={() => setDesk("all")} color="#94a3b8">
               All desks · {all.filter(inType).length}
             </FilterChip>
-            {desks.map((d) => (
+            {SUGGESTION_DESKS.map((d) => (
               <FilterChip key={d} active={desk === d} onClick={() => setDesk(d)} color={DESK_COLOR[d]}>
                 {DESK_LABEL[d]} · {all.filter((s) => s.desk === d && inType(s)).length}
               </FilterChip>

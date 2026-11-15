@@ -12,7 +12,6 @@ import { signOut, useSession } from "@/lib/session";
 import { api, useApi, useCurrentSite } from "@/lib/use-api";
 import type { SiteProfile, UserProfile } from "@/lib/types";
 import { useAgentTasks } from "../agent-tasks";
-import { usePlan } from "@/features/plan/plan";
 
 const PROFILE_SETUP = "/api/agent/profile-setup";
 
@@ -154,7 +153,6 @@ function fromProfile(p: UserProfile | null): ProfileForm {
 
 function ProfileCard() {
   const { launchTask } = useAgentTasks();
-  const { canAsk } = usePlan();
   const { data, loading, refresh } = useApi<UserProfile | null>("/api/v1/profile");
   const [draft, setDraft] = useState<ProfileForm | null>(null);
   const [saving, setSaving] = useState(false);
@@ -217,16 +215,14 @@ function ProfileCard() {
             websites.
           </p>
         </div>
-        {canAsk(PROFILE_SETUP) && (
-          <IconButton
-            title="Set this up with Meelu"
-            aria-label="Set this up with Meelu"
-            className="shrink-0 border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
-            onClick={openAsk}
-          >
-            <Sparkles size={16} />
-          </IconButton>
-        )}
+        <IconButton
+          title="Set this up with Meelu"
+          aria-label="Set this up with Meelu"
+          className="shrink-0 border border-accent/30 bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent"
+          onClick={openAsk}
+        >
+          <Sparkles size={16} />
+        </IconButton>
       </div>
       {loading ? (
         <Spinner className="py-6" />

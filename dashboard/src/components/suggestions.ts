@@ -5,6 +5,7 @@ import { api, usePagedApi, useApi } from "@/lib/use-api";
 import { useAgentTasks, type AgentTaskInit } from "@/app/dashboard/agent-tasks";
 import type { LinkSuggestion, PillarSuggestion, SiteIssueGroup } from "@/lib/types";
 import { usePlan } from "@/features/plan/plan";
+import { showPaywall } from "@/features/plan/paywall-signal";
 import { DESK_ASK_ACTION, DESK_LABEL, type DeskId } from "./desks";
 
 export type SuggestionDesk = Extract<
@@ -366,7 +367,7 @@ function restoreSuggestion(s: SiteSuggestion): Promise<void> {
 }
 
 export function useSiteSuggestions() {
-  const { hasDesk } = usePlan();
+  const { hasDesk, canAsk } = usePlan();
   const on = {
     seo: hasDesk("seo"),
     local: hasDesk("local-seo"),
@@ -432,16 +433,22 @@ export function useSiteSuggestions() {
   );
 
   const fixNow = useCallback(
-    async (s: SiteSuggestion) => {
+    async (s: SiteSuggestion): Promise<boolean> => {
       const existing = findTask(`suggestion:${s.key}`);
       if (existing) {
         openTask(existing);
-        return;
+        return true;
+      }
+      const task = fixNowTask(s);
+      if (!canAsk(task.endpoint)) {
+        showPaywall();
+        return false;
       }
       await approveSuggestion(s).catch(() => {});
-      launchTask(fixNowTask(s));
+      launchTask(task);
+      return true;
     },
-    [findTask, openTask, launchTask],
+    [findTask, openTask, launchTask, canAsk],
   );
 
   const openChat = useCallback(

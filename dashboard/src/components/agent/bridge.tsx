@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { currentSiteId, siteHeader } from "@/lib/current-site";
+import { showPaywall } from "@/features/plan/paywall-signal";
 
 interface AgentEvent {
   turnId: string;
@@ -102,6 +103,7 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 402) showPaywall();
     const message = payload?.error?.message ?? `Request failed (${res.status})`;
     throw new Error(message);
   }
@@ -205,6 +207,7 @@ const webBridge: AgentBridge = {
       })
         .then(async (res) => {
           if (!res.ok) {
+            if (res.status === 402) showPaywall();
             const body = await res.json().catch(() => ({}));
             const message = body?.error?.message ?? `The agent could not start (${res.status}).`;
             answer({ error: message, code: typeof body?.error?.code === "string" ? body.error.code : undefined });

@@ -22,8 +22,7 @@ import {
 import { useCurrentSite } from "@/lib/use-api";
 import { cn } from "@/lib/utils";
 import { usePlan } from "@/features/plan/plan";
-
-export const CONNECTION_GROUP_DESKS = ["social", "cms", "email", "issues", "crm", "docs", "community"];
+import { showPaywall } from "@/features/plan/paywall-signal";
 
 const GROUPS: { desk: string; title: string; blurb: string }[] = [
   {
@@ -58,6 +57,7 @@ const GROUPS: { desk: string; title: string; blurb: string }[] = [
     blurb: "Meelu posts on Reddit from your own account, and only what you approve.",
   },
 ];
+
 
 type State = "connected" | "waiting" | "off" | "broken";
 
@@ -164,7 +164,11 @@ export function ConnectionsTab() {
 
   if (!site) return <p className="text-sub">Add a website first, from the website menu.</p>;
 
-  async function run(key: string, work: () => Promise<unknown>) {
+  async function run(key: string, desks: string[] | null, work: () => Promise<unknown>) {
+    if (desks && !desks.some(hasDesk)) {
+      showPaywall();
+      return;
+    }
     setBusy(key);
     setError(null);
     try {
@@ -177,10 +181,7 @@ export function ConnectionsTab() {
   }
 
   const appList = apps.data ?? [];
-  const gbp = hasDesk("local-seo") ? appList.find((a) => a.desk === "local-seo") : undefined;
-  const withGoogleData = hasDesk("seo") || hasDesk("analytics");
-  const googleSources = withGoogleData ? (google.sources ?? []) : [];
-  const showGoogle = withGoogleData || hasDesk("local-seo");
+  const gbp = appList.find((a) => a.desk === "local-seo");
 
   const appCard = (app: AppConnections, what: string) => {
     const state = connectedAppState(app);
@@ -200,7 +201,7 @@ export function ConnectionsTab() {
               <ActionButton
                 busy={busy === key}
                 onClick={() =>
-                  void run(key, async () => {
+                  void run(key, [app.desk], async () => {
                     await connectApp(app.desk, app.app);
                     await apps.refresh();
                   })
@@ -230,74 +231,72 @@ export function ConnectionsTab() {
         <p className="text-sm text-bad">{error ?? google.error ?? apps.error}</p>
       )}
 
-      {showGoogle && (
-        <section>
-          <h2 className="mb-3 font-display text-lg font-bold text-ink">Google</h2>
-          {!google.sources || !apps.data ? (
-            <Spinner className="py-8" />
-          ) : (
-            <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
-              {googleSources.map((s) => {
-                const state = googleState(s);
-                const picking = s.source === "analytics" && state === "connected" && (!s.property || changingProperty);
-                return (
-                  <ConnCard
-                    key={s.source}
-                    app={s.source}
-                    name={s.name}
-                    state={state}
-                    what={GOOGLE_WHAT[s.source]}
-                    detail={s.property ? `Property: ${s.property}` : s.label}
-                    actions={
-                      <>
-                        {state !== "connected" && (
-                          <ActionButton
-                            busy={busy === s.source}
-                            onClick={() =>
-                              void run(s.source, async () => {
-                                await openGoogleSignIn(s.source);
-                                await google.refresh();
-                              })
-                            }
-                          >
-                            {state === "waiting" ? "Open sign-in again" : state === "broken" ? "Sign in again" : "Connect"}
-                          </ActionButton>
-                        )}
-                        {s.source === "analytics" && state === "connected" && s.property && !changingProperty && (
-                          <ActionButton onClick={() => setChangingProperty(true)}>Change property</ActionButton>
-                        )}
-                        {s.status && (
-                          <ActionButton danger onClick={() => setRemoving({ kind: "google", source: s })}>
-                            {state === "connected" ? "Disconnect" : "Cancel"}
-                          </ActionButton>
-                        )}
-                      </>
-                    }
-                  >
-                    {picking && (
-                      <AnalyticsPropertyPicker
-                        current={s.property}
-                        onCancel={s.property ? () => setChangingProperty(false) : undefined}
-                        onPicked={async () => {
-                          setChangingProperty(false);
-                          await google.refresh();
-                        }}
-                      />
-                    )}
-                  </ConnCard>
-                );
-              })}
-              {gbp &&
-                appCard(
-                  gbp,
-                  "This turns on the Local desk, which checks your reviews, your profile and local searches. You pick the location on the Local page.",
-                )}
-            </div>
-          )}
-        </section>
-      )}
+      <section>
+        <h2 className="mb-3 font-display text-lg font-bold text-ink">Google</h2>
+        {!google.sources || !apps.data ? (
+          <Spinner className="py-8" />
+        ) : (
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+            {google.sources.map((s) => {
+              const state = googleState(s);
+              const picking = s.source === "analytics" && state === "connected" && (!s.property || changingProperty);
+              return (
+                <ConnCard
+                  key={s.source}
+                  app={s.source}
+                  name={s.name}
+                  state={state}
+                  what={GOOGLE_WHAT[s.source]}
+                  detail={s.property ? `Property: ${s.property}` : s.label}
+                  actions={
+                    <>
+                      {state !== "connected" && (
+                        <ActionButton
+                          busy={busy === s.source}
+                          onClick={() =>
+                            void run(s.source, null, async () => {
+                              await openGoogleSignIn(s.source);
+                              await google.refresh();
+                            })
+                          }
+                        >
+                          {state === "waiting" ? "Open sign-in again" : state === "broken" ? "Sign in again" : "Connect"}
+                        </ActionButton>
+                      )}
+                      {s.source === "analytics" && state === "connected" && s.property && !changingProperty && (
+                        <ActionButton onClick={() => setChangingProperty(true)}>Change property</ActionButton>
+                      )}
+                      {s.status && (
+                        <ActionButton danger onClick={() => setRemoving({ kind: "google", source: s })}>
+                          {state === "connected" ? "Disconnect" : "Cancel"}
+                        </ActionButton>
+                      )}
+                    </>
+                  }
+                >
+                  {picking && (
+                    <AnalyticsPropertyPicker
+                      current={s.property}
+                      onCancel={s.property ? () => setChangingProperty(false) : undefined}
+                      onPicked={async () => {
+                        setChangingProperty(false);
+                        await google.refresh();
+                      }}
+                    />
+                  )}
+                </ConnCard>
+              );
+            })}
+            {gbp &&
+              appCard(
+                gbp,
+                "This turns on the Local desk, which checks your reviews, your profile and local searches. You pick the location on the Local page.",
+              )}
+          </div>
+        )}
+      </section>
 
-      {GROUPS.filter((g) => hasDesk(g.desk)).map((g) => {
+      {GROUPS.map((g) => {
         const members = appList.filter((a) => a.desk === g.desk);
         if (members.length === 0) return null;
         return (

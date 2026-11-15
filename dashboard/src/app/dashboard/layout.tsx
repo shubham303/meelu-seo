@@ -2,7 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { sessionIsAdmin, sessionSiteCount, sessionUser } from "@/lib/server-session";
 import { Sidebar } from "@/components/sidebar";
-import { PlanProvider, PlanRouteGuard } from "@/features/plan/plan";
+import { PlanProvider } from "@/features/plan/plan";
+import { PaywallDialog, PlanGate } from "@/features/plan/paywall";
 import { AgentTasksProvider } from "./agent-tasks";
 import { MainFrame } from "./main-frame";
 
@@ -19,10 +20,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Sidebar />
           <div className="flex min-w-0 flex-1 flex-col">
             <MainFrame>
-              <PlanRouteGuard>{children}</PlanRouteGuard>
+              <PlanGate>{children}</PlanGate>
             </MainFrame>
           </div>
         </div>
+        <PaywallDialog />
       </AgentTasksProvider>
     </PlanProvider>
   );

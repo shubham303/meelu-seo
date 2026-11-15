@@ -22,7 +22,7 @@ import { formFrom, useAutosave, type SaveState } from "./use-autosave";
 import { useAgentTasks } from "../../agent-tasks";
 import { ExportMenu } from "./export-menu";
 import { usePlan } from "@/features/plan/plan";
-import { WriterUpgrade } from "../writer-upgrade";
+import { showPaywall } from "@/features/plan/paywall-signal";
 
 type Panel = "rail" | "checks" | null;
 
@@ -247,6 +247,11 @@ export default function ContentPiecePage() {
     [current, propose],
   );
 
+  const paywalledRewrite = async () => {
+    showPaywall();
+    return null;
+  };
+
   const fixIssue = async (issue: PieceIssue) => {
     if (!issue.anchorText || agent.busy) return;
     setActiveIssue(issue.id);
@@ -368,27 +373,21 @@ export default function ContentPiecePage() {
           >
             Save
           </Button>
-          {ai && <ExportMenu onPick={(cms) => void exportTo(cms)} />}
+          <ExportMenu onPick={(cms) => void exportTo(cms)} />
           <TopToggle active={panel === "rail"} onClick={() => togglePanel("rail")}>
             <PanelRight size={14} /> Details
           </TopToggle>
-          {ai && (
-            <TopToggle active={panel === "checks"} onClick={() => togglePanel("checks")}>
-              <CheckIcon /> Checks
-              {openIssues.length > 0 && (
-                <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warn/10 px-1.5 text-[11px] text-warn">
-                  {openIssues.length}
-                </span>
-              )}
-            </TopToggle>
-          )}
-          {ai ? (
-            <TopToggle active={false} onClick={openAgent}>
-              <Sparkles size={14} className="text-accent" /> Write with Meelu
-            </TopToggle>
-          ) : (
-            <WriterUpgrade className="text-xs" />
-          )}
+          <TopToggle active={panel === "checks"} onClick={() => (ai ? togglePanel("checks") : showPaywall())}>
+            <CheckIcon /> Checks
+            {openIssues.length > 0 && (
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-warn/10 px-1.5 text-[11px] text-warn">
+                {openIssues.length}
+              </span>
+            )}
+          </TopToggle>
+          <TopToggle active={false} onClick={openAgent}>
+            <Sparkles size={14} className="text-accent" /> Write with Meelu
+          </TopToggle>
         </div>
       </div>
 
@@ -417,8 +416,8 @@ export default function ContentPiecePage() {
                 markdown={form.bodyMarkdown}
                 version={docVersion}
                 onChange={(md) => setForm({ bodyMarkdown: md })}
-                onSelectionRequest={ai ? agent.rewritePassage : undefined}
-                onReplaceSelection={ai ? replaceSelection : undefined}
+                onSelectionRequest={ai ? agent.rewritePassage : paywalledRewrite}
+                onReplaceSelection={replaceSelection}
                 anchors={openAnchors}
                 activeAnchor={activeAnchor}
                 editorRef={editorRef}
@@ -430,7 +429,7 @@ export default function ContentPiecePage() {
         </div>
 
         {panel === "rail" && <Rail piece={piece} onDelete={() => setDeleting(true)} />}
-        {ai && panel === "checks" && (
+        {panel === "checks" && (
           <ChecksPanel
             issues={issues}
             activeId={activeIssue}

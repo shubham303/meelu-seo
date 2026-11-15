@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { showPaywall } from "@/features/plan/paywall-signal";
 import { currentSiteId, setCurrentSite, siteHeader, subscribeToSite } from "./current-site";
 
 export interface Pagination {
@@ -35,8 +36,9 @@ async function request(
   opts: { method?: string; body?: unknown } = {},
 ): Promise<Record<string, unknown>> {
   const site = siteHeader();
+  const method = opts.method ?? "GET";
   const res = await fetch(path, {
-    method: opts.method ?? "GET",
+    method,
     headers: {
       ...site,
       ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -50,6 +52,7 @@ async function request(
     if (res.status === 404 && stale && stale[1] === currentSiteId()) {
       setCurrentSite(null);
     }
+    if (res.status === 402 && method !== "GET") showPaywall();
     const code = typeof payload?.error?.code === "string" ? payload.error.code : null;
     throw new ApiError(message, res.status, code);
   }

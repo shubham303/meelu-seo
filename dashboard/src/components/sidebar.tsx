@@ -12,7 +12,6 @@ import { SiteSwitcher } from "./site-switcher";
 import { ADMIN_NAV, MAIN_NAV, SETTINGS_NAV, type NavCount, type NavItem } from "./desks";
 import { useSiteSuggestions } from "./suggestions";
 import { useInsights } from "./insights";
-import { usePlan } from "@/features/plan/plan";
 
 const COLLAPSED_KEY = "meelu.sidebar.collapsed";
 
@@ -28,7 +27,6 @@ export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { data: session } = useSession();
-  const { canOpen } = usePlan();
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -149,7 +147,7 @@ export function Sidebar() {
       )}
 
       <nav className={cn("flex-1 overflow-y-auto space-y-0.5", collapsed ? "p-2" : "p-3")}>
-        {MAIN_NAV.filter((item) => canOpen(item.href)).map(navLink)}
+        {MAIN_NAV.map(navLink)}
       </nav>
 
       <div className={cn("border-t border-edge space-y-0.5", collapsed ? "p-2" : "p-3")}>

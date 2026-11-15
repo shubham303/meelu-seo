@@ -22,14 +22,14 @@ import {
   X,
 } from "lucide-react";
 import { gsap, useGSAP } from "@/components/animate";
-import { useRouter } from "next/navigation";
 import { ConfirmDelete, IconButton } from "@/components/ui";
 import { currentSiteId } from "@/lib/current-site";
 import { useApi, useCurrentSite } from "@/lib/use-api";
 import { useSession } from "@/lib/session";
 import { formatRelative } from "@/lib/utils";
 import type { PromptChip } from "@/features/prompt-chips/lib";
-import { PLAN_HREF, usePlan } from "@/features/plan/plan";
+import { usePlan } from "@/features/plan/plan";
+import { showPaywall } from "@/features/plan/paywall-signal";
 import { UpgradeLink } from "@/features/plan/limits";
 import { AgentChat, type AgentChatItem } from "@/components/agent/agent-chat";
 import { ChartFrame } from "@/components/chart-frame";
@@ -107,7 +107,6 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const userId = session?.user.id ?? null;
   const [restoredFor, setRestoredFor] = useState<string | null>(null);
   const { canAsk } = usePlan();
-  const router = useRouter();
 
   useEffect(() => {
     if (!userId || restoredFor === userId) return;
@@ -146,7 +145,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
   const launchTask = useCallback(
     (init: AgentTaskInit): string => {
       if (!canAsk(init.endpoint)) {
-        router.push(PLAN_HREF);
+        showPaywall();
         return "";
       }
       const id = crypto.randomUUID();
@@ -174,7 +173,7 @@ export function AgentTasksProvider({ children }: { children: ReactNode }) {
       setLastTaskId(id);
       return id;
     },
-    [canAsk, router],
+    [canAsk],
   );
   const openTask = useCallback((id: string) => {
     setInstantId(null);

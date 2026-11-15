@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react";
 import { NEED_LABEL, type AgentNeed } from "@/components/agents";
 import { CONNECTIONS_HREF } from "@/components/desks";
 import { BrandIcon } from "@/features/connected-apps/brand";
+import { usePlan } from "@/features/plan/plan";
+import { showPaywall } from "@/features/plan/paywall-signal";
 import { appState, connectApp, useConnectedApps } from "@/features/connected-apps/connections";
 import { AnalyticsPropertyPicker } from "@/features/google-sync/analytics-property-picker";
 import {
@@ -38,6 +40,12 @@ const READING_HISTORY: Partial<Record<SourceNeed, string>> = {
   analytics: "Meelu is reading your last 16 months of visits now, and your first brief will use it.",
 };
 
+const NEED_DESKS: Record<SourceNeed, string[]> = {
+  search_console: ["seo", "analytics"],
+  analytics: ["seo", "analytics"],
+  business_profile: ["local-seo"],
+};
+
 type CardState = "off" | "waiting" | "pick-property" | "pick-location" | "ok";
 
 interface Card {
@@ -61,6 +69,7 @@ export function ConnectionsBlock({
 }) {
   const google = useGoogleSources();
   const apps = useConnectedApps();
+  const { hasDesk } = usePlan();
   const [hidden, setHidden] = useHiddenConnections(siteId);
   const [busy, setBusy] = useState<SourceNeed | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +132,10 @@ export function ConnectionsBlock({
   if (visible.length === 0) return hiddenLine || null;
 
   const connect = async (card: Card) => {
+    if (card.need === "business_profile" && !NEED_DESKS[card.need].some(hasDesk)) {
+      showPaywall();
+      return;
+    }
     setBusy(card.need);
     setError(null);
     try {

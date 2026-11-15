@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { useApi } from "@/lib/use-api";
-import { usePlan } from "@/features/plan/plan";
 import type { DeskId } from "./desks";
 
 export type AgentNeed = "search_console" | "analytics" | "business_profile" | "social" | "competitors";
@@ -55,25 +54,20 @@ export const NEED_LABEL: Record<AgentNeed, string> = {
 const SITE_AUDIT = "site-audit";
 
 export function useSiteDesks() {
-  const { hasDesk } = usePlan();
   const desks = useApi<SiteDesk[]>("/api/v1/site/desks");
-  const data = useMemo(
-    () => (desks.data ? desks.data.filter((d) => hasDesk(d.desk)) : null),
-    [desks.data, hasDesk],
-  );
   const agents = useMemo(() => {
     const byKey = new Map<string, SiteAgent & { desk: DeskId; deskEnabled: boolean }>();
-    for (const d of data ?? []) {
+    for (const d of desks.data ?? []) {
       for (const a of d.agents) byKey.set(a.key, { ...a, desk: d.desk, deskEnabled: d.enabled });
     }
     return byKey;
-  }, [data]);
+  }, [desks.data]);
   const audit = useMemo(() => {
     const owner = (desks.data ?? []).find((d) => d.agents.some((a) => a.key === SITE_AUDIT));
     const hit = owner?.agents.find((a) => a.key === SITE_AUDIT);
     return owner && hit ? { ...hit, desk: owner.desk, deskEnabled: owner.enabled } : undefined;
   }, [desks.data]);
-  return { ...desks, data, agents, audit };
+  return { ...desks, agents, audit };
 }
 
 export function useAgentRuns(limit = 30, status?: AgentRunStatus) {
