@@ -27,7 +27,7 @@ The crawl first reads your sitemap and your `robots.txt`, which is a file that t
 
 Some limits to know:
 
-- **Your plan sets the pages per website.** The [pricing page](https://www.meelu.tech/pricing) lists the limit for each plan. When a website reaches its limit, Meelu keeps checking the pages it already has but stops adding new ones.
+- **Your plan sets the pages per website.** The [pricing page](https://meelu.tech/pricing) lists the limit for each plan. When a website reaches its limit, Meelu keeps checking the pages it already has but stops adding new ones.
 - **Link-following has a limit.** The crawl reads at most twice as many extra pages as your sitemap lists, so extra pages never crowd out the ones you listed.
 - **Only your own site.** Meelu records links to other websites, but it does not read them.
 - **Meelu does not read pages that robots.txt blocks for Google.** It still records them, because Google will not read them either.
@@ -45,4 +45,4 @@ Meelu reads some pages but marks them as not worth studying, and when you open s
 
 ## If your firewall blocks the crawl
 
-A firewall or bot protection service may treat the crawl as a bot and block it, so you need to allow the crawl in your firewall. The crawl identifies itself as `MeeluSEO/1.0 (+https://www.meelu.tech)`, and every Meelu request also sends an `X-Meelu-Crawl` header. The safest firewall rule matches this header. You can copy the header and your site's own value from **Settings › About your site › Let Meelu past your firewall**.
+A firewall or bot protection service may treat the crawl as a bot and block it, so you need to allow the crawl in your firewall. The crawl identifies itself as `MeeluSEO/1.0 (+https://meelu.tech)`, and every Meelu request also sends an `X-Meelu-Crawl` header. The safest firewall rule matches this header. You can copy the header and your site's own value from **Settings › About your site › Let Meelu past your firewall**.

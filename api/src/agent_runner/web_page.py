@@ -13,7 +13,7 @@ from src.agent_runner.public_address import is_public_web_url
 WEB_PAGE_SERVER = "webpage"
 READ_WEB_PAGE = "read_web_page"
 OUR_AGENT = "MeeluSEO"
-USER_AGENT = f"Mozilla/5.0 (compatible; {OUR_AGENT}/1.0; +https://www.meelu.tech)"
+USER_AGENT = f"Mozilla/5.0 (compatible; {OUR_AGENT}/1.0; +https://meelu.tech)"
 BODY_WORDS = 1000
 MAX_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 5

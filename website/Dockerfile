@@ -6,7 +6,7 @@ RUN npm ci
 FROM node:22-slim AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
-ARG NEXT_PUBLIC_SITE_URL=https://www.meelu.tech
+ARG NEXT_PUBLIC_SITE_URL=https://meelu.tech
 ARG NEXT_PUBLIC_DOCS_URL=https://docs.meelu.tech
 ARG NEXT_PUBLIC_GA_ID=
 ARG NEXT_PUBLIC_CLARITY_PROJECT_ID=

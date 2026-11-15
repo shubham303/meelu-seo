@@ -47,7 +47,7 @@ const onDocsHost = [
 ];
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
-  (local ? "http://localhost:3001" : "https://www.meelu.tech");
+  (local ? "http://localhost:3001" : "https://meelu.tech");
 const docsPage = "/docs/:path(.*)";
 
 const nextConfig: NextConfig = {
@@ -122,8 +122,8 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/:path*",
-        has: [{ type: "host", value: "meelu.tech" }],
-        destination: "https://www.meelu.tech/:path*",
+        has: [{ type: "host", value: "www.meelu.tech" }],
+        destination: "https://meelu.tech/:path*",
         permanent: true,
       },
       ...retiredPosts.map((slug) => ({

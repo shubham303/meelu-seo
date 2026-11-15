@@ -53,7 +53,7 @@ const nextConfig: NextConfig = {
     };
   },
   async headers() {
-    return [{ source: "/:path*", headers: SECURITY_HEADERS }];
+    return [{ source: "/:path*", headers: [...SECURITY_HEADERS, { key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
   },
 };
 

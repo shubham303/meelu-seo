@@ -7,7 +7,7 @@ export const site = {
     "Meelu's agents check your website every few days, read your Google data and keep an eye on your competitors. They tell you what to fix, what to write and which sites to ask for a link, and you approve every change.",
   url:
     process.env.NEXT_PUBLIC_SITE_URL ??
-    (local ? "http://localhost:3001" : "https://www.meelu.tech"),
+    (local ? "http://localhost:3001" : "https://meelu.tech"),
   appUrl:
     process.env.NEXT_PUBLIC_APP_URL ??
     (local ? "http://localhost:3000" : "https://ui.meelu.tech"),

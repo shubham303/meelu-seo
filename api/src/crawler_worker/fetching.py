@@ -13,7 +13,7 @@ from protego import Protego
 from src.crawler_worker.public_address import PrivateAddressError, PublicAddressGuard
 from src.crawler_worker.urls import normalise
 
-USER_AGENT = "MeeluSEO/1.0 (+https://www.meelu.tech)"
+USER_AGENT = "MeeluSEO/1.0 (+https://meelu.tech)"
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
 MAX_HOPS = 5
 SITEMAP_LOC = re.compile(r"\.xml([?#]|$)", re.IGNORECASE)
