@@ -1,10 +1,11 @@
 from datetime import UTC, datetime
 from typing import Any, ClassVar, Self
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, computed_field, field_validator, model_validator
 
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
 from src.technical_seo.schemas import fields
+from src.technical_seo.titles import issue_title
 
 
 class IssueHead(EntityModel):
@@ -12,6 +13,11 @@ class IssueHead(EntityModel):
     issue: str
     severity: str
     issue_type: str = "static"
+
+    @computed_field
+    @property
+    def title(self) -> str:
+        return issue_title(self.kind)
 
 
 class SiteIssueRecord(IssueHead):

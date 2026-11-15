@@ -1,6 +1,11 @@
+from typing import Annotated
+
+from pydantic import Field
+
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.core.database import unit_of_work
+from src.core.schemas import TITLE_HINT
 from src.seo.seo_suggestions.constants import SuggestionKind, SuggestionPriority, SuggestionState
 from src.seo.seo_suggestions.schemas import (
     SuggestionCreateRequest,
@@ -13,11 +18,17 @@ from src.seo.seo_suggestions.service import seo_suggestion_service
 
 DESK = "seo"
 
+TITLE = Annotated[str, Field(description=f"{TITLE_HINT}; put details in suggestion and evidence")]
+
+OPTIONAL_TITLE = Annotated[
+    str | None, Field(description=f"{TITLE_HINT}; put details in suggestion and evidence")
+]
+
 
 @tool(writes=True, desk=DESK)
 async def save_seo_suggestion(
     kind: SuggestionKind,
-    title: str,
+    title: TITLE,
     suggestion: str,
     evidence: str,
     facts: list[SuggestionFact] | None = None,
@@ -48,7 +59,7 @@ async def save_seo_suggestion(
 async def update_seo_suggestion(
     suggestion_id: str,
     kind: SuggestionKind | None = None,
-    title: str | None = None,
+    title: OPTIONAL_TITLE = None,
     suggestion: str | None = None,
     evidence: str | None = None,
     facts: list[SuggestionFact] | None = None,

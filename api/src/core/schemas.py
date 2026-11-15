@@ -15,6 +15,19 @@ from sqlalchemy import DateTime, inspect
 
 INTERNAL = frozenset({"user_id", "seq", "key_hash"})
 
+MAX_TITLE_CHARS = 90
+
+TITLE_HINT = f"Short title, under {MAX_TITLE_CHARS} characters"
+
+
+def short_title(value: str | None, details: str) -> str | None:
+    if value is not None and len(value) > MAX_TITLE_CHARS:
+        raise ValueError(
+            f"`title` is {len(value)} characters; keep it to {MAX_TITLE_CHARS} or fewer, "
+            f"a few words naming the finding, and put the details in {details}."
+        )
+    return value
+
 
 def js_iso(dt: datetime) -> str:
     dt = dt.astimezone(UTC) if dt.tzinfo else dt.replace(tzinfo=UTC)

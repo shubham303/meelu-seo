@@ -1,4 +1,7 @@
 from datetime import date
+from typing import Annotated
+
+from pydantic import Field
 
 from src.agent.context import require_site
 from src.agent.server import tool
@@ -12,15 +15,18 @@ from src.analytics.schemas.insights import (
 )
 from src.analytics.service import analytics_insight_service
 from src.core.database import unit_of_work
+from src.core.schemas import TITLE_HINT
 
 DESK = "analytics"
+
+TITLE = Annotated[str, Field(description=f"{TITLE_HINT}; put details in body")]
 
 
 @tool(writes=True, desk=DESK)
 async def save_insight(
     kind: InsightKind,
     area: InsightArea,
-    title: str,
+    title: TITLE,
     body: str,
     how: str,
     confidence: str,

@@ -64,12 +64,6 @@ function areaOf(g: SiteIssueGroup): Area {
   return "find";
 }
 
-function splitIssue(text: string): { title: string; rest: string } {
-  const m = /^(.+?[.!?])(\s+|$)([\s\S]*)$/.exec(text.trim());
-  if (!m || m[1].length > 140) return { title: text.length > 120 ? `${text.slice(0, 117)}…` : text, rest: text };
-  return { title: m[1].replace(/\.$/, ""), rest: m[3] };
-}
-
 function areaScore(groups: SiteIssueGroup[], livePages: number): number {
   const summary = {
     run: { id: "", createdAt: "" },
@@ -113,7 +107,7 @@ export default function SiteHealthPage() {
           note:
             inArea.length === 0
               ? "No problems found"
-              : `${inArea.length} problem${inArea.length === 1 ? "" : "s"}${pages ? ` on ${pages.toLocaleString()} page${pages === 1 ? "" : "s"}` : ""}${worst ? ` · worst: ${splitIssue(worst.issue).title.toLowerCase()}` : ""}`,
+              : `${inArea.length} problem${inArea.length === 1 ? "" : "s"}${pages ? ` on ${pages.toLocaleString()} page${pages === 1 ? "" : "s"}` : ""}${worst ? ` · worst: ${worst.title.charAt(0).toLowerCase()}${worst.title.slice(1)}` : ""}`,
         };
       }),
     [open, health.livePages],
@@ -291,7 +285,7 @@ function IssueRow({
   const [pages, setPages] = useState<string[] | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { title, rest } = splitIssue(group.issue);
+  const title = group.title;
   const count = group.scope === "site" ? "Whole site" : `${group.pages.toLocaleString()} page${group.pages === 1 ? "" : "s"}`;
 
   const toggle = async () => {
@@ -336,7 +330,7 @@ function IssueRow({
               <span className="text-[15px] font-semibold text-ink">{title}</span>
               <span className="text-[13px] text-faint">{count}</span>
             </div>
-            {!open && rest && <div className="line-clamp-1 text-[13px] text-sub">{rest}</div>}
+            {!open && <div className="line-clamp-1 text-[13px] text-sub">{group.issue}</div>}
             {open && (
               <div className="mt-3 rounded-xl border border-edge bg-bg p-3.5" onClick={(e) => e.stopPropagation()}>
                 <div className="mb-1.5 font-semibold text-ink">What it means and how to fix it</div>

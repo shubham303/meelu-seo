@@ -666,3 +666,27 @@ async def test_auto_reply_is_off_by_default_and_switches_what_the_agent_may_post
     assert r.json()["data"]["autoReply"] is False
     r = await client.patch(f"{BASE}/locations/nope", json={"autoReply": True})
     assert r.status_code == 404
+
+
+async def test_a_paragraph_local_title_is_refused(client, email, fake):
+    await setup_site(client, email)
+    body = {
+        "area": "consistency",
+        "suggestion": "Use one phone number on the site and the profile.",
+        "evidence": "Profile +1 555-0100, contact page +1 555-0111.",
+    }
+    long_title = "The phone number on the profile does not match the contact page " * 2
+
+    r = await client.post(f"{BASE}/suggestions", json={**body, "title": long_title})
+    assert r.status_code == 400
+    message = r.json()["error"]["message"]
+    assert "90 or fewer" in message
+    assert "`suggestion` and `evidence`" in message
+
+    r = await client.post(f"{BASE}/suggestions", json={**body, "title": "Phone differs"})
+    assert r.status_code == 201, r.text
+    r = await client.patch(
+        f"{BASE}/suggestions/{r.json()['data']['id']}", json={"title": long_title}
+    )
+    assert r.status_code == 400
+    assert "90 or fewer" in r.json()["error"]["message"]

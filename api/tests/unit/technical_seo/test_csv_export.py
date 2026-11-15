@@ -6,7 +6,7 @@ from src.technical_seo.schemas.export import cell
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        ("=HYPERLINK(\"http://x\")", "\"'=HYPERLINK(\"\"http://x\"\")\""),
+        ('=HYPERLINK("http://x")', '"\'=HYPERLINK(""http://x"")"'),
         ("+1", "'+1"),
         ("-2+3", "'-2+3"),
         ("@SUM(A1)", "'@SUM(A1)"),

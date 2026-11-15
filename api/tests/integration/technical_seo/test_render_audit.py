@@ -313,8 +313,10 @@ async def test_rendering_rules_fire_only_on_rendered_pages(client, email):
     r = await client.get("/api/v1/site/technical-seo/download", params={"kind": "js-only-title"})
     assert r.status_code == 200
     lines = r.text.strip().split("\n")
-    assert lines[0] == "kind,severity,scope,type,state,url,issue"
-    assert lines[1].startswith(f"js-only-title,p1,pages,desktop,open,{shell},")
+    assert lines[0] == "kind,title,severity,scope,type,state,url,issue"
+    assert lines[1].startswith(
+        f"js-only-title,Title is added only by JavaScript,p1,pages,desktop,open,{shell},"
+    )
 
 
 async def test_site_is_flagged_when_most_rendered_pages_depend_on_js(client, email):

@@ -272,14 +272,20 @@ async def test_csv_export_columns_and_filename(client, email):
     assert r.headers["cache-control"] == "no-store"
 
     lines = r.text.strip().split("\n")
-    assert lines[0] == "kind,severity,scope,type,state,url,issue"
+    assert lines[0] == "kind,title,severity,scope,type,state,url,issue"
     assert len(lines) == 4
-    assert lines[1].startswith(f'server-error,p0,pages,static,open,{ORIGIN}/boom,"')
-    assert lines[2].startswith(f"duplicate-title,p2,pages,static,open,{ORIGIN}/first-twin,")
-    assert lines[3].startswith(f"duplicate-title,p2,pages,static,open,{ORIGIN}/second-twin,")
+    assert lines[1].startswith(
+        f'server-error,Page returns a server error,p0,pages,static,open,{ORIGIN}/boom,"'
+    )
+    assert lines[2].startswith(
+        f"duplicate-title,Same title as another page,p2,pages,static,open,{ORIGIN}/first-twin,"
+    )
+    assert lines[3].startswith(
+        f"duplicate-title,Same title as another page,p2,pages,static,open,{ORIGIN}/second-twin,"
+    )
 
     r = await client.get("/api/v1/site/technical-seo/download", params={"state": "rejected"})
-    assert r.text == "kind,severity,scope,type,state,url,issue\n\n"
+    assert r.text == "kind,title,severity,scope,type,state,url,issue\n\n"
 
 
 async def test_decisions_carry_forward_into_the_next_run(client, email):

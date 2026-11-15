@@ -6,6 +6,7 @@ import type { SiteIssueSeverity } from "@/lib/types";
 
 interface IssueHead {
   kind: string;
+  title: string;
   issue: string;
   severity: SiteIssueSeverity;
 }

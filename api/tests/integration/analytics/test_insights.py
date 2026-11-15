@@ -195,3 +195,17 @@ async def test_a_racing_duplicate_is_reported_as_already_saved(client, email, mo
         )
     assert result.saved is False
     assert result.insight.id == first["id"]
+
+
+async def test_a_paragraph_insight_title_is_refused(client, email):
+    await setup_site(client, email)
+    long_title = "Clicks to the pricing page fell sharply after the title changed on Nov 1 " * 2
+
+    r = await client.post(URL, json=insight(title=long_title))
+    assert r.status_code == 400
+    message = r.json()["error"]["message"]
+    assert "90 or fewer" in message
+    assert "`body`" in message
+
+    with pytest.raises(ValidationError, match="90 or fewer"):
+        InsightCreateRequest.model_validate(insight(title=long_title))

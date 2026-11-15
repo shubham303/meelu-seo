@@ -343,6 +343,7 @@ export type SiteIssueKind =
 
 interface SiteIssue extends BaseEntity, SiteScoped {
   kind: SiteIssueKind;
+  title: string;
   issue: string;
   severity: SiteIssueSeverity;
   state: SiteIssueState;
@@ -407,6 +408,7 @@ type SiteIssueScope = "site" | "pages";
 export interface SiteIssueGroup {
   scope: SiteIssueScope;
   kind: SiteIssueKind;
+  title: string;
   issue: string;
   severity: SiteIssueSeverity;
   pages: number;

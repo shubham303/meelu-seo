@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from src.technical_seo.schemas.issues import PageIssueRecord, SiteIssueRecord
 
-CSV_COLUMNS = ("kind", "severity", "scope", "type", "state", "url", "issue")
+CSV_COLUMNS = ("kind", "title", "severity", "scope", "type", "state", "url", "issue")
 
 
 FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
@@ -22,6 +22,7 @@ def cell(value: str) -> str:
 
 class IssueCsvRow(BaseModel):
     kind: str
+    title: str
     severity: str
     scope: str
     type: str
@@ -33,6 +34,7 @@ class IssueCsvRow(BaseModel):
     def from_site_issue(cls, issue: SiteIssueRecord, state: str) -> Self:
         return cls(
             kind=issue.kind,
+            title=issue.title,
             severity=issue.severity,
             scope="site",
             type=issue.issue_type,
@@ -44,6 +46,7 @@ class IssueCsvRow(BaseModel):
     def from_page_issue(cls, issue: PageIssueRecord, state: str) -> Self:
         return cls(
             kind=issue.kind,
+            title=issue.title,
             severity=issue.severity,
             scope="pages",
             type=issue.issue_type,

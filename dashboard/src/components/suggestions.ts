@@ -259,11 +259,8 @@ function fromIssue(g: SiteIssueGroup, auditedAt: string | null): SiteSuggestion 
     id,
     kind: g.kind,
     type: "fix",
-    title: g.issue,
-    why:
-      g.scope === "site"
-        ? "Found in the latest check of your whole site."
-        : `Found on ${g.pages.toLocaleString()} page${g.pages === 1 ? "" : "s"} in the latest check of your site.`,
+    title: g.title,
+    why: g.issue,
     body: null,
     facts,
     priority: g.severity,

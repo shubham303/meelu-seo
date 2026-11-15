@@ -55,8 +55,8 @@ def link_writes(*generators: str) -> list[str]:
 def insight_rules(key: str, limit: int) -> str:
     return (
         f"Save at most {limit} with save_insight, passing agent_key "
-        f'"{key}". Each one has a plain title, a body that says what happened and why it '
-        "matters, how it was measured, the key numbers as facts, and confidence high or "
+        f'"{key}". Each one has a short plain title of a few words, under 90 characters, a '
+        "body that says what happened and why it matters, how it was measured, the key numbers as facts, and confidence high or "
         "moderate. When the analysis tools give low trust or decline, save nothing for it. "
         "Never say who made a change on the site."
     )
@@ -72,7 +72,7 @@ For each search pick one:
 - fix_split: two or more pages compete for it. Say what each page adds; never suggest merging or redirecting on your own.
 - skip: off-topic for the business or too small to matter.
 
-Save at most 5 suggestions with save_seo_suggestion, highest impressions first, and set its kind to the option you picked. Each one has a plain title, what to do, why it matters, the numbers it rests on with two to four of them as facts, the pages involved and the search as its keyword. Write for a founder, not an SEO specialist. When a save says the suggestion already exists, move on to the next search."""
+Save at most 5 suggestions with save_seo_suggestion, highest impressions first, and set its kind to the option you picked. Each one has a short plain title of a few words, under 90 characters, and puts the detail in the suggestion and evidence: what to do, why it matters, the numbers it rests on with two to four of them as facts, the pages involved and the search as its keyword. Write for a founder, not an SEO specialist. When a save says the suggestion already exists, move on to the next search."""
 
 LOW_CTR_TITLES = """Your job: improve titles and descriptions that Google shows near the top but people rarely click.
 
@@ -80,7 +80,7 @@ Below are pages in the top 5 of Google whose click rate is far below normal for 
 
 For each page, write 3 title options under 60 characters and one description of 120 to 155 characters. Match the words people search, say plainly what the page offers, and promise nothing the page does not say.
 
-Save one suggestion per page with save_seo_suggestion, at most 5, kind title: the options in the suggestion, the position and click rate as the evidence, and the page as its url. Plain words, no SEO jargon."""
+Save one suggestion per page with save_seo_suggestion, at most 5, kind title: a short title naming the page, under 90 characters, the options in the suggestion, the position and click rate as the evidence, and the page as its url. Plain words, no SEO jargon."""
 
 SPLIT_SEARCHES = """Your job: find searches where two or more pages of this website compete, and suggest which page should be the main one.
 
@@ -88,7 +88,7 @@ Below are up to 8 searches where several pages each get a real share of the Goog
 
 For each search, read every competing page from the crawl in site_pages. Say what each page adds, which one should be the main page for this search, and how the others could point to it. Never offer merging, deleting or redirecting as the only way: the owner decides.
 
-Save at most 3 suggestions with save_seo_suggestion, kind fix_split, biggest searches first, with the search as its keyword and every competing page in its urls."""
+Save at most 3 suggestions with save_seo_suggestion, kind fix_split, biggest searches first, with a short title naming the search, under 90 characters, the search as its keyword and every competing page in its urls. What each page adds goes in the suggestion and evidence."""
 
 FADING_PAGES = """Your job: find pages that are losing Google clicks and say whether the page itself needs a refresh.
 
@@ -96,7 +96,7 @@ Below are pages whose clicks in the last 90 days are at least 30% below the 90 d
 
 For each page, compare its searches then and now in site_search_daily and say what changed: it lost position, fewer people searched, or other results took the clicks. Look at site_page_versions for edits to the page in that time. Suggest a refresh only when the page itself is the cause, and say what to update.
 
-Save at most 3 suggestions with save_seo_suggestion, kind improve_page. When the cause is outside the page, save nothing for it."""
+Save at most 3 suggestions with save_seo_suggestion, kind improve_page, each with a short title naming the page, under 90 characters, what to update in the suggestion and the click numbers in the evidence. When the cause is outside the page, save nothing for it."""
 
 FIND_COMPETITORS = """Your job: find this website's ten closest competitors and save them, so the other agents can compare the site with them.
 
@@ -114,7 +114,7 @@ Below are the saved competitors and the searches this site already shows for in 
 
 Read each competitor's ranking keywords once with the keyword research reads; they spend credits, so do not repeat one. Leave out searches this site already shows for, brand names, and anything with fewer than 100 searches a month. Group what is left by topic, and keep only topics that fit what this business sells, from the site record and its pages.
 
-Save at most 4 suggestions with save_seo_suggestion, kind new_page, one per page to write: the topic as the title, the main search as its keyword, the competitor pages that rank, and the monthly searches as the evidence."""
+Save at most 4 suggestions with save_seo_suggestion, kind new_page, one per page to write: a short title naming the topic, under 90 characters, the main search as its keyword, what the page should cover in the suggestion, and the competitor pages that rank and the monthly searches as the evidence."""
 
 
 def link_pipeline(job: str, below: str, generate: list[str], review: str, rule: str) -> str:
@@ -365,7 +365,7 @@ Below are the tracked questions that are due for a new check, and the questions 
 1. Start the checks for the questions that are due with geo_check_queries, passing their ids. Do not wait for them; the next run reads the results.
 2. For each question with a gap, read its latest row in geo_check: which sources the AI answers cited and which points a full answer needs. Say which page on this site could become a source they cite, or that a new page is needed.
 
-Save at most 3 suggestions with save_seo_suggestion, kind new_page or improve_page, with the question as its keyword and the pages involved in its urls."""
+Save at most 3 suggestions with save_seo_suggestion, kind new_page or improve_page, each with a short title of a few words, under 90 characters, the question as its keyword, the pages involved in its urls, and the detail in the suggestion and evidence."""
 
 REVIEW_REPLIES = """Your job: write a reply for every new Google review.
 
@@ -381,7 +381,7 @@ Below are the profile's current fields, the site's main pages, and what changed 
 
 Compare the services, hours, phone, description and categories with what the pages say. Suggest a change only when the website supports it, and quote the page.
 
-Save at most 4 suggestions with save_local_suggestion, kind profile, each with the area it is about, the location id, and the page and its words as the evidence."""
+Save at most 4 suggestions with save_local_suggestion, kind profile, each with a short title of a few words, under 90 characters, the area it is about, the location id, the change in the suggestion, and the page and its words as the evidence."""
 
 
 SEED: tuple[SeedDefinition, ...] = (

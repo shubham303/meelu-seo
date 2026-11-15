@@ -1,15 +1,24 @@
 import shutil
 import threading
+import time
+
+from sqlalchemy.exc import OperationalError
 
 from src.agent.context import tenant_names
 from src.agent.schemas import BootstrapResult
 from src.agent.sql import engine, quote_ident, tenant_password
+from src.core.logging import get_logger
 from src.settings import settings
+
+log = get_logger()
 
 READ_ROLE = "meelu_agent_read"
 USER_ID_FUNCTION = "public.meelu_agent_user_id"
 SITE_ID_FUNCTION = "public.meelu_agent_site_id"
 POLICY = "meelu_agent_select"
+SECURE_ATTEMPTS = 5
+SECURE_LOCK_TIMEOUT = "3s"
+SECURE_BACKOFF_SECONDS = 2.0
 
 READABLE_TABLES = frozenset(
     {
@@ -100,11 +109,54 @@ def _ensure_read_role(conn) -> None:
         conn.exec_driver_sql(f"CREATE ROLE {quote_ident(READ_ROLE)} NOLOGIN")
 
 
-def _secure(conn, table: str, using: str) -> None:
+def _is_secured(conn, table: str, using: str) -> bool:
+    found = conn.exec_driver_sql(
+        "SELECT c.relrowsecurity, obj_description(p.oid, 'pg_policy') "
+        "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "LEFT JOIN pg_policy p ON p.polrelid = c.oid AND p.polname = %s "
+        "WHERE n.nspname = 'public' AND c.relname = %s",
+        (POLICY, table),
+    ).first()
+    return found is not None and bool(found[0]) and found[1] == using
+
+
+def _apply_policy(conn, table: str, using: str) -> None:
     qt = quote_ident(table)
+    conn.exec_driver_sql(f"SET LOCAL lock_timeout = '{SECURE_LOCK_TIMEOUT}'")
     conn.exec_driver_sql(f"ALTER TABLE public.{qt} ENABLE ROW LEVEL SECURITY")
     conn.exec_driver_sql(f"DROP POLICY IF EXISTS {POLICY} ON public.{qt}")
     conn.exec_driver_sql(f"CREATE POLICY {POLICY} ON public.{qt} FOR SELECT USING ({using})")
+    comment = "'" + using.replace("'", "''") + "'"
+    conn.exec_driver_sql(f"COMMENT ON POLICY {POLICY} ON public.{qt} IS {comment}")
+
+
+def _already_protected(table: str) -> bool:
+    with engine.connect() as conn:
+        found = conn.exec_driver_sql(
+            "SELECT c.relrowsecurity AND EXISTS (SELECT 1 FROM pg_policy p "
+            "WHERE p.polrelid = c.oid AND p.polname = %s) "
+            "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'public' AND c.relname = %s",
+            (POLICY, table),
+        ).first()
+    return bool(found and found[0])
+
+
+def _secure(table: str, using: str) -> None:
+    for attempt in range(1, SECURE_ATTEMPTS + 1):
+        try:
+            with engine.begin() as conn:
+                if not _is_secured(conn, table, using):
+                    _apply_policy(conn, table, using)
+            return
+        except OperationalError:
+            if attempt < SECURE_ATTEMPTS:
+                time.sleep(SECURE_BACKOFF_SECONDS * attempt)
+                continue
+            if not _already_protected(table):
+                raise
+            log.warning("agent.rls_update_deferred", table=table)
+            return
 
 
 def _tables_with_column(conn, column: str) -> set[str]:
@@ -159,7 +211,8 @@ def bootstrap() -> BootstrapResult:
                     f"public.{quote_ident(parent)}.{quote_ident(parent_column)})"
                 )
 
-        granted, secured = [], []
+        granted: list[str] = []
+        policies: list[tuple[str, str]] = []
         for table in tables:
             qt = quote_ident(table)
             if table == "site":
@@ -178,10 +231,13 @@ def bootstrap() -> BootstrapResult:
                 conn.exec_driver_sql(f"REVOKE ALL ON public.{qt} FROM {read}")
                 continue
             conn.exec_driver_sql(f"GRANT SELECT ON public.{qt} TO {read}")
-            _secure(conn, table, using)
             granted.append(table)
-            secured.append(table)
+            policies.append((table, using))
 
+    secured: list[str] = []
+    for table, using in policies:
+        _secure(table, using)
+        secured.append(table)
     return BootstrapResult(granted=granted, rls=secured)
 
 

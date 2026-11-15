@@ -4,7 +4,7 @@ from typing import Any
 
 from pydantic import Field, field_validator, model_validator
 
-from src.core.schemas import EntityModel, JsDateTime, RequestModel
+from src.core.schemas import EntityModel, JsDateTime, RequestModel, short_title
 from src.seo.seo_suggestions.constants import (
     MAX_FACTS,
     MAX_URLS,
@@ -64,6 +64,11 @@ class SuggestionCreateRequest(RequestModel):
     def _optional_text(cls, value: Any) -> str | None:
         return _optional(value)
 
+    @field_validator("title")
+    @classmethod
+    def _short_title(cls, value: str | None) -> str | None:
+        return short_title(value, "`suggestion` and `evidence`")
+
     @field_validator("urls", mode="before")
     @classmethod
     def _clean_urls(cls, value: Any) -> list[str]:
@@ -86,6 +91,11 @@ class SuggestionUpdateRequest(RequestModel):
     @classmethod
     def _text(cls, value: Any, info) -> str | None:
         return None if value is None else _required(value, info.field_name)
+
+    @field_validator("title")
+    @classmethod
+    def _short_title(cls, value: str | None) -> str | None:
+        return short_title(value, "`suggestion` and `evidence`")
 
     @field_validator("keyword", "rejection_reason", mode="before")
     @classmethod

@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
-from src.core.schemas import EntityModel, JsDateTime, RequestModel
+from src.core.schemas import EntityModel, JsDateTime, RequestModel, short_title
 
 InsightKind = Literal["win", "drop", "pattern", "trend", "check"]
 InsightArea = Literal["traffic", "search", "signups", "social", "content", "ai"]
@@ -65,6 +65,11 @@ class InsightCreateRequest(RequestModel):
     @classmethod
     def _optional_text(cls, value: Any) -> str | None:
         return _optional(value)
+
+    @field_validator("title")
+    @classmethod
+    def _short_title(cls, value: str | None) -> str | None:
+        return short_title(value, "`body`")
 
     @field_validator("confidence", mode="before")
     @classmethod

@@ -1,8 +1,11 @@
-from typing import Any
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.core.database import unit_of_work
+from src.core.schemas import TITLE_HINT
 from src.local_seo.schemas import (
     ActionType,
     AvailableLocation,
@@ -28,6 +31,12 @@ from src.local_seo.schemas import (
 from src.local_seo.service import local_seo_service
 
 DESK = "local-seo"
+
+TITLE = Annotated[str, Field(description=f"{TITLE_HINT}; put details in suggestion and evidence")]
+
+OPTIONAL_TITLE = Annotated[
+    str | None, Field(description=f"{TITLE_HINT}; put details in suggestion and evidence")
+]
 
 
 @tool(desk=DESK)
@@ -151,7 +160,7 @@ async def publish_business_post(
 async def save_local_suggestion(
     kind: SuggestionKind,
     area: SuggestionArea,
-    title: str,
+    title: TITLE,
     suggestion: str,
     evidence: str,
     facts: list[SuggestionFact] | None = None,
@@ -186,7 +195,7 @@ async def update_local_suggestion(
     suggestion_id: str,
     kind: SuggestionKind | None = None,
     area: SuggestionArea | None = None,
-    title: str | None = None,
+    title: OPTIONAL_TITLE = None,
     suggestion: str | None = None,
     evidence: str | None = None,
     facts: list[SuggestionFact] | None = None,

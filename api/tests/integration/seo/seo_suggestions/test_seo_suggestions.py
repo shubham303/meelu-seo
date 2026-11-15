@@ -207,3 +207,22 @@ async def test_agent_saves_updates_and_deletes_suggestions(client, email):
             await delete_seo_suggestion(saved.id)
     finally:
         reset_context(token)
+
+
+async def test_a_paragraph_title_is_refused(client, email):
+    await setup_site(client, email)
+    long_title = "Three pages split the espresso machine search " * 3
+
+    r = await client.post(URL, json={"title": long_title, "suggestion": "S", "evidence": "E"})
+    assert r.status_code == 400
+    message = r.json()["error"]["message"]
+    assert f"`title` is {len(long_title.strip())} characters" in message
+    assert "90 or fewer" in message
+    assert "`suggestion` and `evidence`" in message
+
+    exact = await create(client, "x" * 90)
+    assert exact["title"] == "x" * 90
+
+    r = await client.patch(f"{URL}/{exact['id']}", json={"title": long_title})
+    assert r.status_code == 400
+    assert "90 or fewer" in r.json()["error"]["message"]
