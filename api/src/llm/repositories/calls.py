@@ -18,13 +18,14 @@ class LlmCallRepository:
         await db.flush()
         return LlmCallRecord.model_validate(row)
 
-    async def set_charged(self, db: AsyncSession, call_id: str, charged_micros: int) -> None:
-        row = await db.get(LlmCall, call_id)
-        if row is None:
-            return
-        row.charged_micros = charged_micros
-        row.updated_at = datetime.now(UTC)
-        await db.flush()
+    async def cost(self, db: AsyncSession, user_id: str, since: datetime | None = None) -> int:
+        conds = [LlmCall.user_id == user_id]
+        if since is not None:
+            conds.append(LlmCall.created_at >= since)
+        result = await db.execute(
+            select(func.coalesce(func.sum(LlmCall.cost_micros), 0)).where(*conds)
+        )
+        return int(result.scalar_one())
 
     async def page(
         self, db: AsyncSession, user_id: str, model: str | None, paging: PaginationParams

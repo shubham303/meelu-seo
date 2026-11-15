@@ -2,6 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent.security import READABLE_TABLES
+from src.agent_schedule.service import agent_schedule_service
 from src.agent_scope.guides import render_guides
 from src.agent_scope.lib import AgentScope, SiteRef
 from src.agent_scope.registry import (
@@ -10,12 +11,13 @@ from src.agent_scope.registry import (
     LOADABLE_DESKS,
     desk_addition,
 )
-from src.agent_schedule.service import agent_schedule_service
 from src.agent_scope.schemas import AgentScopeResponse, DeskOffer
 from src.connected_apps.catalog import DESKS as ACCOUNT_DESKS
 from src.core.orm import Base
 from src.notes.models.notes import Note
 from src.sites.repository import sites
+from src.subscription.access import account_plan
+from src.subscription.plans import ALL_DESKS
 
 ACCOUNTS_PROMPT = """
 
@@ -42,6 +44,9 @@ class AgentScopeService:
         desks: str,
     ) -> AgentScopeResponse:
         scope = self.resolve_scope(action)
+        allowed = (await account_plan(db, user_id)).desks
+        if scope.desk not in allowed:
+            raise HTTPException(402, self.not_in_plan(scope.desk))
         if not site_id and not scope.is_global:
             raise HTTPException(400, "This action needs a website — send x-meelu-site.")
         site_ref = None
@@ -50,7 +55,10 @@ class AgentScopeService:
             if site is None:
                 raise HTTPException(404, f"No website {site_id} in this workspace.")
             site_ref = SiteRef(id=site.id, name=site.name, domain=site.domain)
-        return self.scope_response(action, scope, site_ref, desks)
+        return self.scope_response(action, scope, site_ref, desks, allowed)
+
+    def not_in_plan(self, desk: str) -> str:
+        return f"The {desk} desk is not part of your plan. Upgrade in Settings to use it."
 
     async def background(
         self, db: AsyncSession, user_id: str, agent_key: str, site_id: str | None
@@ -116,15 +124,21 @@ class AgentScopeService:
             "already holds via information_schema.columns.\n\n" + "\n".join(lines)
         )
 
-    def resolve_extra_desks(self, scope: AgentScope, desks: str) -> list[str]:
+    def resolve_extra_desks(
+        self, scope: AgentScope, desks: str, allowed: tuple[str, ...]
+    ) -> list[str]:
         requested = list(dict.fromkeys(part.strip() for part in desks.split(",") if part.strip()))
         for name in requested:
             if name not in LOADABLE_DESKS:
                 raise HTTPException(
                     400, f"Unknown desk {name!r}. Loadable: {', '.join(sorted(LOADABLE_DESKS))}."
                 )
+            if name not in allowed:
+                raise HTTPException(402, self.not_in_plan(name))
         return [
-            name for name in dict.fromkeys([*scope.loaded_desks, *requested]) if name != scope.desk
+            name
+            for name in dict.fromkeys([*scope.loaded_desks, *requested])
+            if name != scope.desk and name in allowed
         ]
 
     def accounts_prompt(self, scope: AgentScope) -> str:
@@ -143,9 +157,14 @@ class AgentScopeService:
         )
 
     def scope_response(
-        self, action: str, scope: AgentScope, site: SiteRef | None, desks: str = ""
+        self,
+        action: str,
+        scope: AgentScope,
+        site: SiteRef | None,
+        desks: str = "",
+        allowed: tuple[str, ...] = ALL_DESKS,
     ) -> AgentScopeResponse:
-        extra = [desk_addition(name) for name in self.resolve_extra_desks(scope, desks)]
+        extra = [desk_addition(name) for name in self.resolve_extra_desks(scope, desks, allowed)]
         loaded = {scope.desk, *(a.desk for a in extra)}
 
         writes = list(dict.fromkeys(scope.write_names + [w for a in extra for w in a.write_names]))
@@ -175,11 +194,11 @@ class AgentScopeService:
             providers=scope.providers,
             local_tools=local_tools,
             silent_writes=silent,
-            loaded_desks=list(scope.loaded_desks),
+            loaded_desks=[d for d in scope.loaded_desks if d in allowed],
             desks=[
                 DeskOffer(name=name, blurb=blurb, brief=self.desk_brief(name))
                 for name, blurb in sorted(DESK_BLURBS.items())
-                if name not in loaded
+                if name not in loaded and name in allowed
             ],
             system_prompt=scope.system_prompt(site)
             + self.render_tables(tables)

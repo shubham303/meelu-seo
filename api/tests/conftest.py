@@ -154,27 +154,26 @@ def better_auth_keys(monkeypatch):
     monkeypatch.setattr(better_auth, "jwks", TestKeys())
 
 
-async def signup(client, email, name="Test User", credits=5.0, trial=False):
+async def signup(client, email, name="Test User", plan="pro", period="monthly"):
     r = await client.post("/api/auth/session", json={"accessToken": mint_token(email, name)})
     assert r.status_code == 200, r.text
+    if plan == "free":
+        return r
+    from datetime import UTC, datetime, timedelta
+
     from sqlalchemy import text
 
     from src.core.database import unit_of_work
-    from src.credits.ledger import credit_ledger_service
+    from src.subscription.service import subscription_service
 
     async with unit_of_work() as db:
         user_id = (
             await db.execute(text('SELECT id FROM "user" WHERE email = :e'), {"e": email})
         ).scalar_one()
-        if not trial:
-            await db.execute(
-                text("UPDATE \"user\" SET created_at = now() - interval '30 days' WHERE id = :u"),
-                {"u": user_id},
-            )
-        if credits:
-            await credit_ledger_service.apply(
-                db, user_id, round(credits * 1_000_000), "grant", "Test credits"
-            )
+        now = datetime.now(UTC)
+        await subscription_service.grant(
+            db, user_id, plan, period, now - timedelta(days=1), now + timedelta(days=29)
+        )
     return r
 
 
@@ -188,7 +187,7 @@ def screener(monkeypatch):
         id = "fake-screener"
         name = "Fake screener"
         capabilities = frozenset({DECIDE})
-        charges = False
+        paid = False
 
         async def decide(self, state, questions):
             return VendorResponse(

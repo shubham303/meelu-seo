@@ -7,13 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import get_db
 from src.core.schemas import EntityModel, RequestModel
-from src.credits.service import credit_service
 from src.identity.service import identity_service
 from src.keys.repository import api_keys, hash_key
 from src.profile.repository import access_tokens, users
 from src.profile.schemas import UserRecord
 from src.settings import settings
 from src.sites.repository import sites
+from src.subscription.access import account_plan
 
 
 def _session_cutoff() -> datetime:
@@ -64,6 +64,20 @@ class UserResponse(EntityModel):
     email: str
     name: str | None
     image: str | None
+    plan: str
+    desks: list[str]
+
+
+async def user_response(db: AsyncSession, user: UserRecord) -> UserResponse:
+    current = await account_plan(db, user.id)
+    return UserResponse(
+        id=user.id,
+        email=user.email,
+        name=user.name,
+        image=user.image,
+        plan=current.key,
+        desks=list(current.desks),
+    )
 
 
 class SessionResponse(EntityModel):
@@ -81,7 +95,7 @@ async def start_session(
     result = await identity_service.sign_in(db, body.access_token)
     await db.commit()
     _set_session_cookie(response, result.token)
-    return SessionResponse(user=UserResponse.model_validate(result.user), created=result.created)
+    return SessionResponse(user=await user_response(db, result.user), created=result.created)
 
 
 @session_router.post("/sessions/revoke", status_code=204)
@@ -114,7 +128,7 @@ async def me(request: Request, db: AsyncSession = Depends(get_db)) -> UserRespon
     user = await session_user(db, request.cookies.get(settings.session_cookie_name))
     if user is None:
         raise HTTPException(401, "Not authenticated.")
-    return UserResponse.model_validate(user)
+    return await user_response(db, user)
 
 
 def request_api_key(request: Request) -> str | None:
@@ -151,29 +165,18 @@ class OptionalSiteContext:
     site_id: str | None
 
 
-READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-
-
-async def _resolve_site(
-    db: AsyncSession, request: Request, user_id: str, gated: bool = True
-) -> str:
+async def _resolve_site(db: AsyncSession, request: Request, user_id: str) -> str:
     header = request.headers.get("x-meelu-site")
     asked = header if header is not None else request.query_params.get("siteId")
-
-    gated = gated and request.method not in READ_METHODS
 
     if asked:
         site = await sites.get(db, user_id, asked)
         if site:
-            if gated:
-                credit_service.require_active_site(site.id, site.status)
             return site.id
         raise HTTPException(404, f"No website {asked} in this workspace.")
 
     site = await sites.get_default(db, user_id)
     if site:
-        if gated:
-            credit_service.require_active_site(site.id, site.status)
         return site.id
 
     count = await sites.count(db, user_id)
@@ -198,23 +201,13 @@ async def require_site(
     return AuthContext(user_id=user_id, site_id=await _resolve_site(db, request, user_id))
 
 
-async def any_site(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    user_id: str = Depends(current_user_id),
-) -> AuthContext:
-    return AuthContext(
-        user_id=user_id, site_id=await _resolve_site(db, request, user_id, gated=False)
-    )
-
-
 async def optional_site(
     request: Request,
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(current_user_id),
 ) -> OptionalSiteContext:
     try:
-        site_id = await _resolve_site(db, request, user_id, gated=False)
+        site_id = await _resolve_site(db, request, user_id)
     except HTTPException:
         if await sites.count(db, user_id) == 0:
             return OptionalSiteContext(user_id=user_id, site_id=None)

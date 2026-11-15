@@ -12,7 +12,6 @@ def context(user_id: str) -> AgentContext:
         user_id=user_id,
         site_id=None,
         site_domain=None,
-        site_status=None,
         role="r",
         schema="s",
         api_key="",

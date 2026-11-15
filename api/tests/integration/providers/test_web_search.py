@@ -39,7 +39,6 @@ async def test_the_agent_web_search_tool_returns_results_and_charges(client, ema
             user_id=user_id,
             site_id=None,
             site_domain=None,
-            site_status=None,
             role="",
             schema="",
             api_key="",

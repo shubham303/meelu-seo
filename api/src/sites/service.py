@@ -4,7 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.pagination import PaginatedApiResponse, PaginationParams
-from src.credits.service import credit_service
+from src.settings import settings
 from src.sites.repository import sites
 from src.sites.schemas import (
     SiteCreateRequest,
@@ -12,6 +12,16 @@ from src.sites.schemas import (
     SiteRecord,
     SiteUpdateRequest,
 )
+from src.subscription.access import account_plan
+from src.subscription.errors import SiteLimitError
+from src.subscription.plans import TOP_PLAN
+
+
+def site_limit_message(limit: int) -> str:
+    if limit >= TOP_PLAN.max_sites:
+        return f"Need more than {limit} websites? Contact us at {settings.plan_contact_email}."
+    noun = "website" if limit == 1 else "websites"
+    return f"Your plan allows {limit} {noun}. Upgrade for more."
 
 
 class SiteService:
@@ -34,10 +44,10 @@ class SiteService:
                 f"{clash.name} ({body.domain}) is already in this workspace — switch to it rather "
                 f"than adding it twice.",
             )
-        site = await sites.create(db, user_id, body.model_dump())
-        await credit_service.start_site_billing(db, user_id, site.id, site.domain)
-        refreshed = await sites.get(db, user_id, site.id)
-        return refreshed or site
+        limit = (await account_plan(db, user_id)).max_sites
+        if await sites.count(db, user_id) >= limit:
+            raise SiteLimitError(site_limit_message(limit))
+        return await sites.create(db, user_id, body.model_dump())
 
     async def update(
         self, db: AsyncSession, user_id: str, site_id: str, body: SiteUpdateRequest

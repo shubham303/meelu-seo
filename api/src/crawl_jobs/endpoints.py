@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AuthContext, any_site, require_site
+from src.auth import AuthContext, require_site
 from src.core.database import get_db
 from src.core.pagination import PaginationParams
 from src.core.pagination.utils import get_pagination_params
@@ -40,7 +40,7 @@ async def list_crawl_jobs(
     created_before: datetime | None = Query(None, alias="createdBefore"),
     sort: CrawlJobSort | None = Query(None),
     db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
+    ctx: AuthContext = Depends(require_site),
     paging: PaginationParams = Depends(get_pagination_params),
 ) -> CrawlJobListResponse:
     statuses = [s for s in status if s in CRAWL_JOB_STATUSES] if status else None
@@ -90,7 +90,7 @@ async def open_crawl_job(
 async def get_crawl_job(
     job_id: str,
     db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
+    ctx: AuthContext = Depends(require_site),
 ) -> CrawlJobResponse:
     return CrawlJobResponse.model_validate(await crawl_job_service.get(db, ctx.site_id, job_id))
 
@@ -100,7 +100,7 @@ async def patch_crawl_job(
     job_id: str,
     body: CrawlJobStopRequest,
     db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
+    ctx: AuthContext = Depends(require_site),
 ) -> CrawlJobResponse:
     if body.status != "cancelling":
         raise HTTPException(
@@ -121,6 +121,6 @@ async def patch_crawl_job(
 async def delete_crawl_job(
     job_id: str,
     db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
+    ctx: AuthContext = Depends(require_site),
 ) -> CrawlJobDeleteResponse:
     return await crawl_job_service.delete(db, ctx.user_id, ctx.site_id, job_id)

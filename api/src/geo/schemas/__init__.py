@@ -9,7 +9,6 @@ POINT_STATUSES = ("answers", "partly", "missing")
 VERDICTS = ("no_page", "partial", "low_rank", "covered")
 QUERY_SOURCES = ("user", "suggested")
 GOOD_POSITION = 10.0
-MAX_QUERIES_PER_SITE = 100
 MAX_QUERY_CHARS = 300
 CANDIDATE_PAGES = 3
 SEARCH_POOL = 10

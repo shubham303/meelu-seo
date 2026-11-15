@@ -1,11 +1,10 @@
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
 
 from src.agent_runner import live_endpoints
 from src.agent_runner.app import app as runner_app
 from src.agent_runner.hub import hub
-from src.core.database import unit_of_work
 from tests.conftest import signup
+from tests.integration.plan_helpers import set_balance
 
 
 async def test_runner_routes_need_a_signed_in_user():
@@ -57,13 +56,10 @@ async def test_runner_routes(client, email, monkeypatch):
         assert r.json()["data"] == {"started": True}
         assert started == [(user_id, site["id"])]
 
-        async with unit_of_work() as db:
-            await db.execute(
-                text("UPDATE site SET status = 'disabled' WHERE id = :s"), {"s": site["id"]}
-            )
+        await set_balance(user_id, 0)
         r = await runner.post(
             "/api/v1/agent/runner/turns",
             json={"action": "ask-seo", "siteId": site["id"], "message": "hi"},
         )
         assert r.status_code == 402
-        assert r.json()["error"]["code"] == "site_disabled"
+        assert r.json()["error"]["code"] == "no_credits"

@@ -104,7 +104,6 @@ class TurnRequest(RequestModel):
     params: dict[str, str] | None = None
     files: list[FileAttachment] | None = Field(default=None, max_length=5)
     history: list[HistoryTurn] | None = None
-    model: str | None = Field(default=None, max_length=300)
 
 
 class PermissionDecisionRequest(RequestModel):

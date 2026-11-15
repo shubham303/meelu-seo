@@ -211,16 +211,6 @@ async def test_execute_skips_and_runs_the_audit(client, email):
     assert again.status == "skipped"
     assert again.skip_reason == "nothing_new"
 
-    async with unit_of_work() as db:
-        await db.execute(
-            text("update site set status = 'disabled' where id = :s"), {"s": site["id"]}
-        )
-        await site_agent_runs.create(db, user_id, site["id"], "site-audit", 1)
-        queued, _ = await site_agent_runs.page(db, site["id"], "queued", 1, 0)
-        await site_agent_runs.update(db, queued[0].id, RunChanges(status="running"))
-        billed = await site_agent_runs.get(db, queued[0].id)
-    assert (await background.execute(billed)).skip_reason == "billing"
-
     r = await client.get(
         "/api/v1/site/agent-runs", params={"status": "done"}, headers=headers(site)
     )
@@ -230,7 +220,7 @@ async def test_execute_skips_and_runs_the_audit(client, email):
     tech = next(d for d in r.json()["data"] if d["desk"] == "technical-seo")
     last = tech["agents"][0]["lastRun"]
     assert last["status"] == "skipped"
-    assert last["skipReason"] == "billing"
+    assert last["skipReason"] == "nothing_new"
 
 
 async def test_every_check_runs_against_real_tables(client, email):

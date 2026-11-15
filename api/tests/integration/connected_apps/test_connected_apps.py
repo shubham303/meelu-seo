@@ -127,7 +127,6 @@ def as_agent():
                 user_id=user_id,
                 site_id=site_id,
                 site_domain="example.com",
-                site_status="active",
                 role="r",
                 schema="s",
                 api_key="k",

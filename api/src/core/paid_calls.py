@@ -11,7 +11,7 @@ class PaidCallsBusyError(Exception):
 
     def __init__(self) -> None:
         super().__init__(
-            f"{settings.credits_parallel_calls_per_user} paid calls are already running for "
+            f"{settings.paid_calls_per_user} paid calls are already running for "
             "this workspace and none finished in time. Try again in a minute."
         )
 
@@ -29,11 +29,11 @@ class PaidCallLimiter:
     async def acquire(self, user_id: str) -> None:
         slots = self._slots.get(user_id)
         if slots is None:
-            slots = _UserSlots(asyncio.Semaphore(settings.credits_parallel_calls_per_user))
+            slots = _UserSlots(asyncio.Semaphore(settings.paid_calls_per_user))
             self._slots[user_id] = slots
         slots.users += 1
         try:
-            async with asyncio.timeout(settings.credits_slot_wait_seconds):
+            async with asyncio.timeout(settings.paid_call_wait_seconds):
                 await slots.semaphore.acquire()
         except TimeoutError:
             self._leave(user_id, slots)

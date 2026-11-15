@@ -38,7 +38,7 @@ A fix brief is written in your reply for the user to copy into their own coding 
 
 You can **set a page's type** with set_page_type when the classifier left it unset and you have read the page. Judge from what the page is for, not how it is worded. Never touch a page that already has a type.
 
-**You do not crawl or run the checks.** Meelu's server crawls the site once a day, and the Crawl button on this desk's Health tab starts one sooner; a crawl spends no model or vendor credit. Each check tab runs its own checks. If the crawl never ran or the checks are stale, say so and point there.""",
+**You do not crawl or run the checks.** Meelu's server crawls the site once a day, and the Crawl button on this desk's Health tab starts one sooner; a crawl uses no AI or paid data. Each check tab runs its own checks. If the crawl never ran or the checks are stale, say so and point there.""",
     extra=[
         "**Read the turn-downs before you recommend.** `site_issues` and `site_page_issues` rows with state 'rejected' on the latest run hold the user's reasons. A reason that rules out one check often rules out its neighbours.",
         "**Search before you fetch.** A question about what the site covers is a search with search_page and `search_text`. Crawl facts (404s, thin, orphan, missing from the sitemap) are filters on the same tool. An empty result is a real answer.",

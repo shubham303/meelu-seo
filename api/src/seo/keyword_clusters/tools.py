@@ -30,7 +30,7 @@ async def create_keyword_clusters_from_seeds(
     `seo_keyword_clusters`: noise and off-topic keywords are dropped, then keywords Google
     answers with the same pages share one cluster. min_volume replaces the relative noise
     floor only when a hard limit is wanted. Returns the main keyword of every cluster it
-    created or grew, highest volume first. Spends vendor credit."""
+    created or grew, highest volume first. Costs paid data."""
     ctx = require_site()
     body = SeedClustersRequest(seeds=seeds, min_volume=min_volume)
     async with unit_of_work() as db:
@@ -45,7 +45,7 @@ async def add_keywords_to_clusters(keywords: list[str]) -> list[tuple[str, str]]
     """Put keywords you already have into `seo_keyword_clusters` without growing them or
     filtering them: each joins the existing cluster Google answers with the same pages, or
     starts a new one, and an unclustered core keyword is clustered too. Returns
-    (keyword, cluster_id) per keyword. Spends vendor credit."""
+    (keyword, cluster_id) per keyword. Costs paid data."""
     ctx = require_site()
     body = KeywordsClusterRequest(keywords=keywords)
     async with unit_of_work() as db:
@@ -61,8 +61,8 @@ async def create_keyword_clusters_from_search_console(
 ) -> list[str]:
     """Cluster this website's Search Console queries, most impressions first, into
     `seo_keyword_clusters` the same way as seed clusters, without growing them. Returns the
-    main keyword of every cluster it created or grew, highest volume first. Spends vendor
-    credit on volumes only."""
+    main keyword of every cluster it created or grew, highest volume first. Costs paid data
+    for volumes only."""
     ctx = require_site()
     body = SearchConsoleClustersRequest(limit=limit, min_volume=min_volume)
     async with unit_of_work() as db:
@@ -82,7 +82,7 @@ async def create_keyword_clusters_from_competitors(
     impressions for in the last `lookback` days (28, at most 180), one keyword per cluster
     with no grouping. Noise and off-topic keywords are dropped, then at most `limit` (100)
     are picked at random. Returns the main keyword of every cluster saved, highest volume
-    first. Spends vendor credit."""
+    first. Costs paid data."""
     ctx = require_site()
     body = CompetitorClustersRequest(limit=limit, min_volume=min_volume, lookback=lookback)
     async with unit_of_work() as db:
@@ -96,7 +96,7 @@ async def create_keyword_clusters_from_competitors(
 async def remove_keywords_from_cluster(cluster_id: str, keywords: list[str]) -> ClusterRecord:
     """Take keywords out of one keyword cluster and lower the cluster's volume by theirs.
     Nothing is removed if any keyword is not in the cluster or is its main keyword; delete
-    the cluster instead. Only when the user asks. Spends vendor credit on their volumes."""
+    the cluster instead. Only when the user asks. Costs paid data for their volumes."""
     ctx = require_site()
     body = KeywordsClusterRequest(keywords=keywords)
     async with unit_of_work() as db:

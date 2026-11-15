@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.auth import (
     AuthContext,
     OptionalSiteContext,
-    any_site,
     current_user_id,
     optional_site,
     require_site,
@@ -68,10 +67,7 @@ async def create_site(
     user_id: str = Depends(current_user_id),
 ) -> SiteResponse:
     site = await site_service.create(db, user_id, body)
-    if site.status == "active":
-        await crawl_job_service.start(
-            db, user_id, site.id, CrawlJobCreateRequest(trigger="site_added")
-        )
+    await crawl_job_service.start(db, user_id, site.id, CrawlJobCreateRequest(trigger="site_added"))
     return SiteResponse.model_validate(site)
 
 
@@ -158,7 +154,7 @@ async def patch_current_site(
 @router.delete("/site")
 async def delete_current_site(
     db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(any_site),
+    ctx: AuthContext = Depends(require_site),
 ) -> SiteDeleteResponse:
     record = await site_service.delete(db, ctx.user_id, ctx.site_id)
     return SiteDeleteResponse(id=record.id)

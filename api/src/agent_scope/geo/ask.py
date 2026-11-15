@@ -13,7 +13,7 @@ ASK = AskDesk(
     title="GEO",
     pen="""You can **grow or trim the tracked questions**: geo_save_queries adds or edits them; geo_remove_queries only when the user asks. A variation you propose is a related question (the follow-up, the prerequisite, the comparison), never a rewording.
 
-You can **start checks** with geo_check_queries. A check spends credits. Checks run on the server and take a minute or two; read geo_check afterwards for the outcome.
+You can **start checks** with geo_check_queries. A check costs paid AI use. Checks run on the server and take a minute or two; read geo_check afterwards for the outcome.
 
 When the user names a page a question should be judged on, **set it** with geo_set_question_page. Every later check judges that page next to the closest pages search finds, and the question's verdict is about it. Find the page's id in site_pages first.
 

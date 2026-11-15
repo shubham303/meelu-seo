@@ -15,7 +15,7 @@ async def track_keyword_volumes(
 ) -> VolumesTracked:
     """Record the monthly search volume history (Google Ads and clickstream) of these
     keywords in `seo_volume_history`, per market of the site unless one location_code is
-    passed. Query the table with SQL afterwards. Spends vendor credit."""
+    passed. Query the table with SQL afterwards. Costs paid data."""
     ctx = require_site()
     body = TrackKeywordsRequest(keywords=keywords)
     async with unit_of_work() as db:

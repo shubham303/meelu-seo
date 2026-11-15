@@ -11,7 +11,7 @@ from src.core.logging import get_logger
 log = get_logger()
 
 KEEPALIVE_SECONDS = 15.0
-BILLING_MARKERS = ("billing_error", "402", "add credits", "below the $")
+BILLING_MARKERS = ("billing_error", "402", "no credits left")
 
 
 def blocked_by_billing(error: str | None) -> bool:

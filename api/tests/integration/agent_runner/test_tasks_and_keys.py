@@ -5,8 +5,6 @@ import pytest
 from src.agent_runner.service import RUNNER_KEY_NAME, runner_key_service
 from src.core.database import unit_of_work
 from src.keys.repository import api_keys
-from src.llm.own_keys import own_key_service
-from src.llm.schemas import OwnModelResponse
 from src.settings import settings
 from tests.conftest import signup
 
@@ -164,91 +162,7 @@ async def test_runner_workspace_key_is_reused_and_reminted(client, email):
         assert (await api_keys.find_owner(db, fresh)).user_id == user_id
 
 
-async def test_own_llm_keys(client, email, monkeypatch):
+async def test_own_llm_key_routes_are_gone(client, email):
     await signup(client, email)
-    seen = []
-
-    async def fake_models(provider, api_key):
-        seen.append((provider, api_key))
-        if api_key == "bad":
-            from fastapi import HTTPException
-
-            raise HTTPException(400, "Anthropic did not accept this API key.")
-        if provider == "anthropic":
-            return [
-                OwnModelResponse(id="claude-sonnet-x", name="Sonnet"),
-                OwnModelResponse(id="claude-haiku-x", name="Haiku"),
-            ]
-        return [OwnModelResponse(id="anthropic/claude-haiku-5.5", name="Haiku 5.5")]
-
-    monkeypatch.setattr(own_key_service, "fetch_models", fake_models)
-
-    r = await client.get("/api/v1/llm/own-keys")
-    assert r.json()["data"] == {
-        "anthropic": {"saved": False, "defaultModel": ""},
-        "openrouter": {"saved": False, "defaultModel": ""},
-    }
-
-    r = await client.put("/api/v1/llm/own-keys/anthropic", json={})
-    assert r.status_code == 400
-
-    r = await client.put("/api/v1/llm/own-keys/anthropic", json={"apiKey": "bad"})
-    assert r.status_code == 400
-
-    r = await client.put(
-        "/api/v1/llm/own-keys/anthropic", json={"apiKey": "sk-ant-api03-secretsecret1234"}
-    )
-    assert r.status_code == 200, r.text
-    anthropic = r.json()["data"]["anthropic"]
-    assert anthropic["saved"] is True
-    assert anthropic["defaultModel"] == "claude-haiku-x"
-    assert "secretsecret" not in anthropic["preview"]
-
-    r = await client.put("/api/v1/llm/own-keys/anthropic", json={"defaultModel": "claude-sonnet-x"})
-    assert r.json()["data"]["anthropic"]["defaultModel"] == "claude-sonnet-x"
-    assert seen[-1] == ("anthropic", "sk-ant-api03-secretsecret1234")
-
-    r = await client.put(
-        "/api/v1/llm/own-keys/openrouter", json={"apiKey": "sk-or-v1-abcdefgh12345"}
-    )
-    assert r.json()["data"]["openrouter"]["defaultModel"] == "anthropic/claude-haiku-5.5"
-
-    r = await client.get("/api/v1/llm/own-keys/anthropic/models")
-    assert [m["id"] for m in r.json()["data"]] == ["claude-sonnet-x", "claude-haiku-x"]
-
-    user_id = await user_id_of(client)
-    async with unit_of_work() as db:
-        own = await own_key_service.key(db, user_id, "anthropic")
-        assert own.api_key == "sk-ant-api03-secretsecret1234"
-        first = await own_key_service.first_key(db, user_id)
-        assert first.provider == "anthropic"
-
-    r = await client.put("/api/v1/llm/own-keys/mistral", json={"apiKey": "x"})
-    assert r.status_code == 404
-
-    r = await client.delete("/api/v1/llm/own-keys/anthropic")
-    assert r.json()["data"]["anthropic"] == {"saved": False, "defaultModel": ""}
-
-    r = await client.get("/api/v1/llm/preference")
-    assert r.json()["data"] == {"defaultModel": "own:openrouter/anthropic/claude-haiku-5.5"}
-
-    r = await client.put(
-        "/api/v1/llm/preference", json={"defaultModel": "own:anthropic/claude-sonnet-x"}
-    )
-    assert r.status_code == 400
-
-    r = await client.put("/api/v1/llm/preference", json={"defaultModel": "own:mistral/x"})
-    assert r.status_code == 400
-
-    r = await client.put(
-        "/api/v1/llm/preference", json={"defaultModel": "own:openrouter/openai/gpt-x"}
-    )
-    assert r.status_code == 200, r.text
-    assert (await client.get("/api/v1/llm/preference")).json()["data"] == {
-        "defaultModel": "own:openrouter/openai/gpt-x"
-    }
-
-    r = await client.delete("/api/v1/llm/own-keys/openrouter")
-    assert (await client.get("/api/v1/llm/preference")).json()["data"] == {
-        "defaultModel": settings.llm_default_model
-    }
+    for path in ("/api/v1/llm/own-keys", "/api/v1/llm/preference", "/api/v1/llm/models"):
+        assert (await client.get(path)).status_code == 404

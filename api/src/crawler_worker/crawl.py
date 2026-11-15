@@ -129,11 +129,16 @@ async def page_html(ctx: Any) -> tuple[str, str | None]:
 
 class CrawlRun:
     def __init__(
-        self, plan: CrawlPlanResponse, sink: CrawlSink, crawl_token: str | None = None
+        self,
+        plan: CrawlPlanResponse,
+        sink: CrawlSink,
+        crawl_token: str | None,
+        pages_per_site: int,
     ) -> None:
         self.plan = plan
         self.sink = sink
         self.settings = crawler_settings()
+        self.pages_per_site = pages_per_site
         self.guard = PublicAddressGuard()
         self.crawl_token = crawl_token
         self.http = CrawlHttp(self.guard, crawl_token=crawl_token)
@@ -150,6 +155,9 @@ class CrawlRun:
             if k.last_crawled_at is not None and k.last_crawled_at >= cutoff
         }
         self.skip_cutoff = cutoff
+        self.new_room = max(0, pages_per_site - len(self.prior))
+        self.admitted: set[str] = set()
+        self.over_limit: set[str] = set()
         self.errors: list[dict] = []
         self.hops: list[dict] = []
         self.blocked_seen: set[str] = set()
@@ -292,32 +300,38 @@ class CrawlRun:
         access_probe = asyncio.create_task(probe_crawler_access(self.http, origin))
         variant_probe = asyncio.create_task(probe_host_variants(self.http, origin, worklist))
 
-        max_pages = self.settings.meelu_crawl_max_pages
         to_fetch = []
         for url in worklist:
             if url in self.recent:
                 out.skipped += 1
             elif not self.may_fetch(url):
                 self.record_blocked(url)
-            else:
+            elif self.admit([url]):
                 to_fetch.append(url)
-        link_budget = max(0, min(len(worklist) * 2, max_pages - len(worklist)))
-        revisit = [
-            url
-            for url in dict.fromkeys(
-                normalise(on_origin(u, origin)) for u in [*self.plan.link_frontier, *self.prior]
-            )
-            if url not in self.sitemap_set
-            and same_host(url, origin)
-            and crawlable(url)
-            and url not in self.recent
-            and self.may_fetch(url)
-        ][:link_budget]
+        revisit = self.admit(
+            [
+                url
+                for url in dict.fromkeys(
+                    normalise(on_origin(u, origin)) for u in [*self.plan.link_frontier, *self.prior]
+                )
+                if url not in self.sitemap_set
+                and same_host(url, origin)
+                and crawlable(url)
+                and url not in self.recent
+                and self.may_fetch(url)
+            ]
+        )
         to_fetch.extend(revisit)
         out.skipped += sum(1 for url in self.recent if url not in self.sitemap_set)
-        budget = min(len(to_fetch) + link_budget, max_pages)
+        budget = len(to_fetch) + max(0, min(len(worklist) * 2, self.new_room))
 
         await self.crawl(origin, to_fetch, budget, out)
+        if self.over_limit:
+            out.notes.append(
+                f"This website reached its {self.pages_per_site:,}-page limit. Meelu keeps "
+                f"re-checking the pages it already has, but {len(self.over_limit):,} new page(s) "
+                "were not added. Upgrade to track more of the site."
+            )
 
         unanswered = len(self.errors)
         if unanswered and unanswered >= out.fetched:
@@ -326,7 +340,11 @@ class CrawlRun:
                 f"treated as complete and nothing already known was removed. Run it again later."
             )
             out.notes.append(out.unresponsive)
-        out.sitemap_complete = not out.stopped and not out.unresponsive and len(to_fetch) <= budget
+        out.sitemap_complete = (
+            not out.stopped
+            and not out.unresponsive
+            and not any(url in self.sitemap_set for url in self.over_limit)
+        )
         out.complete = out.sitemap_complete and out.queued == 0 and out.skipped == 0
         out.seen = len(worklist) + out.link_discovered
         if out.skipped:
@@ -363,6 +381,19 @@ class CrawlRun:
         except Exception as e:
             log.warning("crawler.probe_failed", error=str(e))
             return None
+
+    def admit(self, urls: list[str]) -> list[str]:
+        admitted = []
+        for url in urls:
+            if url in self.prior or url in self.admitted:
+                admitted.append(url)
+            elif self.new_room > 0:
+                self.new_room -= 1
+                self.admitted.add(url)
+                admitted.append(url)
+            else:
+                self.over_limit.add(url)
+        return admitted
 
     def record_blocked(self, url: str) -> None:
         if not self.blocked_for_googlebot(url) or url in self.blocked_seen:
@@ -489,7 +520,7 @@ class CrawlRun:
                 await ctx.push_data(
                     {"kind": "hop", "url": url, "status": status, "to": to}, dataset_alias=alias
                 )
-                if same_host(to, origin) and run.may_fetch(to):
+                if same_host(to, origin) and run.may_fetch(to) and run.admit([to]):
                     await ctx.add_requests([Request.from_url(to)])
                 return
             loaded = normalise(ctx.request.loaded_url) if ctx.request.loaded_url else url
@@ -537,8 +568,9 @@ class CrawlRun:
                 },
                 dataset_alias=alias,
             )
-            if accepted:
-                await ctx.add_requests([Request.from_url(u) for u in accepted])
+            admitted = run.admit(accepted)
+            if admitted:
+                await ctx.add_requests([Request.from_url(u) for u in admitted])
 
         @crawler.failed_request_handler
         async def failed(ctx: Any, error: Exception) -> None:

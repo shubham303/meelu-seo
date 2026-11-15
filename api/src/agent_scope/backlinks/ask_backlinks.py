@@ -21,7 +21,7 @@ GUIDES = desk_guides("workflow", "backlinks")
 
 ASK = AskDesk(
     title="Backlinks",
-    pen="""You can **fetch backlinks** with fetch_backlinks for any domain the user names: a saved competitor from `site_competitors`, or another domain they want checked, which does not have to be saved as a competitor. Say how many domains before you start, since each one spends vendor credit, and never fetch one you guessed.
+    pen="""You can **fetch backlinks** with fetch_backlinks for any domain the user names: a saved competitor from `site_competitors`, or another domain they want checked, which does not have to be saved as a competitor. Say how many domains before you start, since each one costs paid data, and never fetch one you guessed.
 
 Every fetched domain's backlinks feed the opportunities, whether or not it is a saved competitor. When the user no longer wants a domain's links there, offer to clear them with remove_backlink_domain.
 

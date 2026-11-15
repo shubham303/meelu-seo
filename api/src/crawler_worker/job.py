@@ -7,6 +7,7 @@ from src.crawler_worker.render import render_sample
 from src.crawler_worker.settings import crawler_settings
 from src.crawler_worker.sink import CrawlSink
 from src.sites.repository import sites
+from src.subscription.access import account_plan
 
 log = get_logger()
 
@@ -23,8 +24,21 @@ async def run_job(plan: CrawlPlanResponse) -> CrawlOutcome | None:
     )
     async with unit_of_work() as db:
         site = await sites.get(db, job.user_id, job.site_id)
-    run = CrawlRun(plan, sink, site.crawl_token if site else None)
-    log.info("crawler.job.started", job_id=job.id, site_id=job.site_id, domain=plan.target.domain)
+        current = await account_plan(db, job.user_id)
+    pages_per_site = current.pages_per_site
+    run = CrawlRun(
+        plan,
+        sink,
+        site.crawl_token if site else None,
+        pages_per_site=pages_per_site,
+    )
+    log.info(
+        "crawler.job.started",
+        job_id=job.id,
+        site_id=job.site_id,
+        domain=plan.target.domain,
+        pages_per_site=pages_per_site,
+    )
 
     try:
         swept = await sink.start_sweep(run.skip_cutoff)

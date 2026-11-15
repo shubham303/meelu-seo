@@ -10,8 +10,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.agent.workspace import workspace_tables
 from src.core.logging import get_logger
 from src.core.pagination import PaginatedApiResponse, PaginationParams
-from src.credits.service import InsufficientCreditsError
-from src.providers.errors import NoProviderError, ProviderRequestError
+from src.providers.errors import (
+    NoCreditsError,
+    NoProviderError,
+    ProviderRequestError,
+)
 from src.providers.json_data_extractor.service import json_data_extractor
 from src.providers.registry import Caller
 from src.site_pages.llm_extraction.repository import site_page_llm_extractions
@@ -308,7 +311,7 @@ class PillarPageSuggestionService:
         for item in items:
             try:
                 state = await self._screen_one(db, site_id, caller, item)
-            except (NoProviderError, InsufficientCreditsError) as exc:
+            except (NoProviderError, NoCreditsError) as exc:
                 result.stopped = str(exc)
                 break
             if state is None:

@@ -7,6 +7,9 @@ from src.agent_schedule.definitions import SEED
 from src.agent_schedule.schemas import DefinitionRecord, RunRecord
 from src.agent_schedule.service import due, missing_needs, needs_reason, should_queue
 from src.agent_scope.registry import AGENT_SCOPES, desk_addition
+from src.subscription.plans import FREE_PLAN, PLANS_BY_KEY
+
+PAID = PLANS_BY_KEY["pro"]
 
 NOW = datetime(2026, 11, 15, 12, 0, tzinfo=UTC)
 
@@ -58,7 +61,7 @@ def run(status: str, finished_at: datetime | None) -> RunRecord:
 
 def test_never_run_is_due():
     assert due(3, None, NOW)
-    assert should_queue(definition(), True, None, NOW)
+    assert should_queue(definition(), True, PAID, None, NOW, None)
 
 
 def test_due_after_every_days():
@@ -68,7 +71,9 @@ def test_due_after_every_days():
 
 def test_not_due_inside_the_window():
     assert not due(3, run("done", NOW - timedelta(days=2, hours=23)), NOW)
-    assert not should_queue(definition(), True, run("failed", NOW - timedelta(hours=1)), NOW)
+    assert not should_queue(
+        definition(), True, PAID, run("failed", NOW - timedelta(hours=1)), NOW, None
+    )
 
 
 def test_not_due_while_queued_or_running():
@@ -77,8 +82,29 @@ def test_not_due_while_queued_or_running():
 
 
 def test_desk_off_or_agent_disabled_never_queues():
-    assert not should_queue(definition(), False, None, NOW)
-    assert not should_queue(definition(enabled=False), True, None, NOW)
+    assert not should_queue(definition(), False, PAID, None, NOW, None)
+    assert not should_queue(definition(enabled=False), True, PAID, None, NOW, None)
+
+
+def test_free_owner_queues_only_agents_without_a_model():
+    assert not should_queue(definition(), True, FREE_PLAN, None, NOW, None)
+    assert not should_queue(definition(desk="technical-seo"), True, FREE_PLAN, None, NOW, None)
+    assert should_queue(definition(prompt=""), True, FREE_PLAN, None, NOW, None)
+    assert should_queue(definition(prompt=""), True, PAID, None, NOW, None)
+
+
+def test_a_newer_crawl_makes_only_model_free_agents_due_again():
+    last = run("done", NOW - timedelta(hours=2))
+    crawled = NOW - timedelta(hours=1)
+    assert should_queue(definition(prompt=""), True, FREE_PLAN, last, NOW, crawled)
+    assert not should_queue(definition(), True, PAID, last, NOW, crawled)
+    assert not should_queue(
+        definition(prompt=""), True, FREE_PLAN, last, NOW, NOW - timedelta(hours=3)
+    )
+
+
+def test_only_the_site_audit_runs_without_a_model():
+    assert [d.key for d in SEED if not d.prompt.strip()] == ["site-audit"]
 
 
 def test_needs_missing():

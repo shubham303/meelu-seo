@@ -2,14 +2,12 @@ from datetime import timedelta
 
 import pytest
 
-from src.core.database import unit_of_work
-from src.credits.schemas import GrantRequest
-from src.credits.service import InsufficientCreditsError, credit_service
-from src.providers.errors import ProviderRequestError
+from src.providers.errors import NoCreditsError, ProviderRequestError
 from src.providers.registry import Caller, ProviderAdapter, ProviderFacade, VendorResponse
 from src.providers.seo_data.adapter import DEFAULT_LOCALE
 from src.providers.seo_data.service import seo_data
 from tests.conftest import signup
+from tests.integration.plan_helpers import set_balance, used_micros
 
 
 class FlakyAdapter(ProviderAdapter):
@@ -58,25 +56,7 @@ async def user_id_of(client, email):
     return (await client.get("/api/auth/me")).json()["data"]["id"]
 
 
-async def test_signup_grants_credits_and_ledger(client, email):
-    from tests.integration.credits.test_site_billing import make_operator
-
-    await signup(client, email)
-    r = await client.get("/api/v1/credits")
-    assert r.status_code == 200
-    assert r.json()["data"]["balanceUsd"] == 5.0
-
-    await make_operator((await client.get("/api/auth/me")).json()["data"]["id"])
-    r = await client.post("/api/v1/credits/grant", json={"amountUsd": 2.5, "note": "top up"})
-    assert r.json()["data"]["balanceUsd"] == 7.5
-
-    r = await client.get("/api/v1/credits/ledger")
-    kinds = [e["kind"] for e in r.json()["data"]]
-    assert kinds == ["grant", "grant"]
-    assert r.json()["data"][0]["note"] == "top up"
-
-
-async def test_facade_falls_back_caches_and_charges(client, email):
+async def test_facade_falls_back_caches_and_counts_usage(client, email):
     user_id = await user_id_of(client, email)
     flaky, stable = FlakyAdapter(), StableAdapter()
     facade = ThingFacade([flaky, stable])
@@ -87,20 +67,13 @@ async def test_facade_falls_back_caches_and_charges(client, email):
     assert first == second == {"key": "a", "n": 1}
     assert flaky.calls == 1 and stable.calls == 1
 
-    r = await client.get("/api/v1/credits")
-    assert r.json()["data"]["balanceUsd"] == 4.75
+    assert await used_micros(client) == 250_000
 
     r = await client.get("/api/v1/providers/calls?domain=things")
     calls = r.json()["data"]
     assert [c["cacheHit"] for c in calls] == [True, False]
     assert calls[1]["provider"] == "stable"
-    assert calls[1]["chargedMicros"] == 250_000
     assert calls[1]["vendorCostMicros"] == 250_000
-
-    r = await client.get("/api/v1/credits/ledger")
-    usage = next(e for e in r.json()["data"] if e["kind"] == "usage")
-    assert usage["providerCallId"] == calls[1]["id"]
-    assert usage["deltaMicros"] == -250_000
 
 
 async def test_facade_refuses_without_credits(client, email):
@@ -108,15 +81,8 @@ async def test_facade_refuses_without_credits(client, email):
     stable = StableAdapter()
     facade = ThingFacade([stable])
     caller = Caller(user_id=user_id)
-    async with unit_of_work() as db:
-        await credit_service.grant(db, user_id, GrantRequest(amount_usd=0.000001))
-        await db.execute(
-            __import__("sqlalchemy").text(
-                "update credit_account set balance_micros = 0 where user_id = :u"
-            ),
-            {"u": user_id},
-        )
-    with pytest.raises(InsufficientCreditsError):
+    await set_balance(user_id, 0)
+    with pytest.raises(NoCreditsError, match="no credits left"):
         await facade.get(caller, "b")
     assert stable.calls == 0
 

@@ -15,7 +15,7 @@ async def get_search_suggestions(
 ) -> list[SearchSuggestions]:
     """What Google suggests around each keyword (at most 10): its autocomplete completions,
     and the People Also Ask questions and related searches on its results page, one result
-    per keyword. Spends vendor credit unless use_cache reuses answers from the last 7 days."""
+    per keyword. Costs paid data unless use_cache reuses answers from the last 7 days."""
     ctx = require_site()
     body = SearchSuggestionsRequest(
         keywords=keywords, use_cache=use_cache, location_code=location_code

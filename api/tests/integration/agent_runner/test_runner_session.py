@@ -19,9 +19,7 @@ from src.agent_runner.meelu_server import Upstream
 from src.agent_runner.runner import stream_turn
 from src.agent_runner.schemas import TurnRequest
 from src.agent_runner.session import registry
-from src.core.database import unit_of_work
-from src.llm.own_keys import own_key_service
-from src.llm.schemas import OwnKeyUpdateRequest, OwnModelResponse
+from src.llm.catalog import model_catalog
 from src.settings import settings
 from tests.conftest import signup
 
@@ -104,7 +102,13 @@ async def messages(request):
     body = await request.json()
     tools = [t.get("name") for t in body.get("tools", [])]
     REQUESTS.append(
-        {"tools": tools, "key": request.headers.get("x-api-key"), "system": body.get("system")}
+        {
+            "tools": tools,
+            "key": request.headers.get("authorization"),
+            "purpose": request.headers.get("x-meelu-purpose"),
+            "model": body.get("model"),
+            "system": body.get("system"),
+        }
     )
     if "mcp__desks__add_desk" not in tools:
         return say("ok")
@@ -145,8 +149,8 @@ def fake_model():
     sock.close()
     app = Starlette(
         routes=[
-            Route("/v1/messages", messages, methods=["POST"]),
-            Route("/v1/messages/count_tokens", count, methods=["POST"]),
+            Route("/api/v1/llm/v1/messages", messages, methods=["POST"]),
+            Route("/api/v1/llm/v1/messages/count_tokens", count, methods=["POST"]),
         ]
     )
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
@@ -222,16 +226,12 @@ async def test_turn_runs_on_the_sdk_with_desks_and_permissions(
 
     monkeypatch.setattr(settings, "encryption_key", "test-encryption-key")
     monkeypatch.setattr(settings, "agent_runner_data_dir", tmp_path)
-    monkeypatch.setattr(settings, "anthropic_base_url", fake_model)
+    monkeypatch.setattr(settings, "agent_runner_api_url", fake_model)
 
-    async def fake_models(provider, api_key):
-        return [OwnModelResponse(id="claude-haiku-x", name="Haiku")]
+    async def unlisted(model_id):
+        return None
 
-    monkeypatch.setattr(own_key_service, "fetch_models", fake_models)
-    async with unit_of_work() as db:
-        await own_key_service.save(
-            db, user_id, "anthropic", OwnKeyUpdateRequest(api_key="sk-ant-test-key-123456")
-        )
+    monkeypatch.setattr(model_catalog, "get", unlisted)
 
     scopes: list[dict[str, Any]] = []
 
@@ -261,7 +261,6 @@ async def test_turn_runs_on_the_sdk_with_desks_and_permissions(
             site_id=site_id,
             message=message,
             session_id=session_id,
-            model="own:anthropic/claude-haiku-x",
         )
         async for raw in stream_turn(user_id, payload):
             text = raw.decode()
@@ -284,7 +283,6 @@ async def test_turn_runs_on_the_sdk_with_desks_and_permissions(
         done = frames[-1]
         assert done["event"] == "done", frames
         assert done["data"]["ok"] is True, done
-        assert done["data"]["chargesCredits"] is False
         tools = [f["data"]["name"] for f in frames if f["event"] == "tool"]
         assert tools == ["add_desk", "seo_read", "save_keyword"]
         assert {"event": "wrote", "data": {"tool": "save_keyword"}} in [
@@ -300,7 +298,9 @@ async def test_turn_runs_on_the_sdk_with_desks_and_permissions(
         assert "mcp__meelu__seo_read" not in main_requests[0]["tools"]
         assert "mcp__meelu__backlinks_read" not in main_requests[0]["tools"]
         assert "mcp__meelu__seo_read" in main_requests[1]["tools"]
-        assert all(r["key"] == "sk-ant-test-key-123456" for r in REQUESTS)
+        assert all(r["key"].startswith("Bearer ") for r in REQUESTS)
+        assert all(r["purpose"] == "agent" for r in REQUESTS)
+        assert all(r["model"] == settings.llm_default_model for r in main_requests)
         assert not any(
             t in ("Bash", "Read", "Write", "WebFetch", "WebSearch")
             for t in main_requests[0]["tools"]

@@ -7,21 +7,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.llm.catalog import model_catalog
-from src.llm.own_keys import (
-    ANTHROPIC_VERSION,
-    PROVIDER_LABEL,
-    OwnKey,
-    own_key_service,
-    parse_own_model,
-)
-from src.llm.service import llm_service
-from src.providers.errors import ProviderRequestError
+from src.providers.errors import NoCreditsError, ProviderRequestError
 from src.settings import settings
+from src.subscription import credits
 
+ANTHROPIC_VERSION = "2023-06-01"
 OUTPUT_CEILING = 8192
 OUTPUT_SHARE = 0.2
 JUDGE_MAX_TOKENS = 2048
@@ -61,12 +54,7 @@ class Gateway:
     base_url: str
     api_key: str
     model: str
-    own_provider: str | None = None
     headers: dict[str, str] = field(default_factory=dict)
-
-    @property
-    def charges_credits(self) -> bool:
-        return self.own_provider is None
 
 
 @dataclass(frozen=True)
@@ -79,16 +67,6 @@ def output_cap(context: int) -> int:
     return max(1024, min(int(context * OUTPUT_SHARE), OUTPUT_CEILING))
 
 
-def own_gateway(own: OwnKey, model: str) -> ResolvedLlm:
-    base = (
-        settings.anthropic_base_url if own.provider == "anthropic" else settings.openrouter_base_url
-    )
-    return ResolvedLlm(
-        gateway=Gateway(base_url=base, api_key=own.api_key, model=model, own_provider=own.provider),
-        limits=None,
-    )
-
-
 async def resolve_llm(
     db: AsyncSession,
     user_id: str,
@@ -97,20 +75,10 @@ async def resolve_llm(
     purpose: str,
     site_id: str | None,
 ) -> ResolvedLlm:
-    if not model:
-        model = (await llm_service.preference(db, user_id)).default_model
-    own_model = parse_own_model(model)
-    if own_model is not None:
-        provider, chosen = own_model
-        own = await own_key_service.key(db, user_id, provider)
-        if own is None:
-            raise HTTPException(
-                400,
-                f"This task uses your own {PROVIDER_LABEL[provider]} key, but no key is saved. "
-                "Add it on the Connections page or pick a Meelu model.",
-            )
-        return own_gateway(own, chosen)
-    chosen = model
+    refused = await credits.refusal(db, user_id)
+    if refused:
+        raise NoCreditsError(refused)
+    chosen = model or settings.llm_default_model
     try:
         listed = await model_catalog.get(chosen)
     except ProviderRequestError:
@@ -121,7 +89,10 @@ async def resolve_llm(
             base_url=f"{settings.agent_runner_api_url.rstrip('/')}/api/v1/llm",
             api_key=workspace_key,
             model=chosen,
-            headers={"x-meelu-purpose": purpose, **({"x-meelu-site": site_id} if site_id else {})},
+            headers={
+                "x-meelu-purpose": purpose,
+                **({"x-meelu-site": site_id} if site_id else {}),
+            },
         ),
         limits=Limits(context=context, output=output_cap(context)) if context > 0 else None,
     )
@@ -143,13 +114,6 @@ def llm_env(llm: ResolvedLlm, home: str) -> dict[str, str]:
         "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
         "DISABLE_AUTOUPDATER": "1",
     }
-    if gateway.own_provider == "anthropic":
-        return {
-            **shared,
-            "ANTHROPIC_BASE_URL": gateway.base_url,
-            "ANTHROPIC_API_KEY": gateway.api_key,
-            "ANTHROPIC_AUTH_TOKEN": "",
-        }
     model_env = {
         "ANTHROPIC_SMALL_FAST_MODEL": gateway.model,
         "ANTHROPIC_DEFAULT_HAIKU_MODEL": gateway.model,
@@ -178,8 +142,6 @@ def llm_env(llm: ResolvedLlm, home: str) -> dict[str, str]:
 def messages_request(gateway: Gateway) -> tuple[str, dict[str, str]]:
     url = f"{gateway.base_url.rstrip('/')}/v1/messages"
     base = {"anthropic-version": ANTHROPIC_VERSION, "content-type": "application/json"}
-    if gateway.own_provider == "anthropic":
-        return url, {**base, "x-api-key": gateway.api_key}
     return url, {**base, "authorization": f"Bearer {gateway.api_key}", **gateway.headers}
 
 

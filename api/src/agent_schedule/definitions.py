@@ -112,7 +112,7 @@ COMPETITOR_GAPS = """Your job: find topics the competitors get search traffic fo
 
 Below are the saved competitors and the searches this site already shows for in Google.
 
-Read each competitor's ranking keywords once with the keyword research reads; they spend credits, so do not repeat one. Leave out searches this site already shows for, brand names, and anything with fewer than 100 searches a month. Group what is left by topic, and keep only topics that fit what this business sells, from the site record and its pages.
+Read each competitor's ranking keywords once with the keyword research reads; they cost paid data, so do not repeat one. Leave out searches this site already shows for, brand names, and anything with fewer than 100 searches a month. Group what is left by topic, and keep only topics that fit what this business sells, from the site record and its pages.
 
 Save at most 4 suggestions with save_seo_suggestion, kind new_page, one per page to write: a short title naming the topic, under 90 characters, the main search as its keyword, what the page should cover in the suggestion, and the competitor pages that rank and the monthly searches as the evidence."""
 

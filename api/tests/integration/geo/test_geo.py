@@ -34,7 +34,7 @@ def llm(monkeypatch):
         id = "fake-extractor"
         name = "Fake extractor"
         capabilities = frozenset({EXTRACT})
-        charges = False
+        paid = False
 
         async def extract(self, instructions, data, schema):
             calls.append({"instructions": instructions, "data": data})
@@ -150,7 +150,7 @@ def search(monkeypatch):
 
 
 async def prepare(client, email):
-    await signup(client, email, credits=10.0)
+    await signup(client, email)
     r = await client.post(
         "/api/v1/sites", json={"markets": ["US"], "domain": DOMAIN, "name": "Geo"}
     )
@@ -581,7 +581,6 @@ async def test_the_agent_sets_a_question_page_and_rechecks(client, email, llm, a
             user_id=user_id,
             site_id=site["id"],
             site_domain=DOMAIN,
-            site_status="active",
             role="",
             schema="",
             api_key="test",

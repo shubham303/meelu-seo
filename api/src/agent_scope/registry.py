@@ -22,6 +22,7 @@ from src.agent_scope.social import ACTIONS as SOCIAL_ACTIONS
 from src.agent_scope.technical_seo import ACTIONS as TECHNICAL_SEO_ACTIONS
 from src.connected_apps.catalog import DESKS as CONNECTED_APP_DESKS
 from src.notes.tools import delete_note, save_note, update_note
+from src.subscription.plans import PLANS
 
 WRITE_TOOLS = frozenset(server.WRITE_TOOLS)
 WRITE_TOOL_NAMES = frozenset(t.__name__ for t in WRITE_TOOLS)
@@ -92,6 +93,10 @@ def _attach_note_tools() -> None:
 
 
 def _verify() -> None:
+    planned = {desk for p in PLANS for desk in p.desks}
+    unplanned = sorted((DESK_NAMES | LOADABLE_DESKS) - planned)
+    if unplanned:
+        raise RuntimeError(f"Desks no plan includes: {', '.join(unplanned)}.")
     for action, scope in AGENT_SCOPES.items():
         for tool in scope.writes:
             if tool not in WRITE_TOOLS:

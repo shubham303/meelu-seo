@@ -12,7 +12,6 @@ from src.agent_schedule.service import RunPlan, agent_schedule_service, ended
 from src.core.database import unit_of_work
 from src.core.locks import skip_if_locked
 from src.core.logging import get_logger
-from src.llm.own_keys import own_key_service
 from src.settings import settings
 
 log = get_logger()
@@ -58,15 +57,6 @@ async def _beat(run_id: str) -> None:
             log.warning("agent_schedule.heartbeat_failed", run_id=run_id, error=str(exc))
 
 
-async def run_model(user_id: str, model: str | None) -> str | None:
-    if model is None:
-        return None
-    async with unit_of_work() as db:
-        if await own_key_service.first_key(db, user_id) is not None:
-            return None
-    return model
-
-
 async def run_session(plan: RunPlan) -> RunChanges:
     definition = plan.definition
     assert definition is not None
@@ -74,7 +64,6 @@ async def run_session(plan: RunPlan) -> RunChanges:
         action=definition.action,
         site_id=plan.run.site_id,
         message=run_message(definition.prompt, plan.context),
-        model=await run_model(plan.run.user_id, definition.model),
     )
     session = LiveSession(
         plan.run.user_id,
@@ -83,6 +72,7 @@ async def run_session(plan: RunPlan) -> RunChanges:
         auto_limits=plan.limited_writes,
         agent_key=definition.key,
         extra_writes=list(plan.limited_writes),
+        model=definition.model,
     )
     texts: list[str] = []
 

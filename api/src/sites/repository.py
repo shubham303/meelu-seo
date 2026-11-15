@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select, update
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.ids import uid
@@ -17,31 +17,27 @@ class SiteRepository:
         self,
         db: AsyncSession,
         ids: list[str] | None = None,
-        status: str | None = None,
         user_id: str | None = None,
     ) -> list[SiteRef]:
         if ids is not None and not ids:
             return []
-        query = select(Site.id, Site.user_id, Site.domain, Site.status).order_by(Site.seq.asc())
+        query = select(Site.id, Site.user_id, Site.domain, Site.last_crawled_at).order_by(
+            Site.seq.asc()
+        )
         if ids is not None:
             query = query.where(Site.id.in_(ids))
         if user_id is not None:
             query = query.where(Site.user_id == user_id)
-        if status is not None:
-            query = query.where(Site.status == status)
         rows = await db.execute(query)
-        return [SiteRef(id=r.id, user_id=r.user_id, domain=r.domain, status=r.status) for r in rows]
+        return [SiteRef.model_validate(r, from_attributes=True) for r in rows]
 
     async def due_for_crawl(self, db: AsyncSession, crawled_before: datetime) -> list[SiteRef]:
         rows = await db.execute(
-            select(Site.id, Site.user_id, Site.domain, Site.status)
-            .where(
-                Site.status == "active",
-                or_(Site.last_crawled_at.is_(None), Site.last_crawled_at < crawled_before),
-            )
+            select(Site.id, Site.user_id, Site.domain, Site.last_crawled_at)
+            .where(or_(Site.last_crawled_at.is_(None), Site.last_crawled_at < crawled_before))
             .order_by(Site.last_crawled_at.asc().nulls_first(), Site.seq.asc())
         )
-        return [SiteRef(id=r.id, user_id=r.user_id, domain=r.domain, status=r.status) for r in rows]
+        return [SiteRef.model_validate(r, from_attributes=True) for r in rows]
 
     async def get(self, db: AsyncSession, user_id: str, site_id: str) -> SiteRecord | None:
         row = await self._row(db, user_id, site_id)
@@ -90,25 +86,6 @@ class SiteRepository:
         site.updated_at = datetime.now(UTC)
         await db.flush()
         return SiteRecord.model_validate(site)
-
-    async def set_status(
-        self, db: AsyncSession, site_id: str, status: str, paused_at: datetime | None
-    ) -> None:
-        await db.execute(
-            update(Site)
-            .where(Site.id == site_id, Site.status != status)
-            .values(status=status, paused_at=paused_at, updated_at=datetime.now(UTC))
-        )
-
-    async def set_status_for_user(
-        self, db: AsyncSession, user_id: str, status: str, paused_at: datetime | None
-    ) -> int:
-        result = await db.execute(
-            update(Site)
-            .where(Site.user_id == user_id, Site.status != status)
-            .values(status=status, paused_at=paused_at, updated_at=datetime.now(UTC))
-        )
-        return result.rowcount or 0
 
     async def delete(self, db: AsyncSession, user_id: str, site_id: str) -> SiteRecord | None:
         site = await self._row(db, user_id, site_id)
@@ -159,8 +136,6 @@ class SiteRepository:
             )
         if f.domain:
             conds.append(Site.domain == f.domain)
-        if f.status:
-            conds.append(Site.status == f.status)
         if f.has_repo is not None:
             conds.append(
                 and_(Site.repo_url.is_not(None), Site.repo_url != "")

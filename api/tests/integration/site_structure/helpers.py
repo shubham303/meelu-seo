@@ -153,7 +153,7 @@ def fake_screener(monkeypatch, yes: float):
         id = "fake-screener"
         name = "Fake screener"
         capabilities = frozenset({DECIDE})
-        charges = False
+        paid = False
 
         async def decide(self, state, questions):
             return VendorResponse(

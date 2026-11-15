@@ -2,7 +2,11 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.profile.repository import profiles
-from src.profile.schemas import ProfileCreateRequest, ProfileRecord, ProfileUpdateRequest
+from src.profile.schemas import (
+    ProfileCreateRequest,
+    ProfileRecord,
+    ProfileUpdateRequest,
+)
 
 
 class ProfileService:

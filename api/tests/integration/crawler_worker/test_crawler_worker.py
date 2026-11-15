@@ -153,6 +153,19 @@ async def versions(site_id: str):
         )
 
 
+async def stored_urls(site_id: str) -> set[str]:
+    from src.core.database import unit_of_work
+    from src.site_pages.models.site_page import SitePage
+
+    async with unit_of_work() as db:
+        rows = await db.execute(
+            select(SitePage.url).where(
+                SitePage.site_id == site_id, SitePage.blocked_by_robots.is_(False)
+            )
+        )
+        return {r[0] for r in rows}
+
+
 async def age_pages(site_id: str, hours: float):
     from src.core.database import unit_of_work
     from src.site_pages.models.site_page import SitePage
@@ -371,3 +384,46 @@ async def test_every_crawl_request_carries_the_sites_crawl_token(site, client):
     assert r.json()["data"]["header"] == "X-Meelu-Crawl"
     for path in ("/robots.txt", "/sitemap.xml", "/a", "/c"):
         assert TOKENS[path] == token, path
+
+
+async def test_a_crawl_adds_no_new_pages_past_the_plans_page_limit(site, monkeypatch):
+    from dataclasses import replace
+
+    from src.core.database import unit_of_work
+    from src.sites.models.site import Site
+    from src.subscription import access
+    from src.subscription.models.account_subscription import AccountSubscription
+
+    monkeypatch.setattr(access, "FREE_PLAN", replace(access.FREE_PLAN, pages_per_site=2))
+    async with unit_of_work() as db:
+        owner = (await db.execute(select(Site.user_id).where(Site.id == site["id"]))).scalar_one()
+        await db.execute(
+            update(AccountSubscription)
+            .where(AccountSubscription.user_id == owner)
+            .values(status="expired")
+        )
+
+    out, job = await queue_and_run(site["id"])
+
+    assert out.sitemap_complete is False
+    assert out.complete is False
+    assert any("This website reached its 2-page limit." in n for n in out.notes)
+    kept = await stored_urls(site["id"])
+    assert len(kept) == 2
+
+    await age_pages(site["id"], 24)
+    out, job = await queue_and_run(site["id"])
+    assert out.fetched >= 2
+    assert await stored_urls(site["id"]) == kept
+
+    async with unit_of_work() as db:
+        await db.execute(
+            update(AccountSubscription)
+            .where(AccountSubscription.user_id == owner)
+            .values(status="active")
+        )
+    await age_pages(site["id"], 24)
+    out, job = await queue_and_run(site["id"])
+    assert job.status == "completed", job.error
+    assert out.sitemap_complete is True
+    assert not any("-page limit" in n for n in out.notes)

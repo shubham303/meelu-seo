@@ -16,7 +16,7 @@ def caller() -> Caller:
 @tool(writes=True, desk=DESK)
 async def add_competitors(domains: list[str]) -> CompetitorsChange:
     """Save domains as this website's competitors with their domain rank. Saved domains are
-    left as they are. Spends a little vendor credit."""
+    left as they are. Costs a little paid data."""
     ctx = require_site()
     body = DomainsRequest(domains=domains)
     async with unit_of_work() as db:

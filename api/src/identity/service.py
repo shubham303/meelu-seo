@@ -6,7 +6,6 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.logging import get_logger
-from src.credits.service import credit_service
 from src.identity import better_auth
 from src.keys.repository import hash_key
 from src.profile.repository import access_tokens, profiles, users
@@ -97,7 +96,6 @@ class IdentityService:
         return await users.update(db, user.id, changes) if changes else user
 
     async def _seed(self, db: AsyncSession, user: UserRecord) -> None:
-        await credit_service.open_account(db, user.id)
         try:
             await profiles.create(db, user.id, {"full_name": user.name})
         except Exception as e:

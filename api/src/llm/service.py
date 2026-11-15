@@ -8,31 +8,22 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from fastapi import HTTPException
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import unit_of_work
 from src.core.logging import get_logger
 from src.core.pagination import PaginatedApiResponse, PaginationParams
-from src.credits.limiter import PaidCallsBusyError, paid_calls
-from src.credits.service import InsufficientCreditsError, credit_service
+from src.core.paid_calls import PaidCallsBusyError, paid_calls
 from src.llm import request as llm_request
 from src.llm.catalog import model_catalog
-from src.llm.own_keys import OWN_MODEL_PREFIX, PROVIDER_LABEL, own_key_service, parse_own_model
 from src.llm.repositories.calls import llm_calls
-from src.llm.repositories.preferences import llm_preferences
-from src.llm.schemas import (
-    LlmCallResponse,
-    LlmModelResponse,
-    LlmPreferenceResponse,
-    LlmPreferenceUpdateRequest,
-    Purpose,
-)
+from src.llm.schemas import LlmCallResponse, LlmModelResponse, Purpose
 from src.llm.stream import SseMeter, Usage
 from src.providers.errors import ProviderRequestError
 from src.providers.http import client
 from src.settings import settings
+from src.subscription import credits
 
 log = get_logger()
 
@@ -74,43 +65,6 @@ class LlmService:
         task.add_done_callback(self._settling.discard)
         return task
 
-    async def models(self) -> list[LlmModelResponse]:
-        return await model_catalog.models()
-
-    async def preference(self, db: AsyncSession, user_id: str) -> LlmPreferenceResponse:
-        chosen = await llm_preferences.get(db, user_id)
-        own = parse_own_model(chosen)
-        if chosen and (own is None or await own_key_service.key(db, user_id, own[0]) is not None):
-            return LlmPreferenceResponse(default_model=chosen)
-        first = await own_key_service.first_key(db, user_id)
-        if first is not None:
-            return LlmPreferenceResponse(
-                default_model=f"{OWN_MODEL_PREFIX}{first.provider}/{first.default_model}"
-            )
-        return LlmPreferenceResponse(default_model=settings.llm_default_model)
-
-    async def set_preference(
-        self, db: AsyncSession, user_id: str, body: LlmPreferenceUpdateRequest
-    ) -> LlmPreferenceResponse:
-        own = parse_own_model(body.default_model)
-        if own is not None:
-            if await own_key_service.key(db, user_id, own[0]) is None:
-                raise HTTPException(
-                    400, f"No {PROVIDER_LABEL[own[0]]} key is saved for the model {own[1]}."
-                )
-        elif body.default_model.startswith(OWN_MODEL_PREFIX):
-            raise HTTPException(400, f"{body.default_model} is not a model on your own key.")
-        elif await model_catalog.get(body.default_model) is None:
-            raise HTTPException(400, f"Meelu does not offer the model {body.default_model}.")
-        await llm_preferences.upsert(db, user_id, body.default_model)
-        return LlmPreferenceResponse(default_model=body.default_model)
-
-    async def _meelu_default(self, db: AsyncSession, user_id: str) -> str:
-        chosen = await llm_preferences.get(db, user_id)
-        if chosen and not chosen.startswith(OWN_MODEL_PREFIX):
-            return chosen
-        return settings.llm_default_model
-
     async def list_calls(
         self, db: AsyncSession, user_id: str, model: str | None, paging: PaginationParams
     ) -> PaginatedApiResponse[LlmCallResponse]:
@@ -129,7 +83,7 @@ class LlmService:
         headers: dict[str, str],
         body: dict[str, Any],
     ) -> Response:
-        model_id = body.get("model") or await self._meelu_default(db, user_id)
+        model_id = body.get("model") or settings.llm_default_model
         if not isinstance(model_id, str):
             return anthropic_error(400, "invalid_request_error", "model must be a string.")
         try:
@@ -147,6 +101,9 @@ class LlmService:
                 400, "invalid_request_error", "max_tokens must be a positive integer."
             )
         max_tokens = min(requested, settings.llm_max_output_tokens)
+        refused = await credits.refusal(db, user_id)
+        if refused:
+            return anthropic_error(402, "billing_error", refused)
         await db.commit()
         try:
             await paid_calls.acquire(user_id)
@@ -154,12 +111,7 @@ class LlmService:
             return anthropic_error(429, "rate_limit_error", str(exc))
         call = CallContext(user_id, site_id, purpose, model, time.monotonic())
         try:
-            async with unit_of_work() as ledger:
-                await credit_service.require_balance(ledger, user_id)
             return await self._send(call, headers, body, max_tokens)
-        except InsufficientCreditsError as exc:
-            self._free_slot(call)
-            return anthropic_error(402, "billing_error", str(exc))
         except BaseException:
             self._free_slot(call)
             raise
@@ -317,7 +269,7 @@ class LlmService:
         try:
             cost = await self._cost(call, usage)
             async with unit_of_work() as db:
-                row = await llm_calls.create(
+                await llm_calls.create(
                     db,
                     call.user_id,
                     {
@@ -335,10 +287,6 @@ class LlmService:
                         "duration_ms": int((time.monotonic() - call.started) * 1000),
                     },
                 )
-                charged = await credit_service.charge_vendor_call(
-                    db, call.user_id, "llm", call.model.id, cost, None
-                )
-                await llm_calls.set_charged(db, row.id, charged)
         except Exception as exc:
             log.error(
                 "llm.call.not_recorded",

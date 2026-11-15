@@ -8,6 +8,7 @@ from src.site_pages.repositories.chunks import site_chunks
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
 from src.site_pages.schemas import SitePageChunkSource
+from src.subscription.access import background_ai_users
 
 log = get_logger()
 
@@ -21,13 +22,14 @@ class EmbedWorkerService:
     async def run_chunk_pass(self, page_batch: int) -> tuple[int, int]:
         async with unit_of_work() as db:
             await self._prune_unserved_chunks(db)
+            owners = await background_ai_users(db)
         pages = chunks = 0
         failed: list[str] = []
         for _ in range(page_batch):
             page = None
             try:
                 async with unit_of_work() as db:
-                    claimed = await site_pages.claim_needing_chunks(db, 1, tuple(failed))
+                    claimed = await site_pages.claim_needing_chunks(db, owners, 1, tuple(failed))
                     if not claimed:
                         break
                     page = claimed[0]

@@ -246,6 +246,7 @@ class LiveSession:
         auto_limits: dict[str, tuple[str, frozenset[str]]] | None = None,
         agent_key: str | None = None,
         extra_writes: list[str] | None = None,
+        model: str | None = None,
     ) -> None:
         self.user_id = user_id
         self.agent_key = agent_key
@@ -255,7 +256,7 @@ class LiveSession:
         self.action = payload.action
         self.site_id = payload.site_id
         self.params = payload.params or {}
-        self.model = payload.model.strip() if payload.model and payload.model.strip() else None
+        self.model = model
         self.desks: list[str] = []
         self.narrowed = False
         self.access = Access()
@@ -798,7 +799,6 @@ class LiveSession:
             "error": None
             if ok
             else (result.result or result.subtype or "The run ended with an error."),
-            "chargesCredits": self.config.llm.gateway.charges_credits,
         }
         if not self.closed:
             self.schedule_idle_close()

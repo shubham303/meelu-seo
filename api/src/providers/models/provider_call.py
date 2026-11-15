@@ -15,7 +15,6 @@ class ProviderCall(EntityMixin, Base):
     cache_key: Mapped[str] = mapped_column(nullable=False)
     cache_hit: Mapped[bool] = mapped_column(nullable=False)
     vendor_cost_micros: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    charged_micros: Mapped[int] = mapped_column(BigInteger, nullable=False)
     status: Mapped[str] = mapped_column(nullable=False)
     error: Mapped[str | None]
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)

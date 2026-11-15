@@ -21,6 +21,7 @@ from src.site_pages.schemas.llm_extraction import (
     ReviewQueueRecord,
 )
 from src.sites.repository import sites
+from src.subscription.access import plans_by_user
 
 MAX_EXTRACT_ATTEMPTS = 3
 
@@ -53,9 +54,9 @@ class SitePageLlmExtractionService:
     async def pending_sites(
         self, db: AsyncSession, site_id: str | None = None
     ) -> list[tuple[str, str]]:
-        refs = await sites.list_refs(
-            db, ids=[site_id] if site_id is not None else None, status="active"
-        )
+        active = await sites.list_refs(db, ids=[site_id] if site_id is not None else None)
+        owners = await plans_by_user(db, list({r.user_id for r in active}))
+        refs = [r for r in active if owners[r.user_id].background_ai]
         site_ids = [r.id for r in refs]
         hashes_by_site = await site_pages.extractable_hashes_by_site_ids(db, site_ids)
         states = await site_page_llm_extractions.states_by_site_ids(db, list(hashes_by_site))

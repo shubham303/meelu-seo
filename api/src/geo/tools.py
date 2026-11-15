@@ -34,7 +34,7 @@ async def geo_remove_queries(query_ids: list[str]) -> list[str]:
 @tool(writes=True, desk="geo")
 async def geo_check_queries(query_ids: list[str] | None = None) -> ChecksStartResponse:
     """Start a check for each question id (none = every question not checked in 7 days).
-    Spends credits on AI answers and model calls; results land in geo_check within minutes."""
+    Costs paid AI answers and model calls; results land in geo_check within minutes."""
     ctx = require_site()
     async with unit_of_work() as db:
         return await geo_service.start_checks(db, ctx.user_id, ctx.site_id, query_ids)

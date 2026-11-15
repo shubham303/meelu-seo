@@ -9,9 +9,18 @@ async def _rows(db: AsyncSession, sql: str, **params: Any) -> list[dict[str, Any
     return [dict(r) for r in (await db.execute(text(sql), params)).mappings()]
 
 
+USER_ROWS = """
+    select u.id, u.email, u.name, u.is_active, u.created_at,
+           (select count(*) from site s where s.user_id = u.id) as sites,
+           (select count(*) from site_agent_runs r
+             where r.user_id = u.id and r.created_at > :since) as recent_runs
+    from "user" u
+"""
+
+
 class AdminRepository:
     async def active_site_count(self, db: AsyncSession) -> int:
-        found = await _rows(db, "select count(*) as n from site where status = 'active'")
+        found = await _rows(db, "select count(*) as n from site")
         return int(found[0]["n"])
 
     async def run_counts(self, db: AsyncSession, since: datetime) -> dict[str, dict[str, int]]:
@@ -99,22 +108,17 @@ class AdminRepository:
         total = (await _rows(db, 'select count(*) as n from "user"'))[0]["n"]
         found = await _rows(
             db,
-            """
-            select u.id, u.email, u.name, u.is_active, u.created_at,
-                   (select count(*) from site s where s.user_id = u.id) as sites,
-                   coalesce((select balance_micros from credit_account a where a.user_id = u.id), 0)
-                       as balance_micros,
-                   (select count(*) from site_agent_runs r
-                     where r.user_id = u.id and r.created_at > :since) as recent_runs
-            from "user" u
-            order by u.created_at desc
-            limit :limit offset :offset
-            """,
+            USER_ROWS + " order by u.created_at desc limit :limit offset :offset",
             since=since,
             limit=limit,
             offset=offset,
         )
         return found, int(total)
+
+    async def user(self, db: AsyncSession, user_id: str, since: datetime) -> dict[str, Any]:
+        return (
+            await _rows(db, USER_ROWS + " where u.id = :user_id", since=since, user_id=user_id)
+        )[0]
 
     async def sites(
         self, db: AsyncSession, since: datetime, limit: int, offset: int
@@ -123,7 +127,7 @@ class AdminRepository:
         found = await _rows(
             db,
             """
-            select s.id, s.domain, s.name, s.status, u.email as owner_email, s.created_at,
+            select s.id, s.domain, s.name, u.email as owner_email, s.created_at,
                    s.last_crawled_at,
                    coalesce((select array_agg(d.desk order by d.desk) from site_desks d
                      where d.site_id = s.id and d.enabled), '{}') as desks,
@@ -147,11 +151,10 @@ class AdminRepository:
             """
             select domain, capability, provider, count(*) as calls,
                    count(*) filter (where cache_hit) as cache_hits,
-                   coalesce(sum(vendor_cost_micros), 0) as vendor_cost_micros,
-                   coalesce(sum(charged_micros), 0) as charged_micros
+                   coalesce(sum(vendor_cost_micros), 0) as vendor_cost_micros
             from provider_call where created_at > :since
             group by domain, capability, provider
-            order by charged_micros desc, calls desc
+            order by vendor_cost_micros desc, calls desc
             """,
             since=since,
         )
@@ -160,13 +163,11 @@ class AdminRepository:
         return await _rows(
             db,
             """
-            select substr(note, 5) as model, count(*) as entries,
-                   coalesce(-sum(delta_micros), 0) as charged_micros
-            from credit_ledger
-            where created_at > :since and kind = 'usage' and provider_call_id is null
-              and note like 'llm/%'
-            group by note
-            order by charged_micros desc
+            select model, count(*) as calls, coalesce(sum(cost_micros), 0) as cost_micros
+            from llm_call
+            where created_at > :since
+            group by model
+            order by cost_micros desc
             """,
             since=since,
         )
@@ -176,11 +177,11 @@ class AdminRepository:
             db,
             """
             with v as (
-                select site_id, sum(charged_micros) as micros from provider_call
+                select site_id, sum(vendor_cost_micros) as micros from provider_call
                 where created_at > :since and site_id is not null group by site_id
             ),
             m as (
-                select site_id, sum(charged_micros) as micros from llm_call
+                select site_id, sum(cost_micros) as micros from llm_call
                 where created_at > :since and site_id is not null group by site_id
             )
             select s.id as site_id, s.domain,

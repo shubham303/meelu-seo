@@ -91,7 +91,18 @@ async def test_admin_reads_and_edits(client, email, monkeypatch):
     me = next(u for u in r.json()["data"] if u["email"] == email)
     assert me["sites"] == 1
     assert me["recentRuns"] == 1
-    assert me["balanceMicros"] > 0
+    assert me["plan"]["key"] == "pro"
+    assert me["credits"]["monthlyGrant"] == 10_000
+    assert me["credits"]["balance"] == 10_000
+
+    r = await client.post(
+        f"/api/v1/admin/users/{me['id']}/credits", json={"credits": 250, "note": "Thanks"}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["credits"]["balance"] == 10_250
+    assert r.json()["data"]["credits"]["extraCredits"] == 250
+    r = await client.post(f"/api/v1/admin/users/{me['id']}/credits", json={"credits": 0})
+    assert r.status_code == 400
 
     r = await client.get("/api/v1/admin/sites", params={"limit": 100})
     assert r.status_code == 200, r.text

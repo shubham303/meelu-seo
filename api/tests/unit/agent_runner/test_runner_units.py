@@ -7,7 +7,6 @@ from src.agent_runner.page_facts import extract, first_words
 from src.agent_runner.public_address import is_private_address, is_public_web_url
 from src.agent_runner.runner import blocked_by_billing
 from src.agent_runner.session import file_blocks, short_name, user_message
-from src.llm.own_keys import parse_own_model
 
 
 def tool(name, writes=False, desk=None, provider=None):
@@ -118,10 +117,8 @@ def test_prompts_and_names():
     assert "site_id = 'site_1'" in prompts.site_prompt("site_1")
     assert prompts.desks_prompt([]) == ""
     assert "- seo: Keywords" in prompts.desks_prompt([{"name": "seo", "blurb": "Keywords"}])
-    assert parse_own_model("own:anthropic/claude-x") == ("anthropic", "claude-x")
-    assert parse_own_model("anthropic/claude-haiku-5.5") is None
-    assert parse_own_model("own:mistral/x") is None
     assert blocked_by_billing("API Error: 402 billing_error")
+    assert blocked_by_billing("You have no credits left. Your plan adds more on May 1.")
     assert not blocked_by_billing("timeout")
     assert output_cap(8000) == 1600 and output_cap(1_000_000) == 8192
     assert json_of_text('```json\n{"a": 1}\n```') == {"a": 1}
@@ -147,20 +144,7 @@ def test_llm_env_never_leaks_server_secrets(monkeypatch):
     assert env["CLAUDE_AGENT_SDK_DISABLE_BUILTIN_AGENTS"] == "1"
     assert env["CLAUDE_CONFIG_DIR"] == "/data/u1/home/.claude"
     assert env["CLAUDE_CODE_MAX_CONTEXT_TOKENS"] == "200000"
-    assert meelu.gateway.charges_credits
-
-    own = ResolvedLlm(
-        gateway=Gateway(
-            base_url="https://api.anthropic.com",
-            api_key="sk-ant",
-            model="claude-x",
-            own_provider="anthropic",
-        ),
-        limits=None,
-    )
-    env = llm_env(own, "/data/u1/home")
-    assert env["ANTHROPIC_API_KEY"] == "sk-ant" and env["ANTHROPIC_AUTH_TOKEN"] == ""
-    assert not own.gateway.charges_credits
+    assert env["ANTHROPIC_BASE_URL"] == "http://api:8000/api/v1/llm"
 
 
 def test_background_runs_keep_only_run_sql_of_the_shared_reads():

@@ -15,7 +15,7 @@ async def start_first_syncs(
     db: AsyncSession, user_id: str, site_id: str, connected: set[str]
 ) -> int:
     site = await sites.get(db, user_id, site_id)
-    if site is None or site.status != "active":
+    if site is None:
         return 0
     started = 0
     if SEARCH_CONSOLE in connected and await site_search_syncs.latest(db, site_id) is None:

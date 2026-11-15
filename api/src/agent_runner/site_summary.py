@@ -11,9 +11,11 @@ from src.agent_runner.service import runner_key_service
 from src.agent_runner.web_page import PrivateAddressError, fetch_public
 from src.core.database import unit_of_work
 from src.core.logging import get_logger
+from src.providers.errors import NoCreditsError
 from src.sites.repository import sites
 from src.sites.schemas import SiteRecord, SiteUpdateRequest
 from src.sites.service import site_service
+from src.subscription.access import plans_by_user
 
 log = get_logger()
 
@@ -113,7 +115,7 @@ async def describe_site(user_id: str, site_id: str) -> dict[str, Any]:
         return {"started": True, "summary": summary}
     except Exception as exc:
         error = str(exc)
-        if isinstance(exc, BillingBlockedError):
+        if isinstance(exc, (BillingBlockedError, NoCreditsError)):
             hub.publish(user_id, "billing:blocked", {"message": error})
         log.warning("agent_runner.summary_failed", site_id=site_id, error=error)
         hub.publish(user_id, "summary:done", {"siteId": site_id, "ok": False, "error": error})
@@ -131,10 +133,11 @@ def start_describe(user_id: str, site_id: str) -> bool:
 
 async def sweep() -> None:
     async with unit_of_work() as db:
-        refs = await sites.list_refs(db, status="active")
+        refs = await sites.list_refs(db)
+        owners = await plans_by_user(db, list({ref.user_id for ref in refs}))
         pending = []
         for ref in refs:
-            if ref.id in _attempted:
+            if ref.id in _attempted or not owners[ref.user_id].background_ai:
                 continue
             site = await sites.get(db, ref.user_id, ref.id)
             if site is not None and not described(site):

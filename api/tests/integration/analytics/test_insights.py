@@ -135,7 +135,6 @@ async def test_save_insight_tool_dedupes_and_refuses_low_confidence(client, emai
             user_id=user_id,
             site_id=site_id,
             site_domain="example.com",
-            site_status="active",
             role="",
             schema="",
             api_key="test",

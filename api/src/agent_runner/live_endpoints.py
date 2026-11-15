@@ -18,20 +18,19 @@ from src.agent_runner.session import registry
 from src.agent_runner.site_summary import start_describe
 from src.auth import current_user_id
 from src.core.database import get_db
-from src.credits.service import credit_service
+from src.providers.errors import NoCreditsError
 from src.sites.repository import sites
+from src.subscription import credits
+from src.subscription.access import account_plan
 
 router = APIRouter(prefix="/agent/runner")
 
 STREAM_HEADERS = {"cache-control": "no-cache, no-transform", "x-accel-buffering": "no"}
 
 
-async def _own_site(db: AsyncSession, user_id: str, site_id: str, gated: bool) -> None:
-    site = await sites.get(db, user_id, site_id)
-    if site is None:
+async def _own_site(db: AsyncSession, user_id: str, site_id: str) -> None:
+    if await sites.get(db, user_id, site_id) is None:
         raise HTTPException(404, f"No website {site_id} in this workspace.")
-    if gated:
-        credit_service.require_active_site(site.id, site.status)
 
 
 @router.post("/turns")
@@ -40,8 +39,11 @@ async def start_turn(
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(current_user_id),
 ) -> StreamingResponse:
+    refused = await credits.refusal(db, user_id)
+    if refused:
+        raise NoCreditsError(refused)
     if body.site_id:
-        await _own_site(db, user_id, body.site_id, gated=True)
+        await _own_site(db, user_id, body.site_id)
     await db.commit()
     return StreamingResponse(
         stream_turn(user_id, body), media_type="text/event-stream", headers=STREAM_HEADERS
@@ -68,7 +70,9 @@ async def describe(
     db: AsyncSession = Depends(get_db),
     user_id: str = Depends(current_user_id),
 ) -> StartedResponse:
-    await _own_site(db, user_id, site_id, gated=True)
+    await _own_site(db, user_id, site_id)
+    if not (await account_plan(db, user_id)).background_ai:
+        return StartedResponse(started=False)
     return StartedResponse(started=start_describe(user_id, site_id))
 
 

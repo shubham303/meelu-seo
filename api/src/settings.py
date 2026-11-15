@@ -33,10 +33,19 @@ class Settings(EnvSettings):
     dodo_payments_api_key: str = ""
     dodo_payments_webhook_secret: str = ""
     dodo_payments_base_url: str = "https://test.dodopayments.com"
-    dodo_payments_credits_product_id: str = ""
-    dodo_payments_return_url: str = "https://www.meelu.tech/payment-complete"
-    payments_min_topup_usd: float = 5.0
-    payments_max_topup_usd: float = 500.0
+    dodo_payments_return_url: str = "http://localhost:3000/dashboard/settings?tab=plan"
+    dodo_payments_starter_monthly_product_id: str = ""
+    dodo_payments_starter_yearly_product_id: str = ""
+    dodo_payments_growth_monthly_product_id: str = ""
+    dodo_payments_growth_yearly_product_id: str = ""
+    dodo_payments_pro_monthly_product_id: str = ""
+    dodo_payments_pro_yearly_product_id: str = ""
+    dodo_payments_credit_pack_product_id: str = ""
+
+    plan_rollover_months: int = 3
+    plan_credit_pack_credits: int = 1000
+    plan_credit_pack_cents: int = 1500
+    plan_contact_email: str = "hello@meelu.tech"
 
     dataforseo_auth: str = ""
     dataforseo_base_url: str = "https://api.dataforseo.com"
@@ -61,20 +70,10 @@ class Settings(EnvSettings):
     llm_catalog_ttl_seconds: int = 6 * 60 * 60
     llm_stream_timeout_seconds: float = 600.0
     llm_stream_max_seconds: float = 1200.0
-    billing_enabled: bool = True
-    credits_trial_days: int = 1
-    credits_site_daily_usd: float = 0.5
-    credits_site_daily_small_account_usd: float = 0.3
-    credits_site_daily_large_account_usd: float = 0.2
-    credits_small_account_max_sites: int = 10
-    credits_minimum_balance_usd: float = 0.2
-    credits_parallel_calls_per_user: int = 10
-    credits_slot_wait_seconds: float = 60.0
+    paid_calls_per_user: int = 10
+    paid_call_wait_seconds: float = 60.0
     llm_max_output_tokens: int = 32_000
     llm_max_request_mb: float = 20.0
-    credits_billing_period_hours: int = 24
-    credits_billing_sweep_seconds: int = 300
-    credits_billing_sweep_disabled: bool = False
     connected_apps_sweep_minutes: int = 60
 
     log_level: str = "INFO"
@@ -100,7 +99,6 @@ class Settings(EnvSettings):
     agent_workspace_sweep_minutes: int = 60
 
     encryption_key: str = ""
-    anthropic_base_url: str = "https://api.anthropic.com"
 
     agent_runner_api_url: str = "http://localhost:8100"
     agent_runner_mcp_url: str = "http://127.0.0.1:8484/mcp/"

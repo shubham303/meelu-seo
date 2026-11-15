@@ -22,11 +22,8 @@ from src.core.logging import (
     configure_error_reporting,
     configure_logging,
 )
+from src.core.paid_calls import PaidCallsBusyError
 from src.crawl_jobs.endpoints import router as crawl_jobs_router
-from src.credits import cron as credits_cron
-from src.credits.endpoints import router as credits_router
-from src.credits.limiter import PaidCallsBusyError
-from src.credits.service import InsufficientCreditsError, SiteDisabledError
 from src.embed_worker import models as search_models
 from src.geo.endpoints import router as geo_router
 from src.google_sync.endpoints import router as google_sync_router
@@ -36,7 +33,6 @@ from src.llm.endpoints import router as llm_router
 from src.local_seo.endpoints import router as local_seo_router
 from src.notes.endpoints import router as notes_router
 from src.page_renders.endpoints import router as page_renders_router
-from src.payments.endpoints import router as payments_router
 from src.profile.endpoints import router as profile_router
 from src.providers.endpoints import router as providers_router
 from src.providers.errors import ProviderError
@@ -56,6 +52,8 @@ from src.site_structure.endpoints import router as site_structure_router
 from src.sites.endpoints import router as sites_router
 from src.social.endpoints import router as social_router
 from src.stats.endpoints import router as stats_router
+from src.subscription.endpoints import router as subscription_router
+from src.subscription.errors import SiteLimitError
 from src.technical_seo.endpoints import router as technical_seo_router
 
 configure_logging()
@@ -64,7 +62,6 @@ configure_error_reporting()
 
 @contextlib.asynccontextmanager
 async def lifespan(app: FastAPI):
-    credits_cron.register(scheduler.scheduler)
     identity_cron.register(scheduler.scheduler)
     site_structure_cron.register(scheduler.scheduler)
     connected_apps_cron.register(scheduler.scheduler)
@@ -127,8 +124,7 @@ for desk in (
     agent_runner_router,
     agent_schedule_router,
     admin_router,
-    credits_router,
-    payments_router,
+    subscription_router,
     providers_router,
     llm_router,
 ):
@@ -140,32 +136,14 @@ async def _provider_error(request, exc: ProviderError):
     return JSONResponse({"error": exc.payload()}, status_code=exc.http_status)
 
 
-@app.exception_handler(InsufficientCreditsError)
-async def _credits_error(request, exc: InsufficientCreditsError):
-    return JSONResponse(
-        {
-            "error": {
-                "code": exc.code,
-                "message": str(exc),
-                "balanceMicros": exc.balance_micros,
-                "minimumMicros": exc.floor_micros,
-            }
-        },
-        status_code=402,
-    )
-
-
 @app.exception_handler(PaidCallsBusyError)
 async def _paid_calls_busy(request, exc: PaidCallsBusyError):
     return JSONResponse({"error": {"code": exc.code, "message": str(exc)}}, status_code=429)
 
 
-@app.exception_handler(SiteDisabledError)
-async def _site_disabled(request, exc: SiteDisabledError):
-    return JSONResponse(
-        {"error": {"code": exc.code, "message": str(exc), "siteId": exc.site_id}},
-        status_code=402,
-    )
+@app.exception_handler(SiteLimitError)
+async def _site_limit(request, exc: SiteLimitError):
+    return JSONResponse({"error": {"code": exc.code, "message": str(exc)}}, status_code=403)
 
 
 @app.get("/healthz")

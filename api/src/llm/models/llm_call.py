@@ -21,9 +21,6 @@ class LlmCall(EntityMixin, Base):
         Integer, nullable=False, server_default=text("0")
     )
     cost_micros: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
-    charged_micros: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, server_default=text("0")
-    )
     status: Mapped[str] = mapped_column(nullable=False)
     error: Mapped[str | None]
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))

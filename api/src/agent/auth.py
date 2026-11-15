@@ -18,23 +18,22 @@ async def resolve(api_key: str, site_header: str | None) -> AgentContext:
             raise HTTPException(401, "Invalid API key.")
         user_id = user.id
 
-        site_id = site_domain = site_status = None
+        site_id = site_domain = None
         if site_header:
             site = await sites.get(db, user_id, site_header)
             if site is None:
                 raise HTTPException(404, f"No website {site_header!r} in this workspace.")
-            site_id, site_domain, site_status = site.id, site.domain, site.status
+            site_id, site_domain = site.id, site.domain
         else:
             site = await sites.get_default(db, user_id)
             if site is not None:
-                site_id, site_domain, site_status = site.id, site.domain, site.status
+                site_id, site_domain = site.id, site.domain
 
     role, schema = await run_in_threadpool(ensure_tenant, user_id, site_id)
     return AgentContext(
         user_id=user_id,
         site_id=site_id,
         site_domain=site_domain,
-        site_status=site_status,
         role=role,
         schema=schema,
         api_key=api_key,

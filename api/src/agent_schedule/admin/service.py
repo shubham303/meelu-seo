@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent_schedule.admin.repository import admin_repository
 from src.agent_schedule.admin.schemas import (
+    AddCreditsRequest,
     AdminRun,
     AdminRunFilters,
     AdminRunPage,
@@ -25,6 +26,7 @@ from src.agent_schedule.schemas import DefinitionChanges, OffsetPagination
 from src.agent_schedule.service import agent_schedule_service
 from src.profile.repository import users
 from src.settings import settings
+from src.subscription.service import subscription_service
 
 STATS_DAYS = 7
 INSIGHTS_DESK = "analytics"
@@ -107,10 +109,23 @@ class AdminService:
     async def users(self, db: AsyncSession, limit: int, offset: int) -> AdminUserPage:
         since = datetime.now(UTC) - timedelta(days=STATS_DAYS)
         found, total = await admin_repository.users(db, since, limit, offset)
+        plans = await subscription_service.account_plans(db, [r["id"] for r in found])
         return AdminUserPage(
-            data=[AdminUser.model_validate(r) for r in found],
+            data=[AdminUser.model_validate({**r, **plans[r["id"]]}) for r in found],
             pagination=page(total, limit, offset, len(found)),
         )
+
+    async def add_credits(
+        self, db: AsyncSession, user_id: str, body: AddCreditsRequest
+    ) -> AdminUser:
+        if await users.get(db, user_id) is None:
+            raise HTTPException(404, f"No user {user_id}.")
+        await subscription_service.add_credits(db, user_id, body.credits, body.note)
+        found = await admin_repository.user(
+            db, user_id, datetime.now(UTC) - timedelta(days=STATS_DAYS)
+        )
+        plans = await subscription_service.account_plans(db, [user_id])
+        return AdminUser.model_validate({**found, **plans[user_id]})
 
     async def sites(self, db: AsyncSession, limit: int, offset: int) -> AdminSitePage:
         since = datetime.now(UTC) - timedelta(days=STATS_DAYS)
@@ -130,8 +145,8 @@ class AdminService:
         ]
         return SpendResponse(
             days=days,
-            vendor_micros=sum(v.charged_micros for v in vendors),
-            model_micros=sum(m.charged_micros for m in models),
+            vendor_micros=sum(v.vendor_cost_micros for v in vendors),
+            model_micros=sum(m.cost_micros for m in models),
             vendors=vendors,
             models=models,
             sites=[

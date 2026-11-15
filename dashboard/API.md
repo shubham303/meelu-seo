@@ -24,9 +24,9 @@ Every `/api/v1` endpoint needs one of these:
   key as `Authorization: Bearer meelu_...`. Keys are created with
   `POST /keys`.
 
-If neither is valid, the answer is 401. Two endpoints are for Meelu operators
-only and answer 403 to other users: `POST /credits/grant` and
-`POST /credits/sweep`. The Dodo payment webhook needs no auth.
+If neither is valid, the answer is 401. The `/admin` endpoints are for Meelu
+operators only and answer 403 to other users. The Dodo payment webhook needs no
+auth.
 
 ### Which website a request is about
 
@@ -38,10 +38,9 @@ or as `?siteId=`.
 - If it has none, the answer is 400 and tells you to create one with
   `POST /api/v1/sites`.
 - If the named website is not in the workspace, the answer is 404.
-- If the website is disabled for billing, most site endpoints answer 402.
 
-Not tied to a website: auth, API keys, profile, the `/sites` routes, credits,
-payments, data providers, agent scope, scratchpads, and content
+Not tied to a website: auth, API keys, profile, the `/sites` routes, the plan,
+data providers, agent scope, scratchpads, and content
 media and Unsplash.
 
 ### Who started a request (actor)
@@ -60,9 +59,9 @@ Any other key-authenticated request counts as `agent`. The agent never sends
   `page` (default 1) and `page_size` (default 10, max 100).
 - Errors: `{ "error": { "message": string } }`. A validation error is a 400,
   not a 422.
-- Credit and provider errors add a `code`:
-  - Not enough credits: 402 with `balanceMicros` and `minimumMicros`.
-  - Disabled website: 402 with `siteId`.
+- Plan and provider errors add a `code`:
+  - Website limit reached: 403 with `site_limit`.
+  - No credits left: 402 with `no_credits`.
   - Data vendor errors: 400, 402 or 502.
 - Field names in JSON are camelCase. Money is in USD micros.
 - `GET /healthz` (outside `/api`) is the liveness check.
@@ -77,7 +76,7 @@ session cookie; the api verifies it against the dashboard's `/auth/jwks`.
 |---|---|---|
 | POST | `/api/auth/session` | Swap `{ accessToken }` for a session cookie. Creates the user on first sign-in. |
 | POST | `/api/auth/logout` | End the session and clear the cookie. |
-| GET | `/api/auth/me` | The signed-in user. |
+| GET | `/api/auth/me` | The signed-in user, with the `plan` and the `desks` usable now. |
 
 All paths below start with `/api/v1`.
 
@@ -361,7 +360,7 @@ anyone; a lead is new, contacted or discarded.
 ## Data providers
 
 Shared third-party data vendors (DataForSEO). The server holds one
-account per vendor and charges calls to the user's credits.
+account per vendor, and on-demand calls use the user's credits.
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -372,37 +371,42 @@ account per vendor and charges calls to the user's credits.
 ## LLM
 
 Every LLM call Meelu makes goes through the api to OpenRouter on the
-server's key, and is charged to the user's credits at OpenRouter's reported
-cost. The default model is `anthropic/claude-haiku-5.5`.
+server's key, and uses the account's credits at OpenRouter's reported cost.
+Every user chat and agent runs on the server's default model,
+`anthropic/claude-haiku-5.5`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/llm/models` | Tool-capable models with price per million tokens and context size. Recommended first, then well-known providers, then the rest, cheapest first within each. |
-| GET | `/llm/preference` | The user's default model. |
-| PUT | `/llm/preference` | Set the default model. Only a listed model is accepted. |
 | GET | `/llm/calls` | The user's LLM call log with tokens and cost (paged, `?model=` filter). |
-| POST | `/llm/v1/messages` | Anthropic Messages API, streamed or not. Point an Anthropic client's base URL at `/api/v1/llm`. Optional headers: `x-meelu-site`, `x-meelu-purpose` (`agent`, `social_listening`, `page_review`, `site_summary`). Responses and errors are Anthropic's shape, not the envelope. A balance under the floor answers 402. |
-| GET | `/llm/own-keys` | The user's own Anthropic and OpenRouter keys: `{anthropic, openrouter}`, each `{saved, preview, defaultModel}`. |
-| PUT | `/llm/own-keys/{provider}` | Save or replace a key (`{apiKey?, defaultModel?}`); the key is checked by listing its models and stored encrypted. Tasks on an own key are not charged credits. |
-| DELETE | `/llm/own-keys/{provider}` | Remove a key. |
-| GET | `/llm/own-keys/{provider}/models` | Models the saved key can use, `[{id, name}]`. Picked as `own:<provider>/<id>`. |
+| POST | `/llm/v1/messages` | Anthropic Messages API, streamed or not. Point an Anthropic client's base URL at `/api/v1/llm`. Optional headers: `x-meelu-site`, `x-meelu-purpose` (`agent`, `social_listening`, `page_review`, `site_summary`). Responses and errors are Anthropic's shape, not the envelope. Having no credits left answers 402. |
 
-## Credits and payments
+## Plan
 
-The user's balance in USD micros. Provider calls, LLM calls and websites are
-charged against it. Top-ups go through Dodo Payments.
+Each account is on one plan: `free`, `starter`, `growth` or `pro`. A paid plan
+is a Dodo Payments subscription, billed monthly or yearly. A plan sets the
+price, the website limit, the pages kept per website, the monthly credits and the
+desks it opens. The price pays for the platform. Credits pay for outside
+services only (AI models, web search, the page classifier and SEO data), for
+every task, background agents included; 1 credit is $0.01 of the vendor's
+cost. Each billing month the plan adds its credits; unused plan credits carry
+over up to `rolloverMonths` (3) months' worth of the current plan's monthly
+grant. Credit packs bought once are tracked apart, never capped and never
+expire. Usage spends plan credits first, then extra credits. With no credits
+left, background agents skip with `no_credits` and every other paid call
+answers 402 `no_credits`.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/credits` | Current balance. |
-| GET | `/credits/ledger` | Ledger entries (paged). |
-| GET | `/credits/sites/{site_id}` | Billing state of one website. |
-| POST | `/credits/grant` | Add credits. Operators only. |
-| POST | `/credits/sweep` | Run the website billing sweep. Operators only. |
-| POST | `/payments/checkout` | Start a checkout. Returns a URL to send the user to. |
-| GET | `/payments` | List payments (paged). |
-| GET | `/payments/{payment_id}` | Get one payment. |
-| POST | `/payments/webhooks/dodo` | Dodo webhook. Credits the balance once per paid payment. |
+| GET | `/plan` | The plans (with `pagesPerSite`, `monthlyCredits` and `rolloverCredits`), the current plan, `credits` (`balance`, `planCredits`, `extraCredits`, `monthlyGrant`, `grantedThisMonth`, `usedThisMonth`, `rolloverMonths`, `rolloverCap`, `nextGrantAt`, `empty`), `creditPack` (`available`, `credits`, `cents`), the desks usable now, `siteCount` and `maxSites`. |
+| POST | `/plan/credits/checkout` | Start a checkout for `{quantity}` (1 to 10) credit packs. Returns `{checkoutUrl}`; the credits arrive by webhook. 503 when packs are not set up. |
+| GET | `/plan/credits/grants` | Credits added to the account (paged): `{id, kind, credits, cappedCredits, plan, note, createdAt}`, where `kind` is `monthly`, `upgrade`, `pack` or `admin` and `cappedCredits` were not added because of the carry-over limit. |
+| POST | `/plan/checkout` | Start a checkout from Free for `{plan, period}`. Returns `{checkoutUrl}`. |
+| POST | `/plan/change/preview` | What a change to `{plan, period}` costs today and when it starts. |
+| POST | `/plan/change` | Change the paid plan. An upgrade starts now, a downgrade at renewal. |
+| POST | `/plan/change/cancel` | Drop a change scheduled for renewal. |
+| POST | `/plan/cancel` | Cancel at the end of the period, then move to Free. |
+| POST | `/plan/resume` | Undo a cancel. |
+| POST | `/plan/portal` | A Dodo customer portal link for the payment method and invoices. |
 
 ## Agent scope
 
@@ -434,7 +438,7 @@ A separate service (`MEELU_AGENT_RUNNER_URL`) the dashboard proxies
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/agent/runner/turns` | Run one turn (`{action, siteId, message, sessionId?, form?, params?, files?, history?, model?}`). Answers `text/event-stream`: frames `{turnId, event, data}`, first `turn`, last `done`. |
+| POST | `/agent/runner/turns` | Run one turn (`{action, siteId, message, sessionId?, form?, params?, files?, history?}`). Answers `text/event-stream`: frames `{turnId, event, data}`, first `turn`, last `done`. |
 | POST | `/agent/runner/turns/{turnId}/abort` | Stop a running turn. |
 | POST | `/agent/runner/permissions/{requestId}` | Answer a write the agent asked to make: `allow`, `always`, `full` or `deny`. |
 | GET | `/agent/runner/events` | Server-sent events for the user: site description progress, billing blocks and usage. |

@@ -17,7 +17,7 @@ async def get_serp_results(
     rating, price and page and domain rank, plus a poisoning verdict: Google sometimes serves
     rank trackers fake results. When the verdict is poisoned, retry with a close variant of the
     keyword that keeps its meaning and intent; if the variants are poisoned too, say so and do
-    not use vendor data for this keyword. Spends vendor credit unless use_cache reuses a
+    not use vendor data for this keyword. Costs paid data unless use_cache reuses a
     results page from the last 7 days."""
     ctx = require_site()
     body = SerpResultsRequest(keyword=keyword, use_cache=use_cache, location_code=location_code)

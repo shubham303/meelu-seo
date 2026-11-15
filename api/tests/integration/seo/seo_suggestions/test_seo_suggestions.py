@@ -166,7 +166,6 @@ async def test_agent_saves_updates_and_deletes_suggestions(client, email):
             user_id=user_id,
             site_id=site_id,
             site_domain="example.com",
-            site_status="active",
             role="",
             schema="",
             api_key="test",

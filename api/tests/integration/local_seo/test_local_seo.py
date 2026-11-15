@@ -543,7 +543,6 @@ async def test_local_suggestions_refuse_duplicates_in_any_state(client, email, f
             user_id=user_id,
             site_id=site_id,
             site_domain="example.com",
-            site_status="active",
             role="",
             schema="",
             api_key="test",

@@ -220,7 +220,7 @@ async def test_chunk_and_extraction_queries(seeded):
         await site_pages.mark_embed_failed(db, a, "boom")
         assert await site_pages.clear_embed_state(db, [a]) == 1
         assert gone_id(ids) in await site_pages.unserved_page_ids(db)
-        sources = await site_pages.claim_needing_chunks(db, 50)
+        sources = await site_pages.claim_needing_chunks(db, [user_id], 50)
         assert home in {s.id for s in sources}
         assert a not in {s.id for s in sources}
 

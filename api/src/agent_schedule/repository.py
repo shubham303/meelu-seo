@@ -21,7 +21,6 @@ from src.agent_schedule.schemas import (
 )
 from src.core.ids import uid
 
-
 SEED_OWNED_FIELDS = (
     "desk",
     "name",
@@ -118,7 +117,12 @@ class SiteDeskRepository:
 
 class SiteAgentRunRepository:
     async def create(
-        self, db: AsyncSession, user_id: str, site_id: str, agent_key: str, version: int
+        self,
+        db: AsyncSession,
+        user_id: str,
+        site_id: str,
+        agent_key: str,
+        version: int,
     ) -> RunRecord | None:
         now = datetime.now(UTC)
         stmt = (

@@ -40,7 +40,6 @@ async def site_tenant(client, user_id, domain):
         user_id=user_id,
         site_id=site_id,
         site_domain=domain,
-        site_status="active",
         role=role,
         schema=schema,
         api_key="",
@@ -97,7 +96,6 @@ async def test_an_account_login_reads_the_profile_but_no_website(pair):
         user_id=a.user_id,
         site_id=None,
         site_domain=None,
-        site_status=None,
         role=role,
         schema=schema,
         api_key="",
@@ -147,7 +145,7 @@ async def test_only_listed_tables_are_readable(pair):
     try:
         granted = (await asyncio.to_thread(bootstrap)).granted
         assert CHILD_TABLE not in granted
-        for table in ("payment", "credit_ledger", "provider_call", "api_keys", "user"):
+        for table in ("account_subscriptions", "llm_call", "provider_call", "api_keys", "user"):
             assert table not in granted
             with pytest.raises(psycopg.errors.InsufficientPrivilege):
                 await sql(a, f'select count(*) from "{table}"')

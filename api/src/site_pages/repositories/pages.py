@@ -592,7 +592,6 @@ class SitePageRepository:
     select url, content_hash, last_crawled_at
       from site_pages
      where site_id = :site_id
-     limit 20000
     """
                 ),
                 {"site_id": site_id},
@@ -770,11 +769,14 @@ class SitePageRepository:
         return SitemapPresenceResult(known=len(rows), listed=sum(1 for r in rows if r))
 
     async def claim_needing_chunks(
-        self, db: AsyncSession, limit: int, skip_ids: tuple[str, ...] = ()
+        self, db: AsyncSession, user_ids: list[str], limit: int, skip_ids: tuple[str, ...] = ()
     ) -> list[SitePageChunkSource]:
+        if not user_ids:
+            return []
         rows = await db.execute(
             select(*CHUNK_SOURCE_COLUMNS)
             .where(
+                SitePage.user_id.in_(user_ids),
                 SitePage.id.not_in(skip_ids),
                 SitePage.status == 200,
                 SitePage.body_text.is_not(None),

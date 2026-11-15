@@ -22,7 +22,6 @@ class ProviderCallResponse(EntityModel):
     provider: str | None
     cache_hit: bool
     vendor_cost_micros: int
-    charged_micros: int
     status: str
     error: str | None
     duration_ms: int

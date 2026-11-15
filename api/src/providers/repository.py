@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,7 +67,6 @@ class ProviderCallRepository:
         cache_key: str,
         cache_hit: bool,
         vendor_cost_micros: int,
-        charged_micros: int,
         status: str,
         error: str | None,
         duration_ms: int,
@@ -83,7 +82,6 @@ class ProviderCallRepository:
             cache_key=cache_key,
             cache_hit=cache_hit,
             vendor_cost_micros=vendor_cost_micros,
-            charged_micros=charged_micros,
             status=status,
             error=error,
             duration_ms=duration_ms,
@@ -94,13 +92,14 @@ class ProviderCallRepository:
         await db.flush()
         return row
 
-    async def set_charged_micros(
-        self, db: AsyncSession, call: ProviderCall, charged_micros: int
-    ) -> ProviderCall:
-        call.charged_micros = charged_micros
-        call.updated_at = datetime.now(UTC)
-        await db.flush()
-        return call
+    async def cost(self, db: AsyncSession, user_id: str, since: datetime | None = None) -> int:
+        conds = [ProviderCall.user_id == user_id]
+        if since is not None:
+            conds.append(ProviderCall.created_at >= since)
+        result = await db.execute(
+            select(func.coalesce(func.sum(ProviderCall.vendor_cost_micros), 0)).where(*conds)
+        )
+        return int(result.scalar_one())
 
     async def list_for_user(
         self, db: AsyncSession, user_id: str, paging: PaginationParams, domain: str | None

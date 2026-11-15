@@ -3,6 +3,7 @@ from pydantic import Field
 from src.agent_schedule.constants import RUN_LIMIT_MAX, RunStatus
 from src.agent_schedule.schemas import DefinitionRecord, OffsetPagination, RunRecord
 from src.core.schemas import EntityModel, JsDateTime, RequestModel
+from src.subscription.schemas import AccountPlan, CreditsView
 
 
 class AdminMe(EntityModel):
@@ -52,8 +53,14 @@ class AdminUser(EntityModel):
     is_active: bool
     created_at: JsDateTime
     sites: int
-    balance_micros: int
     recent_runs: int
+    plan: AccountPlan
+    credits: CreditsView
+
+
+class AddCreditsRequest(RequestModel):
+    credits: int = Field(ge=1, le=1_000_000)
+    note: str | None = Field(default=None, max_length=300)
 
 
 class AdminUserPage(EntityModel):
@@ -67,7 +74,6 @@ class AdminSite(EntityModel):
     id: str
     domain: str
     name: str
-    status: str
     owner_email: str
     created_at: JsDateTime
     last_crawled_at: JsDateTime | None
@@ -88,13 +94,12 @@ class VendorSpend(EntityModel):
     calls: int
     cache_hits: int
     vendor_cost_micros: int
-    charged_micros: int
 
 
 class ModelSpend(EntityModel):
     model: str
-    entries: int
-    charged_micros: int
+    calls: int
+    cost_micros: int
 
 
 class SiteSpend(EntityModel):

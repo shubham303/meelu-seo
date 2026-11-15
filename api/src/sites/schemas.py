@@ -8,7 +8,6 @@ from src.core.schemas import EntityModel, JsDateTime, RequestModel
 from src.sites.host import read_host
 
 SiteSort = Literal["created", "name", "domain", "crawled"]
-SiteStatus = Literal["active", "disabled"]
 
 AGENT_WRITABLE = (
     "summary",
@@ -63,7 +62,6 @@ def language_code(value: Any) -> str | None:
 class SiteFilters(RequestModel):
     q: str | None = None
     domain: str | None = None
-    status: SiteStatus | None = None
     has_repo: bool | None = None
     never_crawled: bool | None = None
     crawled_before: datetime | None = None
@@ -174,7 +172,7 @@ class SiteRef(EntityModel):
     id: str
     user_id: str
     domain: str
-    status: str
+    last_crawled_at: datetime | None
 
 
 class SiteRecord(EntityModel):
@@ -182,8 +180,6 @@ class SiteRecord(EntityModel):
     user_id: str
     domain: str
     name: str
-    status: SiteStatus
-    paused_at: datetime | None = None
     markets: list[str]
     language: str | None = None
     repo_url: str | None = None
@@ -217,8 +213,6 @@ class SiteResponse(EntityModel):
     id: str
     domain: str
     name: str
-    status: SiteStatus
-    paused_at: JsDateTime | None = None
 
     markets: list[str]
     language: str | None = None
@@ -247,8 +241,6 @@ class SiteListItemResponse(EntityModel):
     id: str
     domain: str
     name: str
-    status: SiteStatus
-    paused_at: JsDateTime | None = None
 
     markets: list[str]
     language: str | None = None

@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import unit_of_work
 from src.core.logging import get_logger
-from src.credits.service import InsufficientCreditsError
 from src.embed_worker.search.schemas import SearchHit
 from src.embed_worker.search.service import RRF_K, page_search_service
 from src.geo.models.check import GeoCheck
@@ -30,7 +29,11 @@ from src.geo.schemas import (
     POINT_STATUSES,
     SEARCH_POOL,
 )
-from src.providers.errors import ProviderError, ProviderRequestError
+from src.providers.errors import (
+    NoCreditsError,
+    ProviderError,
+    ProviderRequestError,
+)
 from src.providers.json_data_extractor.service import json_data_extractor
 from src.providers.registry import Caller
 from src.providers.seo_data.service import seo_data
@@ -203,7 +206,7 @@ class GeoChecker:
         try:
             values = await self.evaluate(caller, check_id)
             values.update(status="done", error=None)
-        except (CheckAborted, ProviderError, InsufficientCreditsError) as exc:
+        except (CheckAborted, ProviderError) as exc:
             values = {"status": "error", "error": str(exc)}
         except Exception as exc:
             log.exception("geo.check.crashed", check_id=check_id)
@@ -424,7 +427,7 @@ class GeoChecker:
                     got = await fetch(platform)
                 except ProviderRequestError:
                     got = await fetch(platform)
-            except InsufficientCreditsError:
+            except NoCreditsError:
                 raise
             except ProviderError as exc:
                 return {

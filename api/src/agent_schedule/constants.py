@@ -36,6 +36,7 @@ SITE_DESK_ID_PREFIX = "sdesk"
 RUN_ID_PREFIX = "arun"
 
 NOTHING_NEW = "nothing_new"
-BILLING = "billing"
+SUBSCRIPTION = "subscription"
+NO_CREDITS = "no_credits"
 RUN_LIMIT_MAX = 100
 STALE_RUN_MINUTES = 15

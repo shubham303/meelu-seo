@@ -140,8 +140,9 @@ creates `meelu_app` with that password and hands it every table), `CORS_ORIGINS`
 `RESEND_API_KEY`, `AGENT_ALLOWED_HOSTS`, plus the vendor keys.
 `CORS_ORIGINS` and `APP_ORIGINS` are the app's own origin
 (`https://ui.meelu.tech`). `DODO_PAYMENTS_RETURN_URL` is
-`https://www.meelu.tech/payment-complete`, the website page Dodo sends the
-buyer back to. `CREDITS_SIGNUP_GRANT_USD` defaults to 1.
+`https://ui.meelu.tech/dashboard/settings?tab=plan`, the plan page Dodo sends
+the buyer back to. The six `DODO_PAYMENTS_<PLAN>_<PERIOD>_PRODUCT_ID` values
+name the Dodo product of each paid plan and period.
 
 **Security layers:**
 - Cloudflare proxies every web host (SSL Full strict, HSTS, managed WAF, a

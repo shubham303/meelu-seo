@@ -5,7 +5,13 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent_schedule.checks import CHECKS, CheckContext, connections
-from src.agent_schedule.constants import ACTIVE_STATUSES, BILLING, DESKS, STALE_RUN_MINUTES
+from src.agent_schedule.constants import (
+    ACTIVE_STATUSES,
+    DESKS,
+    NO_CREDITS,
+    STALE_RUN_MINUTES,
+    SUBSCRIPTION,
+)
 from src.agent_schedule.definitions import SEED
 from src.agent_schedule.repository import agent_definitions, site_agent_runs, site_desks
 from src.agent_schedule.schemas import (
@@ -21,12 +27,13 @@ from src.agent_schedule.schemas import (
     RunRecord,
 )
 from src.core.logging import get_logger
-from src.credits.service import SiteDisabledError, credit_service
+from src.providers.errors import NoCreditsError
 from src.sites.repository import sites
+from src.subscription import credits
+from src.subscription.access import account_plan, plans_by_user
+from src.subscription.plans import Plan
 
 log = get_logger()
-
-ACTIVE_SITE = "active"
 
 
 @dataclass(frozen=True)
@@ -42,22 +49,51 @@ def due(
     every_days: int,
     last: RunRecord | None,
     now: datetime,
+    crawled_at: datetime | None = None,
 ) -> bool:
     if last is None:
         return True
     if last.status in ACTIVE_STATUSES:
         return False
     finished = last.finished_at or last.created_at
+    if crawled_at is not None and crawled_at > finished:
+        return True
     return now - finished >= timedelta(days=every_days)
+
+
+def uses_model(definition: DefinitionRecord) -> bool:
+    return bool(definition.prompt.strip())
+
+
+def in_plan(definition: DefinitionRecord, plan: Plan) -> bool:
+    if not uses_model(definition):
+        return True
+    return plan.background_ai and definition.desk in plan.desks
+
+
+def plan_refusal(definition: DefinitionRecord) -> str:
+    return f"{definition.name} is not part of your plan. Upgrade in Settings to run it."
 
 
 def should_queue(
     definition: DefinitionRecord,
     desk_enabled: bool,
+    owner_plan: Plan,
     last: RunRecord | None,
     now: datetime,
+    crawled_at: datetime | None,
 ) -> bool:
-    return definition.enabled and desk_enabled and due(definition.every_days, last, now)
+    return (
+        definition.enabled
+        and desk_enabled
+        and in_plan(definition, owner_plan)
+        and due(
+            definition.every_days,
+            last,
+            now,
+            None if uses_model(definition) else crawled_at,
+        )
+    )
 
 
 def missing_needs(needs: list[str], connected: set[str]) -> list[str]:
@@ -159,6 +195,12 @@ class AgentScheduleService:
         self, db: AsyncSession, user_id: str, site_id: str, agent_key: str
     ) -> RunRecord:
         definition = await self.definition(db, agent_key)
+        if not in_plan(definition, await account_plan(db, user_id)):
+            raise HTTPException(402, plan_refusal(definition))
+        if uses_model(definition):
+            refused = await credits.refusal(db, user_id)
+            if refused:
+                raise NoCreditsError(refused)
         run = await site_agent_runs.create(db, user_id, site_id, agent_key, definition.version)
         if run is None:
             raise HTTPException(409, f"{definition.name} is already queued or running here.")
@@ -171,14 +213,18 @@ class AgentScheduleService:
             return 0
         desks_off = await site_desks.disabled_pairs(db)
         latest = await site_agent_runs.latest_all(db)
+        refs = await sites.list_refs(db)
+        owners = await plans_by_user(db, list({site.user_id for site in refs}))
         queued = 0
-        for site in await sites.list_refs(db, status=ACTIVE_SITE):
+        for site in refs:
             for definition in definitions:
                 if not should_queue(
                     definition,
                     (site.id, definition.desk) not in desks_off,
+                    owners[site.user_id],
                     latest.get((site.id, definition.key)),
                     now,
+                    site.last_crawled_at,
                 ):
                     continue
                 created = await site_agent_runs.create(
@@ -206,13 +252,23 @@ class AgentScheduleService:
         site = await sites.get(db, run.user_id, run.site_id)
         if site is None:
             return RunPlan(run=run, finished=ended("failed", error="The website is gone."))
-        try:
-            credit_service.require_active_site(site.id, site.status)
-        except SiteDisabledError:
-            return RunPlan(run=run, finished=ended("skipped", skip_reason=BILLING))
         definition = await agent_definitions.get(db, run.agent_key)
         if definition is None:
             return RunPlan(run=run, finished=ended("failed", error="The agent is gone."))
+        if not in_plan(definition, await account_plan(db, run.user_id)):
+            return RunPlan(
+                run=run,
+                definition=definition,
+                finished=ended("skipped", skip_reason=SUBSCRIPTION),
+            )
+        refused = uses_model(definition) and await credits.refusal(db, run.user_id)
+        if refused:
+            log.warning("agent_schedule.no_credits", user_id=run.user_id, agent=definition.key)
+            return RunPlan(
+                run=run,
+                definition=definition,
+                finished=ended("skipped", skip_reason=NO_CREDITS),
+            )
         missing = missing_needs(definition.needs, await connections(db, site.id))
         if missing:
             return RunPlan(
@@ -243,7 +299,7 @@ class AgentScheduleService:
                 definition=definition,
                 finished=ended("skipped", skip_reason=result.reason),
             )
-        if not definition.prompt.strip():
+        if not uses_model(definition):
             return RunPlan(
                 run=run,
                 definition=definition,

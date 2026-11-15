@@ -7,7 +7,6 @@ from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.pagination import PaginatedApiResponse, PaginationParams
-from src.credits.service import credit_service
 from src.geo.check import geo_checker
 from src.geo.models.check import GeoCheck
 from src.geo.models.query import GeoQuery
@@ -15,7 +14,6 @@ from src.geo.repositories.checks import geo_checks
 from src.geo.repositories.queries import geo_queries
 from src.geo.schemas import (
     CHECK_CONCURRENCY,
-    MAX_QUERIES_PER_SITE,
     MAX_QUERY_CHARS,
     QUERY_SOURCES,
     RUNNING_TIMEOUT_MINUTES,
@@ -29,7 +27,10 @@ from src.geo.schemas import (
     SummaryResponse,
     UpsertResponse,
 )
+from src.providers.errors import NoCreditsError
 from src.site_pages.repositories.pages import site_pages
+from src.subscription import credits
+from src.subscription.access import account_plan
 
 TIMED_OUT = "The check stopped reporting, most likely because the server restarted. Check again."
 
@@ -135,10 +136,6 @@ class GeoService:
             cleaned[text] = {"text": text, "enabled": item.enabled, "source": item.source}
         existing = await geo_queries.existing_texts(db, site_id, list(cleaned))
         new = len(cleaned) - len(existing)
-        if await geo_queries.count(db, site_id) + new > MAX_QUERIES_PER_SITE:
-            raise HTTPException(
-                409, f"A website can track at most {MAX_QUERIES_PER_SITE} questions."
-            )
         await geo_queries.upsert_many(db, user_id, site_id, list(cleaned.values()))
         return UpsertResponse(inserted=new, updated=len(existing))
 
@@ -187,7 +184,11 @@ class GeoService:
         query_ids: list[str] | None,
         reuse_answers: bool = False,
     ) -> ChecksStartResponse:
-        await credit_service.require_balance(db, user_id)
+        if "geo" not in (await account_plan(db, user_id)).desks:
+            raise HTTPException(402, "AI search is not part of your plan. Upgrade in Settings.")
+        refused = await credits.refusal(db, user_id)
+        if refused:
+            raise NoCreditsError(refused)
         await self._close_timed_out(db)
         if query_ids:
             rows = await geo_queries.list_by_ids(db, site_id, query_ids)

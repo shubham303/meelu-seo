@@ -48,7 +48,7 @@ async def schedule_once(settings: GoogleSyncSettings) -> int:
         async with unit_of_work() as db:
             for row in await connected_app_service.sources_connected(db, SEARCH_CONSOLE):
                 site = await sites.get(db, row.user_id, row.site_id)
-                if site is None or site.status != "active":
+                if site is None:
                     continue
                 if due(await site_search_syncs.latest(db, row.site_id), cutoff):
                     started = await site_search_service.start_sync(
@@ -57,7 +57,7 @@ async def schedule_once(settings: GoogleSyncSettings) -> int:
                     opened += int(started.started)
             for row in await connected_app_service.sources_connected(db, ANALYTICS):
                 site = await sites.get(db, row.user_id, row.site_id)
-                if site is None or site.status != "active" or not site.ga_property:
+                if site is None or not site.ga_property:
                     continue
                 recent = await site_traffic_syncs.list_recent(db, row.site_id, limit=1)
                 if due(recent[0] if recent else None, cutoff):

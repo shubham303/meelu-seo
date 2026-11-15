@@ -12,7 +12,7 @@ from src.core.csrf import CsrfMiddleware
 from src.core.database import unit_of_work
 from src.core.envelope import install_envelope
 from src.core.logging import RequestLoggingMiddleware, configure_error_reporting, configure_logging
-from src.credits.service import SiteDisabledError
+from src.providers.errors import NoCreditsError
 from src.settings import settings
 
 configure_logging()
@@ -46,12 +46,9 @@ app.add_middleware(RequestLoggingMiddleware)
 app.include_router(live_router, prefix="/api/v1")
 
 
-@app.exception_handler(SiteDisabledError)
-async def _site_disabled(request, exc: SiteDisabledError):
-    return JSONResponse(
-        {"error": {"code": exc.code, "message": str(exc), "siteId": exc.site_id}},
-        status_code=402,
-    )
+@app.exception_handler(NoCreditsError)
+async def _no_credits(request, exc: NoCreditsError):
+    return JSONResponse({"error": exc.payload()}, status_code=exc.http_status)
 
 
 @app.get("/health")

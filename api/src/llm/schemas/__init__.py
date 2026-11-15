@@ -1,8 +1,6 @@
 from typing import Literal
 
-from pydantic import Field
-
-from src.core.schemas import EntityModel, JsDateTime, RequestModel
+from src.core.schemas import EntityModel, JsDateTime
 
 Purpose = Literal["agent", "page_review", "site_summary"]
 Tier = Literal["featured", "well_known", "other"]
@@ -18,14 +16,6 @@ class LlmModelResponse(EntityModel):
     context_length: int
 
 
-class LlmPreferenceResponse(EntityModel):
-    default_model: str
-
-
-class LlmPreferenceUpdateRequest(RequestModel):
-    default_model: str = Field(min_length=1, max_length=200)
-
-
 class LlmCallRecord(EntityModel):
     id: str
     user_id: str
@@ -38,43 +28,10 @@ class LlmCallRecord(EntityModel):
     cache_read_tokens: int
     cache_write_tokens: int
     cost_micros: int
-    charged_micros: int
     status: str
     error: str | None
     duration_ms: int
     created_at: JsDateTime
-
-
-OWN_KEY_PROVIDERS: tuple[str, ...] = ("anthropic", "openrouter")
-
-
-class OwnKeyRecord(EntityModel):
-    user_id: str
-    provider: str
-    key_sealed: str
-    preview: str
-    default_model: str
-
-
-class OwnKeyView(EntityModel):
-    saved: bool
-    preview: str | None = None
-    default_model: str = ""
-
-
-class OwnKeysResponse(EntityModel):
-    anthropic: OwnKeyView
-    openrouter: OwnKeyView
-
-
-class OwnKeyUpdateRequest(RequestModel):
-    api_key: str | None = Field(default=None, max_length=500)
-    default_model: str | None = Field(default=None, max_length=200)
-
-
-class OwnModelResponse(EntityModel):
-    id: str
-    name: str
 
 
 class LlmCallResponse(EntityModel):
@@ -87,7 +44,6 @@ class LlmCallResponse(EntityModel):
     cache_read_tokens: int
     cache_write_tokens: int
     cost_micros: int
-    charged_micros: int
     status: str
     error: str | None
     duration_ms: int

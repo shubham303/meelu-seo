@@ -3,8 +3,11 @@ import asyncio
 from src.core.database import unit_of_work
 from src.core.locks import skip_if_locked
 from src.core.logging import get_logger
-from src.credits.service import InsufficientCreditsError
-from src.providers.errors import NoProviderError, ProviderRequestError
+from src.providers.errors import (
+    NoCreditsError,
+    NoProviderError,
+    ProviderRequestError,
+)
 from src.providers.json_data_extractor.service import json_data_extractor
 from src.providers.registry import Caller
 from src.site_pages.llm_extraction.questions import QUESTIONS, page_state, read_answers
@@ -78,7 +81,7 @@ class SitePageClassifier:
                 async with skip_if_locked(f"page-classification:{pending_site_id}") as held:
                     if held:
                         processed += await self.classify_site_batch(user_id, pending_site_id)
-            except (NoProviderError, InsufficientCreditsError) as exc:
+            except (NoProviderError, NoCreditsError) as exc:
                 log.warning(
                     "site_pages.llm_extraction.site_skipped",
                     site_id=pending_site_id,

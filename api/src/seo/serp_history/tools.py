@@ -14,7 +14,7 @@ async def keyword_serp_history(keyword: str, location_code: int | None = None) -
     """The domains that held a top-10 organic result for this keyword in at least half of
     the last twelve months of results-page snapshots, most consistent first, with this
     website's own presence. Domains seen less often are only counted. Covers the site's
-    first market unless one location_code is passed. Spends vendor credit."""
+    first market unless one location_code is passed. Costs paid data."""
     ctx = require_site()
     body = SerpHistoryRequest(keyword=keyword, location_code=location_code)
     async with unit_of_work() as db:

@@ -10,9 +10,9 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.database import unit_of_work
-from src.credits.limiter import paid_calls
-from src.credits.service import InsufficientCreditsError, credit_service
+from src.core.paid_calls import paid_calls
 from src.providers.errors import (
+    NoCreditsError,
     NoProviderError,
     NotSupportedError,
     ProviderRequestError,
@@ -20,6 +20,7 @@ from src.providers.errors import (
 from src.providers.models.provider_cache import ProviderCache
 from src.providers.repository import provider_caches, provider_calls
 from src.providers.schemas import AdapterStatus, DomainStatus
+from src.subscription import credits
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,7 @@ class ProviderAdapter:
     id: str = ""
     name: str = ""
     capabilities: frozenset[str] = frozenset()
-    charges: bool = True
+    paid: bool = True
 
     def configured(self) -> bool:
         return True
@@ -102,7 +103,6 @@ class ProviderFacade:
                         hit.cache_key,
                         True,
                         0,
-                        0,
                         "ok",
                         None,
                         started,
@@ -118,9 +118,9 @@ class ProviderFacade:
         for adapter in candidates:
             query = request(adapter)
             key = cache_key(self.domain, capability, query)
-            async with paid_calls.slot(caller.user_id) if adapter.charges else nullcontext():
-                if adapter.charges:
-                    await self._require_balance(caller, capability, adapter.id, key, started)
+            async with paid_calls.slot(caller.user_id) if adapter.paid else nullcontext():
+                if adapter.paid:
+                    await self._require_credits(caller, capability, adapter.id, key, started)
                 try:
                     result = await call(adapter)
                 except ProviderRequestError as exc:
@@ -136,15 +136,15 @@ class ProviderFacade:
         await self._log_failure(caller, capability, last.provider_id, key, str(last), started)
         raise last
 
-    async def _require_balance(
+    async def _require_credits(
         self, caller: Caller, capability: str, provider: str, key: str, started: float
     ) -> None:
-        try:
-            async with unit_of_work() as ledger:
-                await credit_service.require_balance(ledger, caller.user_id)
-        except InsufficientCreditsError as exc:
+        async with unit_of_work() as db:
+            refused = await credits.refusal(db, caller.user_id)
+        if refused:
+            exc = NoCreditsError(refused)
             await self._log_failure(caller, capability, provider, key, str(exc), started)
-            raise
+            raise exc
 
     async def _settle(
         self,
@@ -170,7 +170,7 @@ class ProviderFacade:
                 vendor_cost_micros=result.cost_micros,
                 ttl=ttl,
             )
-        row = await self._log(
+        await self._log(
             db,
             caller,
             capability,
@@ -178,19 +178,10 @@ class ProviderFacade:
             key,
             False,
             result.cost_micros,
-            0,
             "ok",
             None,
             started,
         )
-        charged = (
-            await credit_service.charge_vendor_call(
-                db, caller.user_id, self.domain, capability, result.cost_micros, row.id
-            )
-            if adapter.charges
-            else 0
-        )
-        await provider_calls.set_charged_micros(db, row, charged)
 
     async def _cached(
         self, db: AsyncSession, capability: str, request: Callable[[Any], dict[str, Any]]
@@ -209,7 +200,7 @@ class ProviderFacade:
     async def _log_failure(self, caller, capability, provider, key, error, started) -> None:
         async with unit_of_work() as db:
             await self._log(
-                db, caller, capability, provider, key, False, 0, 0, "error", error, started
+                db, caller, capability, provider, key, False, 0, "error", error, started
             )
 
     async def _log(
@@ -221,7 +212,6 @@ class ProviderFacade:
         key: str,
         hit: bool,
         cost: int,
-        charged: int,
         status: str,
         error: str | None,
         started: float,
@@ -236,7 +226,6 @@ class ProviderFacade:
             cache_key=key,
             cache_hit=hit,
             vendor_cost_micros=cost,
-            charged_micros=charged,
             status=status,
             error=error,
             duration_ms=int((time.monotonic() - started) * 1000),

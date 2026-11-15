@@ -48,3 +48,8 @@ class ProviderRequestError(ProviderError):
         self.provider_id = provider_id
         self.status = status
         self.body = body
+
+
+class NoCreditsError(ProviderError):
+    code = "no_credits"
+    http_status = 402

@@ -10,7 +10,6 @@ class CrawlerSettings(EnvSettings):
 
     database_url: str = ""
     meelu_crawl_disabled: str = "0"
-    meelu_crawl_max_pages: int = 10_000
     meelu_crawl_every_hours: float = 24
     meelu_crawl_skip_recent_hours: float = 12
     meelu_crawl_schedule_tick_seconds: float = 1800

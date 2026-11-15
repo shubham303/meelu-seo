@@ -22,7 +22,7 @@ DESK = "backlinks"
 async def fetch_backlinks(domains: list[str]) -> BacklinksFetched:
     """Fetch the genuine backlinks of these domains (saved competitors or any domain the user
     names) into `site_backlinks`, replacing earlier ones, plus this website's own the first time.
-    Only for the domains the user names; it spends vendor credit per domain."""
+    Only for the domains the user names; each domain costs paid data."""
     ctx = require_site()
     body = DomainsRequest(domains=domains)
     async with unit_of_work() as db:

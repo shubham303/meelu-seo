@@ -6,14 +6,14 @@ import httpx
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from src.credits.limiter import paid_calls
+from src.core.paid_calls import paid_calls
 from src.llm import service as llm_module
 from src.llm.catalog import ModelCatalog
 from src.llm.schemas import LlmModelResponse
 from src.llm.service import CallContext, llm_service
 from src.settings import settings
 from tests.conftest import signup
-from tests.integration.credits.test_site_billing import balance_usd, set_balance, user_id_of
+from tests.integration.plan_helpers import set_balance, used_micros, user_id_of
 
 ENTRIES = [
     {
@@ -145,52 +145,12 @@ async def bearer_client(key):
     )
 
 
-async def test_models_put_the_featured_ones_first(client, email, openrouter):
-    await signup(client, email)
-    r = await client.get("/api/v1/llm/models")
-    assert r.status_code == 200, r.text
-    models = r.json()["data"]
-    assert [m["id"] for m in models] == [
-        "anthropic/claude-haiku-5.5",
-        "openai/gpt-6-luna",
-        "openai/gpt-cheap",
-        "zeta/tiny",
-    ]
-    assert models[0] == {
-        "id": "anthropic/claude-haiku-5.5",
-        "name": "Haiku",
-        "provider": "anthropic",
-        "tier": "featured",
-        "inputUsdPerMillion": 0.1,
-        "outputUsdPerMillion": 0.5,
-        "contextLength": 1000000,
-    }
-    assert [m["tier"] for m in models[2:]] == ["well_known", "other"]
-
-
-async def test_preference_defaults_to_haiku_and_only_takes_offered_models(
-    client, email, openrouter
-):
-    await signup(client, email)
-    r = await client.get("/api/v1/llm/preference")
-    assert r.json()["data"] == {"defaultModel": "anthropic/claude-haiku-5.5"}
-
-    r = await client.put("/api/v1/llm/preference", json={"defaultModel": "openai/no-tools"})
-    assert r.status_code == 400
-
-    r = await client.put("/api/v1/llm/preference", json={"defaultModel": "zeta/tiny"})
-    assert r.status_code == 200
-    assert (await client.get("/api/v1/llm/preference")).json()["data"] == {
-        "defaultModel": "zeta/tiny"
-    }
-
-
 async def test_streamed_message_relays_anthropic_events_and_charges_the_cost(
     client, email, openrouter
 ):
     await signup(client, email)
     key = await api_key(client)
-    before = await balance_usd(client)
+    before = await used_micros(client)
 
     async with await bearer_client(key) as harness:
         r = await harness.post(
@@ -213,14 +173,14 @@ async def test_streamed_message_relays_anthropic_events_and_charges_the_cost(
     assert sent.headers["anthropic-version"] == "2023-06-01"
 
     await settled()
-    assert await balance_usd(client) == pytest.approx(before - 0.0125)
+    assert await used_micros(client) == before + 12500
     r = await client.get("/api/v1/llm/calls")
     call = r.json()["data"][0]
     assert call["model"] == "anthropic/claude-haiku-5.5"
     assert call["purpose"] == "page_review"
     assert call["status"] == "ok"
     assert (call["inputTokens"], call["outputTokens"], call["cacheReadTokens"]) == (1200, 40, 300)
-    assert call["costMicros"] == call["chargedMicros"] == 12500
+    assert call["costMicros"] == 12500
 
 
 async def test_single_message_comes_back_unwrapped(client, email, openrouter):
@@ -235,24 +195,24 @@ async def test_single_message_comes_back_unwrapped(client, email, openrouter):
     assert r.json()["id"] == "msg_gen2"
     assert json.loads(openrouter.requests[-1].content)["model"] == "anthropic/claude-haiku-5.5"
     call = await latest_call(client)
-    assert call["chargedMicros"] == 2000
+    assert call["costMicros"] == 2000
 
 
 async def test_upstream_errors_pass_through_and_cost_nothing(client, email, openrouter):
     await signup(client, email)
-    before = await balance_usd(client)
+    before = await used_micros(client)
     r = await client.post(
         "/api/v1/llm/v1/messages",
         json={"model": "openai/gpt-6-luna", "stream": True, "max_tokens": 10, "messages": []},
     )
     assert r.status_code == 429
     assert r.json() == {"error": {"message": "rate limited"}}
-    assert await balance_usd(client) == before
+    assert await used_micros(client) == before
     call = await latest_call(client)
-    assert (call["status"], call["chargedMicros"]) == ("error", 0)
+    assert (call["status"], call["costMicros"]) == ("error", 0)
 
 
-async def test_unknown_model_and_empty_balance_are_refused(client, email, openrouter):
+async def test_unknown_model_and_spent_credits_are_refused(client, email, openrouter):
     await signup(client, email)
     r = await client.post(
         "/api/v1/llm/v1/messages", json={"model": "openai/no-tools", "messages": []}
@@ -260,7 +220,7 @@ async def test_unknown_model_and_empty_balance_are_refused(client, email, openro
     assert r.status_code == 400
     assert r.json()["error"]["type"] == "invalid_request_error"
 
-    await set_balance(await user_id_of(client), 0.05)
+    await set_balance(await user_id_of(client), 0)
     r = await client.post("/api/v1/llm/v1/messages", json={"max_tokens": 10, "messages": []})
     assert r.status_code == 402
     assert r.json()["type"] == "error"
@@ -284,12 +244,6 @@ async def test_messages_need_a_key_or_session(openrouter):
 
 async def settled():
     await asyncio.gather(*llm_service._settling)
-
-
-async def usage_entries(client):
-    await settled()
-    r = await client.get("/api/v1/credits/ledger?page_size=50")
-    return [e["deltaMicros"] for e in r.json()["data"] if e["kind"] == "usage"]
 
 
 async def latest_call(client):
@@ -403,10 +357,10 @@ async def test_a_message_frees_its_slot(client, email, openrouter):
     assert slot_freed(await user_id_of(client))
 
 
-async def test_a_workspace_below_the_minimum_is_refused(client, email, openrouter):
+async def test_a_workspace_out_of_credits_is_refused(client, email, openrouter):
     await signup(client, email)
     user_id = await user_id_of(client)
-    await set_balance(user_id, 0.19)
+    await set_balance(user_id, 0)
 
     r = await client.post(
         "/api/v1/llm/v1/messages",
@@ -421,7 +375,7 @@ async def test_a_workspace_below_the_minimum_is_refused(client, email, openroute
 async def test_a_message_past_the_parallel_limit_waits_for_a_slot(
     client, email, openrouter, monkeypatch
 ):
-    monkeypatch.setattr(settings, "credits_parallel_calls_per_user", 1)
+    monkeypatch.setattr(settings, "paid_calls_per_user", 1)
     await signup(client, email)
     user_id = await user_id_of(client)
     await paid_calls.acquire(user_id)
@@ -462,8 +416,8 @@ LONG_ANSWER_END = frames(
 async def test_a_message_that_gets_no_slot_in_time_is_refused(
     client, email, openrouter, monkeypatch
 ):
-    monkeypatch.setattr(settings, "credits_parallel_calls_per_user", 1)
-    monkeypatch.setattr(settings, "credits_slot_wait_seconds", 0.1)
+    monkeypatch.setattr(settings, "paid_calls_per_user", 1)
+    monkeypatch.setattr(settings, "paid_call_wait_seconds", 0.1)
     await signup(client, email)
     user_id = await user_id_of(client)
     await paid_calls.acquire(user_id)
@@ -481,19 +435,24 @@ async def test_a_message_that_gets_no_slot_in_time_is_refused(
     assert slot_freed(user_id)
 
 
-async def test_a_long_stream_is_charged_once_what_openrouter_reports(client, email, openrouter):
+async def test_a_long_stream_counts_once_what_openrouter_reports(client, email, openrouter):
     await signup(client, email)
     user_id = await user_id_of(client)
-    await set_balance(user_id, 0.5)
+    await set_balance(user_id, 50)
 
     out = await relay(await start_call(user_id, PRICEY), LONG_ANSWER, LONG_ANSWER_END)
 
     assert "message_stop" in out and "billing_error" not in out
     call = await latest_call(client)
-    assert (call["status"], call["chargedMicros"]) == ("ok", 900_000)
-    assert await usage_entries(client) == [-900_000]
-    assert await balance_usd(client) == pytest.approx(-0.4)
+    assert (call["status"], call["costMicros"]) == ("ok", 900_000)
+    assert await used_micros(client) == 900_000
     assert slot_freed(user_id)
+    r = await client.post(
+        "/api/v1/llm/v1/messages",
+        json={"max_tokens": 5, "messages": [{"role": "user", "content": "hi"}]},
+    )
+    assert r.status_code == 402
+    assert r.json()["error"]["message"].startswith("You have no credits left.")
 
 
 DROPPED = sse(
@@ -517,42 +476,40 @@ async def drop_stream_after_first_chunk(user_id):
     await asyncio.gather(*llm_service._settling)
 
 
-async def test_a_dropped_stream_is_charged_what_openrouter_billed(
+async def test_a_dropped_stream_counts_what_openrouter_billed(
     client, email, openrouter, monkeypatch
 ):
     monkeypatch.setattr("src.llm.service.GENERATION_POLL_DELAYS", (0.0,))
     openrouter.generation_cost = 0.03
     await signup(client, email)
     user_id = await user_id_of(client)
-    before = await balance_usd(client)
+    before = await used_micros(client)
 
     await drop_stream_after_first_chunk(user_id)
 
     call = await latest_call(client)
-    assert (call["status"], call["chargedMicros"]) == ("cancelled", 30_000)
-    assert await usage_entries(client) == [-30_000]
+    assert (call["status"], call["costMicros"]) == ("cancelled", 30_000)
     assert slot_freed(user_id)
-    assert await balance_usd(client) == pytest.approx(before - 0.03)
+    assert await used_micros(client) == before + 30_000
 
 
-async def test_a_dropped_stream_openrouter_never_prices_is_not_charged(
+async def test_a_dropped_stream_openrouter_never_prices_counts_nothing(
     client, email, openrouter, monkeypatch
 ):
     monkeypatch.setattr("src.llm.service.GENERATION_POLL_DELAYS", (0.0,))
     await signup(client, email)
     user_id = await user_id_of(client)
-    before = await balance_usd(client)
+    before = await used_micros(client)
 
     await drop_stream_after_first_chunk(user_id)
 
     call = await latest_call(client)
-    assert (call["status"], call["chargedMicros"]) == ("cancelled", 0)
-    assert await usage_entries(client) == []
-    assert await balance_usd(client) == pytest.approx(before)
+    assert (call["status"], call["costMicros"]) == ("cancelled", 0)
+    assert await used_micros(client) == before
     assert slot_freed(user_id)
 
 
-async def test_a_finished_message_without_a_cost_is_charged_the_generation_cost(
+async def test_a_finished_message_without_a_cost_counts_the_generation_cost(
     client, email, openrouter, monkeypatch
 ):
     def no_cost(request):
@@ -570,7 +527,7 @@ async def test_a_finished_message_without_a_cost_is_charged_the_generation_cost(
 
     monkeypatch.setattr("src.llm.service.GENERATION_POLL_DELAYS", (0.0,))
     await signup(client, email)
-    before = await balance_usd(client)
+    before = await used_micros(client)
     upstream = httpx.AsyncClient(transport=httpx.MockTransport(no_cost))
     monkeypatch.setattr("src.llm.service.client", lambda: upstream)
 
@@ -580,8 +537,8 @@ async def test_a_finished_message_without_a_cost_is_charged_the_generation_cost(
     )
 
     assert r.status_code == 200, r.text
-    assert (await latest_call(client))["chargedMicros"] == 2000
-    assert await balance_usd(client) == pytest.approx(before - 0.002)
+    assert (await latest_call(client))["costMicros"] == 2000
+    assert await used_micros(client) == before + 2000
     assert slot_freed(await user_id_of(client))
 
 

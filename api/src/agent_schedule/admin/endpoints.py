@@ -2,10 +2,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent_schedule.admin.schemas import (
+    AddCreditsRequest,
     AdminMe,
     AdminRunFilters,
     AdminRunPage,
     AdminSitePage,
+    AdminUser,
     AdminUserPage,
     AgentPatchRequest,
     AgentStats,
@@ -62,6 +64,13 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
 ) -> AdminUserPage:
     return await admin_service.users(db, limit, offset)
+
+
+@router.post("/users/{user_id}/credits", dependencies=[Depends(require_admin)])
+async def add_credits(
+    user_id: str, body: AddCreditsRequest, db: AsyncSession = Depends(get_db)
+) -> AdminUser:
+    return await admin_service.add_credits(db, user_id, body)
 
 
 @router.get("/sites", dependencies=[Depends(require_admin)])
