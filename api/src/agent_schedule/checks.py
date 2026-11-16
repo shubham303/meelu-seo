@@ -333,6 +333,7 @@ async def split_searches(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         ),
         split as (
             select query, max(total) as total,
+                   array_agg(page order by imp desc) as urls,
                    array_agg(page || ' (' || round((share * 100)::numeric) || '% of impressions, position '
                              || round(pos::numeric, 1) || ')' order by imp desc) as pages
             from shares where share >= 0.15
@@ -343,6 +344,18 @@ async def split_searches(db: AsyncSession, ctx: CheckContext) -> CheckResult:
           and not exists (
               select 1 from seo_suggestions s
               where s.site_id = :site and lower(s.keyword) = lower(split.query)
+          )
+          and not exists (
+              select 1 from seo_suggestions s
+              where s.site_id = :site and s.kind = 'fix_split' and s.state <> 'rejected'
+                and cardinality(s.urls) >= 2 and s.urls @> split.urls[1:2]
+          )
+          and not exists (
+              select 1 from pillar_page_suggestions pp
+              join site_pages a on a.url = split.urls[1] and a.site_id = :site
+              join site_pages b on b.url = split.urls[2] and b.site_id = :site
+              where pp.site_id = :site and pp.state = 'review_approved'
+                and pp.member_page_ids @> array[a.id, b.id]::varchar[]
           )
         order by total desc
         limit 8
@@ -781,41 +794,6 @@ async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         return WITHOUT_PAGES
     if not await structure_changed(db, ctx):
         return NO_WORK
-    dead_ends = await rows(
-        db,
-        f"""
-        with dead as (
-            select d.id, d.url,
-                   case
-                       when d.status >= 400 then 'is broken: it returns an error'
-                       when d.redirect_to is not null or d.status >= 300 then 'redirects to '
-                           || coalesce(d.redirect_final, d.redirect_to, 'another address')
-                       when d.blocked_by_robots then 'is blocked from Google by robots.txt'
-                       else 'is hidden from Google with a noindex tag' end as problem
-            from site_pages d
-            where d.site_id = :site and d.status is not null
-              and (d.status <> 200 or d.redirect_to is not null
-                   or d.blocked_by_robots
-                   or coalesce(d.robots_directives, '') ilike '%noindex%'
-                   or coalesce(d.x_robots_tag, '') ilike '%noindex%')
-        )
-        select d.id as dst_page_id, d.url as target, d.problem, count(*) as links,
-               (array_agg(s.url order by s.inlinks desc, s.url))[1] as example,
-               (array_agg(s.id order by s.inlinks desc, s.url))[1] as example_id
-        from site_page_links l
-        join dead d on d.id = l.dst_page_id
-        join site_pages s on s.id = l.src_page_id
-        where l.site_id = :site and l.region = 'body' and {LIVE_PAGE.replace("sp.", "s.")}
-          and not exists (
-              select 1 from link_suggestions x
-              where x.site_id = :site and x.action = 'delete' and x.to_page_id = d.id
-          )
-        group by d.id, d.url, d.problem
-        order by count(*) desc, d.url
-        limit {CLEANUP_SAMPLE}
-        """,
-        site=ctx.site_id,
-    )
     editorial = f"""
         select l.src_page_id, l.dst_page_id, l.count
         from site_page_links l
@@ -890,23 +868,11 @@ async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         site=ctx.site_id,
         since=ctx.since,
     )
-    if not dead_ends and not overlinked and not repeated and not changed:
+    if not overlinked and not repeated and not changed:
         return NO_WORK
     return CheckResult(
         work=True,
         context=lines(
-            "Pages that are broken, redirect or are hidden from Google, but that other pages "
-            "still link to from their main text:",
-            [
-                f"- {r['target']} (page id {r['dst_page_id']}) {r['problem']}."
-                f" {r['links']} page{'' if r['links'] == 1 else 's'} link to it from the main"
-                f" text, such as {r['example']} (page id {r['example_id']})."
-                for r in dead_ends
-            ]
-            or ["- none"],
-        )
-        + "\n\n"
-        + lines(
             "Pages whose main text carries far more links than its length supports, not counting "
             "calls to action or links repeated across their section:",
             [
@@ -934,6 +900,26 @@ async def link_cleanup(db: AsyncSession, ctx: CheckContext) -> CheckResult:
             ],
         ),
     )
+
+
+async def combined(db: AsyncSession, ctx: CheckContext, *checks: Check) -> CheckResult:
+    results = [await check(db, ctx) for check in checks]
+    working = [r for r in results if r.work]
+    if working:
+        return CheckResult(work=True, context="\n\n".join(r.context for r in working))
+    return next((r for r in results if r.reason != NOTHING_NEW), NO_WORK)
+
+
+async def pages_need_links(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    return await combined(db, ctx, orphan_pages, new_pages)
+
+
+async def key_page_links(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    return await combined(db, ctx, unlinked_mentions, money_links)
+
+
+async def link_hygiene(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    return await combined(db, ctx, site_skeleton, link_cleanup)
 
 
 async def pillar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
@@ -991,6 +977,11 @@ async def pillar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
            and not exists (
                select 1 from pillar_page_suggestions p
                where p.site_id = :site and lower(p.topic) = lower(qp.query)
+           )
+           and not exists (
+               select 1 from seo_suggestions s
+               where s.site_id = :site and s.kind = 'fix_split' and s.state <> 'rejected'
+                 and lower(s.keyword) = lower(qp.query)
            )
         order by sum(imp) desc, query
         limit {PILLAR_GROUPS}
@@ -1939,6 +1930,15 @@ async def similar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         site=ctx.site_id,
     )
     known = [set(r["urls"]) for r in suggested]
+    grouped = [
+        set(r["members"])
+        for r in await rows(
+            db,
+            "select member_page_ids as members from pillar_page_suggestions"
+            " where site_id = :site and state = 'review_approved'",
+            site=ctx.site_id,
+        )
+    ]
     picked: list[str] = []
     for pair in pairs:
         a, b = pages.get(pair.a), pages.get(pair.b)
@@ -1947,6 +1947,8 @@ async def similar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         if a["canonical"] in (b["url"],) or b["canonical"] in (a["url"],):
             continue
         if any({a["url"], b["url"]} <= urls for urls in known):
+            continue
+        if any({pair.a, pair.b} <= members for members in grouped):
             continue
         picked.append(
             f"- {a['url']} (title: {a['title'] or '(none)'})\n"
@@ -2074,12 +2076,9 @@ CHECKS: dict[str, Check] = {
     "competitor_gaps": competitor_gaps,
     "find_competitors": find_competitors,
     "site_audit": site_audit,
-    "orphan_pages": orphan_pages,
-    "unlinked_mentions": unlinked_mentions,
-    "money_links": money_links,
-    "new_pages": new_pages,
-    "site_skeleton": site_skeleton,
-    "link_cleanup": link_cleanup,
+    "pages_need_links": pages_need_links,
+    "key_page_links": key_page_links,
+    "link_hygiene": link_hygiene,
     "pillar_pages": pillar_pages,
     "what_changed": what_changed,
     "funnel_watch": funnel_watch,

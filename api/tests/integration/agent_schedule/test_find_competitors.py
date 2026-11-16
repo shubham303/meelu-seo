@@ -3,7 +3,8 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
-from src.agent_schedule.checks import CHECKS, CheckContext
+from src.agent_schedule.checks import CheckContext
+from src.agent_schedule.lineup import CHECKS
 from src.core.database import unit_of_work
 from src.seo.site_seo.competitor_repository import site_competitors
 from tests.integration.agent_schedule.test_agent_schedule import new_site, owner_of

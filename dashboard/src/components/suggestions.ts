@@ -150,7 +150,7 @@ function impactOf(priority: string): SuggestionImpact {
 }
 
 function seoType(kind: string | undefined): SuggestionType {
-  return kind === "new_page" ? "write" : "improve";
+  return kind === "new_page" || kind === "content_plan" ? "write" : "improve";
 }
 
 function fromSeo(r: SeoSuggestionRow): SiteSuggestion {
@@ -343,7 +343,7 @@ function fixNowTask(s: SiteSuggestion): AgentTaskInit {
 }
 
 export function canRaiseTicket(s: SiteSuggestion): boolean {
-  return s.source === "issue" || s.source === "link";
+  return s.source === "issue" || s.source === "link" || s.source === "seo";
 }
 
 const TICKET_STEPS = [
@@ -370,7 +370,9 @@ function ticketMessage(s: SiteSuggestion): string {
   lines.push(
     s.source === "issue"
       ? `Once the ticket exists, save its link with save_issue_ticket and the kind "${issueKind(s)}".`
-      : `Once the ticket exists, save its link with save_link_ticket and the suggestion id ${s.id}.`,
+      : s.source === "seo"
+        ? `Once the ticket exists, save its link with update_seo_suggestion, setting ticket_url on the suggestion id ${s.id}.`
+        : `Once the ticket exists, save its link with save_link_ticket and the suggestion id ${s.id}.`,
   );
   return lines.join("\n");
 }
@@ -394,7 +396,7 @@ function ticketsMessage(list: SiteSuggestion[]): string {
   return lines.join("\n");
 }
 
-const TICKET_TOOLS = ["save_issue_ticket", "save_link_ticket"];
+const TICKET_TOOLS = ["save_issue_ticket", "save_link_ticket", "update_seo_suggestion"];
 
 function ticketTask(s: SiteSuggestion, onSaved: () => void): AgentTaskInit {
   return {

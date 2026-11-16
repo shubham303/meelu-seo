@@ -52,6 +52,14 @@ class SitePageVersionRepository:
             for row in rows
         }
 
+    async def last_captured_by_page(self, db: AsyncSession, site_id: str) -> dict[str, datetime]:
+        rows = await db.execute(
+            select(SitePageVersion.page_id, func.max(SitePageVersion.captured_at))
+            .where(SitePageVersion.site_id == site_id, SitePageVersion.page_id.is_not(None))
+            .group_by(SitePageVersion.page_id)
+        )
+        return {page_id: captured for page_id, captured in rows}
+
     async def attach_to_page(
         self, db: AsyncSession, site_id: str, page_ids_by_url: dict[str, str]
     ) -> None:

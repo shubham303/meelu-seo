@@ -2,7 +2,8 @@ import uuid
 
 from sqlalchemy import text
 
-from src.agent_schedule.checks import CHECKS, CheckContext
+from src.agent_schedule.checks import CheckContext
+from src.agent_schedule.lineup import CHECKS
 from src.core.database import unit_of_work
 from tests.integration.agent_schedule.test_agent_schedule import new_site, owner_of
 

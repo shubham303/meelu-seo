@@ -165,6 +165,7 @@ async def test_endpoint_serves_the_scope(scope_client, email):
         "restore_issue",
         "update_issue",
         "save_issue_ticket",
+        "save_seo_suggestion",
         "set_page_type",
         "save_note",
         "update_note",
@@ -221,7 +222,7 @@ async def test_background_scope_loads_only_the_agents_desks(scope_client, email)
 
     r = await scope_client.get(
         "/api/v1/agent/scope",
-        params={"agent": "unlinked-mentions"},
+        params={"agent": "key-page-links"},
         headers={"x-meelu-site": site["id"]},
     )
     assert r.status_code == 200, r.text

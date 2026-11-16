@@ -18,6 +18,7 @@ ENDPOINTS = {
     "keyword_overview": "/v3/dataforseo_labs/google/keyword_overview/live",
     "historical_serps": "/v3/dataforseo_labs/google/historical_serps/live",
     "backlinks": "/v3/backlinks/backlinks/live",
+    "maps": "/v3/serp/google/maps/live/advanced",
     "bulk_ranks": "/v3/backlinks/bulk_ranks/live",
     "bulk_spam_score": "/v3/backlinks/bulk_spam_score/live",
     "relevant_pages": "/v3/dataforseo_labs/google/relevant_pages/live",
@@ -228,6 +229,22 @@ class DataForSeoAdapter(SeoDataAdapter):
             },
         )
 
+    def lost_backlinks(self, target, lost_after, limit):
+        return query(
+            "backlinks",
+            {
+                "target": target,
+                "mode": "one_per_domain",
+                "limit": clamp(limit, LIMITS["backlinks_per_request"]),
+                "order_by": ["domain_from_rank,desc"],
+                "backlinks_status_type": "lost",
+                "filters": ["last_seen", ">=", lost_after],
+                "include_subdomains": True,
+                "exclude_internal_backlinks": True,
+                "rank_scale": "one_thousand",
+            },
+        )
+
     def bulk_ranks(self, targets):
         return query(
             "bulk_ranks",
@@ -253,6 +270,9 @@ class DataForSeoAdapter(SeoDataAdapter):
 
     def serp_organic(self, keyword, locale, device, depth):
         return query("serp", {"keyword": keyword, "device": device, "depth": depth, **locale})
+
+    def serp_maps(self, keyword, place, depth):
+        return query("maps", {"keyword": keyword, "depth": depth, **place})
 
     def serp_autocomplete(self, keyword, locale):
         return query("autocomplete", {"keyword": keyword, **locale})

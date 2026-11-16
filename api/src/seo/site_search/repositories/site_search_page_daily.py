@@ -27,6 +27,19 @@ from src.seo.site_search.schemas import (
 
 
 class SiteSearchPageDailyRepository:
+    async def impressions_by_page(
+        self, db: AsyncSession, site_id: str, days: int
+    ) -> dict[str, int]:
+        rows = await db.execute(
+            text(
+                "select page, sum(impressions) as impressions from site_search_page_daily"
+                " where site_id = :site_id and day > current_date - cast(:days as int)"
+                " group by page"
+            ),
+            {"site_id": site_id, "days": days},
+        )
+        return {strip_slash(r.page): int(r.impressions or 0) for r in rows}
+
     async def replace_day(
         self,
         db: AsyncSession,

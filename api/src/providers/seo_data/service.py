@@ -34,6 +34,7 @@ BULK_TARGETS = 1000
 TTL = timedelta(days=7)
 PAGE_RANK_TTL = timedelta(days=30)
 AI_ANSWER_TTL = timedelta(days=1)
+MAPS_TTL = timedelta(days=15)
 AI_ANSWER_PLATFORMS = ("chat_gpt", "claude")
 AI_MODELS_TTL = timedelta(hours=24)
 
@@ -231,6 +232,33 @@ class SeoDataProvider(ProviderFacade):
     async def backlinks(self, caller: Caller, target: str, limit: int) -> list[dict]:
         found = first_result(
             await self._fetch(caller, "backlinks.list", lambda a: a.backlinks_list(target, limit))
+        )
+        return [i for i in (found or {}).get("items") or [] if isinstance(i, dict)]
+
+    async def lost_backlinks(
+        self, caller: Caller, target: str, lost_after: datetime, limit: int
+    ) -> list[dict]:
+        found = first_result(
+            await self._fetch(
+                caller,
+                "backlinks.lost",
+                lambda a: a.lost_backlinks(target, lost_after.strftime("%Y-%m-%d"), limit),
+                ttl=None,
+            )
+        )
+        return [i for i in (found or {}).get("items") or [] if isinstance(i, dict)]
+
+    async def maps_results(
+        self, caller: Caller, keyword: str, place: dict, depth: int, refresh: bool = False
+    ) -> list[dict]:
+        found = first_result(
+            await self._fetch(
+                caller,
+                "serp.maps",
+                lambda a: a.serp_maps(keyword, place, depth),
+                ttl=MAPS_TTL,
+                refresh=refresh,
+            )
         )
         return [i for i in (found or {}).get("items") or [] if isinstance(i, dict)]
 

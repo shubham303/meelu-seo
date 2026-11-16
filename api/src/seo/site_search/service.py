@@ -44,6 +44,7 @@ from src.seo.site_search.schemas import (
     SitePageIndexStatusRecord,
 )
 from src.site_pages.repositories.pages import site_pages
+from src.site_pages.repositories.versions import site_page_versions
 from src.site_pages.schemas import SitePageBrief
 from src.sites.repository import sites
 from src.sites.service import site_service
@@ -56,6 +57,7 @@ MAX_COMPARE_PAGES = 5
 DEFAULT_INSPECTION_LIMIT = 300
 MAX_INSPECTION_LIMIT = 1000
 REINSPECT_AFTER_DAYS = 14
+INSPECTION_IMPRESSION_DAYS = 90
 GOOGLE_PREFERS_LIMIT = 10
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
@@ -343,14 +345,31 @@ class SiteSearchService:
             s.page_id: s.index_checked_at
             for s in await site_page_index_statuses.list_for_site(db, site_id)
         }
+        changed = await site_page_versions.last_captured_by_page(db, site_id)
+        impressions = await site_search_pages.impressions_by_page(
+            db, site_id, INSPECTION_IMPRESSION_DAYS
+        )
         cutoff = datetime.now(UTC) - timedelta(days=REINSPECT_AFTER_DAYS)
+
+        def changed_since_check(page: SitePageBrief) -> bool:
+            last = checked.get(page.id)
+            return last is not None and page.id in changed and changed[page.id] > last
+
         due = [
-            (p, checked.get(p.id))
+            p
             for p in live
-            if checked.get(p.id) is None or checked[p.id] < cutoff
+            if checked.get(p.id) is None or checked[p.id] < cutoff or changed_since_check(p)
         ]
-        due.sort(key=lambda d: (d[1] is not None, d[1] or cutoff, -d[0].inlinks))
-        return SearchInspectionTargetsResponse(urls=[p.url for p, _ in due[:span]])
+        due.sort(
+            key=lambda p: (
+                checked.get(p.id) is not None,
+                not changed_since_check(p),
+                -impressions.get(strip_slash(p.url), 0),
+                -p.inlinks,
+                checked.get(p.id) or cutoff,
+            )
+        )
+        return SearchInspectionTargetsResponse(urls=[p.url for p in due[:span]])
 
     async def _indexation(self, db: AsyncSession, site_id: str) -> IndexationSummary:
         live = await site_pages.list_live(db, site_id)

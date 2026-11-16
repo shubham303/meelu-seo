@@ -6,7 +6,8 @@ from fastapi import HTTPException
 from sqlalchemy import text
 
 from src.agent.context import AgentContext, reset_context, set_context
-from src.agent_schedule.checks import CHECKS, CheckContext
+from src.agent_schedule.checks import CheckContext
+from src.agent_schedule.lineup import CHECKS
 from src.connected_apps import composio
 from src.connected_apps.service import connected_app_service
 from src.core.database import unit_of_work

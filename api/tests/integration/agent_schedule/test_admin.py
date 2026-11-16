@@ -1,6 +1,6 @@
 import uuid
 
-from src.agent_schedule.definitions import SEED
+from src.agent_schedule.lineup import SEED
 from src.agent_schedule.repository import site_agent_runs
 from src.agent_schedule.schemas import RunChanges, RunEventDraft
 from src.agent_schedule.service import agent_schedule_service, ended

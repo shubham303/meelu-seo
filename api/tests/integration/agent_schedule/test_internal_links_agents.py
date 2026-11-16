@@ -3,7 +3,9 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import text
 
-from src.agent_schedule.checks import CHECKS, CheckContext
+from src.agent_schedule import checks
+from src.agent_schedule.checks import CheckContext
+from src.agent_schedule.lineup import CHECKS
 from src.core.database import unit_of_work
 from tests.integration.agent_schedule.test_agent_schedule import new_site, owner_of
 
@@ -98,7 +100,7 @@ async def run_checks(site, user_id: str, since: datetime | None) -> dict:
     found = {}
     for name in LINK_CHECKS:
         async with unit_of_work() as db:
-            found[name] = await CHECKS[name](
+            found[name] = await (CHECKS.get(name) or getattr(checks, name))(
                 db,
                 CheckContext(
                     user_id=user_id, site_id=site["id"], domain=site["domain"], since=since
@@ -145,7 +147,7 @@ async def test_link_checks_find_work_then_wait_for_changes(client, email):
     assert "home → " in skeleton and "/contact" in skeleton
 
     cleanup = first["link_cleanup"].context
-    assert ids["/old"] in cleanup and "redirects to" in cleanup
+    assert ids["/old"] not in cleanup and "redirects to" not in cleanup
 
     pillars = first["pillar_pages"].context
     assert "/guides/ · 4 pages" in pillars
@@ -221,6 +223,36 @@ async def test_suggested_targets_are_left_out(client, email):
     assert ids["/pricing"] not in found["unlinked_mentions"].context
     assert not found["site_skeleton"].work
     assert ids["/old"] not in found["link_cleanup"].context
+
+
+async def test_merged_link_agents_join_their_parts(client, email):
+    site = await new_site(client, email)
+    user_id = await owner_of(site["id"])
+
+    async def run(name):
+        async with unit_of_work() as db:
+            return await CHECKS[name](
+                db,
+                CheckContext(
+                    user_id=user_id, site_id=site["id"], domain=site["domain"], since=None
+                ),
+            )
+
+    assert (await run("key_page_links")).reason == "no_page_types"
+    assert (await run("pages_need_links")).reason == "no_pages"
+
+    ids = await seed_pages(site, user_id, typed=True)
+    need = (await run("pages_need_links")).context
+    assert "Pages nothing links to, or buried" in need and ids["/guides/one"] in need
+    assert "Pages first seen in the last" in need and ids["/blog/new"] in need
+
+    key = (await run("key_page_links")).context
+    assert "Pages whose subject other passages may already name" in key
+    assert "Money pages with few internal links" in key
+
+    hygiene = (await run("link_hygiene")).context
+    assert "home → " in hygiene
+    assert "redirects to" not in hygiene and "is broken" not in hygiene
 
 
 async def seed_cleanup_site(site, user_id: str) -> dict[str, str]:
@@ -314,7 +346,7 @@ async def test_link_cleanup_skips_template_and_call_to_action_links(client, emai
     user_id = await owner_of(site["id"])
     ids = await seed_cleanup_site(site, user_id)
     async with unit_of_work() as db:
-        found = await CHECKS["link_cleanup"](
+        found = await checks.link_cleanup(
             db,
             CheckContext(user_id=user_id, site_id=site["id"], domain=site["domain"], since=None),
         )
@@ -325,7 +357,7 @@ async def test_link_cleanup_skips_template_and_call_to_action_links(client, emai
     assert "25 links in about 300 words" in crowded
     assert "up to 13" in crowded
     assert ids["/alternatives/a"] not in crowded
-    assert ids["/gone"] in context and "is broken" in context
+    assert ids["/gone"] not in context and "is broken" not in context
     assert f"links to https://{site['domain']}/blog/p2 (page id {ids['/blog/p2']}) 4 times" in (
         context
     )

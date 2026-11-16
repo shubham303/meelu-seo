@@ -1,6 +1,6 @@
 from sqlalchemy import text
 
-from src.agent_schedule.definitions import SEED
+from src.agent_schedule.lineup import SEED
 from src.agent_schedule.repository import site_agent_runs
 from src.agent_schedule.service import agent_schedule_service
 from src.core.database import unit_of_work

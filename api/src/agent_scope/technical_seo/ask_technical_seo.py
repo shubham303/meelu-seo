@@ -2,6 +2,7 @@ from src.agent_scope.ask import AskDesk, ask_prompt
 from src.agent_scope.lib import AgentScope, desk_guides, desk_tables
 from src.crawl_jobs.models.site_crawl_job import SiteCrawlJob
 from src.page_renders.models.site_page_render import SitePageRender
+from src.seo.seo_suggestions.tools import save_seo_suggestion
 from src.seo.site_search.models.site_page_index_status import SitePageIndexStatus
 from src.site_pages.models.site_chunk import SiteChunk
 from src.site_pages.models.site_page import SitePage
@@ -71,6 +72,7 @@ scope = AgentScope(
         restore_issue,
         update_issue,
         save_issue_ticket,
+        save_seo_suggestion,
         set_page_type,
     ],
     silent_writes=[set_page_type],

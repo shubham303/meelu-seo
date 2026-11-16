@@ -66,13 +66,15 @@ STRIKING_DISTANCE = """Your job: find the searches where this website is close t
 
 Below are up to 15 searches where the site ranks between position 8 and 20, each with the page Google shows, its impressions and clicks over the last 28 days, and the other pages of the site that also show for it.
 
+Before you pick, read the live Google top 10 with get_serp_results for each search you are about to save a suggestion for, once each. Note what kind of page Google ranks for it: a list of options, a how-to guide, a product or pricing page, a tool, or a comparison. When most of the top results are a different kind of page from this site's ranking page, say so: the page may need a different shape, not more words. When the results look fake or off-topic, ignore them and say so.
+
 For each search pick one:
 - improve_page: the ranking page is about this search but is thin or unclear on it. Read the page from the crawl in site_pages before you decide.
 - new_page: no page on the site is really about this search.
 - fix_split: two or more pages compete for it. Say what each page adds; never suggest merging or redirecting on your own.
 - skip: off-topic for the business or too small to matter.
 
-Save at most 5 suggestions with save_seo_suggestion, highest impressions first, and set its kind to the option you picked. Each one has a short plain title of a few words, under 90 characters, and puts the detail in the suggestion and evidence: what to do, why it matters, the numbers it rests on with two to four of them as facts, the pages involved and the search as its keyword. Write for a founder, not an SEO specialist. When a save says the suggestion already exists, move on to the next search."""
+Save at most 5 suggestions with save_seo_suggestion, highest impressions first, and set its kind to the option you picked. Each one has a short plain title of a few words, under 90 characters, and puts the detail in the suggestion and evidence: what to do, why it matters, the numbers it rests on with two to four of them as facts, the pages involved, the kind of page Google ranks for it, and the search as its keyword. Write for a founder, not an SEO specialist. When a save says the suggestion already exists, move on to the next search."""
 
 LOW_CTR_TITLES = """Your job: improve titles and descriptions that Google shows near the top but people rarely click.
 
@@ -177,144 +179,107 @@ Run the link pipeline:
 {rule} When a step reports it stopped, close the job with finish_structure_job and status FAILED and say why."""
 
 
-ORPHAN_PAGES = link_pipeline(
-    "Your job: help visitors and Google find pages that no other page links to, and pages that "
-    "take four or more clicks to reach from the home page.",
-    "Below are up to 10 such pages, live, indexable and not utility or legal pages, with their "
-    "ids, titles, H1s and descriptions.",
+PAGES_NEED_LINKS = link_pipeline(
+    "Your job: help visitors and Google find pages that are hard to reach: pages no other page "
+    "links to, pages four or more clicks from the home page, and new pages that nothing points "
+    "to yet.",
+    "Below are up to 10 hard-to-reach pages and up to 10 new pages, live, indexable and not "
+    "utility or legal pages, with their ids, titles, H1s and descriptions. Either list may be "
+    "empty.",
     [
         (
-            "Run propose_unlinked_mentions once with every listed page id and its own short phrases: "
-            "its title, its H1 and the key phrases of its description, never the whole description. "
-            "Set limit_per_target to 3."
+            "When hard-to-reach pages are listed, run propose_unlinked_mentions once with every one "
+            "of their page ids and its own short phrases: its title, its H1 and the key phrases of "
+            "its description, never the whole description. Set limit_per_target to 3."
         ),
         (
             "With one run_sql statement, write a workspace table of candidate pairs (from_page_id, "
-            "to_page_id, reason): each listed page as to_page_id, and as sources the 10 live pages "
-            "with the most inlinks (3 or more) that are not utility or legal pages and do not link "
-            "to it yet. Then run propose_links_from_table with the table name and per_source 1."
+            "to_page_id, reason). For each hard-to-reach page as to_page_id, the sources are the 10 "
+            "live pages with the most inlinks (3 or more) that are not utility or legal pages and "
+            "do not link to it yet. For each new page as to_page_id, the sources are the 10 pages "
+            "in the same URL section with the most inlinks that were first seen (created_at) at "
+            "least a week before it, are live, are not utility or legal pages and do not link to "
+            "it yet; for a page at the root, the section is the other root-level pages. Then run "
+            "propose_links_from_table with the table name and per_source 1."
         ),
     ],
     "a pair qualifies when the target is relevant enough to earn a link in the main text of that "
     "source, not merely any link at all; prefer sources that already get search traffic or links "
-    "from other pages, because a link from another hard-to-find page helps nobody find it.",
-    "Do not suggest links to pages outside the list and do not suggest removing links.",
+    "from other pages, because a link from another hard-to-find page helps nobody find it; for a "
+    "new page, the older page should discuss the topic the new page goes deeper on, and one or "
+    "two good sources per new page is enough.",
+    "Do not suggest links to pages outside the lists and do not suggest removing links.",
 )
 
-UNLINKED_MENTIONS = link_pipeline(
-    "Your job: find passages that already name a page's subject without linking to it.",
-    "Below are up to 15 target pages: money and hub pages, and pages close to page one of Google "
-    "(positions 8 to 15 with real impressions), with their ids, titles, H1s, descriptions and "
-    "those searches.",
+KEY_PAGE_LINKS = link_pipeline(
+    "Your job: send more links to the pages that matter most to the business: product, service "
+    "and pricing pages, hub pages, and pages close to page one of Google.",
+    "Below are up to 15 key pages whose subject other passages may already name, and up to 10 "
+    "money pages with few internal links, with their ids, titles, H1s, descriptions and, where "
+    "there are any, the searches close to page one. Either list may be empty.",
     [
         (
-            "Run propose_unlinked_mentions once with every listed page id and its own short phrases: "
-            "its title, its H1, the short key phrases of its description and the searches listed "
-            "with it. Phrases match word for word, so never pass the whole description. Set "
-            "limit_per_target to 3."
+            "When key pages are listed, run propose_unlinked_mentions once with every one of their "
+            "page ids and its own short phrases: its title, its H1, the short key phrases of its "
+            "description and the searches listed with it. Phrases match word for word, so never "
+            "pass the whole description. Set limit_per_target to 3."
+        ),
+        (
+            "When money pages are listed, write a workspace table of candidate pairs (from_page_id, "
+            "to_page_id, reason) with one run_sql statement: the listed money pages as to_page_id, "
+            "and as sources the 25 informational and hub pages (types from "
+            "site_page_llm_extraction) with the highest link_score and the most inlinks, leaving "
+            "out pairs site_page_links already has. Then run propose_links_from_table with the "
+            "table name and per_source 1. When most pairs fall under the similarity floor and "
+            "almost nothing is inserted, run it once more with a lower min_similarity."
         ),
     ],
     "a mention qualifies when it refers to what the target page is actually about, rather than "
-    "a homonym or a word used in passing; the anchor is the mention itself, so reject it if "
-    "wrapping that phrase in a link would mislead the reader about where it goes.",
-    "Do not suggest links to pages outside the list and do not suggest removing links.",
+    "a homonym or a word used in passing, and wrapping that phrase in a link would not mislead "
+    "the reader about where it goes; a pair to a money page qualifies when the source's topic "
+    "justifies sending a reader to that product, service or pricing page, so the reader feels "
+    "helped rather than sold to, because one strong link is worth more than three weak ones.",
+    "Do not suggest links to pages outside the lists and do not suggest removing links.",
 )
 
-MONEY_LINKS = link_pipeline(
-    "Your job: send readers of the site's strongest articles and guides on to the pages that "
-    "earn money, such as products, services and pricing.",
-    "Below are up to 10 money pages with few inlinks or a low link score, with their ids, and "
-    "how many informational and hub pages can send links.",
+LINK_HYGIENE = link_pipeline(
+    "Your job: keep the site's navigation and links tidy: the home page, section pages and "
+    "utility pages should link to each other the way the site's structure implies, and no page "
+    "should repeat the same link again and again, crowd its text with links or carry links that "
+    "mislead. Broken links and links to redirects are left to the site audit.",
+    "Below are the links the URL structure implies that the site does not have yet; pages whose "
+    "main text carries far more links than its length supports (10 links plus one per 100 words, "
+    "not counting calls to action or links repeated across their section); pages that link to "
+    "the same page three or more times; and how many pages with links changed since the last "
+    "run. Any of these may be empty.",
     [
         (
-            "With one run_sql statement, write a workspace table of candidate pairs (from_page_id, "
-            "to_page_id, reason): the listed pages as to_page_id, and as sources the 25 "
-            "informational and hub pages (types from site_page_llm_extraction) with the highest "
-            "link_score and the most inlinks, leaving out pairs site_page_links already has. Then "
-            "run propose_links_from_table with the table name and per_source 1. When most pairs "
-            "fall under the similarity floor and almost nothing is inserted, run it once more with "
-            "a lower min_similarity."
+            "When structure links are listed, run propose_hierarchy_links with the job id. It "
+            "drafts home to and from every utility page, and each parent hub to its child hubs and "
+            "back; structure decides, not text similarity."
         ),
-    ],
-    "a pair qualifies when the source's topic justifies sending a reader to that product, "
-    "service or pricing page, so the reader feels helped rather than sold to; reject any pair "
-    "where the money page is only tangentially related, because one strong link is worth more "
-    "than three weak ones.",
-    "Do not suggest links to pages outside the list and do not suggest removing links.",
-)
-
-NEW_PAGES = link_pipeline(
-    "Your job: a new page has no other pages pointing to it yet, so give each one a link from an "
-    "established page in the same part of the site.",
-    "Below are up to 10 pages first seen in the last 60 days with fewer than 2 internal links, "
-    "with their ids, their URL section and how many older pages that section has.",
-    [
-        (
-            "With one run_sql statement, write a workspace table of candidate pairs (from_page_id, "
-            "to_page_id, reason): each listed page as to_page_id, and as sources the 10 pages in the "
-            "same URL section with the most inlinks that were first seen (created_at) at least a "
-            "week before it, are live, are not utility or legal pages and do not link to it yet. "
-            "For a page at the root, the section is the other root-level pages. Then run "
-            "propose_links_from_table with the table name and per_source 1."
-        ),
-    ],
-    "a pair qualifies when the older page discusses the topic the new page goes deeper on; one "
-    "or two good sources per new page is enough, so do not approve a link from everything that "
-    "mentions it.",
-    "Do not suggest links to pages outside the list and do not suggest removing links.",
-)
-
-SITE_SKELETON = link_pipeline(
-    "Your job: make sure the home page, the section pages and the utility pages link to each other "
-    "the way the site's structure implies.",
-    "Below are the links the URL structure implies that the site does not have yet.",
-    [
-        (
-            "Run propose_hierarchy_links with the job id. It drafts home to and from every utility "
-            "page, and each parent hub to its child hubs and back; structure decides, not text "
-            "similarity."
-        ),
-    ],
-    "a pair qualifies unless the target is a page that should not be reachable from navigation "
-    "at all, such as a thank-you page, a checkout step or internal search; these links usually "
-    "belong in navigation or the footer, so say that whenever a body link would read oddly.",
-    "Do not suggest any other links and do not suggest removing links.",
-)
-
-LINK_CLEANUP = link_pipeline(
-    "Your job: find links that clearly hurt readers: links to pages that are broken, redirect or "
-    "are hidden from Google, the same page linked again and again in one page's text, and links "
-    "whose text promises something the page they open does not deliver.",
-    "Below are the pages that are broken, redirect or are hidden from Google but still get links "
-    "from the main text of other pages; pages whose main text carries far more links than its "
-    "length supports (10 links plus one per 100 words, not counting calls to action or links "
-    "repeated across their section); pages that link to the same page three or more times; and "
-    "how many pages with links changed since the last run.",
-    [
         (
             "With one run_sql statement, write a workspace table (from_page_id, to_page_id, reason) "
-            "of at most 40 existing links from site_page_links with region body. Dead ends: every "
-            "body link into each page listed, with what is wrong with that page as the reason; "
-            "when it redirects to a good page, the reason says to point the link at the new "
-            "address rather than drop it. Repeats: the listed links. Crowded pages: on the pages "
-            "listed, only links whose text says nothing about where they go (click here, read "
-            "more, this page) or that point to a page already linked earlier on the same page. "
-            "Misleading links: body links from pages that changed since the last run whose text "
-            "names a different subject than the page they open, at most 20. Never include links "
-            "to the home page, to section pages, or the site's own calls to action such as sign "
-            "up, sign in, pricing, a demo, contact or a free tool."
+            "of at most 40 existing links from site_page_links with region body. Repeats: the "
+            "listed links. Crowded pages: on the pages listed, only links whose text says nothing "
+            "about where they go (click here, read more, this page) or that point to a page "
+            "already linked earlier on the same page. Misleading links: body links from pages "
+            "that changed since the last run whose text names a different subject than the page "
+            "they open, at most 20. Never include links to the home page, to section pages, or "
+            "the site's own calls to action such as sign up, sign in, pricing, a demo, contact "
+            "or a free tool. When the table is empty, skip the next step."
         ),
         "Run propose_link_removals with the job id and the table name.",
     ],
-    "a removal qualifies only when the link clearly hurts: its target is broken, redirects or is "
-    "hidden from Google; the page links to the same target again and again; or its text "
-    "misleads a reader about where it goes. Reject the removal of a call to action of the site "
-    "itself (sign up, sign in, pricing, a demo, contact, a free tool), of a link that sits in a "
-    "block repeated across many pages, and of a link whose only fault is that the page has many "
-    "links; keep a link into a thin page the site plans to grow and say so when the target "
-    "looks like a stub in progress.",
-    "Do not suggest adding links. Fewer, clearly right suggestions are better than many; an "
-    "empty run is fine.",
+    "a structure link qualifies unless the target is a page that should not be reachable from "
+    "navigation at all, such as a thank-you page, a checkout step or internal search, and these "
+    "links usually belong in navigation or the footer, so say that whenever a body link would "
+    "read oddly; a removal qualifies only when the page links to the same target again and "
+    "again or the link's text misleads a reader about where it goes. Reject the removal of a "
+    "call to action of the site itself (sign up, sign in, pricing, a demo, contact, a free "
+    "tool), of a link that sits in a block repeated across many pages, and of a link whose only "
+    "fault is that the page has many links.",
+    "Fewer, clearly right suggestions are better than many; an empty run is fine.",
 )
 
 PILLAR_PAGES = """Your job: find topics the site covers in several pages that no hub page introduces and links, and suggest the pillar page each one needs.
@@ -438,7 +403,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Searches just below page one of Google, and what would move each one up",
         action="ask-seo",
         check="striking_distance",
-        every_days=3,
+        every_days=7,
         prompt=STRIKING_DISTANCE,
         writes=SEO_WRITES,
         needs=[SEARCH_CONSOLE],
@@ -451,7 +416,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Pages near the top of Google that few people click, with new titles and descriptions",
         action="ask-seo",
         check="low_ctr_titles",
-        every_days=7,
+        every_days=14,
         prompt=LOW_CTR_TITLES,
         writes=SEO_WRITES,
         needs=[SEARCH_CONSOLE],
@@ -464,7 +429,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Two or more pages competing for one search, and which should be the main page",
         action="ask-seo",
         check="split_searches",
-        every_days=14,
+        every_days=30,
         prompt=SPLIT_SEARCHES,
         writes=SEO_WRITES,
         needs=[SEARCH_CONSOLE],
@@ -490,7 +455,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Pages on your site that say nearly the same thing, and how you could tell them apart",
         action="ask-seo",
         check="similar_pages",
-        every_days=14,
+        every_days=30,
         prompt=SIMILAR_PAGES,
         writes=SEO_WRITES,
     ),
@@ -517,7 +482,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Finds your ten closest competitors from the web and from who outranks you on Google",
         action="ask-seo",
         check="find_competitors",
-        every_days=30,
+        every_days=90,
         prompt=FIND_COMPETITORS,
         writes=["add_competitors"],
     ),
@@ -546,76 +511,40 @@ SEED: tuple[SeedDefinition, ...] = (
         every_days=1,
     ),
     SeedDefinition(
-        key="internal-links",
+        key="pages-need-links",
         desk="internal-links",
         desks=["internal-links"],
-        name="Orphan and buried pages",
-        job="Pages nothing links to, or buried 4 or more clicks deep, and where links to them fit",
+        name="Pages that need links",
+        job="Pages nothing links to, pages buried deep, and new pages, with where a link to each fits",
         action="ask-internal-links",
-        check="orphan_pages",
+        check="pages_need_links",
         every_days=7,
-        prompt=ORPHAN_PAGES,
+        prompt=PAGES_NEED_LINKS,
         writes=link_writes("propose_unlinked_mentions", "propose_links_from_table"),
     ),
     SeedDefinition(
-        key="unlinked-mentions",
+        key="key-page-links",
         desk="internal-links",
         desks=["internal-links"],
-        name="Unlinked mentions",
-        job="Passages that already name a key page, or one close to page one of Google, without linking it",
+        name="Links to your key pages",
+        job="More links to product, service, pricing and hub pages, and to pages close to page one of Google",
         action="ask-internal-links",
-        check="unlinked_mentions",
-        every_days=7,
-        prompt=UNLINKED_MENTIONS,
-        writes=link_writes("propose_unlinked_mentions"),
-    ),
-    SeedDefinition(
-        key="money-page-links",
-        desk="internal-links",
-        desks=["internal-links"],
-        name="Links to money pages",
-        job="Links from your strongest articles and hubs to product, service and pricing pages",
-        action="ask-internal-links",
-        check="money_links",
+        check="key_page_links",
         every_days=14,
-        prompt=MONEY_LINKS,
-        writes=link_writes("propose_links_from_table"),
+        prompt=KEY_PAGE_LINKS,
+        writes=link_writes("propose_unlinked_mentions", "propose_links_from_table"),
     ),
     SeedDefinition(
-        key="new-page-links",
+        key="link-hygiene",
         desk="internal-links",
         desks=["internal-links"],
-        name="New pages",
-        job="A link to each new page from an established page in the same section",
+        name="Navigation and link hygiene",
+        job="Links your site structure calls for, and links repeated, crowded or misleading on a page",
         action="ask-internal-links",
-        check="new_pages",
-        every_days=7,
-        prompt=NEW_PAGES,
-        writes=link_writes("propose_links_from_table"),
-    ),
-    SeedDefinition(
-        key="site-skeleton",
-        desk="internal-links",
-        desks=["internal-links"],
-        name="Site skeleton",
-        job="Links between home, section and utility pages that the URL structure calls for",
-        action="ask-internal-links",
-        check="site_skeleton",
+        check="link_hygiene",
         every_days=30,
-        prompt=SITE_SKELETON,
-        writes=link_writes("propose_hierarchy_links"),
-    ),
-    SeedDefinition(
-        key="link-cleanup",
-        desk="internal-links",
-        desks=["internal-links"],
-        name="Link cleanup",
-        job="Links to broken or hidden pages, links repeated on one page, and links that mislead",
-        action="ask-internal-links",
-        check="link_cleanup",
-        every_days=30,
-        prompt=LINK_CLEANUP,
-        writes=link_writes("propose_link_removals"),
+        prompt=LINK_HYGIENE,
+        writes=link_writes("propose_hierarchy_links", "propose_link_removals"),
     ),
     SeedDefinition(
         key="pillar-pages",
@@ -687,7 +616,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Which channels grow, shrink or convert best, AI assistants included",
         action="ask-analytics",
         check="channel_mix",
-        every_days=14,
+        every_days=30,
         prompt=CHANNEL_MIX,
         writes=INSIGHT_WRITES,
         needs=[ANALYTICS],
@@ -713,7 +642,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Weekly and yearly rhythms, so normal dips are not chased",
         action="ask-analytics",
         check="patterns",
-        every_days=30,
+        every_days=90,
         prompt=PATTERNS,
         writes=INSIGHT_WRITES,
     ),
@@ -739,7 +668,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Sites that link to your competitors and would likely link to you",
         action="ask-backlinks",
         check="link_opportunities",
-        every_days=14,
+        every_days=30,
         prompt=LINK_OPPORTUNITIES,
         writes=["add_backlink_prospect"],
         needs=[COMPETITORS],
@@ -764,7 +693,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Questions people may ask AI tools about what you sell, for you to approve or discard",
         action="ask-geo",
         check="question_ideas",
-        every_days=14,
+        every_days=30,
         prompt=QUESTION_IDEAS,
         writes=["suggest_geo_queries"],
     ),
@@ -789,7 +718,7 @@ SEED: tuple[SeedDefinition, ...] = (
         job="Business Profile details that do not match the website",
         action="ask-local-seo",
         check="profile_vs_website",
-        every_days=7,
+        every_days=30,
         prompt=PROFILE_VS_WEBSITE,
         writes=["save_local_suggestion"],
         needs=[BUSINESS_PROFILE],

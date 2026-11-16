@@ -6,7 +6,9 @@ SuggestionState = Literal["open", "approved", "rejected", "done"]
 
 SuggestionPriority = Literal["p0", "p1", "p2", "p3"]
 
-SuggestionKind = Literal["new_page", "improve_page", "fix_split", "internal_link", "title", "other"]
+SuggestionKind = Literal[
+    "new_page", "content_plan", "improve_page", "fix_split", "internal_link", "title", "other"
+]
 
 MAX_URLS = 50
 

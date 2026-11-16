@@ -22,8 +22,8 @@ from src.agent_schedule.admin.schemas import (
     SpendResponse,
     VendorSpend,
 )
-from src.agent_schedule.checks import CHECKS
 from src.agent_schedule.constants import ACTIVE_STATUSES, WAITING
+from src.agent_schedule.lineup import CHECKS
 from src.agent_schedule.repository import agent_definitions, site_agent_run_events, site_desks
 from src.agent_schedule.schemas import DefinitionChanges, OffsetPagination, RunSummary
 from src.agent_schedule.service import agent_schedule_service

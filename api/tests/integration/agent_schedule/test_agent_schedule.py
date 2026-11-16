@@ -4,9 +4,9 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import text
 
 from src.agent_runner import background
-from src.agent_schedule.checks import CHECKS, CheckContext
+from src.agent_schedule.checks import CheckContext
 from src.agent_schedule.constants import DESKS
-from src.agent_schedule.definitions import SEED
+from src.agent_schedule.lineup import CHECKS, SEED
 from src.agent_schedule.repository import site_agent_runs
 from src.agent_schedule.schemas import RunChanges
 from src.agent_schedule.service import agent_schedule_service
@@ -57,7 +57,7 @@ async def test_desks_list_and_toggle(client, email):
     assert all(d["enabled"] for d in desks)
     seo = next(d for d in desks if d["desk"] == "seo")
     striking = next(a for a in seo["agents"] if a["key"] == "striking-distance")
-    assert striking["everyDays"] == 3
+    assert striking["everyDays"] == 7
     assert striking["needs"] == ["search_console"]
     assert striking["missing"] == ["search_console"]
     assert striking["lastRun"] is None

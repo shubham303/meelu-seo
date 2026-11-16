@@ -38,6 +38,7 @@ export default function ContentPage() {
 
   const seo = sugg.suggestions.filter((s) => s.source === "seo");
   const ideas = seo.filter((s) => s.kind === "new_page");
+  const plans = seo.filter((s) => s.kind === "content_plan");
   const improve = seo.filter((s) => IMPROVE_KINDS.has(s.kind));
 
   const act = async (s: SiteSuggestion, outcome: Outcome) => {
@@ -122,6 +123,23 @@ export default function ContentPage() {
           )}
         </Section>
 
+        {plans.length > 0 && (
+          <Section title="Content plans" aside="Groups of related pages your SEO agents think you can rank for">
+            <div className="flex flex-col gap-3">
+              {plans.map((s) => (
+                <PlanCard
+                  key={s.key}
+                  s={s}
+                  outcome={outcomes[s.key]}
+                  onWrite={() => void act(s, "working")}
+                  onSkip={() => void act(s, "skipped")}
+                  onOpenChat={() => sugg.openChat(s)}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
+
         <Section title="Ideas to write" aside="Found by your SEO agents in your search data">
           {sugg.loading && ideas.length === 0 ? (
             <Spinner />
@@ -189,6 +207,51 @@ export default function ContentPage() {
         </Section>
       </Page>
     </PageEnter>
+  );
+}
+
+function PlanCard({
+  s,
+  outcome,
+  onWrite,
+  onSkip,
+  onOpenChat,
+}: {
+  s: SiteSuggestion;
+  outcome?: Outcome;
+  onWrite: () => void;
+  onSkip: () => void;
+  onOpenChat: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-edge bg-panel p-[18px]">
+      <div className="font-display text-[16px] font-bold text-ink">{s.title}</div>
+      {s.body && <div className="whitespace-pre-line text-[14px] text-ink">{s.body}</div>}
+      <div className="text-[13px] text-sub">{s.why}</div>
+      {s.facts.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {s.facts.slice(0, 6).map((f) => (
+            <Evidence key={`${f.value}-${f.label}`} value={f.value} label={f.label} />
+          ))}
+        </div>
+      )}
+      {outcome === "working" ? (
+        <button type="button" onClick={onOpenChat} className="self-start text-[13px] font-semibold text-accent-hi cursor-pointer">
+          Meelu is on it · open chat
+        </button>
+      ) : outcome === "skipped" ? (
+        <span className="text-[13px] text-faint">Skipped</span>
+      ) : (
+        <div className="flex gap-2">
+          <PlainButton variant="primary" onClick={onWrite}>
+            Write a piece with me
+          </PlainButton>
+          <PlainButton variant="ghost" onClick={onSkip}>
+            Skip
+          </PlainButton>
+        </div>
+      )}
+    </div>
   );
 }
 

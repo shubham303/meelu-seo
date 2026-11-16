@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agent_schedule.checks import CHECKS, CheckContext, connections
+from src.agent_schedule.checks import CheckContext, connections
 from src.agent_schedule.constants import (
     ACTIVE_STATUSES,
     DESKS,
@@ -17,7 +17,7 @@ from src.agent_schedule.constants import (
     SUBSCRIPTION,
     WAITING,
 )
-from src.agent_schedule.definitions import SEED
+from src.agent_schedule.lineup import CHECKS, SEED
 from src.agent_schedule.repository import (
     agent_definitions,
     site_agent_run_events,
@@ -94,9 +94,10 @@ class AgentScheduleService:
     async def ensure_seeded(self, db: AsyncSession) -> int:
         if self._seeded:
             return 0
+        removed = await agent_definitions.delete_except(db, [d.key for d in SEED])
         synced = await agent_definitions.upsert_seed(db, [d.values() for d in SEED])
         self._seeded = True
-        log.info("agent_schedule.seeded", synced=synced)
+        log.info("agent_schedule.seeded", synced=synced, removed=removed)
         return synced
 
     async def definitions(self, db: AsyncSession) -> list[DefinitionRecord]:

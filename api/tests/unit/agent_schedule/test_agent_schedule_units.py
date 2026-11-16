@@ -2,7 +2,6 @@ from datetime import UTC, datetime, timedelta
 
 from src.agent_runner.background import CLOSING, PREAMBLE, run_message, summary_of
 from src.agent_schedule.checks import (
-    CHECKS,
     QUESTION_IMPRESSIONS,
     QUESTION_LIMIT,
     group_by_page,
@@ -11,7 +10,8 @@ from src.agent_schedule.checks import (
     skeleton_edges,
 )
 from src.agent_schedule.constants import ACCOUNT_INPUTS, DESKS, NEEDS
-from src.agent_schedule.definitions import SEED, SEO_WRITES
+from src.agent_schedule.definitions import SEO_WRITES
+from src.agent_schedule.lineup import CHECKS, SEED
 from src.agent_schedule.rules import due, missing_needs, needs_reason, should_queue
 from src.agent_schedule.schemas import DefinitionRecord, RunRecord
 from src.agent_schedule.waiting.inputs import READY
@@ -132,7 +132,7 @@ def test_needs_missing():
 
 def test_seed_is_consistent():
     keys = [d.key for d in SEED]
-    assert len(keys) == len(set(keys)) == 29
+    assert len(keys) == len(set(keys)) == 34
     for d in SEED:
         assert d.desk in DESKS
         assert d.check in CHECKS
@@ -172,12 +172,9 @@ def test_run_message_and_summary():
 
 
 LINK_AGENTS = {
-    "internal-links": ("orphan_pages", 7, "propose_links_from_table"),
-    "unlinked-mentions": ("unlinked_mentions", 7, "propose_unlinked_mentions"),
-    "money-page-links": ("money_links", 14, "propose_links_from_table"),
-    "new-page-links": ("new_pages", 7, "propose_links_from_table"),
-    "site-skeleton": ("site_skeleton", 30, "propose_hierarchy_links"),
-    "link-cleanup": ("link_cleanup", 30, "propose_link_removals"),
+    "pages-need-links": ("pages_need_links", 7, "propose_links_from_table"),
+    "key-page-links": ("key_page_links", 14, "propose_unlinked_mentions"),
+    "link-hygiene": ("link_hygiene", 30, "propose_link_removals"),
     "pillar-pages": ("pillar_pages", 30, "propose_pillar_pages"),
 }
 

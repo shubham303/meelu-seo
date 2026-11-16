@@ -66,6 +66,22 @@ class AgentDefinitionRepository:
         row = await db.scalar(select(AgentDefinition).where(AgentDefinition.key == key))
         return None if row is None else DefinitionRecord.model_validate(row)
 
+    async def delete_except(self, db: AsyncSession, keys: list[str]) -> list[str]:
+        gone = list(
+            (
+                await db.execute(
+                    delete(AgentDefinition)
+                    .where(AgentDefinition.key.not_in(keys))
+                    .returning(AgentDefinition.key)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if gone:
+            await db.execute(delete(SiteAgentRun).where(SiteAgentRun.agent_key.in_(gone)))
+        return gone
+
     async def upsert_seed(self, db: AsyncSession, values: list[dict[str, Any]]) -> int:
         if not values:
             return 0
