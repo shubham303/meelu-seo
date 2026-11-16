@@ -22,9 +22,10 @@ def test_position_is_the_latest_month_with_impressions():
         ("crm", date(2026, 8, 1), 12.04, "https://ex.com/a"),
         ("crm", date(2026, 9, 1), 9.46, "https://ex.com/b"),
     ]
-    volumes = [("crm", date(2026, 9, 1), 500), ("erp", date(2026, 9, 1), 300)]
+    volumes = [("crm", date(2026, 9, 1), 500, 720), ("erp", date(2026, 9, 1), 300, None)]
     crm, erp = tracked_keywords(months, positions, volumes)
     assert (crm.position, crm.previous_position, crm.change) == (9.5, 12.0, 2.6)
     assert crm.url == "https://ex.com/b"
     assert crm.history[-3:] == [12.0, 9.5, None]
     assert erp.keyword == "erp" and erp.position is None and erp.volume == 300
+    assert crm.ads_volume == 720 and erp.ads_volume is None

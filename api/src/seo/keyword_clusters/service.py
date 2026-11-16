@@ -75,6 +75,15 @@ def cluster_volume(
     )
 
 
+def cluster_ads_volume(
+    members: list[str], existing: ClusterRecord | None, facts: dict[str, KeywordFacts]
+) -> int:
+    added = members[1:] if existing else members
+    return (existing.ads_volume if existing else 0) + sum(
+        facts[k].ads_volume or 0 for k in added if k in facts
+    )
+
+
 def cluster_ids_of(keywords: list[str], records: list[ClusterRecord]) -> dict[str, str]:
     wanted = set(keywords)
     found: dict[str, str] = {}
@@ -154,6 +163,7 @@ class KeywordClusterService:
         market = {"location_code": cluster.location_code, "language_code": cluster.language_code}
         facts = await self._facts(db, caller, keywords, market)
         removed = sum(facts[k].clickstream_volume or 0 for k in keywords if k in facts)
+        removed_ads = sum(facts[k].ads_volume or 0 for k in keywords if k in facts)
         remaining = [k for k in cluster.keywords if k not in keywords]
         searched = await self._search_console_queries(db, site_id)
         updated = await seo_keyword_clusters.set_members(
@@ -162,6 +172,7 @@ class KeywordClusterService:
             cluster_id,
             remaining,
             max(cluster.volume - removed, 0),
+            max(cluster.ads_volume - removed_ads, 0),
             bool(searched.intersection(remaining)),
         )
         return updated
@@ -288,6 +299,7 @@ class KeywordClusterService:
                 location_code=market["location_code"],
                 language_code=market["language_code"],
                 volume=facts[k].clickstream_volume or 0,
+                ads_volume=facts[k].ads_volume or 0,
                 difficulty=facts[k].difficulty,
             )
             for k in picked
@@ -376,6 +388,7 @@ class KeywordClusterService:
                 location_code=market["location_code"],
                 language_code=market["language_code"],
                 volume=cluster_volume(cluster, by_main.get(cluster[0]), facts),
+                ads_volume=cluster_ads_volume(cluster, by_main.get(cluster[0]), facts),
                 difficulty=(
                     facts[cluster[0]].difficulty
                     if cluster[0] in facts

@@ -22,11 +22,12 @@ import {
 
 type Source = "all" | "gsc" | "tracked" | "brand" | "idea";
 type Band = "all" | "top3" | "p1" | "p2" | "deep" | "none";
-type SortKey = "k" | "volume" | "difficulty" | "clicks" | "impressions" | "ctr" | "position" | "change" | "page" | "topic";
+type SortKey = "k" | "volume" | "adsVolume" | "difficulty" | "clicks" | "impressions" | "ctr" | "position" | "change" | "page" | "topic";
 
 interface Row {
   k: string;
   volume: number | null;
+  adsVolume: number | null;
   difficulty: number | null;
   clicks: number | null;
   impressions: number | null;
@@ -60,7 +61,8 @@ const BANDS: [Band, string][] = [
 
 const HEADS: [SortKey, string, boolean][] = [
   ["k", "Keyword", false],
-  ["volume", "Searches / mo", true],
+  ["volume", "Clickstream / mo", true],
+  ["adsVolume", "Google Ads / mo", true],
   ["difficulty", "Difficulty", true],
   ["clicks", "Clicks", true],
   ["impressions", "Shown", true],
@@ -146,7 +148,11 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
   const difficultyOf = useMemo(
     () => new Map((clusters?.data ?? []).map((c) => [normalizeKeyword(c.mainKeyword), c.difficulty ?? null])),
     [clusters],
-  )
+  );
+  const adsVolumeOf = useMemo(
+    () => new Map((clusters?.data ?? []).map((c) => [normalizeKeyword(c.mainKeyword), c.adsVolume || null])),
+    [clusters],
+  );
   const brand = brandWord(domain);
 
   const rows = useMemo(() => {
@@ -160,6 +166,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
       out.push({
         k: q.query,
         volume: t?.volume ?? null,
+        adsVolume: t?.adsVolume ?? adsVolumeOf.get(key) ?? null,
         difficulty: difficultyOf.get(key) ?? null,
         clicks: q.clicks,
         impressions: q.impressions,
@@ -181,6 +188,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
       out.push({
         k: t.keyword,
         volume: t.volume ?? null,
+        adsVolume: t.adsVolume ?? adsVolumeOf.get(key) ?? null,
         difficulty: difficultyOf.get(key) ?? null,
         clicks: null,
         impressions: null,
@@ -200,6 +208,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
       out.push({
         k: idea,
         volume: null,
+        adsVolume: adsVolumeOf.get(key) ?? null,
         difficulty: difficultyOf.get(key) ?? null,
         clicks: null,
         impressions: null,
@@ -213,7 +222,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
       });
     }
     return out;
-  }, [gsc.data, tracked.data, ideas, topicOf, difficultyOf, search]);
+  }, [gsc.data, tracked.data, ideas, topicOf, difficultyOf, adsVolumeOf, search]);
 
   const topics = useMemo(() => {
     const counts = new Map<string, number>();
@@ -310,10 +319,11 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
   const exportCsv = () =>
     downloadCsv(
       `keywords-${new Date().toISOString().slice(0, 10)}.csv`,
-      ["keyword", "searches_per_month", "difficulty", "clicks", "times_shown", "click_rate", "position", "change", "page", "topic", "tracked", "source"],
+      ["keyword", "clickstream_searches_per_month", "google_ads_searches_per_month", "difficulty", "clicks", "times_shown", "click_rate", "position", "change", "page", "topic", "tracked", "source"],
       shown.map((r) => [
         r.k,
         r.volume,
+        r.adsVolume,
         r.difficulty,
         r.clicks,
         r.impressions,
@@ -477,6 +487,12 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
                   <td className="px-3 py-2.5 font-semibold text-ink">{r.k}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{r.volume === null ? "—" : r.volume.toLocaleString()}</td>
                   <td
+                    className="px-3 py-2.5 text-right tabular-nums text-sub"
+                    title="Monthly searches from Google Ads Keyword Planner. Clickstream counts real searches and is usually more accurate."
+                  >
+                    {r.adsVolume === null ? "—" : r.adsVolume.toLocaleString()}
+                  </td>
+                  <td
                     className="px-3 py-2.5 text-right tabular-nums"
                     title="How hard it is to reach Google's first page for this search, from 0 (easy) to 100 (very hard)."
                   >
@@ -514,7 +530,7 @@ export function KeywordsSection({ range, phrase, domain }: { range: number; phra
               ))}
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={11} className="px-3 py-8 text-center text-sub">
+                  <td colSpan={12} className="px-3 py-8 text-center text-sub">
                     No keyword matches these filters.
                   </td>
                 </tr>

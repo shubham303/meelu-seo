@@ -30,6 +30,7 @@ class SeoKeywordCluster(EntityMixin, SiteScopedMixin, Base):
     location_code: Mapped[int] = mapped_column(Integer, nullable=False)
     language_code: Mapped[str] = mapped_column(nullable=False)
     volume: Mapped[int] = mapped_column(Integer, nullable=False)
+    ads_volume: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     difficulty: Mapped[int | None] = mapped_column(Integer)
     intent: Mapped[str | None]
     importance: Mapped[str | None]

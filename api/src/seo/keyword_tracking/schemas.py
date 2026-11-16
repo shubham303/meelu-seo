@@ -55,6 +55,7 @@ class TrackedKeyword(EntityModel):
     url: str | None = None
     history: list[float | None]
     volume: int | None = None
+    ads_volume: int | None = None
     demand: str | None = None
 
 

@@ -19,12 +19,13 @@ VALUES = ("search_volume", "clickstream_volume", "cpc", "competition")
 class VolumeHistoryRepository:
     async def months(
         self, db: AsyncSession, site_id: str, location_code: int, language_code: str, since: date
-    ) -> list[tuple[str, date, int | None]]:
+    ) -> list[tuple[str, date, int | None, int | None]]:
         rows = await db.execute(
             select(
                 SeoVolumeHistory.keyword,
                 SeoVolumeHistory.month,
                 func.coalesce(SeoVolumeHistory.clickstream_volume, SeoVolumeHistory.search_volume),
+                SeoVolumeHistory.search_volume,
             ).where(
                 SeoVolumeHistory.site_id == site_id,
                 SeoVolumeHistory.location_code == location_code,
@@ -32,7 +33,7 @@ class VolumeHistoryRepository:
                 SeoVolumeHistory.month >= since,
             )
         )
-        return [(k, m, v) for k, m, v in rows.all()]
+        return [(k, m, v, ads) for k, m, v, ads in rows.all()]
 
     async def markets(self, db: AsyncSession, site_id: str) -> list[tuple[int, str]]:
         rows = await db.execute(

@@ -34,15 +34,18 @@ def demand(volumes: list[int]) -> str | None:
 def tracked_keywords(
     months: list[date],
     positions: list[tuple[str, date, float, str]],
-    volumes: list[tuple[str, date, int | None]],
+    volumes: list[tuple[str, date, int | None, int | None]],
 ) -> list[TrackedKeyword]:
     ranked: dict[str, dict[date, tuple[float, str]]] = {}
     for keyword, month, position, page in positions:
         ranked.setdefault(keyword, {})[month] = (position, page)
     monthly: dict[str, dict[date, int]] = {}
-    for keyword, month, volume in volumes:
+    ads_monthly: dict[str, dict[date, int]] = {}
+    for keyword, month, volume, ads in volumes:
         if volume is not None:
             monthly.setdefault(keyword, {})[month] = volume
+        if ads is not None:
+            ads_monthly.setdefault(keyword, {})[month] = ads
 
     rows = []
     for keyword in sorted(monthly.keys()):
@@ -53,6 +56,9 @@ def tracked_keywords(
         previous = by_month[seen[-2]] if len(seen) > 1 else None
         series = [monthly[keyword].get(m) for m in months]
         known = [v for v in series if v is not None]
+        ads_known = [
+            v for v in (ads_monthly.get(keyword, {}).get(m) for m in months) if v is not None
+        ]
         rows.append(
             TrackedKeyword(
                 keyword=keyword,
@@ -62,6 +68,7 @@ def tracked_keywords(
                 url=latest[1] if latest else None,
                 history=history,
                 volume=known[-1] if known else None,
+                ads_volume=ads_known[-1] if ads_known else None,
                 demand=demand(known[-HISTORY_MONTHS:]),
             )
         )

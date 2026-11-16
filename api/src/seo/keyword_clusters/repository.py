@@ -189,6 +189,7 @@ class KeywordClusterRepository:
                 set_={
                     **MERGED,
                     "volume": statement.excluded.volume,
+                    "ads_volume": statement.excluded.ads_volume,
                     "core_keyword": statement.excluded.core_keyword,
                     "difficulty": func.coalesce(
                         statement.excluded.difficulty, SeoKeywordCluster.difficulty
@@ -224,6 +225,7 @@ class KeywordClusterRepository:
         cluster_id: str,
         keywords: list[str],
         volume: int,
+        ads_volume: int,
         is_ranked: bool,
     ) -> ClusterRecord:
         row = await db.scalar(
@@ -232,6 +234,7 @@ class KeywordClusterRepository:
             .values(
                 keywords=keywords,
                 volume=volume,
+                ads_volume=ads_volume,
                 is_ranked=is_ranked,
                 updated_at=datetime.now(UTC),
             )

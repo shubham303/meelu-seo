@@ -41,7 +41,7 @@ class KeywordTrackingService:
         positions = await site_search_dailies.monthly_positions(
             db,
             site.id,
-            sorted({keyword for keyword, _, _ in volumes}),
+            sorted({keyword for keyword, *_ in volumes}),
             country_of(chosen[0]) or "",
             months[0],
         )

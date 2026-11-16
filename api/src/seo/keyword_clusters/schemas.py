@@ -89,6 +89,7 @@ class ClusterDraft(BaseModel):
     location_code: int
     language_code: str
     volume: int
+    ads_volume: int = 0
     difficulty: int | None = None
     intent: SearchIntent | None = None
     importance: Importance | None = None
@@ -105,6 +106,7 @@ class ClusterRecord(EntityModel):
     location_code: int
     language_code: str
     volume: int
+    ads_volume: int = 0
     difficulty: int | None = None
     intent: SearchIntent | None = None
     importance: Importance | None = None

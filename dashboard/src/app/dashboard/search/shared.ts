@@ -57,6 +57,7 @@ interface TrackedKeyword {
   change?: number | null;
   url?: string | null;
   volume?: number | null;
+  adsVolume?: number | null;
 }
 
 export interface TrackedOverview {
@@ -72,6 +73,7 @@ export interface KeywordCluster {
   mainKeyword: string;
   keywords: string[];
   volume: number;
+  adsVolume: number;
   difficulty: number | null;
 }
 
