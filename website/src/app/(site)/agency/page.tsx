@@ -8,6 +8,7 @@ import {
   Globe,
   Laptop,
   Mail,
+  MessageCircle,
   MapPin,
   Megaphone,
   Navigation,
@@ -42,6 +43,9 @@ const mailto = (subject: string) =>
   `mailto:${site.email}?subject=${encodeURIComponent(subject)}`;
 
 const checkHref = mailto("Free visibility check");
+
+const whatsappNumber = "+91 92844 08873";
+const whatsappHref = `https://wa.me/919284408873?text=${encodeURIComponent("Hi Meelu, I would like a free visibility check for my business.")}`;
 
 const promises = [
   "Improve your Google Business Profile",
@@ -167,6 +171,7 @@ const structuredData = {
   name: "Meelu Agency",
   url: pageUrl,
   email: site.email,
+  telephone: "+919284408873",
   description,
   areaServed: ["Sangli", "Kolhapur"].map((name) => ({ "@type": "City", name })),
   priceRange: "₹1,999 – ₹4,999 per month",
@@ -386,6 +391,14 @@ export default function AgencyPage() {
               <span className="flex items-center gap-2">
                 <Wallet className="size-4" aria-hidden /> Plans from ₹1,999 a month
               </span>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 font-medium text-white hover:underline"
+              >
+                <MessageCircle className="size-4 text-[#25d366]" aria-hidden /> WhatsApp {whatsappNumber}
+              </a>
             </div>
           </div>
           <div aria-hidden className="flex select-none items-end justify-center gap-4 lg:justify-start">
@@ -608,6 +621,14 @@ export default function AgencyPage() {
                 </span>
               ))}
             </div>
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#25d366] px-6 py-3 text-sm font-semibold text-[#06301a] transition-colors hover:bg-[#1fbd5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <MessageCircle className="size-4" aria-hidden /> Chat on WhatsApp {whatsappNumber}
+            </a>
             <a href={`mailto:${site.email}`} className="text-xs text-white/60 underline-offset-2 hover:underline">
               Or email us at {site.email}
             </a>
