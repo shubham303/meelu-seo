@@ -221,6 +221,7 @@ async def test_admin_sees_every_users_runs_and_transcripts(client, email, monkey
         "waiting": 0,
         "skipped": 0,
         "failed": 0,
+        "stopped": 0,
         "active": 2,
     }
     r = await client.get("/api/v1/admin/runs/summary", params={"q": email, "agent": "site-audit"})

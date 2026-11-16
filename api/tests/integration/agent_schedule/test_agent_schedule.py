@@ -362,6 +362,7 @@ async def test_agent_runs_filter_by_desk_agent_and_date_and_summarize(client, em
         "waiting": 0,
         "skipped": 0,
         "failed": 1,
+        "stopped": 0,
         "active": 1,
     }
 
@@ -376,6 +377,7 @@ async def test_agent_runs_filter_by_desk_agent_and_date_and_summarize(client, em
         "waiting": 0,
         "skipped": 0,
         "failed": 0,
+        "stopped": 0,
         "active": 0,
     }
 
@@ -386,5 +388,6 @@ async def test_agent_runs_filter_by_desk_agent_and_date_and_summarize(client, em
         "waiting": 0,
         "skipped": 0,
         "failed": 0,
+        "stopped": 0,
         "active": 1,
     }

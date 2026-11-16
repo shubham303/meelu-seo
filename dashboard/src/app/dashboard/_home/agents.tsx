@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronRight, Clock } from "lucide-react";
 import { stepLine } from "@/components/agent/tool-labels";
 import { NEED_LABEL, isActiveRun, waitingFor, type AgentNeed, type AgentRun } from "@/components/agents";
 import { DESK_LABEL } from "@/components/desks";
+import { StopRunButton } from "@/features/agent-runs/stop-run";
 import type { useSiteHealth } from "@/components/site-health";
 import { Spinner } from "@/components/ui";
 import type { SiteProfile } from "@/lib/types";
@@ -34,7 +36,10 @@ export function WorkingNow({
   agents: Map<string, HomeAgent>;
   onOpen: (runId: string) => void;
 }) {
-  const active = (runs ?? []).filter((r) => isActiveRun(r) && agents.has(r.agentKey)).sort(activeFirst);
+  const [stopped, setStopped] = useState<string[]>([]);
+  const active = (runs ?? [])
+    .filter((r) => isActiveRun(r) && agents.has(r.agentKey) && !stopped.includes(r.id))
+    .sort(activeFirst);
   if (active.length === 0) return null;
   const running = active.filter((r) => r.status === "running").length;
   const waiting = active.length - running;
@@ -50,7 +55,7 @@ export function WorkingNow({
       <div className="flex flex-wrap items-baseline justify-between gap-2.5">
         <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">Working now</div>
         <span className="text-[13px] text-sub">
-          {line}. Open one to watch it work, or{" "}
+          {line}. Open one to watch it work, stop it, or{" "}
           <Link href="/dashboard/agents" className="font-semibold text-accent-hi">
             see all activity
           </Link>
@@ -62,10 +67,17 @@ export function WorkingNow({
           const agent = agents.get(r.agentKey)!;
           const live = r.status === "running";
           return (
-            <button
+            <div
               key={r.id}
-              type="button"
+              role="button"
+              tabIndex={0}
               onClick={() => onOpen(r.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onOpen(r.id);
+                }
+              }}
               className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors first:rounded-t-[14px] last:rounded-b-[14px] hover:bg-panel2/60 cursor-pointer"
             >
               <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
@@ -84,8 +96,12 @@ export function WorkingNow({
               <span className="shrink-0 text-xs text-faint">
                 {live ? `Started ${formatRelative(r.startedAt ?? r.createdAt)}` : `Queued ${formatRelative(r.createdAt)}`}
               </span>
+              <StopRunButton
+                path={`/api/v1/site/agent-runs/${encodeURIComponent(r.id)}/stop`}
+                onStopped={() => setStopped((ids) => [...ids, r.id])}
+              />
               <ChevronRight size={15} className="shrink-0 text-faint" aria-hidden />
-            </button>
+            </div>
           );
         })}
       </div>

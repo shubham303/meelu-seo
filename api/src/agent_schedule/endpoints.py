@@ -101,6 +101,15 @@ async def get_run(
     return await agent_schedule_service.get_run(db, ctx.site_id, run_id)
 
 
+@router.post("/site/agent-runs/{run_id}/stop")
+async def stop_run(
+    run_id: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> RunRecord:
+    return await agent_schedule_service.stop_run(db, ctx.site_id, run_id)
+
+
 @router.get("/site/agent-runs/{run_id}/events")
 async def list_run_events(
     run_id: str,

@@ -72,6 +72,7 @@ export function lastRunText(run: AgentLastRun | null): string {
   if (run.status === "queued") return "about to run";
   if (run.status === "waiting") return waitText(run.skipReason);
   if (run.status === "failed") return `did not finish ${ago(run.finishedAt)}`.trim();
+  if (run.status === "stopped") return `stopped by you ${ago(run.finishedAt)}`.trim();
   if (run.status === "skipped") return `${skipText(run.skipReason)} · ${ago(run.finishedAt)}`;
   return `ran ${ago(run.finishedAt)}`;
 }

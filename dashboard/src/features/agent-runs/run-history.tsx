@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, History } from "lucide-react";
 import { Chip, Evidence, FilterChip } from "@/components/page";
 import { Badge, Button, EmptyState, Input, Select, Spinner, type BadgeTone } from "@/components/ui";
+import { StopRunButton } from "@/features/agent-runs/stop-run";
 import {
+  canStopRun,
   foundNothing,
   isActiveRun,
   isWaitingRun,
@@ -24,15 +26,16 @@ const PAGE_SIZE = 50;
 const ACTIVE_POLL_MS = 5000;
 const IDLE_POLL_MS = 30000;
 
-type Outcome = "all" | "waiting" | "done" | "skipped" | "failed";
+type Outcome = "all" | "waiting" | "done" | "skipped" | "failed" | "stopped";
 type Range = "7" | "30" | "90" | "all" | "custom";
 
 const OUTCOMES: { id: Outcome; label: string; statuses: AgentRunStatus[] }[] = [
-  { id: "all", label: "Everything", statuses: ["done", "skipped", "failed"] },
+  { id: "all", label: "Everything", statuses: ["done", "skipped", "failed", "stopped"] },
   { id: "waiting", label: "Waiting", statuses: ["waiting"] },
   { id: "done", label: "With findings", statuses: ["done"] },
   { id: "skipped", label: "Found nothing or skipped", statuses: ["skipped"] },
   { id: "failed", label: "Failed", statuses: ["failed"] },
+  { id: "stopped", label: "Stopped by you", statuses: ["stopped"] },
 ];
 
 const RANGES: { id: Range; label: string }[] = [
@@ -110,6 +113,7 @@ function statusBadge(run: AgentRun): { label: string; tone: BadgeTone } {
   if (run.status === "waiting") return { label: "Waiting", tone: "warn" };
   if (run.status === "done") return { label: "Done", tone: "good" };
   if (run.status === "failed") return { label: "Failed", tone: "bad" };
+  if (run.status === "stopped") return { label: "Stopped by you", tone: "neutral" };
   if (foundNothing(run)) return { label: "Found nothing", tone: "neutral" };
   return { label: "Skipped", tone: "neutral" };
 }
@@ -120,6 +124,7 @@ function runLine(run: AgentRun): string {
   if (run.status === "waiting") return waitingSentence(run.skipReason);
   if (run.status === "done") return run.summary ? firstSentence(run.summary) : "The agent finished without a summary.";
   if (run.status === "skipped") return skipSentence(run.skipReason);
+  if (run.status === "stopped") return "You stopped this run.";
   return `The run stopped with an error: ${run.error || "Meelu did not get a reason."}`;
 }
 
@@ -308,10 +313,17 @@ export function RunHistory<R extends AgentRun>({
         : clockTime(r.startedAt ?? r.createdAt);
     const detail = rowDetail?.(r);
     return (
-      <button
+      <div
         key={r.id}
-        type="button"
+        role="button"
+        tabIndex={0}
         onClick={() => onOpen(r)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            onOpen(r);
+          }
+        }}
         className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors first:rounded-t-[14px] last:rounded-b-[14px] hover:bg-panel2/60 cursor-pointer"
       >
         <span className="min-w-0 flex-1">
@@ -336,8 +348,18 @@ export function RunHistory<R extends AgentRun>({
           </span>
         </span>
         <span className="shrink-0 text-xs text-faint">{time}</span>
+        {canStopRun(r) && (
+          <StopRunButton
+            path={`${listPath}/${encodeURIComponent(r.id)}/stop`}
+            onStopped={() => {
+              void refreshActive();
+              void refreshHistory();
+              void refreshSummary();
+            }}
+          />
+        )}
         <ChevronRight size={15} className="shrink-0 text-faint" aria-hidden />
-      </button>
+      </div>
     );
   };
 
@@ -411,6 +433,7 @@ export function RunHistory<R extends AgentRun>({
           {counts.waiting > 0 && <Evidence value={counts.waiting.toLocaleString("en-US")} label="waiting" />}
           <Evidence value={counts.skipped.toLocaleString("en-US")} label="found nothing or skipped" />
           <Evidence value={counts.failed.toLocaleString("en-US")} label="failed" />
+          {counts.stopped > 0 && <Evidence value={counts.stopped.toLocaleString("en-US")} label="stopped by you" />}
         </div>
       )}
 

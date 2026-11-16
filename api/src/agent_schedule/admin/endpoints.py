@@ -97,6 +97,11 @@ async def get_run(run_id: str, db: AsyncSession = Depends(get_db)) -> AdminRun:
     return await admin_service.run(db, run_id)
 
 
+@router.post("/runs/{run_id}/stop", dependencies=[Depends(require_admin)])
+async def stop_run(run_id: str, db: AsyncSession = Depends(get_db)) -> AdminRun:
+    return await admin_service.stop_run(db, run_id)
+
+
 @router.get("/runs/{run_id}/events", dependencies=[Depends(require_admin)])
 async def list_run_events(
     run_id: str,

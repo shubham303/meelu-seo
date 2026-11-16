@@ -6,7 +6,7 @@ import type { DeskId } from "./desks";
 
 export type AgentNeed = "search_console" | "analytics" | "business_profile" | "social" | "competitors";
 
-export type AgentRunStatus = "queued" | "running" | "waiting" | "done" | "skipped" | "failed";
+export type AgentRunStatus = "queued" | "running" | "waiting" | "done" | "skipped" | "failed" | "stopped";
 
 export interface AgentLastRun {
   status: AgentRunStatus;
@@ -62,6 +62,10 @@ export interface AgentRunEventsPage {
 
 export function isActiveRun(run: Pick<AgentRun, "status">): boolean {
   return run.status === "running" || run.status === "queued";
+}
+
+export function canStopRun(run: Pick<AgentRun, "status">): boolean {
+  return run.status === "running" || run.status === "queued" || run.status === "waiting";
 }
 
 export function isWaitingRun(run: Pick<AgentRun, "status">): boolean {
@@ -162,6 +166,7 @@ export interface AgentRunSummary {
   waiting: number;
   skipped: number;
   failed: number;
+  stopped: number;
   active: number;
 }
 

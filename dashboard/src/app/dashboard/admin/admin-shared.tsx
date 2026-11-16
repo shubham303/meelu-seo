@@ -193,6 +193,7 @@ const RUN_STYLE: Record<AgentRunStatus, { label: string; cls: string; dot: strin
   done: { label: "Done", cls: "bg-good/10 text-good", dot: "#10b981" },
   skipped: { label: "Skipped", cls: "bg-bg text-faint", dot: "#cbd5e1" },
   failed: { label: "Failed", cls: "bg-bad/10 text-bad", dot: "#ef4444" },
+  stopped: { label: "Stopped by you", cls: "bg-bg text-faint", dot: "#cbd5e1" },
 };
 
 export function RunChip({ status }: { status: AgentRunStatus }) {

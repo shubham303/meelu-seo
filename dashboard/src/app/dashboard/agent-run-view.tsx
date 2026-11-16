@@ -17,6 +17,7 @@ import {
 import { DESK_LABEL, type DeskId } from "@/components/desks";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/use-api";
+import { StopRunButton } from "@/features/agent-runs/stop-run";
 import { cn, formatRelative } from "@/lib/utils";
 import { SidePanel } from "./side-panel";
 
@@ -27,6 +28,7 @@ const PAGE = 500;
 
 export interface RunViewSource {
   eventsPath: (runId: string) => string;
+  stopPath: (runId: string) => string;
   agentOf?: (agentKey: string) => { name: string; desk: DeskId | null } | undefined;
   context?: string;
   canAsk: boolean;
@@ -34,6 +36,7 @@ export interface RunViewSource {
 
 export const SITE_RUN_SOURCE: RunViewSource = {
   eventsPath: (runId) => `/api/v1/site/agent-runs/${encodeURIComponent(runId)}/events`,
+  stopPath: (runId) => `/api/v1/site/agent-runs/${encodeURIComponent(runId)}/stop`,
   canAsk: true,
 };
 
@@ -81,7 +84,7 @@ function useRunFeed(eventsPath: string) {
     };
   }, [eventsPath]);
 
-  return { run, events, error };
+  return { run, events, error, setRun };
 }
 
 interface ToolStep {
@@ -196,6 +199,7 @@ function statusLine(run: AgentRun | null): string {
   if (run.status === "waiting") return `Waiting since ${at}`;
   if (run.status === "done") return `Finished ${at}`;
   if (run.status === "skipped") return `Skipped ${at}`;
+  if (run.status === "stopped") return `Stopped by you ${at}`;
   return `Stopped with an error ${at}`;
 }
 
@@ -220,7 +224,7 @@ export function AgentRunView({
   onAsk?: (init: RunAskInit) => void;
   source?: RunViewSource;
 }) {
-  const { run, events, error } = useRunFeed(source.eventsPath(runId));
+  const { run, events, error, setRun } = useRunFeed(source.eventsPath(runId));
   const { agents } = useSiteDesks();
   const agent = run ? (source.agentOf?.(run.agentKey) ?? agents.get(run.agentKey)) : undefined;
   const name = agent?.name ?? (run ? run.agentKey.replace(/[-_]+/g, " ") : "Agent run");
@@ -241,6 +245,8 @@ export function AgentRunView({
     <p className="text-sm text-faint">Nothing has happened yet, because this agent is still waiting for its turn.</p>
   ) : run.status === "waiting" ? (
     <p className="text-sm text-faint">Nothing has happened yet, because this agent cannot start until it has what it needs.</p>
+  ) : run.status === "stopped" ? (
+    <p className="text-sm text-faint">You stopped this run before the agent did anything.</p>
   ) : run.status === "done" ? (
     <p className="text-sm text-faint">This agent ran a quick check that did not need a conversation, so its summary below is all there is to see.</p>
   ) : run.status === "running" ? null : (
@@ -250,10 +256,13 @@ export function AgentRunView({
   const footer = !run ? (
     <p className="text-xs text-faint">{error ?? "Loading the run…"}</p>
   ) : run.status === "queued" || run.status === "running" ? (
-    <div className="space-y-1">
-      <p className="text-xs text-sub">
-        This agent works on its own, so you can watch it here but you cannot reply to it.
-      </p>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-sub">
+          This agent works on its own, so you can watch it here but you cannot reply to it.
+        </p>
+        <StopRunButton path={source.stopPath(runId)} onStopped={setRun} />
+      </div>
       {error && <p className="text-xs text-bad">{error}</p>}
     </div>
   ) : run.status === "done" ? (
@@ -276,12 +285,17 @@ export function AgentRunView({
       )}
     </div>
   ) : run.status === "waiting" ? (
-    <p className="flex items-start gap-2 text-sm text-sub">
-      <Clock size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-      <span>{waitingSentence(run.skipReason)}</span>
-    </p>
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <p className="flex items-start gap-2 text-sm text-sub">
+        <Clock size={15} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+        <span>{waitingSentence(run.skipReason)}</span>
+      </p>
+      <StopRunButton path={source.stopPath(runId)} onStopped={setRun} />
+    </div>
   ) : run.status === "skipped" ? (
     <p className="text-sm text-sub">{skipSentence(run.skipReason)}</p>
+  ) : run.status === "stopped" ? (
+    <p className="text-sm text-sub">You stopped this run, so the agent did not finish it.</p>
   ) : (
     <p className="flex items-start gap-2 text-sm text-bad">
       <CircleAlert size={15} className="mt-0.5 shrink-0" aria-hidden />

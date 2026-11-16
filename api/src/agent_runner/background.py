@@ -1,13 +1,15 @@
 import asyncio
 import contextlib
 import re
-from typing import Any
+from collections.abc import Awaitable
+from typing import Any, TypeVar
 
 from src.agent_runner.api_client import ApiError
 from src.agent_runner.hub import hub
 from src.agent_runner.run_log import RunLog
 from src.agent_runner.schemas import TurnRequest
 from src.agent_runner.session import LiveSession, Turn, TurnError, new_turn_id
+from src.agent_schedule.constants import STOPPED
 from src.agent_schedule.schemas import RunChanges, RunOwned
 from src.agent_schedule.service import RunPlan, agent_schedule_service, ended
 from src.core.database import unit_of_work
@@ -17,9 +19,12 @@ from src.settings import settings
 
 log = get_logger()
 
+T = TypeVar("T")
+
 SCHEDULE_LOCK = "agent_schedule"
 API_DOWN = 502
 HEARTBEAT_SECONDS = 60.0
+STOP_CHECK_SECONDS = 3.0
 API_DOWN_PAUSE_SECONDS = 60.0
 RUN_SECONDS = 20 * 60
 SUMMARY_PREFIX = "Summary:"
@@ -59,6 +64,34 @@ async def _beat(run_id: str) -> None:
             log.warning("agent_schedule.heartbeat_failed", run_id=run_id, error=str(exc))
 
 
+async def _stopped(run_id: str) -> None:
+    while True:
+        await asyncio.sleep(STOP_CHECK_SECONDS)
+        try:
+            async with unit_of_work() as db:
+                if await agent_schedule_service.is_stopped(db, run_id):
+                    return
+        except Exception as exc:
+            log.warning("agent_schedule.stop_check_failed", run_id=run_id, error=str(exc))
+
+
+async def _until_stopped(run_id: str, work: Awaitable[T]) -> T | None:
+    job = asyncio.ensure_future(work)
+    watch = asyncio.create_task(_stopped(run_id))
+    try:
+        await asyncio.wait({job, watch}, return_when=asyncio.FIRST_COMPLETED)
+        if job.done():
+            return job.result()
+        job.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await job
+        return None
+    finally:
+        watch.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await watch
+
+
 async def run_session(plan: RunPlan) -> RunChanges:
     definition = plan.definition
     assert definition is not None
@@ -89,7 +122,11 @@ async def run_session(plan: RunPlan) -> RunChanges:
     turn = Turn(turn_id=new_turn_id(), user_id=plan.run.user_id, emit=emit, detailed=True)
     run_log.start()
     try:
-        done = await asyncio.wait_for(session.send(payload, turn), RUN_SECONDS)
+        done = await _until_stopped(
+            plan.run.id, asyncio.wait_for(session.send(payload, turn), RUN_SECONDS)
+        )
+        if done is None:
+            return RunChanges(status=STOPPED)
     except TimeoutError:
         return ended(
             "failed",
@@ -137,6 +174,8 @@ async def execute(run: RunOwned) -> RunChanges:
             await beat
     async with unit_of_work() as db:
         await agent_schedule_service.finish(db, run.id, changes)
+    if changes.status == STOPPED:
+        log.info("agent_schedule.run_stopped", run_id=run.id, agent=run.agent_key)
     hub.publish(
         run.user_id,
         "agent-run:done",

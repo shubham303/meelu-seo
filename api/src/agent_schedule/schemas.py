@@ -128,6 +128,7 @@ class RunSummary(EntityModel):
     waiting: int
     skipped: int
     failed: int
+    stopped: int
     active: int
 
 

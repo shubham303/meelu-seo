@@ -287,6 +287,33 @@ class SiteAgentRunRepository:
         row = (await db.execute(stmt)).scalars().first()
         return None if row is None else RunRecord.model_validate(row)
 
+    async def finish(self, db: AsyncSession, run_id: str, changes: RunChanges) -> None:
+        values = changes.model_dump(exclude_none=True)
+        values["updated_at"] = datetime.now(UTC)
+        await db.execute(
+            update(SiteAgentRun)
+            .where(SiteAgentRun.id == run_id, SiteAgentRun.status == "running")
+            .values(**values)
+        )
+
+    async def stop(
+        self, db: AsyncSession, site_id: str | None, run_id: str, error: str
+    ) -> RunRecord | None:
+        now = datetime.now(UTC)
+        stmt = update(SiteAgentRun).where(
+            SiteAgentRun.id == run_id, SiteAgentRun.status.in_(("queued", "running", "waiting"))
+        )
+        if site_id is not None:
+            stmt = stmt.where(SiteAgentRun.site_id == site_id)
+        stmt = stmt.values(
+            status="stopped", error=error, finished_at=now, updated_at=now
+        ).returning(SiteAgentRun)
+        row = (await db.execute(stmt)).scalars().first()
+        return None if row is None else RunRecord.model_validate(row)
+
+    async def status_of(self, db: AsyncSession, run_id: str) -> str | None:
+        return await db.scalar(select(SiteAgentRun.status).where(SiteAgentRun.id == run_id))
+
     async def waiting_on(self, db: AsyncSession, site_id: str, agent_key: str) -> RunRecord | None:
         row = await db.scalar(
             select(SiteAgentRun).where(

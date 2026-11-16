@@ -41,6 +41,7 @@ export default function AdminRunsPage() {
   const source: RunViewSource | null = opened
     ? {
         eventsPath: (runId) => `/api/v1/admin/runs/${encodeURIComponent(runId)}/events`,
+        stopPath: (runId) => `/api/v1/admin/runs/${encodeURIComponent(runId)}/stop`,
         agentOf: (key) => agents.get(key),
         context: `${opened.domain} · ${opened.email}`,
         canAsk: false,

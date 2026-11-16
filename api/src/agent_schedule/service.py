@@ -12,6 +12,8 @@ from src.agent_schedule.constants import (
     EVENT_CHARS,
     NO_CREDITS,
     STALE_RUN_MINUTES,
+    STOPPED,
+    STOPPED_BY_USER,
     SUBSCRIPTION,
     WAITING,
 )
@@ -176,6 +178,7 @@ class AgentScheduleService:
             waiting=counts.get(WAITING, 0),
             skipped=counts.get("skipped", 0),
             failed=counts.get("failed", 0),
+            stopped=counts.get(STOPPED, 0),
             active=sum(counts.get(s, 0) for s in ACTIVE_STATUSES),
         )
 
@@ -285,7 +288,19 @@ class AgentScheduleService:
         await site_agent_runs.update(db, run_id, RunChanges(heartbeat_at=datetime.now(UTC)))
 
     async def finish(self, db: AsyncSession, run_id: str, changes: RunChanges) -> None:
-        await site_agent_runs.update(db, run_id, changes)
+        await site_agent_runs.finish(db, run_id, changes)
+
+    async def stop_run(self, db: AsyncSession, site_id: str | None, run_id: str) -> RunRecord:
+        stopped = await site_agent_runs.stop(db, site_id, run_id, STOPPED_BY_USER)
+        if stopped is not None:
+            return stopped
+        run = await site_agent_runs.get(db, run_id)
+        if run is None or (site_id is not None and run.site_id != site_id):
+            raise HTTPException(404, f"No agent run {run_id} on this website.")
+        raise HTTPException(409, "This run has already finished.")
+
+    async def is_stopped(self, db: AsyncSession, run_id: str) -> bool:
+        return await site_agent_runs.status_of(db, run_id) == STOPPED
 
     async def prepare(self, db: AsyncSession, run: RunOwned) -> RunPlan:
         site = await sites.get(db, run.user_id, run.site_id)

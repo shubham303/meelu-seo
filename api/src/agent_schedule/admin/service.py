@@ -117,6 +117,7 @@ class AdminService:
             waiting=counts.get(WAITING, 0),
             skipped=counts.get("skipped", 0),
             failed=counts.get("failed", 0),
+            stopped=counts.get("stopped", 0),
             active=sum(counts.get(s, 0) for s in ACTIVE_STATUSES),
         )
 
@@ -125,6 +126,10 @@ class AdminService:
         if found is None:
             raise HTTPException(404, f"No agent run {run_id}.")
         return AdminRun.model_validate(found)
+
+    async def stop_run(self, db: AsyncSession, run_id: str) -> AdminRun:
+        await agent_schedule_service.stop_run(db, None, run_id)
+        return await self.run(db, run_id)
 
     async def run_events(
         self, db: AsyncSession, run_id: str, after_seq: int, limit: int
