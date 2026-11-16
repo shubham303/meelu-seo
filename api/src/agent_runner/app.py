@@ -11,12 +11,18 @@ from src.core import scheduler
 from src.core.csrf import CsrfMiddleware
 from src.core.database import unit_of_work
 from src.core.envelope import install_envelope
-from src.core.logging import RequestLoggingMiddleware, configure_error_reporting, configure_logging
+from src.core.logging import (
+    RequestLoggingMiddleware,
+    configure_error_reporting,
+    configure_logging,
+    get_logger,
+)
 from src.providers.errors import NoCreditsError
 from src.settings import settings
 
 configure_logging()
 configure_error_reporting()
+log = get_logger()
 
 
 @contextlib.asynccontextmanager
@@ -24,6 +30,9 @@ async def lifespan(app: FastAPI):
     settings.agent_runner_data_dir.mkdir(parents=True, exist_ok=True)
     async with unit_of_work() as db:
         await agent_schedule_service.ensure_seeded(db)
+        requeued = await agent_schedule_service.requeue_interrupted(db)
+    if requeued:
+        log.info("agent_schedule.requeued_after_restart", runs=requeued)
     runner_cron.register(scheduler.scheduler)
     async with scheduler.running():
         try:

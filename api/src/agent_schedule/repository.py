@@ -311,6 +311,21 @@ class SiteAgentRunRepository:
         row = (await db.execute(stmt)).scalars().first()
         return None if row is None else RunRecord.model_validate(row)
 
+    async def requeue_running(self, db: AsyncSession) -> list[str]:
+        stmt = (
+            update(SiteAgentRun)
+            .where(SiteAgentRun.status == "running")
+            .values(
+                status="queued",
+                started_at=None,
+                heartbeat_at=None,
+                step=None,
+                updated_at=datetime.now(UTC),
+            )
+            .returning(SiteAgentRun.id)
+        )
+        return list((await db.execute(stmt)).scalars().all())
+
     async def status_of(self, db: AsyncSession, run_id: str) -> str | None:
         return await db.scalar(select(SiteAgentRun.status).where(SiteAgentRun.id == run_id))
 
@@ -404,6 +419,10 @@ class SiteAgentRunEventRepository:
             .limit(limit)
         )
         return [RunEvent.model_validate(r) for r in rows]
+
+    async def delete_for_runs(self, db: AsyncSession, run_ids: list[str]) -> None:
+        if run_ids:
+            await db.execute(delete(SiteAgentRunEvent).where(SiteAgentRunEvent.run_id.in_(run_ids)))
 
     async def delete_before(self, db: AsyncSession, cutoff: datetime) -> int:
         result = await db.execute(

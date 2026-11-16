@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from src.agent_runner import background
 from src.agent_schedule.repository import site_agent_runs
-from src.agent_schedule.schemas import RunChanges
+from src.agent_schedule.schemas import RunChanges, RunEventDraft
 from src.agent_schedule.service import agent_schedule_service
 from src.core.database import unit_of_work
 from tests.integration.agent_schedule.test_agent_schedule import headers, new_site
@@ -79,3 +79,27 @@ async def test_the_runner_cancels_a_stopped_run(client, email, monkeypatch):
         return "ok"
 
     assert await background._until_stopped(run_id, quick()) == "ok"
+
+
+async def test_runs_cut_off_by_a_restart_go_back_to_the_queue(client, email):
+    site = await new_site(client, email)
+    run_id = await queued(client, site)
+    async with unit_of_work() as db:
+        await site_agent_runs.update(
+            db,
+            run_id,
+            RunChanges(status="running", started_at=datetime.now(UTC), step="reading pages"),
+        )
+        await agent_schedule_service.record_events(
+            db, run_id, 1, [RunEventDraft(kind="text", data={"text": "half done"})]
+        )
+
+    async with unit_of_work() as db:
+        assert await agent_schedule_service.requeue_interrupted(db) >= 1
+
+    async with unit_of_work() as db:
+        run = await site_agent_runs.get(db, run_id)
+        events = await agent_schedule_service.last_event_seq(db, run_id)
+    assert run.status == "queued"
+    assert run.started_at is None
+    assert events == 0

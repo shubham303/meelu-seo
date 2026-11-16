@@ -281,6 +281,11 @@ class AgentScheduleService:
             db, cutoff, "The run stopped reporting progress, so it was ended."
         )
 
+    async def requeue_interrupted(self, db: AsyncSession) -> int:
+        run_ids = await site_agent_runs.requeue_running(db)
+        await site_agent_run_events.delete_for_runs(db, run_ids)
+        return len(run_ids)
+
     async def claim(self, db: AsyncSession) -> RunOwned | None:
         return await site_agent_runs.claim_next(db, max(1, settings.meelu_agent_schedule_per_site))
 
