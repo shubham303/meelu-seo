@@ -629,3 +629,89 @@ def test_geo_scopes_always_load_the_seo_desk():
     )
     assert seo["loadedDesks"] == []
     assert "geo" in [d["name"] for d in seo["desks"]]
+
+
+async def test_suggested_questions_wait_for_approval_and_discards_are_remembered(client, email):
+    from src.agent.context import AgentContext, reset_context, set_context
+    from src.geo.schemas import QuerySuggestItem
+    from src.geo.tools import suggest_geo_queries
+
+    site = await prepare(client, email)
+    tracked = await add_question(client, "how do I find keyword cannibalization")
+    user_id = sql("select user_id from geo_query where id = %s", (tracked["id"],))[0][0]
+    token = set_context(
+        AgentContext(
+            user_id=user_id,
+            site_id=site["id"],
+            site_domain=DOMAIN,
+            role="",
+            schema="",
+            api_key="test",
+        )
+    )
+    try:
+        saved = await suggest_geo_queries(
+            [
+                QuerySuggestItem(
+                    text="best seo tool for saas", reason="The pricing page sells it."
+                ),
+                QuerySuggestItem(text="what is an ai cmo", reason="The home page uses the term."),
+                QuerySuggestItem(
+                    text="How do I find keyword CANNIBALIZATION", reason="Already tracked."
+                ),
+            ]
+        )
+    finally:
+        reset_context(token)
+    assert saved.added == 2
+    assert saved.skipped == ["How do I find keyword CANNIBALIZATION"]
+
+    r = await client.get("/api/v1/geo/queries")
+    assert [q["text"] for q in r.json()["data"]] == ["how do I find keyword cannibalization"]
+    r = await client.get("/api/v1/geo/queries?state=suggested")
+    suggested = r.json()["data"]
+    assert [(q["text"], q["reason"]) for q in suggested] == [
+        ("best seo tool for saas", "The pricing page sells it."),
+        ("what is an ai cmo", "The home page uses the term."),
+    ]
+
+    r = await client.post("/api/v1/geo/checks", json={"queryIds": [suggested[0]["id"]]})
+    assert r.status_code == 409, r.text
+
+    r = await client.patch(f"/api/v1/geo/queries/{suggested[0]['id']}", json={"state": "tracked"})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["state"] == "tracked"
+    r = await client.patch(f"/api/v1/geo/queries/{suggested[1]['id']}", json={"state": "discarded"})
+    assert r.json()["data"]["state"] == "discarded"
+    r = await client.patch(f"/api/v1/geo/queries/{suggested[1]['id']}", json={"state": "maybe"})
+    assert r.status_code == 400
+
+    r = await client.get("/api/v1/geo/queries")
+    assert len(r.json()["data"]) == 2
+    r = await client.get("/api/v1/geo/queries?state=discarded")
+    assert [q["text"] for q in r.json()["data"]] == ["what is an ai cmo"]
+    r = await client.get("/api/v1/geo/summary")
+    assert r.json()["data"]["queries"] == 2
+
+    token = set_context(
+        AgentContext(
+            user_id=user_id,
+            site_id=site["id"],
+            site_domain=DOMAIN,
+            role="",
+            schema="",
+            api_key="test",
+        )
+    )
+    try:
+        again = await suggest_geo_queries(
+            [QuerySuggestItem(text="What is an AI CMO", reason="Asked again.")]
+        )
+    finally:
+        reset_context(token)
+    assert again.added == 0
+
+    r = await client.post("/api/v1/geo/queries", json=[{"text": "what is an ai cmo"}])
+    assert r.json()["data"] == {"inserted": 0, "updated": 1}
+    r = await client.get("/api/v1/geo/queries")
+    assert "what is an ai cmo" in [q["text"] for q in r.json()["data"]]

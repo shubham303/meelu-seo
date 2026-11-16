@@ -111,7 +111,7 @@ class ContentPieceService:
             value = getattr(body, field)
             if value is not None:
                 values[field] = value
-        for field in ("slug", "target_keyword", "source_page_id"):
+        for field in ("slug", "target_keyword", "source_page_id", "cms_url", "docs_url"):
             if body.has(field):
                 values[field] = getattr(body, field) or None
         await _require_site_page(db, site_id, values.get("source_page_id"))

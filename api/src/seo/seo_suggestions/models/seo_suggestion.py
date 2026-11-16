@@ -29,3 +29,4 @@ class SeoSuggestion(EntityMixin, SiteScopedMixin, Base):
     state: Mapped[str] = mapped_column(nullable=False, server_default=text("'open'"))
     rejection_reason: Mapped[str | None]
     fingerprint: Mapped[str] = mapped_column(nullable=False)
+    ticket_url: Mapped[str | None]

@@ -60,6 +60,14 @@ async def test_create_get_update_delete(client, email):
     assert r.json()["data"]["state"] == "user_rejected"
     assert r.json()["data"]["suggestion"] == "Not now."
 
+    r = await client.patch(
+        f"{BASE}/link-suggestions/{row['id']}",
+        json={"ticketUrl": "https://linear.app/acme/issue/ACM-9"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["ticketUrl"] == "https://linear.app/acme/issue/ACM-9"
+    assert r.json()["data"]["state"] == "user_rejected"
+
     r = await client.patch(f"{BASE}/link-suggestions/{row['id']}", json={"state": "ready"})
     assert r.status_code == 400
     r = await client.patch(f"{BASE}/link-suggestions/{row['id']}", json={})

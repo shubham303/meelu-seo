@@ -41,3 +41,4 @@ class LinkSuggestion(EntityMixin, SiteScopedMixin, Base):
     search_score: Mapped[float | None] = mapped_column(REAL)  # higher the better
     confidence: Mapped[float | None] = mapped_column(REAL)  # higher the better
     score: Mapped[float | None] = mapped_column(REAL)
+    ticket_url: Mapped[str | None]

@@ -1,12 +1,13 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.ids import uid
 from src.geo.models.query import GeoQuery
+from src.geo.schemas import TRACKED
 
 
 class GeoQueryRepository:
@@ -24,10 +25,13 @@ class GeoQueryRepository:
         )
         return result.scalars().first()
 
-    async def list_for_site(self, db: AsyncSession, site_id: str) -> list[GeoQuery]:
-        result = await db.execute(
-            select(GeoQuery).where(GeoQuery.site_id == site_id).order_by(GeoQuery.seq.asc())
-        )
+    async def list_for_site(
+        self, db: AsyncSession, site_id: str, state: str | None = None
+    ) -> list[GeoQuery]:
+        query = select(GeoQuery).where(GeoQuery.site_id == site_id)
+        if state is not None:
+            query = query.where(GeoQuery.state == state)
+        result = await db.execute(query.order_by(GeoQuery.seq.asc()))
         return list(result.scalars().all())
 
     async def list_by_ids(self, db: AsyncSession, site_id: str, ids: list[str]) -> list[GeoQuery]:
@@ -40,10 +44,14 @@ class GeoQueryRepository:
         )
         return list(result.scalars().all())
 
-    async def list_enabled(self, db: AsyncSession, site_id: str) -> list[GeoQuery]:
+    async def list_checkable(self, db: AsyncSession, site_id: str) -> list[GeoQuery]:
         result = await db.execute(
             select(GeoQuery)
-            .where(GeoQuery.site_id == site_id, GeoQuery.enabled.is_(True))
+            .where(
+                GeoQuery.site_id == site_id,
+                GeoQuery.enabled.is_(True),
+                GeoQuery.state == TRACKED,
+            )
             .order_by(GeoQuery.seq.asc())
         )
         return list(result.scalars().all())
@@ -55,6 +63,28 @@ class GeoQueryRepository:
             select(GeoQuery.text).where(GeoQuery.site_id == site_id, GeoQuery.text.in_(texts))
         )
         return set(result.scalars().all())
+
+    async def existing_texts_any_case(self, db: AsyncSession, site_id: str) -> set[str]:
+        result = await db.execute(
+            select(func.lower(GeoQuery.text)).where(GeoQuery.site_id == site_id)
+        )
+        return set(result.scalars().all())
+
+    async def insert_many(
+        self, db: AsyncSession, user_id: str, site_id: str, items: list[dict[str, Any]]
+    ) -> None:
+        now = datetime.now(UTC)
+        for item in items:
+            stmt = pg_insert(GeoQuery).values(
+                id=uid(self.ID_PREFIX),
+                user_id=user_id,
+                site_id=site_id,
+                created_at=now,
+                updated_at=now,
+                **item,
+            )
+            await db.execute(stmt.on_conflict_do_nothing(constraint="geo_query_site_text_key"))
+        await db.flush()
 
     async def upsert_many(
         self, db: AsyncSession, user_id: str, site_id: str, items: list[dict[str, Any]]
@@ -74,6 +104,7 @@ class GeoQueryRepository:
                 set_={
                     "enabled": stmt.excluded.enabled,
                     "source": stmt.excluded.source,
+                    "state": TRACKED,
                     "updated_at": now,
                 },
             )

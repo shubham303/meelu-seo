@@ -3,16 +3,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { PageEnter } from "@/components/animate";
-import { FilterChip, Page, useAskMeelu } from "@/components/page";
+import { FilterChip, Page } from "@/components/page";
 import { PlainButton, Section } from "@/components/view-tiles";
 import { ConfirmDelete, Modal, Spinner } from "@/components/ui";
 import { api, useApi, usePagedApi } from "@/lib/use-api";
 import { compact } from "@/lib/numbers";
-import { cn, formatRelative } from "@/lib/utils";
+import { formatRelative } from "@/lib/utils";
 import { plainChips } from "@/features/prompt-chips/lib";
-import type { Platform, SocialAccount, SocialPost } from "./types";
+import { ComposioNote } from "@/features/connected-apps/composio-note";
+import { DraftEditor, Drafts } from "./drafts";
+import { ASK_ACTION, Mark, ORDER, PLATFORMS, activeOf } from "./platforms";
+import type { Platform, SocialAccount, SocialDraft, SocialPost } from "./types";
 
-const ASK_ACTION = "ask-social";
 const STARTERS = plainChips([
   "Which of my posts did best?",
   "Did my posts bring visitors to my site?",
@@ -22,18 +24,8 @@ const FRESH_MS = 15 * 60 * 1000;
 const RECHECK_MS = 6000;
 const PAGE_SIZE = 20;
 
-const PLATFORMS: Record<Platform, { label: string; mark: string; bg: string; limit: number; blurb: string }> = {
-  linkedin: { label: "LinkedIn", mark: "in", bg: "#0a66c2", limit: 3000, blurb: "Post as yourself" },
-  twitter: { label: "X", mark: "X", bg: "#0f172a", limit: 280, blurb: "Post from your X account" },
-};
-const ORDER: Platform[] = ["linkedin", "twitter"];
-
 function isStale(p: SocialPost): boolean {
   return !p.metricsRefreshedAt || Date.now() - new Date(p.metricsRefreshedAt).getTime() > FRESH_MS;
-}
-
-function activeOf(accounts: SocialAccount[] | null, platform: Platform) {
-  return (accounts ?? []).find((a) => a.app === platform)?.connections.filter((c) => c.status === "ACTIVE") ?? [];
 }
 
 function useStaleRecheck(posts: SocialPost[] | undefined, refresh: () => Promise<void>, key: string) {
@@ -51,28 +43,38 @@ export default function SocialPage() {
   const [size, setSize] = useState(PAGE_SIZE);
   const linkedin = usePagedApi<SocialPost>(`/api/v1/social/linkedin/posts?page=1&page_size=${size}`);
   const twitter = usePagedApi<SocialPost>(`/api/v1/social/twitter/posts?page=1&page_size=${size}`);
+  const reddit = usePagedApi<SocialPost>(`/api/v1/social/reddit/posts?page=1&page_size=${size}`);
+  const drafts = usePagedApi<SocialDraft>("/api/v1/social/drafts?state=draft&page=1&page_size=50");
+  const [editing, setEditing] = useState<SocialDraft | null>(null);
   const refreshAccounts = accounts.refresh;
+  const refreshDrafts = drafts.refresh;
 
   useEffect(() => {
-    const onFocus = () => void refreshAccounts();
+    const onFocus = () => {
+      void refreshAccounts();
+      void refreshDrafts();
+    };
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
-  }, [refreshAccounts]);
+  }, [refreshAccounts, refreshDrafts]);
 
   useStaleRecheck(linkedin.data?.data, linkedin.refresh, `linkedin:${size}`);
   useStaleRecheck(twitter.data?.data, twitter.refresh, `twitter:${size}`);
+  useStaleRecheck(reddit.data?.data, reddit.refresh, `reddit:${size}`);
 
   const connected = ORDER.filter((p) => activeOf(accounts.data, p).length > 0);
   const reload = () => {
     void linkedin.refresh();
     void twitter.refresh();
+    void reddit.refresh();
+    void drafts.refresh();
   };
 
   return (
     <PageEnter>
       <Page
         title="Social"
-        subtitle="See your X and LinkedIn posts in one place and write new ones with Meelu. A post goes out only after you approve it."
+        subtitle="Write drafts for X, LinkedIn and Reddit, or let Meelu write them, and post each one when you are ready. A post goes out only after you confirm it."
         askAction={ASK_ACTION}
         askTitle="Ask Meelu — Social"
         askChips={STARTERS}
@@ -84,38 +86,47 @@ export default function SocialPage() {
           <Accounts accounts={accounts.data} loading={accounts.loading && !accounts.data} onChanged={() => void refreshAccounts()} />
         )}
 
-        {accounts.data && connected.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-edge2 p-6 text-center text-sub">
-            Connect X or LinkedIn to see your posts here and write new ones with Meelu.
-          </div>
-        ) : connected.length > 0 ? (
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-            <Composer accounts={accounts.data} platforms={connected} onPublished={reload} />
-            <Posts
-              linkedin={linkedin.data?.data ?? []}
-              twitter={twitter.data?.data ?? []}
-              loading={(linkedin.loading && !linkedin.data) || (twitter.loading && !twitter.data)}
-              more={Boolean(linkedin.data?.pagination.has_next || twitter.data?.pagination.has_next)}
-              onMore={() => setSize((n) => n + PAGE_SIZE)}
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="flex flex-col gap-5">
+            <DraftEditor
+              key={editing?.id ?? "new"}
+              editing={editing}
+              onSaved={() => void drafts.refresh()}
+              onCancelEdit={() => setEditing(null)}
+            />
+            <Drafts
+              drafts={drafts.data?.data ?? []}
+              loading={drafts.loading && !drafts.data}
+              accounts={accounts.data}
+              onEdit={(d) => {
+                setEditing(d);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
               onChanged={reload}
             />
           </div>
-        ) : null}
+          {connected.length === 0 && accounts.data ? (
+            <div className="rounded-2xl border border-dashed border-edge2 p-6 text-center text-sub">
+              Connect X, LinkedIn or Reddit to post your drafts and see how each post does.
+            </div>
+          ) : (
+            <Posts
+              linkedin={linkedin.data?.data ?? []}
+              twitter={twitter.data?.data ?? []}
+              reddit={reddit.data?.data ?? []}
+              loading={
+                (linkedin.loading && !linkedin.data) || (twitter.loading && !twitter.data) || (reddit.loading && !reddit.data)
+              }
+              more={Boolean(
+                linkedin.data?.pagination.has_next || twitter.data?.pagination.has_next || reddit.data?.pagination.has_next,
+              )}
+              onMore={() => setSize((n) => n + PAGE_SIZE)}
+              onChanged={reload}
+            />
+          )}
+        </div>
       </Page>
     </PageEnter>
-  );
-}
-
-function Mark({ platform, size = 36 }: { platform: Platform; size?: number }) {
-  const p = PLATFORMS[platform];
-  return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-[10px] font-bold text-white"
-      style={{ background: p.bg, width: size, height: size, fontSize: Math.round(size * 0.4) }}
-      aria-hidden
-    >
-      {p.mark}
-    </div>
   );
 }
 
@@ -152,7 +163,7 @@ function Accounts({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ORDER.map((platform) => {
           const account = (accounts ?? []).find((a) => a.app === platform);
           const active = account?.connections.filter((c) => c.status === "ACTIVE") ?? [];
@@ -183,170 +194,8 @@ function Accounts({
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
       <p className="text-xs text-faint">Meelu tracks only the posts you make here, and you can disconnect an account in Settings.</p>
+      <ComposioNote />
     </div>
-  );
-}
-
-function Composer({
-  accounts,
-  platforms,
-  onPublished,
-}: {
-  accounts: SocialAccount[] | null;
-  platforms: Platform[];
-  onPublished: () => void;
-}) {
-  const ask = useAskMeelu();
-  const [picked, setPicked] = useState<Platform | null>(null);
-  const platform = picked && platforms.includes(picked) ? picked : platforms[0];
-  const [text, setText] = useState("");
-  const [connectionId, setConnectionId] = useState("");
-  const [visibility, setVisibility] = useState<"PUBLIC" | "CONNECTIONS">("PUBLIC");
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<SocialPost | null>(null);
-
-  const connections = activeOf(accounts, platform);
-  const chosen = connections.length > 1 ? connectionId || null : null;
-  const limit = PLATFORMS[platform].limit;
-  const length = [...text.trim()].length;
-  const ready =
-    length > 0 &&
-    (platform === "twitter" || length <= limit) &&
-    connections.length > 0 &&
-    (connections.length === 1 || chosen !== null);
-  const label = PLATFORMS[platform].label;
-
-  const publish = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const post = await api<SocialPost>(`/api/v1/social/${platform}/posts`, {
-        method: "POST",
-        body: { text: text.trim(), connectionId: chosen, ...(platform === "linkedin" ? { visibility } : {}) },
-      });
-      setDone(post);
-      setText("");
-      onPublished();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not post");
-    } finally {
-      setBusy(false);
-      setConfirming(false);
-    }
-  };
-
-  const writeWithMeelu = () =>
-    ask({
-      askAction: ASK_ACTION,
-      askTitle: `Write a ${label} post`,
-      askHint: "Tell Meelu what the post is about, and it writes the post in your voice for you to publish.",
-      autoStart: [
-        `Help me write a ${label} post (at most ${limit} characters).`,
-        text.trim() ? `Start from my draft:\n"""${text.trim()}"""` : "Ask me what it should be about if it is not clear from my site.",
-        "Show me the text. Do not publish it; I will post it myself from the Social page.",
-      ].join("\n"),
-    });
-
-  return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-5">
-      <h2 className="font-display text-lg font-bold text-ink">Write a post</h2>
-      <div role="group" aria-label="Post to" className="flex flex-wrap gap-2">
-        {platforms.map((p) => (
-          <FilterChip
-            key={p}
-            active={p === platform}
-            onClick={() => {
-              setPicked(p);
-              setConnectionId("");
-              setConfirming(false);
-              setDone(null);
-            }}
-          >
-            {PLATFORMS[p].label}
-          </FilterChip>
-        ))}
-      </div>
-      <label className="sr-only" htmlFor="post-text">
-        Post text
-      </label>
-      <textarea
-        id="post-text"
-        rows={7}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setConfirming(false);
-          setDone(null);
-        }}
-        placeholder={`What do you want to say on ${label}? Use plain text, and links are fine.`}
-        className="w-full rounded-[10px] border border-edge2 bg-panel p-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        {connections.length > 1 && (
-          <select
-            aria-label="Account"
-            value={connectionId}
-            onChange={(e) => setConnectionId(e.target.value)}
-            className="h-9 rounded-[10px] border border-edge2 bg-panel px-2 text-[13px] text-ink"
-          >
-            <option value="">Pick an account</option>
-            {connections.map((c) => (
-              <option key={c.connectionId} value={c.connectionId}>
-                {c.label ?? c.connectionId}
-              </option>
-            ))}
-          </select>
-        )}
-        {platform === "linkedin" && (
-          <select
-            aria-label="Who can see it"
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value as "PUBLIC" | "CONNECTIONS")}
-            className="h-9 rounded-[10px] border border-edge2 bg-panel px-2 text-[13px] text-ink"
-          >
-            <option value="PUBLIC">Anyone</option>
-            <option value="CONNECTIONS">Connections only</option>
-          </select>
-        )}
-        <span className={cn("text-xs tabular-nums", length > limit ? "text-bad" : "text-faint")}>
-          {length} / {limit}
-          {platform === "twitter" && length > limit && ". Only X Premium accounts can post something this long."}
-        </span>
-        <span className="ml-auto flex flex-wrap gap-2">
-          <PlainButton onClick={writeWithMeelu}>Write it with Meelu</PlainButton>
-          <PlainButton variant="primary" disabled={!ready || busy} onClick={() => setConfirming(true)}>
-            Post to {label}
-          </PlainButton>
-        </span>
-      </div>
-      {confirming && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#fcd34d] bg-[#fffbeb] px-3 py-2.5">
-          <div className="mr-auto">
-            <div className="text-[14px] font-semibold text-ink">Post this to {label} now?</div>
-            <div className="text-[13px] text-sub">It goes out from your account exactly as written.</div>
-          </div>
-          <PlainButton variant="primary" disabled={busy} onClick={() => void publish()}>
-            {busy ? "Posting…" : "Post it"}
-          </PlainButton>
-          <PlainButton variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>
-            Cancel
-          </PlainButton>
-        </div>
-      )}
-      {error && <p className="text-sm text-bad">{error}</p>}
-      {done && (
-        <p className="text-[13px] text-good">
-          Posted to {label}. Likes and comments show below in 15 minutes or less.{" "}
-          {done.url && (
-            <a href={done.url} target="_blank" rel="noreferrer" className="font-semibold text-accent-hi">
-              Open the post
-            </a>
-          )}
-        </p>
-      )}
-    </section>
   );
 }
 
@@ -360,6 +209,7 @@ interface Row {
 function Posts({
   linkedin,
   twitter,
+  reddit,
   loading,
   more,
   onMore,
@@ -367,6 +217,7 @@ function Posts({
 }: {
   linkedin: SocialPost[];
   twitter: SocialPost[];
+  reddit: SocialPost[];
   loading: boolean;
   more: boolean;
   onMore: () => void;
@@ -378,18 +229,19 @@ function Posts({
     const all: Row[] = [
       ...linkedin.map((post) => ({ platform: "linkedin" as const, post })),
       ...twitter.map((post) => ({ platform: "twitter" as const, post })),
+      ...reddit.map((post) => ({ platform: "reddit" as const, post })),
     ];
     return all
       .filter((r) => filter === "all" || r.platform === filter)
       .sort((a, b) => b.post.postedAt.localeCompare(a.post.postedAt));
-  }, [linkedin, twitter, filter]);
+  }, [linkedin, twitter, reddit, filter]);
 
   return (
     <Section
       title="Your posts"
       aside={
         <span role="group" aria-label="Filter posts" className="inline-flex gap-1.5">
-          {(["all", "linkedin", "twitter"] as Filter[]).map((f) => (
+          {(["all", ...ORDER] as Filter[]).map((f) => (
             <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)}>
               {f === "all" ? "All" : PLATFORMS[f].label}
             </FilterChip>
@@ -402,7 +254,7 @@ function Posts({
         <Spinner />
       ) : rows.length === 0 ? (
         <div className="rounded-2xl border border-edge bg-panel p-5 text-sub">
-          No posts yet. The posts you make from Meelu will show here with their numbers.
+          No posts yet. The drafts you post from here will show up with their numbers.
         </div>
       ) : (
         <div className="flex flex-col gap-2">
@@ -415,11 +267,15 @@ function Posts({
             >
               <Mark platform={r.platform} size={30} />
               <div className="min-w-0 flex-1">
+                {r.post.title && <div className="line-clamp-1 text-[14px] font-semibold text-ink">{r.post.title}</div>}
                 <div className="line-clamp-2 text-[14px] text-ink">{r.post.text}</div>
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-faint">
                   <span>{formatRelative(r.post.postedAt)}</span>
+                  {r.platform === "reddit" && r.post.subreddit && <span>r/{r.post.subreddit}</span>}
+                  {r.platform === "reddit" && r.post.score != null && <span>{compact(r.post.score)} points</span>}
+                  {r.platform === "reddit" && r.post.comments != null && <span>{compact(r.post.comments)} comments</span>}
                   {r.platform === "twitter" && r.post.impressions != null && <span>{compact(r.post.impressions)} views</span>}
-                  {r.post.likes != null && (
+                  {r.platform !== "reddit" && r.post.likes != null && (
                     <span>
                       {compact(r.post.likes)} {r.platform === "twitter" ? "likes" : "reactions"}
                     </span>
@@ -487,7 +343,12 @@ function PostDetail({ platform, postId, onClose }: { platform: Platform; postId:
   const isX = platform === "twitter";
   const stats = !post
     ? []
-    : isX
+    : platform === "reddit"
+      ? [
+          { label: "Points", value: post.score },
+          { label: "Comments", value: post.comments },
+        ]
+      : isX
       ? [
           { label: "Views", value: post.impressions },
           { label: "Likes", value: post.likes },
@@ -504,9 +365,11 @@ function PostDetail({ platform, postId, onClose }: { platform: Platform; postId:
         error ? <p className="text-sm text-bad">{error}</p> : <Spinner />
       ) : (
         <div className="flex flex-col gap-4">
+          {post.title && <p className="text-[15px] font-semibold text-ink">{post.title}</p>}
           <p className="whitespace-pre-wrap text-sm text-ink">{post.text}</p>
           <p className="text-xs text-sub">
             Posted {new Date(post.postedAt).toLocaleString()}
+            {post.subreddit && ` in r/${post.subreddit}`}
             {post.accountLabel && ` by ${post.accountLabel}`}
             {post.visibility && ` · ${post.visibility === "PUBLIC" ? "anyone" : "connections only"}`}
           </p>
@@ -522,7 +385,7 @@ function PostDetail({ platform, postId, onClose }: { platform: Platform; postId:
           </div>
           <p className="text-xs text-faint">
             {post.metricsRefreshedAt ? `Numbers from ${formatRelative(post.metricsRefreshedAt)}.` : "Getting the numbers…"}
-            {!isX && " For a personal post, LinkedIn shares only the reaction count."}
+            {platform === "linkedin" && " For a personal post, LinkedIn shares only the reaction count."}
           </p>
           {post.metricsError && <p className="text-xs text-warn">Last update failed: {post.metricsError}</p>}
           {refreshError && <p className="text-xs text-bad">{refreshError}</p>}

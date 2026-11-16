@@ -7,11 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.ids import uid
 from src.core.pagination import PaginatedApiResponse, PaginationParams, PaginationService
+from src.social.models.social_draft import SocialDraft as SocialDraftRow
 from src.social.models.social_linkedin_post import SocialLinkedinPost
+from src.social.models.social_reddit_post import SocialRedditPost
 from src.social.models.social_twitter_post import SocialTwitterPost
-from src.social.schemas import LinkedinPost, TwitterPost
+from src.social.schemas import LinkedinPost, RedditPost, SocialDraft, TwitterPost
 
-Row = TypeVar("Row", SocialTwitterPost, SocialLinkedinPost)
+Row = TypeVar("Row", SocialTwitterPost, SocialLinkedinPost, SocialRedditPost)
 Record = TypeVar("Record", bound=BaseModel)
 
 
@@ -96,3 +98,61 @@ twitter_posts: PostRepository[SocialTwitterPost, TwitterPost] = PostRepository(
 linkedin_posts: PostRepository[SocialLinkedinPost, LinkedinPost] = PostRepository(
     SocialLinkedinPost, LinkedinPost, "lipost"
 )
+reddit_posts: PostRepository[SocialRedditPost, RedditPost] = PostRepository(
+    SocialRedditPost, RedditPost, "rdpost"
+)
+
+
+class DraftRepository:
+    async def get(self, db: AsyncSession, site_id: str, draft_id: str) -> SocialDraft | None:
+        row = await db.scalar(
+            select(SocialDraftRow).where(
+                SocialDraftRow.site_id == site_id, SocialDraftRow.id == draft_id
+            )
+        )
+        return None if row is None else SocialDraft.model_validate(row)
+
+    async def page(
+        self, db: AsyncSession, site_id: str, state: str | None, paging: PaginationParams
+    ) -> PaginatedApiResponse[SocialDraft]:
+        query = select(SocialDraftRow).where(SocialDraftRow.site_id == site_id)
+        if state is not None:
+            query = query.where(SocialDraftRow.state == state)
+        query = query.order_by(SocialDraftRow.updated_at.desc(), SocialDraftRow.id)
+        return await PaginationService.paginate_query(
+            db, query, paging.page, paging.page_size, SocialDraft
+        )
+
+    async def create(
+        self, db: AsyncSession, user_id: str, site_id: str, values: dict[str, Any]
+    ) -> SocialDraft:
+        now = datetime.now(UTC)
+        row = SocialDraftRow(
+            id=uid("sdraft"),
+            user_id=user_id,
+            site_id=site_id,
+            created_at=now,
+            updated_at=now,
+            **values,
+        )
+        db.add(row)
+        await db.flush()
+        return SocialDraft.model_validate(row)
+
+    async def update(self, db: AsyncSession, draft_id: str, values: dict[str, Any]) -> SocialDraft:
+        row = (
+            await db.execute(
+                update(SocialDraftRow)
+                .where(SocialDraftRow.id == draft_id)
+                .values(**values, updated_at=datetime.now(UTC))
+                .returning(SocialDraftRow)
+            )
+        ).scalar_one()
+        return SocialDraft.model_validate(row)
+
+    async def delete(self, db: AsyncSession, draft_id: str) -> None:
+        await db.execute(delete(SocialDraftRow).where(SocialDraftRow.id == draft_id))
+        await db.flush()
+
+
+drafts = DraftRepository()

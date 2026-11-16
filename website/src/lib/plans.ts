@@ -18,7 +18,7 @@ const everyDesk = [
   "SEO, with technical SEO, analytics, internal links, backlinks and content",
   "Local SEO for your Google Business Profile",
   "AI search checks in ChatGPT, Claude and Google's AI Overview",
-  "Social posts on X and LinkedIn and replies on Reddit",
+  "Social posts on X, LinkedIn and Reddit",
 ];
 
 export const plans: Plan[] = [

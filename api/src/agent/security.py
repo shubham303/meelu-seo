@@ -50,6 +50,7 @@ READABLE_TABLES = frozenset(
         "site_chunks",
         "site_competitors",
         "site_crawl_jobs",
+        "site_issue_tickets",
         "site_issues",
         "site_page_index_status",
         "site_page_issues",
@@ -70,7 +71,9 @@ READABLE_TABLES = frozenset(
         "site_traffic_syncs",
         "site_traffic_tech_daily",
         "site_traffic_totals_daily",
+        "social_drafts",
         "social_linkedin_posts",
+        "social_reddit_posts",
         "social_twitter_posts",
         "structure_jobs",
     }

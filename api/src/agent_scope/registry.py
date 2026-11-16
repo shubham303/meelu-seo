@@ -54,7 +54,7 @@ DESK_BLURBS: dict[str, str] = {
     "internal-links": "Internal link and pillar page suggestions — run a link strategy through the generate, screen, review and rank pipeline.",
     "content": "Web pages written for the site — create and revise pieces with their title, H1, meta description, slug and target keyword.",
     "geo": "Questions people ask AI search — whether a page on the site answers each one, what ChatGPT, Claude and AI Overviews say and cite; add, remove and check tracked questions.",
-    "social": "The user's own X and LinkedIn posts published through Meelu — publish an approved text post, refresh each post's engagement, and relate posts to Analytics visits.",
+    "social": "The user's own X, LinkedIn and Reddit posts published through Meelu — save draft posts, publish an approved post, refresh each post's engagement, and relate posts to Analytics visits.",
     "local-seo": "The user's own Google Business Profile — set up a location, sync and update the profile, read reviews and reply, publish profile posts, and save Local SEO suggestions from comparing the profile with the website, social handles and keyword research.",
     "analytics": "Analysis over this website's Search Console, Analytics and page data in the database — profiling, clustering, forecasting, period comparison, metric drivers; save findings as insights.",
     **{d.name: d.blurb for d in CONNECTED_APP_DESKS.values()},

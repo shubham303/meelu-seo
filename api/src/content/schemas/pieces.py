@@ -17,6 +17,15 @@ def _required_text(value: Any, name: str) -> str:
     return text
 
 
+def _link_or_none(value: Any) -> str | None:
+    text = ("" if value is None else str(value)).strip()
+    if not text:
+        return None
+    if not text.startswith(("http://", "https://")):
+        raise ValueError("An export link must be a full link starting with https://.")
+    return text
+
+
 class PieceCheck(EntityModel):
     code: str
     level: str
@@ -111,6 +120,13 @@ class ContentPieceCreateRequest(ContentPiecePageFields):
 
 class ContentPieceUpdateRequest(ContentPiecePageFields):
     title: str | None = None
+    cms_url: str | None = None
+    docs_url: str | None = None
+
+    @field_validator("cms_url", "docs_url", mode="before")
+    @classmethod
+    def _export_link(cls, v: Any) -> str | None:
+        return _link_or_none(v)
 
     @field_validator("title", mode="before")
     @classmethod
@@ -137,6 +153,8 @@ class ContentPieceRecord(EntityModel):
     media_height: int | None
     media_upload_id: str | None
     source_page_id: str | None
+    cms_url: str | None = None
+    docs_url: str | None = None
     created_at: JsDateTime
     updated_at: JsDateTime
 
@@ -168,6 +186,8 @@ class ContentPieceListItemResponse(EntityModel):
     checks: list[PieceCheck]
     media_source: str
     media_url: str | None
+    cms_url: str | None = None
+    docs_url: str | None = None
     created_at: JsDateTime
     updated_at: JsDateTime
 

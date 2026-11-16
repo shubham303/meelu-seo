@@ -1,7 +1,7 @@
 from collections.abc import Awaitable
-from typing import TypeVar
+from typing import Any, TypeVar
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import AuthContext, require_site
@@ -12,7 +12,20 @@ from src.connected_apps.service import connected_app_service
 from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
-from src.social.schemas import LinkedinPost, LinkedinPostCreate, TwitterPost, TwitterPostCreate
+from src.social.schemas import (
+    DraftState,
+    LinkedinPost,
+    LinkedinPostCreate,
+    Platform,
+    RedditPost,
+    RedditPostCreate,
+    SocialDraft,
+    SocialDraftCreate,
+    SocialDraftPost,
+    SocialDraftUpdate,
+    TwitterPost,
+    TwitterPostCreate,
+)
 from src.social.service import social_service
 
 router = APIRouter(prefix="/social")
@@ -47,57 +60,6 @@ async def publish_twitter_post(
     return await _guarded(social_service.publish_twitter(db, ctx.user_id, ctx.site_id, body))
 
 
-@router.get("/twitter/posts")
-async def list_twitter_posts(
-    background: BackgroundTasks,
-    paging: PaginationParams = Depends(get_pagination_params),
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> PaginatedApiResponse[TwitterPost]:
-    found = await social_service.list_twitter(db, ctx.site_id, paging)
-    stale = social_service.stale_ids(found.data)
-    if stale:
-        background.add_task(
-            social_service.refresh_in_background, ctx.user_id, ctx.site_id, "twitter", stale
-        )
-    return found
-
-
-@router.get("/twitter/posts/{post_id}")
-async def get_twitter_post(
-    post_id: str,
-    background: BackgroundTasks,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> TwitterPost:
-    post = await social_service.get_twitter(db, ctx.site_id, post_id)
-    if social_service.is_stale(post):
-        background.add_task(
-            social_service.refresh_in_background, ctx.user_id, ctx.site_id, "twitter", [post.id]
-        )
-    return post
-
-
-@router.post("/twitter/posts/{post_id}/refresh")
-async def refresh_twitter_post(
-    post_id: str,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> TwitterPost:
-    post = await social_service.get_twitter(db, ctx.site_id, post_id)
-    return await social_service.refresh_twitter(db, ctx.user_id, ctx.site_id, post)
-
-
-@router.delete("/twitter/posts/{post_id}")
-async def delete_twitter_post(
-    post_id: str,
-    db: AsyncSession = Depends(get_db),
-    ctx: AuthContext = Depends(require_site),
-) -> Response:
-    await social_service.delete(db, "twitter", ctx.site_id, post_id)
-    return Response(status_code=204)
-
-
 @router.post("/linkedin/posts", status_code=201)
 async def publish_linkedin_post(
     body: LinkedinPostCreate,
@@ -107,52 +69,123 @@ async def publish_linkedin_post(
     return await _guarded(social_service.publish_linkedin(db, ctx.user_id, ctx.site_id, body))
 
 
-@router.get("/linkedin/posts")
-async def list_linkedin_posts(
+@router.post("/reddit/posts", status_code=201)
+async def publish_reddit_post(
+    body: RedditPostCreate,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> RedditPost:
+    return await _guarded(social_service.publish_reddit(db, ctx.user_id, ctx.site_id, body))
+
+
+@router.get("/drafts")
+async def list_drafts(
+    state: DraftState | None = Query(default=None),
+    paging: PaginationParams = Depends(get_pagination_params),
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> PaginatedApiResponse[SocialDraft]:
+    return await social_service.list_drafts(db, ctx.site_id, state, paging)
+
+
+@router.post("/drafts", status_code=201)
+async def create_draft(
+    body: SocialDraftCreate,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> SocialDraft:
+    return await social_service.create_draft(db, ctx.user_id, ctx.site_id, body)
+
+
+@router.get("/drafts/{draft_id}")
+async def get_draft(
+    draft_id: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> SocialDraft:
+    return await social_service.get_draft(db, ctx.site_id, draft_id)
+
+
+@router.patch("/drafts/{draft_id}")
+async def update_draft(
+    draft_id: str,
+    body: SocialDraftUpdate,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> SocialDraft:
+    return await social_service.update_draft(db, ctx.site_id, draft_id, body)
+
+
+@router.delete("/drafts/{draft_id}")
+async def delete_draft(
+    draft_id: str,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> Response:
+    await social_service.delete_draft(db, ctx.site_id, draft_id)
+    return Response(status_code=204)
+
+
+@router.post("/drafts/{draft_id}/post")
+async def post_draft(
+    draft_id: str,
+    body: SocialDraftPost,
+    db: AsyncSession = Depends(get_db),
+    ctx: AuthContext = Depends(require_site),
+) -> SocialDraft:
+    return await _guarded(social_service.post_draft(db, ctx.user_id, ctx.site_id, draft_id, body))
+
+
+@router.get("/{platform}/posts")
+async def list_posts(
+    platform: Platform,
     background: BackgroundTasks,
     paging: PaginationParams = Depends(get_pagination_params),
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
-) -> PaginatedApiResponse[LinkedinPost]:
-    found = await social_service.list_linkedin(db, ctx.site_id, paging)
+) -> PaginatedApiResponse[Any]:
+    found = await social_service.list_posts(db, platform, ctx.site_id, paging)
     stale = social_service.stale_ids(found.data)
     if stale:
         background.add_task(
-            social_service.refresh_in_background, ctx.user_id, ctx.site_id, "linkedin", stale
+            social_service.refresh_in_background, ctx.user_id, ctx.site_id, platform, stale
         )
     return found
 
 
-@router.get("/linkedin/posts/{post_id}")
-async def get_linkedin_post(
+@router.get("/{platform}/posts/{post_id}")
+async def get_post(
+    platform: Platform,
     post_id: str,
     background: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
-) -> LinkedinPost:
-    post = await social_service.get_linkedin(db, ctx.site_id, post_id)
+) -> TwitterPost | LinkedinPost | RedditPost:
+    post = await social_service.get_post(db, platform, ctx.site_id, post_id)
     if social_service.is_stale(post):
         background.add_task(
-            social_service.refresh_in_background, ctx.user_id, ctx.site_id, "linkedin", [post.id]
+            social_service.refresh_in_background, ctx.user_id, ctx.site_id, platform, [post.id]
         )
     return post
 
 
-@router.post("/linkedin/posts/{post_id}/refresh")
-async def refresh_linkedin_post(
+@router.post("/{platform}/posts/{post_id}/refresh")
+async def refresh_post(
+    platform: Platform,
     post_id: str,
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
-) -> LinkedinPost:
-    post = await social_service.get_linkedin(db, ctx.site_id, post_id)
-    return await social_service.refresh_linkedin(db, ctx.user_id, ctx.site_id, post)
+) -> TwitterPost | LinkedinPost | RedditPost:
+    post = await social_service.get_post(db, platform, ctx.site_id, post_id)
+    return await social_service.refresh(db, ctx.user_id, ctx.site_id, platform, post)
 
 
-@router.delete("/linkedin/posts/{post_id}")
-async def delete_linkedin_post(
+@router.delete("/{platform}/posts/{post_id}")
+async def delete_post(
+    platform: Platform,
     post_id: str,
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> Response:
-    await social_service.delete(db, "linkedin", ctx.site_id, post_id)
+    await social_service.delete(db, platform, ctx.site_id, post_id)
     return Response(status_code=204)

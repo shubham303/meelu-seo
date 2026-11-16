@@ -6,6 +6,7 @@ from src.core.database import get_db
 from src.core.pagination import PaginatedApiResponse, PaginationParams
 from src.core.pagination.utils import get_pagination_params
 from src.geo.schemas import (
+    TRACKED,
     CheckResponse,
     ChecksStartRequest,
     ChecksStartResponse,
@@ -24,10 +25,11 @@ router = APIRouter()
 
 @router.get("/geo/queries")
 async def list_queries(
+    state: str = TRACKED,
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> list[QueryResponse]:
-    return await geo_service.list_queries(db, ctx.site_id)
+    return await geo_service.list_queries(db, ctx.site_id, state)
 
 
 @router.post("/geo/queries")
@@ -55,7 +57,7 @@ async def patch_query(
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> QueryResponse:
-    return await geo_service.patch_query(db, ctx.site_id, query_id, body)
+    return await geo_service.patch_query(db, ctx.site_id, query_id, body, ctx.user_id)
 
 
 @router.delete("/geo/queries/{query_id}")

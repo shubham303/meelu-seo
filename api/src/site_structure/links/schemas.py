@@ -44,6 +44,7 @@ class LinkSuggestionRecord(EntityModel):
     search_score: float | None = None
     confidence: float | None = None
     score: float | None = None
+    ticket_url: str | None = None
     created_at: JsDateTime
     updated_at: JsDateTime
     from_url: str | None = None
@@ -87,6 +88,7 @@ class LinkSuggestionChanges(BaseModel):
     from_chunk_id: str | None = None
     confidence: float | None = None
     score: float | None = None
+    ticket_url: str | None = None
 
     def changes(self) -> dict[str, Any]:
         return self.model_dump(exclude_unset=True)
@@ -157,6 +159,7 @@ class LinkSuggestionUpdateRequest(RequestModel):
     state: SuggestionState | None = None
     suggestion: str | None = None
     from_chunk_id: str | None = None
+    ticket_url: str | None = None
 
     @field_validator("state", mode="before")
     @classmethod
@@ -170,7 +173,7 @@ class LinkSuggestionUpdateRequest(RequestModel):
     def _suggestion(cls, value: Any) -> str:
         return _suggestion_text(value)
 
-    @field_validator("from_chunk_id", mode="before")
+    @field_validator("from_chunk_id", "ticket_url", mode="before")
     @classmethod
     def _chunk(cls, value: Any) -> str | None:
         return None if blank(value) else str(value).strip()
@@ -178,7 +181,7 @@ class LinkSuggestionUpdateRequest(RequestModel):
     @model_validator(mode="after")
     def _something_to_change(self) -> Self:
         if not self.model_fields_set:
-            raise ValueError("Nothing to change. Send state, suggestion or fromChunkId.")
+            raise ValueError("Nothing to change. Send state, suggestion, fromChunkId or ticketUrl.")
         return self
 
     def to_changes(self) -> LinkSuggestionChanges:
@@ -189,6 +192,8 @@ class LinkSuggestionUpdateRequest(RequestModel):
             changes.suggestion = self.suggestion
         if "from_chunk_id" in self.model_fields_set:
             changes.from_chunk_id = self.from_chunk_id
+        if "ticket_url" in self.model_fields_set:
+            changes.ticket_url = self.ticket_url
         return changes
 
 

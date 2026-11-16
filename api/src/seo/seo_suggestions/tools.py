@@ -68,10 +68,12 @@ async def update_seo_suggestion(
     keyword: str | None = None,
     state: SuggestionState | None = None,
     rejection_reason: str | None = None,
+    ticket_url: str | None = None,
 ) -> SuggestionRecord:
     """Change a saved SEO suggestion by id; only the fields passed change, and an empty
-    string clears keyword or rejection_reason. Set `state` (approved, rejected with a reason,
-    done, open) only when the user says so."""
+    string clears keyword, rejection_reason or ticket_url. Set `state` (approved, rejected with
+    a reason, done, open) only when the user says so; set `ticket_url` right after you create
+    the ticket the user approved."""
     ctx = require_site()
     passed = {
         key: value
@@ -86,6 +88,7 @@ async def update_seo_suggestion(
             "keyword": keyword,
             "state": state,
             "rejection_reason": rejection_reason,
+            "ticket_url": ticket_url,
         }.items()
         if value is not None
     }

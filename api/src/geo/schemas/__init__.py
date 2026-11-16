@@ -7,6 +7,12 @@ from src.core.schemas import EntityModel, JsDateTime, RequestModel
 INTENTS = ("informational", "commercial", "transactional", "navigational")
 POINT_STATUSES = ("answers", "partly", "missing")
 QUERY_SOURCES = ("user", "suggested")
+TRACKED = "tracked"
+SUGGESTED = "suggested"
+DISCARDED = "discarded"
+QUERY_STATES = (SUGGESTED, TRACKED, DISCARDED)
+MAX_SUGGESTIONS = 10
+MAX_REASON_CHARS = 400
 GOOD_POSITION = 10.0
 MAX_QUERY_CHARS = 300
 CANDIDATE_PAGES = 3
@@ -22,9 +28,20 @@ class QueryUpsertItem(RequestModel):
     source: str = "user"
 
 
+class QuerySuggestItem(RequestModel):
+    text: str
+    reason: str
+
+
+class SuggestResponse(EntityModel):
+    added: int
+    skipped: list[str] = Field(default_factory=list)
+
+
 class QueryPatchRequest(RequestModel):
     text: str | None = None
     enabled: bool | None = None
+    state: str | None = None
     page_id: str | None = None
 
     def changes(self) -> dict[str, Any]:
@@ -112,6 +129,8 @@ class QueryResponse(EntityModel):
     site_id: str
     text: str
     source: str
+    state: str
+    reason: str | None = None
     enabled: bool
     page_id: str | None = None
     page_url: str | None = None

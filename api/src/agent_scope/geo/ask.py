@@ -6,6 +6,7 @@ from src.geo.tools import (
     geo_remove_queries,
     geo_save_queries,
     geo_set_question_page,
+    suggest_geo_queries,
 )
 from src.site_pages.models.site_page import SitePage
 
@@ -37,7 +38,13 @@ scope = AgentScope(
     desk=DESK,
     tables=desk_tables(*TABLES, SitePage),
     guides=desk_guides("geo", "pages"),
-    writes=[geo_save_queries, geo_remove_queries, geo_check_queries, geo_set_question_page],
+    writes=[
+        geo_save_queries,
+        geo_remove_queries,
+        geo_check_queries,
+        geo_set_question_page,
+        suggest_geo_queries,
+    ],
     providers=["seo-data"],
     loaded_desks=LOADED_DESKS,
     limits={"maxTurns": 40},

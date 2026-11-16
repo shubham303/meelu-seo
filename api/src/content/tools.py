@@ -1,3 +1,5 @@
+from typing import Literal
+
 from src.agent.context import require_site
 from src.agent.server import tool
 from src.content.pieces.service import content_piece_service
@@ -31,6 +33,20 @@ async def content_update_piece(
     if not patch.model_fields_set:
         raise ValueError("patch must not be empty.")
     ctx = require_site()
+    async with unit_of_work() as db:
+        row = await content_piece_service.update(db, ctx.user_id, ctx.site_id, piece_id, patch)
+    return ContentPieceSummaryResponse.model_validate(row)
+
+
+@tool(writes=True, desk="content")
+async def content_save_export_link(
+    piece_id: str, where: Literal["cms", "docs"], url: str
+) -> ContentPieceSummaryResponse:
+    """Save the link to where a piece was exported, after the user approved it and you created
+    it: `cms` for a draft in their CMS, `docs` for a page in Notion or Google Docs. The content
+    page shows the link from then on."""
+    ctx = require_site()
+    patch = ContentPieceUpdateRequest.model_validate({f"{where}_url": url})
     async with unit_of_work() as db:
         row = await content_piece_service.update(db, ctx.user_id, ctx.site_id, piece_id, patch)
     return ContentPieceSummaryResponse.model_validate(row)

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Download } from "lucide-react";
+import { Check, Copy, Download, Ticket } from "lucide-react";
 import { PageEnter } from "@/components/animate";
 import { Chip, Page } from "@/components/page";
 import { HealthRing } from "@/components/health-ring";
@@ -113,6 +113,7 @@ export default function SiteHealthPage() {
   const [problem, setProblem] = useState<string | null>(null);
 
   const open = useMemo(() => groups.data ?? [], [groups.data]);
+  const unticketed = suggestions.suggestions.filter((s) => s.source === "issue" && !s.ticketUrl);
 
   const areas = useMemo(
     () =>
@@ -250,8 +251,17 @@ export default function SiteHealthPage() {
               <Download size={15} aria-hidden />
               {downloading ? "Building…" : "Download CSV"}
             </button>
+            <button
+              type="button"
+              disabled={unticketed.length === 0}
+              onClick={() => suggestions.raiseTickets(unticketed)}
+              className="inline-flex min-h-9 items-center gap-2 rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2 disabled:opacity-50 cursor-pointer"
+            >
+              <Ticket size={15} aria-hidden />
+              Raise tickets for all open problems
+            </button>
             <span className="text-[13px] text-faint">
-              Each row lists one page with one problem and what it means, so you can hand it to a developer or a coding agent.
+              The CSV lists one page with one problem on each row. A ticket goes to your GitHub, Linear or Jira, one for each kind of problem, and Meelu shows it to you before it creates anything.
             </span>
           </div>
           {(problem || groups.error) && <p className="px-1 pb-2 text-sm text-bad">{problem ?? groups.error}</p>}
@@ -268,6 +278,7 @@ export default function SiteHealthPage() {
                 group={g}
                 suggestion={suggestions.suggestions.find((s) => s.source === "issue" && s.id === `${g.scope}:${g.kind}`) ?? null}
                 onFixNow={(s) => void suggestions.fixNow(s)}
+                onRaiseTicket={(s) => suggestions.raiseTicket(s)}
                 onDiscard={async (s) => {
                   await suggestions.discard(s);
                   await Promise.all([groups.refresh(), discarded.refresh(), suggestions.refresh()]);
@@ -331,11 +342,13 @@ function IssueRow({
   group,
   suggestion,
   onFixNow,
+  onRaiseTicket,
   onDiscard,
 }: {
   group: SiteIssueGroup;
   suggestion: SiteSuggestion | null;
   onFixNow: (s: SiteSuggestion) => void;
+  onRaiseTicket: (s: SiteSuggestion) => void;
   onDiscard: (s: SiteSuggestion) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -343,6 +356,7 @@ function IssueRow({
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const title = group.title;
+  const ticketUrl = suggestion?.ticketUrl ?? group.ticketUrl ?? null;
   const count = group.scope === "site" ? "Whole site" : `${group.pages.toLocaleString()} page${group.pages === 1 ? "" : "s"}`;
 
   const toggle = async () => {
@@ -385,7 +399,10 @@ function IssueRow({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap justify-between gap-3">
               <span className="text-[15px] font-semibold text-ink">{title}</span>
-              <span className="text-[13px] text-faint">{count}</span>
+              <span className="text-[13px] text-faint">
+                {ticketUrl ? "Ticket raised · " : ""}
+                {count}
+              </span>
             </div>
             {!open && <div className="line-clamp-1 text-[13px] text-sub">{group.issue}</div>}
             {open && (
@@ -411,6 +428,14 @@ function IssueRow({
                     </>
                   )}
                 </div>
+                {ticketUrl && (
+                  <p className="mb-3 text-[13px] text-sub">
+                    A ticket is open for this problem.{" "}
+                    <a href={ticketUrl} target="_blank" rel="noreferrer" className="font-semibold text-accent-hi">
+                      Open the ticket
+                    </a>
+                  </p>
+                )}
                 {suggestion && (
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -421,6 +446,16 @@ function IssueRow({
                     >
                       Fix now
                     </button>
+                    {!ticketUrl && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => onRaiseTicket(suggestion)}
+                        className="inline-flex min-h-10 items-center rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2 disabled:opacity-50 cursor-pointer"
+                      >
+                        Raise ticket
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={busy}

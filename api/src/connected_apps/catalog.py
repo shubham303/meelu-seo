@@ -214,30 +214,6 @@ DOCS = Desk(
     ),
 )
 
-COMMUNITY = Desk(
-    name="community",
-    noun="community",
-    blurb="Communities the user takes part in (Reddit) — connect the account, read a thread, and publish a post or reply the user wrote or approved.",
-    rule="Posts publicly under the user's name: a new post or a reply only where the user picked, with the exact text they approved. Edit only the user's own Reddit post or comment, when they ask.",
-    apps=(
-        App(
-            toolkit="reddit",
-            name="Reddit",
-            auth="managed",
-            reads=(
-                "REDDIT_EXPAND_MORE_COMMENTS",
-                "REDDIT_GET_SUBREDDIT_RULES",
-                "REDDIT_RETRIEVE_POST_COMMENTS",
-            ),
-            writes=(
-                "REDDIT_CREATE_REDDIT_POST",
-                "REDDIT_EDIT_REDDIT_COMMENT_OR_POST",
-                "REDDIT_POST_REDDIT_COMMENT",
-            ),
-        ),
-    ),
-)
-
 ISSUES = Desk(
     name="issues",
     noun="issue tracker",
@@ -279,7 +255,7 @@ ISSUES = Desk(
     ),
 )
 
-DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, COMMUNITY, ISSUES)}
+DESKS: dict[str, Desk] = {d.name: d for d in (EMAIL, CMS, CRM, DOCS, ISSUES)}
 
 SEARCH_CONSOLE = "google_search_console"
 ANALYTICS = "google_analytics"
@@ -309,11 +285,15 @@ TWITTER_ME = "TWITTER_USER_LOOKUP_ME"
 LINKEDIN_CREATE_POST = "LINKEDIN_CREATE_LINKED_IN_POST"
 LINKEDIN_ME = "LINKEDIN_GET_MY_INFO"
 LINKEDIN_REACTIONS = "LINKEDIN_LIST_REACTIONS"
+REDDIT = "reddit"
+REDDIT_CREATE_POST = "REDDIT_CREATE_REDDIT_POST"
+REDDIT_POST_COMMENTS = "REDDIT_RETRIEVE_POST_COMMENTS"
+REDDIT_RULES = "REDDIT_GET_SUBREDDIT_RULES"
 
 SOCIAL = Desk(
     name="social",
     noun="social account",
-    blurb="The user's own X (Twitter) and LinkedIn accounts — publish the text posts the user approved and track each post's engagement.",
+    blurb="The user's own X (Twitter), LinkedIn and Reddit accounts — publish the posts the user approved and track each post's engagement.",
     rule="Publishes publicly under the user's name, only the exact text the user approved, and records the post for tracking.",
     apps=(
         App(
@@ -330,6 +310,13 @@ SOCIAL = Desk(
             reads=(LINKEDIN_ME, LINKEDIN_REACTIONS),
             writes=(LINKEDIN_CREATE_POST,),
             fixed_arguments={LINKEDIN_CREATE_POST: {"lifecycleState": "PUBLISHED"}},
+        ),
+        App(
+            toolkit=REDDIT,
+            name="Reddit",
+            auth="managed",
+            reads=(REDDIT_RULES, REDDIT_POST_COMMENTS),
+            writes=(REDDIT_CREATE_POST,),
         ),
     ),
 )

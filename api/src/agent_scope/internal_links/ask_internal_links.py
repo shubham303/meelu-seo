@@ -15,6 +15,7 @@ from src.site_structure.links.tools import (
     propose_unlinked_mentions,
     rank_link_suggestions,
     save_link_suggestion,
+    save_link_ticket,
     screen_link_suggestions,
 )
 from src.site_structure.models.link_suggestion import LinkSuggestion
@@ -79,6 +80,7 @@ scope = AgentScope(
         propose_links_from_table,
         propose_link_removals,
         save_link_suggestion,
+        save_link_ticket,
         screen_link_suggestions,
         rank_link_suggestions,
         propose_pillar_pages,

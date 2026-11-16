@@ -86,6 +86,7 @@ class SuggestionUpdateRequest(RequestModel):
     priority: SuggestionPriority | None = None
     state: SuggestionState | None = None
     rejection_reason: str | None = None
+    ticket_url: str | None = None
 
     @field_validator("title", "suggestion", "evidence", mode="before")
     @classmethod
@@ -97,7 +98,7 @@ class SuggestionUpdateRequest(RequestModel):
     def _short_title(cls, value: str | None) -> str | None:
         return short_title(value, "`suggestion` and `evidence`")
 
-    @field_validator("keyword", "rejection_reason", mode="before")
+    @field_validator("keyword", "rejection_reason", "ticket_url", mode="before")
     @classmethod
     def _optional_text(cls, value: Any) -> str | None:
         return _optional(value)
@@ -114,7 +115,7 @@ class SuggestionUpdateRequest(RequestModel):
         return self
 
     def changes(self) -> dict[str, Any]:
-        nullable = {"keyword", "rejection_reason"}
+        nullable = {"keyword", "rejection_reason", "ticket_url"}
         values = {
             key: getattr(self, key)
             for key in self.model_fields_set
@@ -151,6 +152,7 @@ class SuggestionRecord(EntityModel):
     state: str
     rejection_reason: str | None = None
     fingerprint: str
+    ticket_url: str | None = None
     created_at: JsDateTime
     updated_at: JsDateTime
 

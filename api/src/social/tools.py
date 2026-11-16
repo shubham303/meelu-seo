@@ -8,6 +8,10 @@ from src.social.schemas import (
     LinkedinPostCreate,
     MetricsRefreshed,
     Platform,
+    RedditPost,
+    RedditPostCreate,
+    SocialDraft,
+    SocialDraftCreate,
     TwitterPost,
     TwitterPostCreate,
 )
@@ -21,11 +25,13 @@ async def publish_social_post(
     platform: Platform,
     text: str,
     visibility: Literal["PUBLIC", "CONNECTIONS"] = "PUBLIC",
+    subreddit: str | None = None,
+    title: str | None = None,
     connection_id: str | None = None,
-) -> TwitterPost | LinkedinPost:
-    """Publish a text post on the user's own X (twitter) or LinkedIn account and record it for
+) -> TwitterPost | LinkedinPost | RedditPost:
+    """Publish a post on the user's own X (twitter), LinkedIn or Reddit account and record it for
     tracking. Only the exact text the user approved; no images. visibility applies to LinkedIn;
-    connection_id only when the account has several connections."""
+    Reddit needs the subreddit and title; connection_id only when the account has several."""
     ctx = require_site()
     async with unit_of_work() as db:
         if platform == "twitter":
@@ -35,12 +41,53 @@ async def publish_social_post(
                 ctx.site_id,
                 TwitterPostCreate(text=text, connection_id=connection_id),
             )
-        return await social_service.publish_linkedin(
+        if platform == "linkedin":
+            return await social_service.publish_linkedin(
+                db,
+                ctx.user_id,
+                ctx.site_id,
+                LinkedinPostCreate(text=text, visibility=visibility, connection_id=connection_id),
+            )
+        if not subreddit or not title:
+            raise ValueError("A Reddit post needs a subreddit and a title.")
+        return await social_service.publish_reddit(
             db,
             ctx.user_id,
             ctx.site_id,
-            LinkedinPostCreate(text=text, visibility=visibility, connection_id=connection_id),
+            RedditPostCreate(
+                subreddit=subreddit, title=title, text=text, connection_id=connection_id
+            ),
         )
+
+
+@tool(writes=True, desk=DESK)
+async def save_social_draft(
+    platform: Platform,
+    text: str,
+    reason: str | None = None,
+    subreddit: str | None = None,
+    title: str | None = None,
+) -> SocialDraft:
+    """Save a post as a draft on the Social screen, where the user edits it and posts it
+    themselves. reason says in one sentence why this post is worth making. Reddit drafts need
+    the subreddit and title."""
+    ctx = require_site()
+    async with unit_of_work() as db:
+        draft = await social_service.create_draft(
+            db,
+            ctx.user_id,
+            ctx.site_id,
+            SocialDraftCreate(
+                network=platform,
+                text=text,
+                reason=reason,
+                subreddit=subreddit,
+                title=title,
+                created_by="meelu",
+            ),
+        )
+        await db.commit()
+        return draft
 
 
 @tool(desk=DESK)

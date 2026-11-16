@@ -71,23 +71,14 @@ const categories: Category[] = [
     apps: [
       { name: "X", icon: "x" },
       { name: "LinkedIn", icon: "linkedin" },
+      { name: "Reddit", icon: "reddit" },
     ],
     reads: "Your posts and how they did, which Meelu puts next to your Google and site traffic.",
-    writes: "Text posts you wrote or approved, which Meelu publishes from your account.",
+    writes: "Drafts you write or Meelu writes, which Meelu publishes from your account after you confirm.",
     ask: "Which of my posts helped Google traffic?",
     reply:
       "Posts about one feature did. After you posted about the shared inbox on Nov 10, Google views for “shared inbox” rose 38% over the next 3 days.",
     cta: "Draft a similar post",
-  },
-  {
-    id: "community",
-    label: "Community",
-    apps: [{ name: "Reddit", icon: "reddit" }],
-    reads: "Threads you share with Meelu.",
-    writes: "A post or reply you wrote or approved, which Meelu posts in the community you picked.",
-    ask: "Help me reply to this r/CustomerSuccess thread.",
-    reply: "Here is a short, helpful reply that answers the question first and mentions your product once, at the end.",
-    cta: "Post reply",
   },
   {
     id: "crm",

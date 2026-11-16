@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ComposioNote } from "@/features/connected-apps/composio-note";
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { PageEnter } from "@/components/animate";
@@ -663,6 +664,7 @@ function Connect({ accounts, onChanged }: { accounts: LocalAccount[] | null; onC
         {busy ? "Opening sign-in…" : "Connect with Google"}
       </PlainButton>
       <p className="text-[13px] text-faint">Meelu asks you before it posts or changes anything on Google.</p>
+      <ComposioNote />
     </section>
   );
 }

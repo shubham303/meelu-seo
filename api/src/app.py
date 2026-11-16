@@ -54,6 +54,7 @@ from src.social.endpoints import router as social_router
 from src.subscription.endpoints import router as subscription_router
 from src.subscription.errors import SiteLimitError
 from src.technical_seo.endpoints import router as technical_seo_router
+from src.technical_seo.tickets.endpoints import router as technical_seo_tickets_router
 
 configure_logging()
 configure_error_reporting()
@@ -110,6 +111,7 @@ for desk in (
     seo_suggestions_router,
     site_traffic_router,
     technical_seo_router,
+    technical_seo_tickets_router,
     content_router,
     analytics_router,
     notes_router,

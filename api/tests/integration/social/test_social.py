@@ -18,6 +18,9 @@ PROPERTIES = {
     "LINKEDIN_CREATE_LINKED_IN_POST": ["author", "commentary", "visibility", "lifecycleState"],
     "LINKEDIN_GET_MY_INFO": [],
     "LINKEDIN_LIST_REACTIONS": ["entity", "count"],
+    "REDDIT_CREATE_REDDIT_POST": ["subreddit", "title", "text", "kind"],
+    "REDDIT_RETRIEVE_POST_COMMENTS": ["article", "limit", "depth"],
+    "REDDIT_GET_SUBREDDIT_RULES": ["subreddit"],
 }
 
 
@@ -80,6 +83,30 @@ class FakeComposio:
             data = {"elements": [{"reactionType": "LIKE"}], "paging": {"start": 0, "total": 11}}
         elif slug == "LINKEDIN_CREATE_LINKED_IN_POST":
             data = {"response_headers": {"x-restli-id": "urn:li:share:7300000000000000000"}}
+        elif slug == "REDDIT_CREATE_REDDIT_POST":
+            data = {
+                "json": {
+                    "errors": [],
+                    "data": {
+                        "id": "1abcde",
+                        "name": "t3_1abcde",
+                        "url": "https://www.reddit.com/r/SEO/comments/1abcde/my_post/",
+                    },
+                }
+            }
+        elif slug == "REDDIT_RETRIEVE_POST_COMMENTS":
+            data = {
+                "post_listing": {
+                    "data": {
+                        "children": [
+                            {"kind": "t3", "data": {"id": "1abcde", "score": 42, "num_comments": 5}}
+                        ]
+                    }
+                },
+                "comments_listing": {
+                    "data": {"children": [{"kind": "t1", "data": {"score": 3, "body": "Nice"}}]}
+                },
+            }
         else:
             raise AssertionError(slug)
         return {"successful": True, "data": data}
@@ -124,11 +151,11 @@ async def age_metrics(table: str, post_id: str) -> None:
         )
 
 
-async def test_social_accounts_list_only_twitter_and_linkedin(client, email, fake):
+async def test_social_accounts_list_twitter_linkedin_and_reddit(client, email, fake):
     await setup_site(client, email)
     r = await client.get(f"{BASE}/accounts")
     assert r.status_code == 200, r.text
-    assert [a["app"] for a in r.json()["data"]] == ["twitter", "linkedin"]
+    assert [a["app"] for a in r.json()["data"]] == ["twitter", "linkedin", "reddit"]
 
     r = await client.post(f"{BASE}/twitter/posts", json={"text": "hello"})
     assert r.status_code == 400
@@ -212,3 +239,113 @@ async def test_a_linkedin_post_is_published_as_the_member_and_tracked(client, em
         "LINKEDIN_LIST_REACTIONS",
         {"entity": "urn:li:share:7300000000000000000", "count": 1},
     )
+
+
+async def test_a_reddit_post_is_published_to_the_subreddit_and_tracked(client, email, fake):
+    await setup_site(client, email)
+    await connect(client, "reddit")
+
+    r = await client.post(
+        f"{BASE}/reddit/posts",
+        json={"subreddit": "r/SEO", "title": "What we learned", "text": "Long story."},
+    )
+    assert r.status_code == 201, r.text
+    post = r.json()["data"]
+    assert post["redditId"] == "1abcde"
+    assert post["subreddit"] == "SEO"
+    assert post["url"] == "https://www.reddit.com/r/SEO/comments/1abcde/my_post/"
+    assert fake.executed[-1] == (
+        "REDDIT_CREATE_REDDIT_POST",
+        {"subreddit": "SEO", "title": "What we learned", "text": "Long story.", "kind": "self"},
+    )
+
+    r = await client.post(f"{BASE}/reddit/posts/{post['id']}/refresh")
+    assert r.status_code == 200, r.text
+    refreshed = r.json()["data"]
+    assert refreshed["score"] == 42
+    assert refreshed["comments"] == 5
+    assert fake.executed[-1] == (
+        "REDDIT_RETRIEVE_POST_COMMENTS",
+        {"article": "1abcde", "limit": 1, "depth": 1},
+    )
+
+    r = await client.get(f"{BASE}/reddit/posts")
+    assert r.json()["pagination"]["total"] == 1
+
+
+async def test_drafts_are_saved_edited_discarded_and_listed_by_state(client, email, fake):
+    await setup_site(client, email)
+
+    r = await client.post(
+        f"{BASE}/drafts", json={"network": "twitter", "text": "Draft one https://example.com"}
+    )
+    assert r.status_code == 201, r.text
+    first = r.json()["data"]
+    assert first["state"] == "draft"
+    assert first["createdBy"] == "user"
+    assert first["links"] == ["https://example.com"]
+
+    r = await client.post(
+        f"{BASE}/drafts",
+        json={"network": "reddit", "text": "Body", "subreddit": "/r/SEO/", "title": " Title "},
+    )
+    second = r.json()["data"]
+    assert second["subreddit"] == "SEO"
+    assert second["title"] == "Title"
+
+    r = await client.patch(f"{BASE}/drafts/{first['id']}", json={"text": "Draft one, edited"})
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["text"] == "Draft one, edited"
+    assert r.json()["data"]["links"] == []
+
+    r = await client.patch(f"{BASE}/drafts/{second['id']}", json={"state": "discarded"})
+    assert r.json()["data"]["state"] == "discarded"
+
+    r = await client.get(f"{BASE}/drafts", params={"state": "draft"})
+    assert [d["id"] for d in r.json()["data"]] == [first["id"]]
+    r = await client.get(f"{BASE}/drafts")
+    assert r.json()["pagination"]["total"] == 2
+
+    r = await client.post(f"{BASE}/drafts/{second['id']}/post", json={})
+    assert r.status_code == 409
+
+    r = await client.delete(f"{BASE}/drafts/{first['id']}")
+    assert r.status_code == 204
+    r = await client.get(f"{BASE}/drafts/{first['id']}")
+    assert r.status_code == 404
+
+
+async def test_posting_a_draft_publishes_it_and_marks_it_posted(client, email, fake):
+    await setup_site(client, email)
+
+    r = await client.post(f"{BASE}/drafts", json={"network": "twitter", "text": "Ship day"})
+    draft = r.json()["data"]
+    r = await client.post(f"{BASE}/drafts/{draft['id']}/post", json={})
+    assert r.status_code == 400
+    assert "No active X (Twitter) connection" in r.text
+
+    await connect(client, "twitter")
+    r = await client.post(f"{BASE}/drafts/{draft['id']}/post", json={})
+    assert r.status_code == 200, r.text
+    posted = r.json()["data"]
+    assert posted["state"] == "posted"
+    assert posted["postUrl"] == "https://x.com/i/status/1850000000000000001"
+    assert fake.executed[-1] == ("TWITTER_CREATION_OF_A_POST", {"text": "Ship day"})
+
+    r = await client.post(f"{BASE}/drafts/{draft['id']}/post", json={})
+    assert r.status_code == 409
+    r = await client.patch(f"{BASE}/drafts/{draft['id']}", json={"text": "changed"})
+    assert r.status_code == 409
+
+    r = await client.get(f"{BASE}/twitter/posts")
+    assert r.json()["pagination"]["total"] == 1
+
+
+async def test_a_reddit_draft_needs_a_subreddit_and_title_to_post(client, email, fake):
+    await setup_site(client, email)
+    await connect(client, "reddit")
+    r = await client.post(f"{BASE}/drafts", json={"network": "reddit", "text": "Body"})
+    draft = r.json()["data"]
+    r = await client.post(f"{BASE}/drafts/{draft['id']}/post", json={})
+    assert r.status_code == 400
+    assert "subreddit and a title" in r.text

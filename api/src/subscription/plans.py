@@ -29,7 +29,6 @@ ALL_DESKS: tuple[str, ...] = (
     "cms",
     "crm",
     "docs",
-    "community",
     "issues",
 )
 

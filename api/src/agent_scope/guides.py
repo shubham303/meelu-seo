@@ -88,20 +88,27 @@ fetch_backlinks fetches the backlinks of the domains the user names, competitors
     "social": """\
 ## Social desk
 
-- `social_twitter_posts` and `social_linkedin_posts`: one row per post the user
-  published on X or LinkedIn through Meelu, and only those. `posted_at` is
-  when it went out, `text` what it said, `links` the URLs in the text, `url`
-  the post itself, `account_label` the account. Engagement counts are the
-  latest as of `metrics_refreshed_at`: on X `impressions`, `likes`,
-  `comments` (replies), `reposts`, `quotes` and `bookmarks`; on LinkedIn only
-  `likes`, which counts every reaction, because LinkedIn shares nothing else
-  about a member's posts. `metrics_error` says why the last refresh failed.
-  Null counts are unknown, not zero.
+- `social_twitter_posts`, `social_linkedin_posts` and `social_reddit_posts`:
+  one row per post the user published on X, LinkedIn or Reddit through Meelu,
+  and only those. `posted_at` is when it went out, `text` what it said,
+  `links` the URLs in the text, `url` the post itself, `account_label` the
+  account. Engagement counts are the latest as of `metrics_refreshed_at`: on
+  X `impressions`, `likes`, `comments` (replies), `reposts`, `quotes` and
+  `bookmarks`; on LinkedIn only `likes`, which counts every reaction, because
+  LinkedIn shares nothing else about a member's posts; on Reddit `score`
+  (upvotes minus downvotes) and `comments`, with the post's `subreddit` and
+  `title`. `metrics_error` says why the last refresh failed. Null counts are
+  unknown, not zero.
+- `social_drafts`: posts waiting for the user to post them. `network` is
+  twitter, linkedin or reddit, `state` is draft, posted or discarded,
+  `created_by` says who wrote it, `reason` why it is worth posting and
+  `post_url` the published post once it went out. Read the discarded ones
+  before suggesting a post, so you do not suggest the same idea again.
 - Visits come from Google Analytics: `site_traffic_channels_daily` per (day,
   channel, source, medium) and `site_traffic_landing_daily` per (day, landing
   page, channel). X visits arrive with source `t.co`, `x.com` or
   `twitter.com`; LinkedIn visits with `linkedin.com`, `lnkd.in` or
-  `com.linkedin.android`; match sources with ILIKE. Social visits sit in the
+  `com.linkedin.android`; Reddit visits with `reddit.com`; match sources with ILIKE. Social visits sit in the
   channel `Organic Social`. Check `site_traffic_syncs` and max(day) for
   coverage before claiming anything about recent days.
 
@@ -318,7 +325,10 @@ asks.
 
 - `geo_query`: the questions the user tracks, at most 100 per site, one
   plain question each, the way a person types it into an AI assistant.
-  `enabled` gates one; `source` is user or suggested; `page_id` is the page
+  `state` is tracked, suggested (proposed and waiting for the user) or
+  discarded (the user said no; never propose it again). Only tracked questions
+  are checked. `reason` says why a suggested question was proposed. `enabled`
+  pauses a tracked one; `source` is user or suggested; `page_id` is the page
   the user picked for the question, null when none.
 - `geo_check`: one row per check of a question, newest by `seq`; the latest
   finished row is the question's current state. `status` is running, done or

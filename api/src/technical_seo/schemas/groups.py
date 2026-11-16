@@ -49,6 +49,7 @@ class IssueGroupResponse(IssueHead):
     state: str
     reason: str | None = None
     issue_type: str = "static"
+    ticket_url: str | None = None
 
     @classmethod
     def from_site_issue(cls, issue: SiteIssueRecord, state: str) -> Self:

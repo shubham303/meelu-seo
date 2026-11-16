@@ -99,6 +99,7 @@ const SKIP_SENTENCE: Record<string, string> = {
   nothing_new: "There was nothing new for this agent to look at, so it skipped the run.",
   competitors_full: "Your list of competitors is already full, so this agent skipped the run.",
   no_question_searches: "Search Console has no question searches for your site yet, so this agent skipped the run.",
+  enough_suggested: "You already have suggested questions to review, so this agent skipped the run.",
 };
 
 interface Waiting {
@@ -120,6 +121,7 @@ const WAITING_FOR: Record<string, Waiting> = {
   needs_competitors: { what: "competitors", when: "you add one" },
   no_pages: { what: "the first crawl", when: "Meelu has read your pages" },
   no_page_types: { what: "page types", when: "Meelu has sorted your pages into types" },
+  no_page_embeddings: { what: "your page text", when: "Meelu has finished reading the text of every page" },
   no_site_profile: { what: "a description of your website", when: "Meelu has written it" },
   no_tracked_questions: { what: "AI search questions", when: "you track one" },
   no_signup_event: {

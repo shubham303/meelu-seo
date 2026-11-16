@@ -20,7 +20,7 @@ import { SectionsPanel } from "./sections";
 import { useAgent } from "./use-agent";
 import { formFrom, useAutosave, type SaveState } from "./use-autosave";
 import { useAgentTasks } from "../../agent-tasks";
-import { ExportMenu } from "./export-menu";
+import { ExportMenu, type ExportTarget } from "./export-menu";
 import { usePlan } from "@/features/plan/plan";
 import { showPaywall } from "@/features/plan/paywall-signal";
 
@@ -65,10 +65,13 @@ function readingTime(words: number): string {
 export default function ContentPiecePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { ai } = usePlan();
+  const { ai, canAsk, hasDesk } = usePlan();
   const { data: fetched, loading, error } = useApi<ContentPiece>(`/api/v1/content/pieces/${id}`);
   const [saved, setSaved] = useState<ContentPiece | null>(null);
   const piece = saved ?? fetched;
+  const [exportLinks, setExportLinks] = useState<{ cmsUrl?: string | null; docsUrl?: string | null } | null>(null);
+  const cmsUrl = exportLinks ? (exportLinks.cmsUrl ?? null) : (piece?.cmsUrl ?? null);
+  const docsUrl = exportLinks ? (exportLinks.docsUrl ?? null) : (piece?.docsUrl ?? null);
 
   const initial = useMemo(() => (fetched ? formFrom(fetched) : null), [fetched]);
   const { form, setForm, state: saveState, error: saveError, savedAt, flush, current } = useAutosave(
@@ -292,20 +295,58 @@ export default function ContentPiecePage() {
     await setIssueState(issue, "fixed");
   };
 
-  const exportTo = async (cms: string) => {
+  const exportTo = async (target: ExportTarget, app: string | null) => {
+    const endpoint = "/api/agent/ask-content";
+    if (!canAsk(endpoint) || !hasDesk(target)) {
+      showPaywall();
+      return;
+    }
+    const key = `content-export:${id}:${target}`;
+    const existing = findTask(key);
+    if (existing) {
+      openTask(existing);
+      return;
+    }
     await flush();
     const live = current();
+    const title = live?.title || "Untitled page";
+    const where =
+      target === "cms"
+        ? app
+          ? `my ${app}`
+          : "my CMS (Webflow, WordPress.com or Contentful)"
+        : app
+          ? `my ${app}`
+          : "my docs (Notion or Google Docs)";
+    const steps =
+      target === "cms"
+        ? [
+            `Save my content piece "${title}" (id ${id}) as a draft in ${where}.`,
+            "First load the CMS desk and check whether this website has a CMS connected. If none is connected, tell me to connect one in Settings, under Connections, and stop there.",
+            "Use the piece exactly as saved, with its title, slug and meta description. Show me what you will save and where, and save it only after I say yes. Do not publish it.",
+            `Once the draft exists, save its link with content_save_export_link, where "cms".`,
+          ]
+        : [
+            `Save my content piece "${title}" (id ${id}) as a new page in ${where}.`,
+            "First load the Docs desk and check whether this website has Notion or Google Docs connected. If neither is connected, tell me to connect one in Settings, under Connections, and stop there.",
+            "Use the piece exactly as saved: the title, then the meta description and target keyword, then the full text with its headings. Show me where you will put it, and create it only after I say yes.",
+            `Once the page exists, save its link with content_save_export_link, where "docs".`,
+          ];
     launchTask({
-      key: `content-export:${id}:${cms}`,
-      title: `Export to ${cms}`,
-      endpoint: "/api/agent/ask-content",
-      emptyHint: "Once you approve the page, Meelu saves it as a draft in your CMS, so nothing goes live.",
+      key,
+      title: target === "cms" ? "Export to CMS" : "Export to docs",
+      endpoint,
+      emptyHint:
+        target === "cms"
+          ? "Meelu checks your CMS connection, then saves the page as a draft once you approve it."
+          : "Meelu checks your Notion or Google Docs connection, then saves the page once you approve it.",
       draft: {},
-      autoStart: [
-        `Save my content piece "${live?.title || "Untitled page"}" (id ${id}) as a draft in my ${cms}.`,
-        "Load the CMS desk to do it. Use the piece exactly as saved, with its title, slug and meta description.",
-        "Show me what you will save and ask me before saving. Do not publish it.",
-      ].join(" "),
+      autoStart: steps.join(" "),
+      onWrote: async (tool) => {
+        if (!tool.endsWith("content_save_export_link")) return;
+        const fresh = await api<ContentPiece>(`/api/v1/content/pieces/${id}`).catch(() => null);
+        if (fresh) setExportLinks({ cmsUrl: fresh.cmsUrl ?? null, docsUrl: fresh.docsUrl ?? null });
+      },
     });
   };
 
@@ -373,7 +414,8 @@ export default function ContentPiecePage() {
           >
             Save
           </Button>
-          <ExportMenu onPick={(cms) => void exportTo(cms)} />
+          <ExportMenu target="cms" savedUrl={cmsUrl} onPick={(app) => void exportTo("cms", app)} />
+          <ExportMenu target="docs" savedUrl={docsUrl} onPick={(app) => void exportTo("docs", app)} />
           <TopToggle active={panel === "rail"} onClick={() => togglePanel("rail")}>
             <PanelRight size={14} /> Details
           </TopToggle>

@@ -6,6 +6,7 @@ from src.site_structure.links.schemas import (
     HierarchyRequest,
     HierarchyResult,
     LinkSuggestionCreateRequest,
+    LinkSuggestionUpdateRequest,
     MentionsRequest,
     MentionsResult,
     MentionTarget,
@@ -149,3 +150,15 @@ async def rank_link_suggestions(
             ctx.site_id,
             RankRequest(max_per_target=max_per_target, target_discount=target_discount),
         )
+
+
+@tool(writes=True, desk="internal-links")
+async def save_link_ticket(suggestion_id: str, ticket_url: str) -> SavedLinkSuggestion:
+    """Save the link to a ticket the user approved and you created in their issue tracker for one
+    internal link suggestion. Call it right after the ticket exists, so the dashboard shows it and
+    no one raises it twice."""
+    ctx = require_site()
+    body = LinkSuggestionUpdateRequest(ticket_url=ticket_url)
+    async with unit_of_work() as db:
+        record = await link_suggestion_service.update(db, ctx.site_id, suggestion_id, body)
+        return SavedLinkSuggestion(id=record.id)

@@ -15,7 +15,7 @@ faq:
   - question: "How much does aiseo.ai cost?"
     answer: "aiseo.ai sells each part on its own. AI Visibility costs $49 a month for 1 scan and 1 Reddit credit, or $149 a month for 3 of each. Writer plans cost from $24 to $99 a month, and the SEO Agent is a usage add-on from $49 a month. Every plan starts with a one-day trial for $1."
   - question: "Does Meelu find Reddit threads?"
-    answer: "No. Meelu does not search Reddit or other social sites for threads. If you link a Reddit account, Meelu can post a reply you approved to a thread you picked."
+    answer: "No. Meelu does not search Reddit or other social sites for threads. If you link a Reddit account, Meelu can post a draft you approved in a subreddit you picked."
 ---
 
 ## The short answer

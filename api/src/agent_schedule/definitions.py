@@ -90,6 +90,22 @@ For each search, read every competing page from the crawl in site_pages. Say wha
 
 Save at most 3 suggestions with save_seo_suggestion, kind fix_split, biggest searches first, with a short title naming the search, under 90 characters, the search as its keyword and every competing page in its urls. What each page adds goes in the suggestion and evidence."""
 
+SIMILAR_PAGES = """Your job: find pages on this website that say nearly the same thing, and suggest how the owner could tell them apart.
+
+Below are up to 8 pairs of pages whose main text is nearly the same, with how much of each page overlaps and a few lines they share.
+
+For each pair, read both pages from the crawl in site_pages. Leave out pairs where the overlap is only a shared block such as a sign-up box, a pricing table or a footer, and pairs where each page clearly serves a different search or reader. For the rest, say what each page is for, what they repeat, and the options the owner has: make each page about something different, merge them into one, or point one to the other with a canonical tag. Never pick one of those on the owner's behalf.
+
+Save at most 3 suggestions with save_seo_suggestion, kind fix_split, the biggest overlap first. Each one has a short title naming both pages, under 90 characters, both pages in its urls, what each page is for and what they repeat in the suggestion, and the overlap and the shared lines as the evidence. When a save says the suggestion already exists, move on to the next pair."""
+
+QUESTION_IDEAS = """Your job: suggest questions people might ask AI tools like ChatGPT, where this website could be the answer, so the owner can choose which ones to track.
+
+Below are the website's description, its most linked pages, the searches that already show it on Google, and every question already tracked, already suggested or discarded by the owner.
+
+Think like a buyer of what this business sells. Write questions a real person would type into ChatGPT or Google's AI answers, in plain words, such as "what is the best tool for X" or "how do I fix Y". Mix questions about the problem, about choosing a product, and about comparing options. Leave out questions about the brand by name, questions the site could never answer credibly, and anything tracked, suggested or discarded already, including close rewordings of those.
+
+Save them in one call to suggest_geo_queries, with a one-sentence reason for each that names the page or search it comes from. They wait for the owner, who approves or discards each one."""
+
 QUESTION_GAPS = """Your job: find questions people ask Google that show this website, but that the page Google shows does not answer well, and say what answer to add.
 
 Below are up to 15 question searches (who, what, when, where, why, how, which and the like) from the last 90 days of Search Console, grouped by the page Google shows for each, with impressions, clicks, click rate and average position.
@@ -467,6 +483,18 @@ SEED: tuple[SeedDefinition, ...] = (
         needs=[SEARCH_CONSOLE],
     ),
     SeedDefinition(
+        key="similar-pages",
+        desk="seo",
+        desks=["seo"],
+        name="Similar pages",
+        job="Pages on your site that say nearly the same thing, and how you could tell them apart",
+        action="ask-seo",
+        check="similar_pages",
+        every_days=14,
+        prompt=SIMILAR_PAGES,
+        writes=SEO_WRITES,
+    ),
+    SeedDefinition(
         key="fading-pages",
         desk="seo",
         desks=["seo"],
@@ -727,6 +755,18 @@ SEED: tuple[SeedDefinition, ...] = (
         every_days=7,
         prompt=AI_ANSWERS_CHECK,
         writes=["geo_check_queries", "save_seo_suggestion"],
+    ),
+    SeedDefinition(
+        key="question-ideas",
+        desk="geo",
+        desks=["geo", "seo"],
+        name="Question ideas",
+        job="Questions people may ask AI tools about what you sell, for you to approve or discard",
+        action="ask-geo",
+        check="question_ideas",
+        every_days=14,
+        prompt=QUESTION_IDEAS,
+        writes=["suggest_geo_queries"],
     ),
     SeedDefinition(
         key="review-replies",

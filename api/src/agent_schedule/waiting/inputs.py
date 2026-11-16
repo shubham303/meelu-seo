@@ -13,6 +13,7 @@ from src.agent_schedule.constants import (
     HISTORY,
     HISTORY_DAYS,
     KEY_EVENTS,
+    PAGE_EMBEDDINGS,
     PAGE_TYPES,
     PAGES,
     SEARCH_CONSOLE,
@@ -120,6 +121,18 @@ async def page_types(db: AsyncSession, site_ids: list[str]) -> set[str]:
     )
 
 
+async def page_embeddings(db: AsyncSession, site_ids: list[str]) -> set[str]:
+    return await matching(
+        db,
+        """
+        select site_id from site_chunks where site_id = any(:sites)
+        group by site_id
+        having count(embedding) > 0 and count(*) filter (where embedding is null) = 0
+        """,
+        site_ids,
+    )
+
+
 async def site_profile(db: AsyncSession, site_ids: list[str]) -> set[str]:
     return await matching(
         db,
@@ -131,7 +144,8 @@ async def site_profile(db: AsyncSession, site_ids: list[str]) -> set[str]:
 async def tracked_questions(db: AsyncSession, site_ids: list[str]) -> set[str]:
     return await matching(
         db,
-        "select distinct site_id from geo_query where site_id = any(:sites) and enabled",
+        "select distinct site_id from geo_query"
+        " where site_id = any(:sites) and enabled and state = 'tracked'",
         site_ids,
     )
 
@@ -214,6 +228,7 @@ READY: dict[str, Ready] = {
     COMPETITORS: competitors,
     PAGES: pages,
     PAGE_TYPES: page_types,
+    PAGE_EMBEDDINGS: page_embeddings,
     SITE_PROFILE: site_profile,
     TRACKED_QUESTIONS: tracked_questions,
     KEY_EVENTS: key_events,

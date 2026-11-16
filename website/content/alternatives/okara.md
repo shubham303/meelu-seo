@@ -32,7 +32,7 @@ Meelu is a web app for founders and marketers that covers SEO, AI search and con
 | SEO and site audit | A crawl of up to {{pages:pro}} pages per website with JavaScript rendering checks | A daily audit of every sub-page on paid plans, and the home page only on Free |
 | AI search (GEO) | ChatGPT, Claude and Google's AI Overview, checked against your pages | Up to 15 prompts on ChatGPT, Perplexity, Google AI and Claude |
 | Articles | Drafts pages for your site | A writer agent, with 30 or more articles a month on Pro |
-| Social | Drafts X and LinkedIn text posts with you and publishes only what you approved, but does not find threads | Finds Reddit threads, and writes and posts X and LinkedIn content |
+| Social | Drafts X, LinkedIn and Reddit posts with you and publishes only what you approved, but does not find threads | Finds Reddit threads, and writes and posts X and LinkedIn content |
 | Publishing | Never on its own | Auto-publishes to your CMS and auto-posts to X and LinkedIn on Pro |
 | Starting price | A Free plan, then {{price:starter}} a month for Starter | A free plan, then Lite at $129 a month and Pro at $249 a month |
 

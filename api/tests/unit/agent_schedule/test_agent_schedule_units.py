@@ -132,7 +132,7 @@ def test_needs_missing():
 
 def test_seed_is_consistent():
     keys = [d.key for d in SEED]
-    assert len(keys) == len(set(keys)) == 27
+    assert len(keys) == len(set(keys)) == 29
     for d in SEED:
         assert d.desk in DESKS
         assert d.check in CHECKS

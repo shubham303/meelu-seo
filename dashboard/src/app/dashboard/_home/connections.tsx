@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ComposioNote } from "@/features/connected-apps/composio-note";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { NEED_LABEL, type AgentNeed } from "@/components/agents";
@@ -203,6 +204,7 @@ export function ConnectionsBlock({
           />
         ))}
       </div>
+      <ComposioNote />
       {hiddenLine}
     </section>
   );

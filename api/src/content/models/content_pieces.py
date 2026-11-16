@@ -32,3 +32,5 @@ class ContentPiece(EntityMixin, SiteScopedMixin, Base):
     source_page_id: Mapped[str | None] = mapped_column(
         ForeignKey("site_pages.id", ondelete="SET NULL")
     )
+    cms_url: Mapped[str | None]
+    docs_url: Mapped[str | None]

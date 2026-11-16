@@ -39,6 +39,7 @@ from src.technical_seo.schemas import (
     SiteIssueFilter,
     SiteIssueRecord,
 )
+from src.technical_seo.tickets.service import site_issue_ticket_service
 
 PAGE_ISSUE_CAP = 500
 
@@ -379,6 +380,9 @@ class TechnicalSeoService:
         groups = [IssueGroupResponse.from_site_issue(i, state) for i in site_rows] + [
             IssueGroupResponse.from_page_group(g, state) for g in by_kind
         ]
+        tickets = await site_issue_ticket_service.by_kind(db, site_id)
+        for group in groups:
+            group.ticket_url = tickets.get(group.kind)
         groups.sort(key=IssueGroupResponse.sort_key)
         return groups
 

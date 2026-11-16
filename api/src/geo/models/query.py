@@ -14,5 +14,7 @@ class GeoQuery(EntityMixin, SiteScopedMixin, Base):
 
     text: Mapped[str] = mapped_column(nullable=False)
     source: Mapped[str] = mapped_column(nullable=False, server_default=sql_text("'user'"))
+    state: Mapped[str] = mapped_column(nullable=False, server_default=sql_text("'tracked'"))
+    reason: Mapped[str | None]
     enabled: Mapped[bool] = mapped_column(nullable=False, server_default=sql_text("true"))
     page_id: Mapped[str | None] = mapped_column(ForeignKey("site_pages.id", ondelete="SET NULL"))

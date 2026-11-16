@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ComposioNote } from "@/features/connected-apps/composio-note";
 import { Loader2 } from "lucide-react";
 import { BrandIcon } from "@/features/connected-apps/brand";
 import { appState, connectApp, useConnectedApps } from "@/features/connected-apps/connections";
@@ -178,6 +179,8 @@ export function ConnectStep({ onDone }: { onDone: () => void }) {
             Meelu only reads your data and never changes anything without asking you.
           </p>
         </div>
+
+        <ComposioNote />
 
         {error && <p className="text-sm text-bad">{error}</p>}
 

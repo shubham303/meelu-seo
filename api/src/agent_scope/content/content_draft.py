@@ -3,7 +3,7 @@ from src.agent_scope.lib import AgentScope, SiteRef, desk_guides, desk_tables, f
 from src.content.models.content_piece_issues import ContentPieceIssue
 from src.content.models.content_pieces import ContentPiece
 from src.content.models.post_media import PostMedia
-from src.content.tools import content_update_piece
+from src.content.tools import content_save_export_link, content_update_piece
 from src.profile.models.profile import Profile
 from src.sites.models.site import Site
 
@@ -46,7 +46,7 @@ scope = AgentScope(
     desk=DESK,
     tables=TABLES,
     guides=GUIDES,
-    writes=[content_update_piece],
+    writes=[content_update_piece, content_save_export_link],
     limits={"maxTurns": 60},
     system_prompt=system_prompt,
 )

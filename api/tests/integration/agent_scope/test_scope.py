@@ -79,7 +79,6 @@ def test_scope_response_merges_added_desks():
         "analytics",
         "backlinks",
         "cms",
-        "community",
         "content",
         "crm",
         "docs",
@@ -102,7 +101,6 @@ def test_scope_response_merges_added_desks():
     assert [d.name for d in merged.desks] == [
         "backlinks",
         "cms",
-        "community",
         "crm",
         "docs",
         "email",
@@ -166,6 +164,7 @@ async def test_endpoint_serves_the_scope(scope_client, email):
         "reject_issue",
         "restore_issue",
         "update_issue",
+        "save_issue_ticket",
         "set_page_type",
         "save_note",
         "update_note",

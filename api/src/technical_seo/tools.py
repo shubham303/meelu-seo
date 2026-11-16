@@ -13,6 +13,8 @@ from src.technical_seo.schemas import (
     SiteIssueCreateRequest,
 )
 from src.technical_seo.service import technical_seo_service
+from src.technical_seo.tickets.schemas import TicketRecord, TicketSaveRequest
+from src.technical_seo.tickets.service import site_issue_ticket_service
 
 DERIVED_KIND_TRIES = 20
 
@@ -128,3 +130,16 @@ async def restore_issue(kind: str, url: str | None = None) -> IssueChangeResult:
     """Reopen a previously rejected technical SEO issue — site-wide by kind, or for
     one page when url is given."""
     return await _apply(kind, url, IssueUpdateRequest(state="open"))
+
+
+@tool(writes=True, desk="technical-seo")
+async def save_issue_ticket(
+    kind: str, ticket_url: str, page_url: str | None = None, app: str | None = None
+) -> TicketRecord:
+    """Save the link to a ticket the user approved and you created in their issue tracker, for
+    one technical SEO problem kind, or for one page of it when page_url is given. Call it right
+    after the ticket exists, so the dashboard shows the ticket and no one raises it twice."""
+    ctx = require_site()
+    body = TicketSaveRequest(kind=kind, url=ticket_url, page_url=page_url, app=app)
+    async with unit_of_work() as db:
+        return await site_issue_ticket_service.save(db, ctx.user_id, ctx.site_id, body)

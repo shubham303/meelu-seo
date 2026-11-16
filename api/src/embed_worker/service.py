@@ -1,5 +1,7 @@
 import asyncio
 
+from src.agent_schedule.constants import PAGE_EMBEDDINGS
+from src.agent_schedule.waiting.service import waiting_service
 from src.core.database import unit_of_work
 from src.core.logging import get_logger
 from src.embed_worker.chunking import chunk_body, page_chunk
@@ -8,6 +10,7 @@ from src.site_pages.repositories.chunks import site_chunks
 from src.site_pages.repositories.links import site_page_links
 from src.site_pages.repositories.pages import site_pages
 from src.site_pages.schemas import SitePageChunkSource
+from src.sites.repository import sites
 from src.subscription.access import background_ai_users
 
 log = get_logger()
@@ -45,6 +48,7 @@ class EmbedWorkerService:
 
     async def run_embed_pass(self, embedder, model: str) -> int:
         done = 0
+        embedded_sites: set[str] = set()
         for _ in range(MAX_EMBED_BATCHES):
             async with unit_of_work() as db:
                 rows = await site_chunks.claim_pending_embeddings(
@@ -71,7 +75,16 @@ class EmbedWorkerService:
                 incomplete = await site_chunks.page_ids_with_unembedded(db, list(touched))
                 await site_pages.clear_embed_state(db, list(touched - incomplete))
                 done += len(rows)
+                embedded_sites |= {row.site_id for row in rows}
+        await self._wake_embedded(embedded_sites)
         return done
+
+    async def _wake_embedded(self, site_ids: set[str]) -> None:
+        if not site_ids:
+            return
+        async with unit_of_work() as db:
+            for site in await sites.list_refs(db, ids=sorted(site_ids)):
+                await waiting_service.wake_waiting(db, site.user_id, site.id, [PAGE_EMBEDDINGS])
 
     async def _rechunk_page(self, db, page: SitePageChunkSource, inbound_anchors: list[str]) -> int:
         source = {

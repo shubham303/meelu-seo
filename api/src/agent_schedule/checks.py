@@ -17,6 +17,7 @@ from src.agent_schedule.constants import (
     HISTORY_DAYS,
     NO_COMPETITOR_BACKLINKS,
     NO_DAILY_DATA,
+    NO_PAGE_EMBEDDINGS,
     NO_PAGE_TYPES,
     NO_PAGES,
     NO_SIGNUP_EVENT,
@@ -24,6 +25,7 @@ from src.agent_schedule.constants import (
     NO_TRACKED_QUESTIONS,
     NOT_ENOUGH_HISTORY,
     NOTHING_NEW,
+    PAGE_EMBEDDINGS,
     PAGE_TYPES,
     PAGES,
     SEARCH_CONSOLE,
@@ -1205,6 +1207,9 @@ async def social_post_impact(db: AsyncSession, ctx: CheckContext) -> CheckResult
             union all
             select 'LinkedIn', text, url, posted_at, likes, null
             from social_linkedin_posts where site_id = :site and posted_at is not null
+            union all
+            select 'Reddit', title || ': ' || text, url, posted_at, score, null
+            from social_reddit_posts where site_id = :site and posted_at is not null
         )
         select p.network, left(p.text, 160) as text, p.url, p.posted_at::date as day, p.likes,
                p.impressions,
@@ -1474,7 +1479,7 @@ async def ai_answers_check(db: AsyncSession, ctx: CheckContext) -> CheckResult:
             where g.query_id = q.id and g.site_id = :site
             order by g.seq desc limit 1
         ) c on true
-        where q.site_id = :site and q.enabled
+        where q.site_id = :site and q.enabled and q.state = 'tracked'
         order by q.seq
         """,
         site=ctx.site_id,
@@ -1817,11 +1822,254 @@ async def question_gaps(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     )
 
 
+SIMILAR_CHUNK_DISTANCE = 0.05
+SIMILAR_TEXT = 0.5
+SIMILAR_MIN_CHARS = 200
+SIMILAR_NEIGHBOURS = 5
+SIMILAR_CHUNK_LIMIT = 20000
+SIMILAR_TEMPLATE_PAGES = 3
+SIMILAR_SHARE = 0.5
+SIMILAR_PAIRS = 8
+
+
+@dataclass(frozen=True)
+class SimilarPair:
+    a: str
+    b: str
+    a_share: float
+    b_share: float
+    shared: list[str]
+
+
+def similar_pairs(matches: list[dict[str, Any]], totals: dict[str, int]) -> list[SimilarPair]:
+    pages_per_chunk: dict[str, set[str]] = {}
+    for m in matches:
+        pages_per_chunk.setdefault(m["chunk_id"], set()).add(m["other_page"])
+    template = {c for c, pages in pages_per_chunk.items() if len(pages) >= SIMILAR_TEMPLATE_PAGES}
+    owner = {m["chunk_id"]: m["page_id"] for m in matches}
+    body_totals = dict(totals)
+    for chunk_id in template:
+        body_totals[owner[chunk_id]] = body_totals.get(owner[chunk_id], 1) - 1
+    matched: dict[tuple[str, str], set[str]] = {}
+    texts: dict[tuple[str, str], list[str]] = {}
+    for m in matches:
+        if m["chunk_id"] in template:
+            continue
+        key = (m["page_id"], m["other_page"])
+        if m["chunk_id"] not in matched.setdefault(key, set()):
+            matched[key].add(m["chunk_id"])
+            texts.setdefault(key, []).append(m["text"])
+    pairs: list[SimilarPair] = []
+    for a, b in {tuple(sorted(k)) for k in matched}:
+        a_hits = len(matched.get((a, b), ()))
+        b_hits = len(matched.get((b, a), ()))
+        a_total = max(body_totals.get(a, 0), 1)
+        b_total = max(body_totals.get(b, 0), 1)
+        a_share = min(a_hits / a_total, 1.0)
+        b_share = min(b_hits / b_total, 1.0)
+        if max(a_share, b_share) < SIMILAR_SHARE:
+            continue
+        pairs.append(SimilarPair(a, b, a_share, b_share, texts.get((a, b)) or texts[(b, a)]))
+    pairs.sort(key=lambda p: (-max(p.a_share, p.b_share), p.a, p.b))
+    return pairs
+
+
+def excerpt(text_: str, chars: int = 160) -> str:
+    flat = " ".join(text_.split())
+    return flat if len(flat) <= chars else flat[:chars].rsplit(" ", 1)[0] + "…"
+
+
+async def similar_pages(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, PAGES):
+        return WITHOUT_PAGES
+    if not await has_input(db, ctx.site_id, PAGE_EMBEDDINGS):
+        return CheckResult(work=False, reason=NO_PAGE_EMBEDDINGS)
+    if not await structure_changed(db, ctx):
+        return NO_WORK
+    live = f"""
+        select ch.id, ch.page_id, ch.embedding, ch.text from site_chunks ch
+        join site_pages sp on sp.id = ch.page_id
+        where ch.site_id = :site and ch.embedding is not null
+          and length(ch.text) >= {SIMILAR_MIN_CHARS} and {LIVE_PAGE}
+    """
+    totals = {
+        r["page_id"]: r["chunks"]
+        for r in await rows(
+            db,
+            f"select page_id, count(*) as chunks from ({live}) c group by page_id",
+            site=ctx.site_id,
+        )
+    }
+    matches = await rows(
+        db,
+        f"""
+        with c as ({live} order by sp.updated_at desc limit {SIMILAR_CHUNK_LIMIT})
+        select c.id as chunk_id, c.page_id, n.page_id as other_page, c.text
+        from c
+        cross join lateral (
+            select o.page_id, o.text, o.embedding <=> c.embedding as distance
+            from site_chunks o
+            where o.site_id = :site and o.page_id <> c.page_id and o.embedding is not null
+            order by o.embedding <=> c.embedding
+            limit {SIMILAR_NEIGHBOURS}
+        ) n
+        where n.distance < {SIMILAR_CHUNK_DISTANCE}
+          and similarity(c.text, n.text) >= {SIMILAR_TEXT}
+          and n.page_id = any(:pages)
+        """,
+        site=ctx.site_id,
+        pages=list(totals),
+    )
+    pairs = similar_pairs(matches, totals)
+    if not pairs:
+        return NO_WORK
+    ids = sorted({p.a for p in pairs} | {p.b for p in pairs})
+    pages = {
+        r["id"]: r
+        for r in await rows(
+            db,
+            "select id, url, title, canonical from site_pages where site_id = :site and id = any(:ids)",
+            site=ctx.site_id,
+            ids=ids,
+        )
+    }
+    suggested = await rows(
+        db,
+        "select urls from seo_suggestions where site_id = :site and cardinality(urls) >= 2",
+        site=ctx.site_id,
+    )
+    known = [set(r["urls"]) for r in suggested]
+    picked: list[str] = []
+    for pair in pairs:
+        a, b = pages.get(pair.a), pages.get(pair.b)
+        if a is None or b is None:
+            continue
+        if a["canonical"] in (b["url"],) or b["canonical"] in (a["url"],):
+            continue
+        if any({a["url"], b["url"]} <= urls for urls in known):
+            continue
+        picked.append(
+            f"- {a['url']} (title: {a['title'] or '(none)'})\n"
+            f"  and {b['url']} (title: {b['title'] or '(none)'})\n"
+            f"  {round(pair.a_share * 100)}% of the first page and {round(pair.b_share * 100)}%"
+            " of the second say nearly the same thing. Shared text, for example:\n"
+            + "\n".join(f'  "{excerpt(t)}"' for t in pair.shared[:2])
+        )
+        if len(picked) >= SIMILAR_PAIRS:
+            break
+    if not picked:
+        return NO_WORK
+    return CheckResult(
+        work=True,
+        context=lines("Pairs of pages whose main text is nearly the same:", picked),
+    )
+
+
+SUGGESTED_WAITING_MAX = 20
+IDEA_PAGES = 40
+IDEA_QUERIES = 40
+IDEA_KNOWN = 150
+
+
+async def question_ideas(db: AsyncSession, ctx: CheckContext) -> CheckResult:
+    if not await has_input(db, ctx.site_id, SITE_PROFILE):
+        return CheckResult(work=False, reason=NO_SITE_PROFILE)
+    known = await rows(
+        db,
+        f"""
+        select text, state from geo_query where site_id = :site
+        order by (state = 'discarded') desc, updated_at desc limit {IDEA_KNOWN}
+        """,
+        site=ctx.site_id,
+    )
+    waiting = sum(1 for k in known if k["state"] == "suggested")
+    if waiting >= SUGGESTED_WAITING_MAX:
+        return CheckResult(work=False, reason="enough_suggested")
+    if ctx.since is not None and not (
+        await grew_since(db, "site_page_versions", ctx.site_id, ctx.since)
+        or await grew_since(db, "site_search_daily", ctx.site_id, ctx.since)
+    ):
+        return NO_WORK
+    site = (
+        await rows(
+            db,
+            "select name, domain, summary, markets from site where id = :site",
+            site=ctx.site_id,
+        )
+    )[0]
+    pages = await rows(
+        db,
+        f"""
+        select sp.url, sp.title from site_pages sp
+        where sp.site_id = :site and {LIVE_PAGE}
+        order by (select count(*) from site_page_links l
+                  where l.site_id = :site and l.dst_page_id = sp.id) desc, sp.url
+        limit {IDEA_PAGES}
+        """,
+        site=ctx.site_id,
+    )
+    queries = await rows(
+        db,
+        f"""
+        with last as (select max(day) as d from site_search_daily where site_id = :site)
+        select s.query, sum(s.impressions) as imp
+        from site_search_daily s, last
+        where s.site_id = :site and s.day > last.d - 90
+          and not (lower(s.query) like any(:brand))
+        group by s.query order by imp desc limit {IDEA_QUERIES}
+        """,
+        site=ctx.site_id,
+        brand=[f"%{w}%" for w in brand_words(site["name"], site["domain"])],
+    )
+    by_state: dict[str, list[str]] = {"tracked": [], "suggested": [], "discarded": []}
+    for k in known:
+        by_state.setdefault(k["state"], []).append(k["text"])
+    room = min(10, SUGGESTED_WAITING_MAX - waiting)
+    return CheckResult(
+        work=True,
+        context="\n\n".join(
+            [
+                lines(
+                    "The website:",
+                    [
+                        f"- {site['name']} ({site['domain']})",
+                        f"- Markets: {', '.join(site['markets'] or []) or 'not set'}",
+                        f"- What it sells: {site['summary'].strip()}",
+                    ],
+                ),
+                lines(
+                    "Its most linked pages:",
+                    [f"- {p['url']} · {p['title'] or '(no title)'}" for p in pages] or ["- (none)"],
+                ),
+                lines(
+                    "Non-brand searches that show this site on Google (last 90 days):",
+                    [f'- "{q["query"]}" · {q["imp"]} impressions' for q in queries]
+                    or ["- (no Search Console data)"],
+                ),
+                lines(
+                    "Questions already tracked:",
+                    [f"- {t}" for t in by_state["tracked"]] or ["- (none)"],
+                ),
+                lines(
+                    "Questions already suggested and waiting for the owner:",
+                    [f"- {t}" for t in by_state["suggested"]] or ["- (none)"],
+                ),
+                lines(
+                    "Questions the owner discarded; never suggest these or close rewordings:",
+                    [f"- {t}" for t in by_state["discarded"]] or ["- (none)"],
+                ),
+                f"Suggest at most {room} new questions.",
+            ]
+        ),
+    )
+
+
 CHECKS: dict[str, Check] = {
     "striking_distance": striking_distance,
     "low_ctr_titles": low_ctr_titles,
     "split_searches": split_searches,
     "question_gaps": question_gaps,
+    "similar_pages": similar_pages,
     "fading_pages": fading_pages,
     "competitor_gaps": competitor_gaps,
     "find_competitors": find_competitors,
@@ -1843,6 +2091,7 @@ CHECKS: dict[str, Check] = {
     "topic_performance": topic_performance,
     "link_opportunities": link_opportunities,
     "ai_answers_check": ai_answers_check,
+    "question_ideas": question_ideas,
     "review_replies": review_replies,
     "profile_vs_website": profile_vs_website,
 }

@@ -4,7 +4,9 @@ from src.core.database import unit_of_work
 from src.geo.schemas import (
     ChecksStartResponse,
     QueryPatchRequest,
+    QuerySuggestItem,
     QueryUpsertItem,
+    SuggestResponse,
     UpsertResponse,
 )
 from src.geo.service import geo_service
@@ -50,3 +52,14 @@ async def geo_set_question_page(query_id: str, page_id: str | None = None) -> Ch
         return await geo_service.start_checks(
             db, ctx.user_id, ctx.site_id, [query_id], reuse_answers=True
         )
+
+
+@tool(writes=True, desk="geo")
+async def suggest_geo_queries(questions: list[QuerySuggestItem]) -> SuggestResponse:
+    """Suggest up to 10 questions to track, each with a one-sentence reason. They wait for the
+    user's approval; any question already tracked, suggested or discarded is skipped."""
+    if not questions:
+        raise ValueError("questions must not be empty.")
+    ctx = require_site()
+    async with unit_of_work() as db:
+        return await geo_service.suggest_queries(db, ctx.user_id, ctx.site_id, questions)

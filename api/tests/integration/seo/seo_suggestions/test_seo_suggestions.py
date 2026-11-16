@@ -105,6 +105,14 @@ async def test_suggestions_lifecycle(client, email):
     r = await client.patch(f"{URL}/{linked['id']}", json={"state": "approved"})
     assert r.json()["data"]["state"] == "approved"
 
+    r = await client.patch(
+        f"{URL}/{linked['id']}", json={"ticketUrl": "https://github.com/acme/site/issues/7"}
+    )
+    assert r.json()["data"]["ticketUrl"] == "https://github.com/acme/site/issues/7"
+    assert r.json()["data"]["state"] == "approved"
+    r = await client.patch(f"{URL}/{linked['id']}", json={"ticketUrl": ""})
+    assert "ticketUrl" not in r.json()["data"]
+
     r = await client.patch(f"{URL}/{linked['id']}", json={})
     assert r.status_code == 400
 

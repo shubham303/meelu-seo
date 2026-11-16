@@ -77,8 +77,7 @@ Each website connects its own accounts through Composio, and Meelu only does wha
 - Webflow, Contentful and WordPress.com: draft pages. Webflow can also publish an item live when the user asks, and WordPress.com saves draft blog posts on WordPress.com and Jetpack-connected sites.
 - HubSpot, Attio and Pipedrive: adds the contacts the user approves.
 - Notion and Google Docs: new pages.
-- Reddit: publishes only a post or reply the user approved.
-- X and LinkedIn: publish only the text post the user approved, from the Social page, and track it.
+- X, LinkedIn and Reddit: publish only the post the user approved, from a draft on the Social page, and track it.
 - Google Business Profile: changes the profile, replies to a review or publishes a post only as the user approved, from the Local page.
 - GitHub Issues, Linear and Jira: files only the issues and comments the user approved, in the repository or project they picked.
 

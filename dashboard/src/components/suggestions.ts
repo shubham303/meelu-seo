@@ -52,6 +52,7 @@ export interface SiteSuggestion {
   pages: string[];
   state: string;
   createdAt: string | null;
+  ticketUrl: string | null;
 }
 
 export const SUGGESTION_DESKS: SuggestionDesk[] = [
@@ -101,6 +102,7 @@ interface SeoSuggestionRow {
   kind?: string;
   facts?: SuggestionFact[];
   createdAt: string;
+  ticketUrl?: string | null;
 }
 
 interface LocalSuggestionRow extends SeoSuggestionRow {
@@ -169,6 +171,7 @@ function fromSeo(r: SeoSuggestionRow): SiteSuggestion {
     pages: r.urls,
     state: r.state,
     createdAt: r.createdAt,
+    ticketUrl: r.ticketUrl ?? null,
   };
 }
 
@@ -189,6 +192,7 @@ function fromLocal(r: LocalSuggestionRow): SiteSuggestion {
     pages: r.urls,
     state: r.state,
     createdAt: r.createdAt,
+    ticketUrl: null,
   };
 }
 
@@ -233,6 +237,7 @@ function fromLink(r: LinkSuggestion): SiteSuggestion {
     pages: [r.fromUrl, r.toUrl].filter((u): u is string => Boolean(u)),
     state: r.state,
     createdAt: r.createdAt,
+    ticketUrl: r.ticketUrl ?? null,
   };
 }
 
@@ -256,6 +261,7 @@ function fromPillar(r: PillarSuggestion): SiteSuggestion {
     pages: r.members.map((m) => m.url),
     state: r.state,
     createdAt: r.createdAt,
+    ticketUrl: null,
   };
 }
 
@@ -276,6 +282,7 @@ function fromProspect(r: ProspectRow): SiteSuggestion {
     pages: r.pageUrl ? [r.pageUrl] : [],
     state: "open",
     createdAt: r.createdAt,
+    ticketUrl: null,
   };
 }
 
@@ -301,6 +308,7 @@ function fromIssue(g: SiteIssueGroup, auditedAt: string | null): SiteSuggestion 
     pages: g.examples,
     state: g.state,
     createdAt: auditedAt,
+    ticketUrl: g.ticketUrl ?? null,
   };
 }
 
@@ -331,6 +339,87 @@ function fixNowTask(s: SiteSuggestion): AgentTaskInit {
     emptyHint: "Meelu is looking at this suggestion.",
     draft: {},
     autoStart: fixNowMessage(s),
+  };
+}
+
+export function canRaiseTicket(s: SiteSuggestion): boolean {
+  return s.source === "issue" || s.source === "link";
+}
+
+const TICKET_STEPS = [
+  "Before you write anything, load the Issues desk and check whether this website has GitHub, Linear or Jira connected.",
+  "If nothing is connected, tell me to connect one in Settings, under Connections, and stop there.",
+  "If one is connected, write the ticket for a developer. Say what is wrong, which pages it affects, why it matters and the smallest change that fixes it. Show me the ticket and the project you plan to put it in, and create it only after I say yes.",
+];
+
+function issueKind(s: SiteSuggestion): string {
+  return s.id.split(":").slice(1).join(":");
+}
+
+function ticketMessage(s: SiteSuggestion): string {
+  const lines = [
+    `Raise a ticket for this suggestion from the ${DESK_LABEL[s.desk]} desk: "${s.title}".`,
+    "",
+    `Why it was suggested: ${s.why}`,
+  ];
+  if (s.body) lines.push(`What it proposes: ${s.body}`);
+  if (s.quote) lines.push(`${s.quote.label}: ${s.quote.text}`);
+  if (s.facts.length > 0) lines.push(`Evidence: ${s.facts.map((f) => `${f.value} ${f.label}`).join("; ")}`);
+  if (s.pages.length > 0) lines.push(`Pages: ${s.pages.slice(0, 20).join(", ")}`);
+  lines.push("", ...TICKET_STEPS);
+  lines.push(
+    s.source === "issue"
+      ? `Once the ticket exists, save its link with save_issue_ticket and the kind "${issueKind(s)}".`
+      : `Once the ticket exists, save its link with save_link_ticket and the suggestion id ${s.id}.`,
+  );
+  return lines.join("\n");
+}
+
+function ticketsMessage(list: SiteSuggestion[]): string {
+  const lines = [
+    `Raise one ticket for each of these ${list.length} technical SEO problems on my website.`,
+    "",
+  ];
+  list.forEach((s, i) => {
+    lines.push(`${i + 1}. ${s.title} (kind "${issueKind(s)}")`);
+    lines.push(`   ${s.why}`);
+    if (s.pages.length > 0) lines.push(`   Example pages: ${s.pages.slice(0, 5).join(", ")}`);
+  });
+  lines.push(
+    "",
+    ...TICKET_STEPS,
+    "Make one ticket per problem type, and show me all of them together before you create any.",
+    "Once each ticket exists, save its link with save_issue_ticket and that problem's kind.",
+  );
+  return lines.join("\n");
+}
+
+const TICKET_TOOLS = ["save_issue_ticket", "save_link_ticket"];
+
+function ticketTask(s: SiteSuggestion, onSaved: () => void): AgentTaskInit {
+  return {
+    key: `ticket:${s.key}`,
+    title: `Ticket: ${s.title.length > 52 ? `${s.title.slice(0, 49)}…` : s.title}`,
+    endpoint: `/api/agent/${DESK_ASK_ACTION[s.desk]}`,
+    emptyHint: "Meelu is checking your issue tracker.",
+    draft: {},
+    autoStart: ticketMessage(s),
+    onWrote: (tool) => {
+      if (TICKET_TOOLS.some((t) => tool.endsWith(t))) onSaved();
+    },
+  };
+}
+
+function ticketsTask(list: SiteSuggestion[], onSaved: () => void): AgentTaskInit {
+  return {
+    title: `Tickets for ${list.length} problem${list.length === 1 ? "" : "s"}`,
+    endpoint: `/api/agent/${DESK_ASK_ACTION["technical-seo"]}`,
+    emptyHint: "Meelu is checking your issue tracker.",
+    draft: {},
+    autoStart: ticketsMessage(list),
+    onWrote: (tool) => {
+      if (TICKET_TOOLS.some((t) => tool.endsWith(t))) onSaved();
+    },
   };
 }
 
@@ -492,6 +581,39 @@ export function useSiteSuggestions() {
     [findTask, openTask, launchTask],
   );
 
+  const raiseTicket = useCallback(
+    (s: SiteSuggestion): boolean => {
+      const existing = findTask(`ticket:${s.key}`);
+      if (existing) {
+        openTask(existing);
+        return true;
+      }
+      const task = ticketTask(s, () => void refresh());
+      if (!canAsk(task.endpoint) || !hasDesk("issues")) {
+        showPaywall();
+        return false;
+      }
+      launchTask(task);
+      return true;
+    },
+    [findTask, openTask, launchTask, canAsk, hasDesk, refresh],
+  );
+
+  const raiseTickets = useCallback(
+    (list: SiteSuggestion[]): boolean => {
+      const open = list.filter((s) => s.source === "issue" && !s.ticketUrl);
+      if (open.length === 0) return false;
+      const task = ticketsTask(open, () => void refresh());
+      if (!canAsk(task.endpoint) || !hasDesk("issues")) {
+        showPaywall();
+        return false;
+      }
+      launchTask(task);
+      return true;
+    },
+    [launchTask, canAsk, hasDesk, refresh],
+  );
+
   const discard = useCallback((s: SiteSuggestion) => discardSuggestion(s), []);
   const restore = useCallback((s: SiteSuggestion) => restoreSuggestion(s), []);
 
@@ -506,6 +628,8 @@ export function useSiteSuggestions() {
     refresh,
     fixNow,
     openChat,
+    raiseTicket,
+    raiseTickets,
     discard,
     restore,
   };

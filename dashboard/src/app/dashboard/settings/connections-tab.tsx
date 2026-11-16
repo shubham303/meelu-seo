@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { ComposioNote } from "@/features/connected-apps/composio-note";
 import { Loader2 } from "lucide-react";
 import { ConfirmDelete, Spinner } from "@/components/ui";
 import { BrandIcon } from "@/features/connected-apps/brand";
@@ -28,7 +29,7 @@ const GROUPS: { desk: string; title: string; blurb: string }[] = [
   {
     desk: "social",
     title: "Social",
-    blurb: "Meelu posts only the text you approve on X and LinkedIn, and then reads the numbers for each post.",
+    blurb: "Meelu posts only what you approve on X, LinkedIn and Reddit, and then reads the numbers for each post.",
   },
   {
     desk: "cms",
@@ -50,11 +51,6 @@ const GROUPS: { desk: string; title: string; blurb: string }[] = [
     desk: "docs",
     title: "Docs",
     blurb: "Meelu reads your pages and adds new pages, rows and comments, but it never edits what you wrote.",
-  },
-  {
-    desk: "community",
-    title: "Community",
-    blurb: "Meelu posts on Reddit from your own account, and only what you approve.",
   },
 ];
 
@@ -223,10 +219,13 @@ export function ConnectionsTab() {
 
   return (
     <div className="flex flex-col gap-7">
-      <p className="text-sub">
-        Each website connects its own accounts, and Composio handles the sign-in and keeps you logged in. Meelu
-        reads your Google data every day and asks you before it changes anything.
-      </p>
+      <div className="flex flex-col gap-2">
+        <p className="text-sub">
+          Each website connects its own accounts. Meelu reads your Google data every day and asks you before it
+          changes anything.
+        </p>
+        <ComposioNote />
+      </div>
       {(error || google.error || apps.error) && (
         <p className="text-sm text-bad">{error ?? google.error ?? apps.error}</p>
       )}

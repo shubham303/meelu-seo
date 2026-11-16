@@ -11,8 +11,15 @@ from src.site_pages.tools import set_page_type
 from src.sites.models.site import Site
 from src.technical_seo.models.site_audit_run import SiteAuditRun
 from src.technical_seo.models.site_issue import SiteIssue
+from src.technical_seo.models.site_issue_ticket import SiteIssueTicket
 from src.technical_seo.models.site_page_issue import SitePageIssue
-from src.technical_seo.tools import create_site_issue, reject_issue, restore_issue, update_issue
+from src.technical_seo.tools import (
+    create_site_issue,
+    reject_issue,
+    restore_issue,
+    save_issue_ticket,
+    update_issue,
+)
 
 DESK = "technical-seo"
 TABLES = desk_tables(
@@ -20,6 +27,7 @@ TABLES = desk_tables(
     SiteAuditRun,
     SiteIssue,
     SitePageIssue,
+    SiteIssueTicket,
     SitePage,
     SitePageLink,
     SiteChunk,
@@ -62,6 +70,7 @@ scope = AgentScope(
         reject_issue,
         restore_issue,
         update_issue,
+        save_issue_ticket,
         set_page_type,
     ],
     silent_writes=[set_page_type],

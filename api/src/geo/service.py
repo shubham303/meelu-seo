@@ -17,15 +17,22 @@ from src.geo.repositories.queries import geo_queries
 from src.geo.schemas import (
     CHECK_CONCURRENCY,
     MAX_QUERY_CHARS,
+    MAX_REASON_CHARS,
+    MAX_SUGGESTIONS,
     QUERY_SOURCES,
+    QUERY_STATES,
     RUNNING_TIMEOUT_MINUTES,
     STALE_DAYS,
+    SUGGESTED,
+    TRACKED,
     CheckResponse,
     ChecksStartResponse,
     ChecksStopResponse,
     QueryPatchRequest,
     QueryResponse,
+    QuerySuggestItem,
     QueryUpsertItem,
+    SuggestResponse,
     SummaryResponse,
     UpsertResponse,
 )
@@ -89,6 +96,8 @@ class GeoService:
             site_id=row.site_id,
             text=row.text,
             source=row.source,
+            state=row.state,
+            reason=row.reason,
             enabled=row.enabled,
             page_id=row.page_id,
             page_url=page_urls.get(row.page_id) if row.page_id else None,
@@ -101,10 +110,14 @@ class GeoService:
         cutoff = datetime.now(UTC) - timedelta(minutes=RUNNING_TIMEOUT_MINUTES)
         await geo_checks.fail_running_before(db, cutoff, TIMED_OUT)
 
-    async def list_queries(self, db: AsyncSession, site_id: str) -> list[QueryResponse]:
+    async def list_queries(
+        self, db: AsyncSession, site_id: str, state: str = TRACKED
+    ) -> list[QueryResponse]:
+        if state not in QUERY_STATES:
+            raise HTTPException(400, f"state must be one of {', '.join(QUERY_STATES)}.")
         await self._close_timed_out(db)
         latest = await geo_checks.latest_by_query(db, site_id)
-        rows = await geo_queries.list_for_site(db, site_id)
+        rows = await geo_queries.list_for_site(db, site_id, state)
         page_urls = await self._page_urls(db, site_id, rows)
         return [self._query_response(r, latest.get(r.id), page_urls) for r in rows]
 
@@ -142,11 +155,50 @@ class GeoService:
         await waiting_service.wake_waiting(db, user_id, site_id, [TRACKED_QUESTIONS])
         return UpsertResponse(inserted=new, updated=len(existing))
 
+    async def suggest_queries(
+        self, db: AsyncSession, user_id: str, site_id: str, items: list[QuerySuggestItem]
+    ) -> SuggestResponse:
+        if len(items) > MAX_SUGGESTIONS:
+            raise HTTPException(400, f"Suggest at most {MAX_SUGGESTIONS} questions at a time.")
+        known = await geo_queries.existing_texts_any_case(db, site_id)
+        fresh: list[dict[str, Any]] = []
+        skipped: list[str] = []
+        for item in items:
+            text = clean_text(item.text)
+            reason = clean_text(item.reason)
+            if not text or len(text) > MAX_QUERY_CHARS:
+                raise HTTPException(400, f"A question must be 1 to {MAX_QUERY_CHARS} characters.")
+            if not reason:
+                raise HTTPException(400, "Each suggested question needs a reason.")
+            if text.lower() in known:
+                skipped.append(text)
+                continue
+            known.add(text.lower())
+            fresh.append(
+                {
+                    "text": text,
+                    "reason": reason[:MAX_REASON_CHARS],
+                    "source": "suggested",
+                    "state": SUGGESTED,
+                }
+            )
+        await geo_queries.insert_many(db, user_id, site_id, fresh)
+        return SuggestResponse(added=len(fresh), skipped=skipped)
+
     async def patch_query(
-        self, db: AsyncSession, site_id: str, query_id: str, body: QueryPatchRequest
+        self,
+        db: AsyncSession,
+        site_id: str,
+        query_id: str,
+        body: QueryPatchRequest,
+        user_id: str | None = None,
     ) -> QueryResponse:
         row = await self._query_row(db, site_id, query_id)
         values = body.changes()
+        if values.get("state") is None:
+            values.pop("state", None)
+        elif values["state"] not in QUERY_STATES:
+            raise HTTPException(400, f"state must be one of {', '.join(QUERY_STATES)}.")
         if "text" in values:
             text = clean_text(values["text"] or "")
             if not text:
@@ -163,7 +215,10 @@ class GeoService:
             values.pop("enabled", None)
         if values.get("page_id") and not await site_pages.exists(db, site_id, values["page_id"]):
             raise HTTPException(404, f"No page {values['page_id']} for this website.")
+        tracking = values.get("state") == TRACKED and row.state != TRACKED
         row = await geo_queries.update(db, row, values)
+        if tracking and user_id is not None:
+            await waiting_service.wake_waiting(db, user_id, site_id, [TRACKED_QUESTIONS])
         latest = await geo_checks.latest_by_query(db, site_id)
         page_urls = await self._page_urls(db, site_id, [row])
         return self._query_response(row, latest.get(row.id), page_urls)
@@ -200,6 +255,8 @@ class GeoService:
                 raise HTTPException(
                     404, f"No question {', '.join(sorted(missing))} for this website."
                 )
+            if any(r.state != TRACKED for r in rows):
+                raise HTTPException(409, "Only tracked questions can be checked.")
         else:
             rows = await self._stale(db, site_id)
         running = await geo_checks.running_query_ids(db, site_id)
@@ -238,7 +295,7 @@ class GeoService:
         finished = await geo_checks.latest_finished_by_query(db, site_id)
         return [
             r
-            for r in await geo_queries.list_enabled(db, site_id)
+            for r in await geo_queries.list_checkable(db, site_id)
             if r.id not in finished or answers_fetched_at(finished[r.id]) < cutoff
         ]
 
@@ -266,7 +323,7 @@ class GeoService:
 
     async def summary(self, db: AsyncSession, site_id: str) -> SummaryResponse:
         await self._close_timed_out(db)
-        queries = await geo_queries.list_for_site(db, site_id)
+        queries = await geo_queries.list_for_site(db, site_id, TRACKED)
         latest = await geo_checks.latest_by_query(db, site_id)
         finished = await geo_checks.latest_finished_by_query(db, site_id)
         verdicts = [finished[q.id].verdict for q in queries if q.id in finished]

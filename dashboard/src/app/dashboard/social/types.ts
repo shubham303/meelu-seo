@@ -1,4 +1,4 @@
-export type Platform = "twitter" | "linkedin";
+export type Platform = "twitter" | "linkedin" | "reddit";
 
 interface SocialConnection {
   connectionId: string;
@@ -31,6 +31,27 @@ export interface SocialPost {
   reposts?: number;
   quotes?: number;
   bookmarks?: number;
+  score?: number;
+  redditId?: string;
+  subreddit?: string;
+  title?: string;
   metricsRefreshedAt?: string;
   metricsError?: string;
+}
+
+export type DraftState = "draft" | "posted" | "discarded";
+
+export interface SocialDraft {
+  id: string;
+  network: Platform;
+  text: string;
+  links: string[];
+  subreddit?: string;
+  title?: string;
+  reason?: string;
+  createdBy: "user" | "meelu" | "agent";
+  state: DraftState;
+  postUrl?: string;
+  createdAt: string;
+  updatedAt: string;
 }

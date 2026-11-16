@@ -380,6 +380,7 @@ export interface LinkSuggestion extends BaseEntity, SiteScoped {
   fromChunkText?: string | null;
   anchor?: string | null;
   linkContext?: string | null;
+  ticketUrl?: string | null;
 }
 
 type PillarSuggestionAction = "create" | "expand";
@@ -417,6 +418,7 @@ export interface SiteIssueGroup {
   state: SiteIssueState;
   reason?: string | null;
   issueType: SiteIssueType;
+  ticketUrl?: string | null;
 }
 type SiteRenderDevice = "desktop" | "mobile";
 
@@ -480,6 +482,8 @@ export interface ContentPiece extends ContentPieceSlim {
   metaDescription: string;
   bodyMarkdown: string;
   createdBy: "agent" | "user";
+  cmsUrl?: string | null;
+  docsUrl?: string | null;
 }
 
 export type GeoIntent = "informational" | "commercial" | "transactional" | "navigational";
@@ -550,9 +554,13 @@ export interface GeoCheck extends BaseEntity, SiteScoped {
   model?: string;
 }
 
+export type GeoQueryState = "suggested" | "tracked" | "discarded";
+
 export interface GeoQuery extends BaseEntity, SiteScoped {
   text: string;
   source: "user" | "suggested";
+  state: GeoQueryState;
+  reason?: string;
   enabled: boolean;
   pageId?: ID;
   pageUrl?: string;

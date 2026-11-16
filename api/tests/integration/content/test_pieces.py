@@ -39,6 +39,19 @@ async def test_pieces_crud(client, workspace):
     assert updated["metaDescription"] == "What the plant pays."
     assert updated.get("slug") is None
 
+    r = await client.patch(
+        f"/api/v1/content/pieces/{piece['id']}",
+        json={"cmsUrl": "https://acme.webflow.io/blog/nashik-pay", "docsUrl": "https://notion.so/p1"},
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["cmsUrl"] == "https://acme.webflow.io/blog/nashik-pay"
+    assert r.json()["data"]["docsUrl"] == "https://notion.so/p1"
+    r = await client.patch(f"/api/v1/content/pieces/{piece['id']}", json={"docsUrl": "notion"})
+    assert r.status_code == 400
+    r = await client.patch(f"/api/v1/content/pieces/{piece['id']}", json={"docsUrl": None})
+    assert r.json()["data"].get("docsUrl") is None
+    assert r.json()["data"]["cmsUrl"] == "https://acme.webflow.io/blog/nashik-pay"
+
     r = await client.get(f"/api/v1/content/pieces/{piece['id']}/markdown")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/markdown")

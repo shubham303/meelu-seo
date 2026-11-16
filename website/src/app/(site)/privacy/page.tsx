@@ -262,9 +262,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong className={strong}>Composio</strong> &mdash; only if you connect your own
-            email, CMS, CRM, docs, community or issue tracker account to a website. Composio holds that
+            email, CMS, CRM, docs, social or issue tracker account to a website. Composio holds that
             account&rsquo;s sign-in and runs the actions you approve on it: reading mail, contacts,
-            documents or posts, saving drafts or records, posting a reply you approved, and filing an issue you approved. Disconnecting the account or deleting the website removes it from
+            documents or posts, saving drafts or records, publishing a post you approved, and filing an issue you approved. Disconnecting the account or deleting the website removes it from
             Composio.
           </li>
           <li>

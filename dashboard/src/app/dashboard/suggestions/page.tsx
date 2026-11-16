@@ -11,6 +11,7 @@ import {
   FIX_NOW_NEXT,
   IMPACT_STYLE,
   SUGGESTION_DESKS,
+  canRaiseTicket,
   TYPE_LABEL,
   TYPE_STYLE,
   pathOf,
@@ -213,6 +214,7 @@ function Suggestions() {
                 onDiscard={() => void act(current, "discarded")}
                 onUndo={() => void act(current, "undo")}
                 onOpenChat={() => sugg.openChat(current)}
+                onRaiseTicket={canRaiseTicket(current) ? () => sugg.raiseTicket(current) : undefined}
               />
             )}
           </div>
@@ -231,6 +233,7 @@ function Detail({
   onDiscard,
   onUndo,
   onOpenChat,
+  onRaiseTicket,
 }: {
   s: SiteSuggestion;
   outcome?: SuggestionOutcome;
@@ -240,6 +243,7 @@ function Detail({
   onDiscard: () => void;
   onUndo: () => void;
   onOpenChat: () => void;
+  onRaiseTicket?: () => void;
 }) {
   const { data: site } = useApi<SiteProfile>("/api/v1/site");
   const siteOrigin = site?.domain ? `https://${site.domain.replace(/^https?:\/\//, "").replace(/\/$/, "")}` : null;
@@ -320,6 +324,19 @@ function Detail({
         <div className="text-sm text-ink">{FIX_NOW_NEXT[s.type]}</div>
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
+      {s.ticketUrl && (
+        <p className="text-sm text-sub">
+          A ticket is open for this.{" "}
+          <a
+            href={s.ticketUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-accent-hi underline decoration-accent-soft underline-offset-2 hover:decoration-accent-hi"
+          >
+            Open the ticket
+          </a>
+        </p>
+      )}
       {outcome ? (
         <div className="flex flex-wrap items-center gap-3">
           <span className={cn("font-semibold", outcome === "working" ? "text-accent-hi" : "text-faint")}>
@@ -355,6 +372,16 @@ function Detail({
           >
             Fix now
           </button>
+          {onRaiseTicket && !s.ticketUrl && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onRaiseTicket}
+              className="inline-flex min-h-10 items-center rounded-[10px] border border-edge2 bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel2 disabled:opacity-50 cursor-pointer"
+            >
+              Raise issue
+            </button>
+          )}
           <button
             type="button"
             disabled={busy}

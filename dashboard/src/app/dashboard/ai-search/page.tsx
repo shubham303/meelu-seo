@@ -14,6 +14,7 @@ import { plainChips } from "@/features/prompt-chips/lib";
 import { PLATFORM, finishedCheck, isRunning } from "./lib";
 import { isNoCredits } from "@/features/plan/plan-api";
 import { UpgradeLink } from "@/features/plan/limits";
+import { SuggestedQuestions } from "./suggested-questions";
 
 const POLL_MS = 3000;
 const ENGINES: GeoPlatform[] = ["chat_gpt", "claude", "ai_overview"];
@@ -174,7 +175,7 @@ export default function AiSearchPage() {
     ask({
       askAction: "geo-setup",
       askTitle: "Suggest questions to track",
-      askHint: "Meelu suggests questions your buyers ask, based on your site and Search Console, and adds each one only after you approve it.",
+      askHint: "Meelu suggests questions your buyers ask, based on your site and Search Console, and tracks each one only after you approve it.",
       autoStart: "Suggest questions this website should track in AI search. Show me the list first; add only the ones I approve.",
       taskKey: "ai-search:suggest",
     });
@@ -236,6 +237,8 @@ export default function AiSearchPage() {
                 </div>
               </section>
             </div>
+
+            <SuggestedQuestions onTracked={refreshAll} />
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
               <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-edge bg-panel p-5">
