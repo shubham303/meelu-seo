@@ -58,6 +58,7 @@ def keyword_facts(item: dict) -> KeywordFacts:
         ads_volume=whole((item.get("keyword_info") or {}).get("search_volume")),
         clickstream_volume=whole((item.get("clickstream_keyword_info") or {}).get("search_volume")),
         core_keyword=core or None,
+        difficulty=whole((item.get("keyword_properties") or {}).get("keyword_difficulty")),
     )
 
 
@@ -287,6 +288,7 @@ class KeywordClusterService:
                 location_code=market["location_code"],
                 language_code=market["language_code"],
                 volume=facts[k].clickstream_volume or 0,
+                difficulty=facts[k].difficulty,
             )
             for k in picked
         ]
@@ -374,6 +376,13 @@ class KeywordClusterService:
                 location_code=market["location_code"],
                 language_code=market["language_code"],
                 volume=cluster_volume(cluster, by_main.get(cluster[0]), facts),
+                difficulty=(
+                    facts[cluster[0]].difficulty
+                    if cluster[0] in facts
+                    else by_main[cluster[0]].difficulty
+                    if cluster[0] in by_main
+                    else None
+                ),
             )
             for cluster in clusters
         ]

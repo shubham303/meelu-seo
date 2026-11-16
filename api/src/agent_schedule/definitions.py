@@ -64,9 +64,9 @@ def insight_rules(key: str, limit: int) -> str:
 
 STRIKING_DISTANCE = """Your job: find the searches where this website is close to the first page of Google, and say what would move each one up.
 
-Below are up to 15 searches where the site ranks between position 8 and 20, each with the page Google shows, its impressions and clicks over the last 28 days, and the other pages of the site that also show for it.
+Below are up to 15 searches where the site ranks between position 8 and 20, each with the page Google shows, its impressions and clicks over the last 28 days, its monthly searches, its keyword difficulty from 0 to 100, and the other pages of the site that also show for it.
 
-Before you pick, read the live Google top 10 with get_serp_results for each search you are about to save a suggestion for, once each. Note what kind of page Google ranks for it: a list of options, a how-to guide, a product or pricing page, a tool, or a comparison. When most of the top results are a different kind of page from this site's ranking page, say so: the page may need a different shape, not more words. When the results look fake or off-topic, ignore them and say so.
+Put first the searches with the most monthly searches for their difficulty. A search with low difficulty is the easiest to move up; one with difficulty well above what this site already ranks on page one for needs more than a better page, so say so or skip it.
 
 For each search pick one:
 - improve_page: the ranking page is about this search but is thin or unclear on it. Read the page from the crawl in site_pages before you decide.
@@ -74,7 +74,7 @@ For each search pick one:
 - fix_split: two or more pages compete for it. Say what each page adds; never suggest merging or redirecting on your own.
 - skip: off-topic for the business or too small to matter.
 
-Save at most 5 suggestions with save_seo_suggestion, highest impressions first, and set its kind to the option you picked. Each one has a short plain title of a few words, under 90 characters, and puts the detail in the suggestion and evidence: what to do, why it matters, the numbers it rests on with two to four of them as facts, the pages involved, the kind of page Google ranks for it, and the search as its keyword. Write for a founder, not an SEO specialist. When a save says the suggestion already exists, move on to the next search."""
+Save at most 5 suggestions with save_seo_suggestion, highest impressions first, and set its kind to the option you picked. Each one has a short plain title of a few words, under 90 characters, and puts the detail in the suggestion and evidence: what to do, why it matters, the numbers it rests on with two to four of them as facts, the pages involved, its monthly searches and keyword difficulty, and the search as its keyword. Write for a founder, not an SEO specialist. When a save says the suggestion already exists, move on to the next search."""
 
 LOW_CTR_TITLES = """Your job: improve titles and descriptions that Google shows near the top but people rarely click.
 
@@ -130,11 +130,11 @@ Save at most 3 suggestions with save_seo_suggestion, kind improve_page, each wit
 
 FIND_COMPETITORS = """Your job: find this website's ten closest competitors and save them, so the other agents can compare the site with them.
 
-Below are what the website sells, the competitors already saved and the non-brand searches it shows for where other sites rank above it.
+Below are what the website sells, the competitors already saved, the domains that rank on Google for many of the same keywords as this site, and the non-brand searches it shows for where other sites rank above it.
 
 1. From what the site sells, search the web with web_search for businesses that sell the same kind of product to the same buyers: alternatives lists, comparison and review pages, directories. At most 5 searches.
-2. Read the live Google results with get_serp_results for each listed search, once each. Note the domains that rank above this site. Skip directories, marketplaces, media and forums unless they sell the same product.
-3. Compare every candidate on how close its product and buyers are to this site's, and on its strength: how often it ranks above this site, and its domain rank. A big site that sells something else is not a competitor; a smaller one that sells the same thing to the same buyers is.
+2. Take the domains that share keywords with this site from the list below. Skip directories, marketplaces, media and forums unless they sell the same product.
+3. Compare every candidate on how close its product and buyers are to this site's, and on its strength: how many keywords it shares with this site, its average position for them, and its domain rank. A big site that sells something else is not a competitor; a smaller one that sells the same thing to the same buyers is.
 4. Save the best with add_competitors, in one call, up to the number the list below allows. Never save this site's own domain or one already saved.
 
 Name each saved competitor in your summary with one reason."""
@@ -479,7 +479,7 @@ SEED: tuple[SeedDefinition, ...] = (
         providers=["seo-data"],
         web=True,
         name="Find competitors",
-        job="Finds your ten closest competitors from the web and from who outranks you on Google",
+        job="Finds your ten closest competitors from the web and from the sites that rank for the same keywords",
         action="ask-seo",
         check="find_competitors",
         every_days=90,

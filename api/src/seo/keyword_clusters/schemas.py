@@ -72,6 +72,7 @@ class KeywordFacts(BaseModel):
     ads_volume: int | None = None
     clickstream_volume: int | None = None
     core_keyword: str | None = None
+    difficulty: int | None = None
 
 
 class KeywordLabels(BaseModel):
@@ -88,6 +89,7 @@ class ClusterDraft(BaseModel):
     location_code: int
     language_code: str
     volume: int
+    difficulty: int | None = None
     intent: SearchIntent | None = None
     importance: Importance | None = None
     is_brand_keyword: bool | None = None
@@ -103,6 +105,7 @@ class ClusterRecord(EntityModel):
     location_code: int
     language_code: str
     volume: int
+    difficulty: int | None = None
     intent: SearchIntent | None = None
     importance: Importance | None = None
     is_brand_keyword: bool | None = None
@@ -154,4 +157,5 @@ class ClustersDeleted(EntityModel):
 class ClusterFilters(RequestModel):
     search: str | None = None
     min_volume: int | None = None
+    max_difficulty: int | None = None
     ranked: bool | None = None

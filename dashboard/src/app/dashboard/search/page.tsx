@@ -399,9 +399,13 @@ function AlmostPageOne() {
 function CompetitorsCard() {
   const site = useCurrentSite();
   const { data: competitors } = useApi<Competitor[]>("/api/v1/site/seo/competitors");
+  const { data: tracked } = useApi<TrackedOverview>("/api/v1/site/seo/tracked");
   const { comparison } = useComparison();
   const list = competitors ?? [];
-  const counts = comparison ? topTenCounts(comparison) : null;
+  const yours = new Map(
+    (tracked?.keywords ?? []).map((t) => [t.keyword.toLowerCase().trim(), t.position ? Math.round(t.position) : null]),
+  );
+  const counts = comparison ? topTenCounts(comparison, yours) : null;
   const total = comparison?.keywords.length ?? 0;
   const bars = counts
     ? [
@@ -420,7 +424,7 @@ function CompetitorsCard() {
       ) : counts && site ? (
         <>
           <p className="mb-4 text-sub">
-            This counts how many of your {total} tracked searches show each site on Google&apos;s first page.{" "}
+            This counts how many of your {total} tracked searches each site ranks on Google&apos;s first page for, from Search Console for you and from monthly ranking data for competitors.{" "}
             <Link href="/dashboard/competitors">All competitors →</Link>
           </p>
           <div className="flex flex-col gap-3.5">

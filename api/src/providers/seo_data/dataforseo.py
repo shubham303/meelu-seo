@@ -8,20 +8,19 @@ from src.settings import settings
 
 ENDPOINTS = {
     "ranked_keywords": "/v3/dataforseo_labs/google/ranked_keywords/live",
-    "serp": "/v3/serp/google/organic/live/advanced",
-    "autocomplete": "/v3/serp/google/autocomplete/live/advanced",
+    "ai_overview": "/v3/serp/google/organic/live/advanced",
     "trends": "/v3/keywords_data/google_trends/explore/live",
     "ideas": "/v3/dataforseo_labs/google/keyword_ideas/live",
     "suggestions": "/v3/dataforseo_labs/google/keyword_suggestions/live",
     "related": "/v3/dataforseo_labs/google/related_keywords/live",
     "bulk_pages_summary": "/v3/backlinks/bulk_pages_summary/live",
     "keyword_overview": "/v3/dataforseo_labs/google/keyword_overview/live",
-    "historical_serps": "/v3/dataforseo_labs/google/historical_serps/live",
     "backlinks": "/v3/backlinks/backlinks/live",
     "maps": "/v3/serp/google/maps/live/advanced",
     "bulk_ranks": "/v3/backlinks/bulk_ranks/live",
     "bulk_spam_score": "/v3/backlinks/bulk_spam_score/live",
     "relevant_pages": "/v3/dataforseo_labs/google/relevant_pages/live",
+    "competitors_domain": "/v3/dataforseo_labs/google/competitors_domain/live",
     "lighthouse": "/v3/on_page/lighthouse/live/json",
     "llm_mentions": "/v3/ai_optimization/llm_mentions/search/live",
     "chat_gpt_answer": "/v3/ai_optimization/chat_gpt/llm_responses/live",
@@ -254,8 +253,18 @@ class DataForSeoAdapter(SeoDataAdapter):
     def bulk_spam_scores(self, targets):
         return query("bulk_spam_score", {"targets": targets[: LIMITS["bulk_targets"]]})
 
-    def historical_serps(self, keyword, locale, date_from):
-        return query("historical_serps", {"keyword": keyword, "date_from": date_from, **locale})
+    def competitor_domains(self, target, locale, limit):
+        return query(
+            "competitors_domain",
+            {
+                "target": target,
+                "limit": clamp(limit, 1000),
+                "exclude_top_domains": True,
+                "item_types": ["organic"],
+                "order_by": ["intersections,desc"],
+                **locale,
+            },
+        )
 
     def relevant_pages(self, target, locale, limit):
         return query(
@@ -268,14 +277,8 @@ class DataForSeoAdapter(SeoDataAdapter):
             },
         )
 
-    def serp_organic(self, keyword, locale, device, depth):
-        return query("serp", {"keyword": keyword, "device": device, "depth": depth, **locale})
-
     def serp_maps(self, keyword, place, depth):
         return query("maps", {"keyword": keyword, "depth": depth, **place})
-
-    def serp_autocomplete(self, keyword, locale):
-        return query("autocomplete", {"keyword": keyword, **locale})
 
     def lighthouse(self, url, for_mobile):
         return query(
@@ -330,6 +333,6 @@ class DataForSeoAdapter(SeoDataAdapter):
 
     def serp_ai_overview(self, keyword, locale):
         return query(
-            "serp",
+            "ai_overview",
             {"keyword": keyword, "depth": 10, "load_async_ai_overview": True, **locale},
         )

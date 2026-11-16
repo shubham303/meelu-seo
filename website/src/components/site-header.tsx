@@ -4,6 +4,7 @@ import { site } from "@/lib/site";
 
 const links = [
   { href: "/pricing", label: "Pricing", short: "Pricing" },
+  { href: "/agency", label: "For agencies", short: null },
   { href: site.docsUrl, label: "Docs", short: null },
   { href: "/blog", label: "Blog", short: null, wideOnly: true },
 ] as const;

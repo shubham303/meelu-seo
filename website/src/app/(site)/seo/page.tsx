@@ -242,7 +242,7 @@ export default function SeoPage() {
         }
         points={[
           "Clicks, impressions, and rankings from Google Search Console",
-          "Keyword search volumes and Google's top 10 search results",
+          "Keyword search volumes and how hard each search is to rank for",
           "Dismissed recommendations stay dismissed. No repeated suggestions.",
         ]}
         visual={<SplitVisual />}

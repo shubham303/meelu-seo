@@ -5,12 +5,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.agent_schedule.constants import COMPETITORS
 from src.agent_schedule.waiting.service import waiting_service
+from src.providers.errors import NoCreditsError, ProviderError
 from src.providers.registry import Caller
 from src.providers.seo_data.service import seo_data
 from src.providers.seo_data.shape import own_domain
 from src.seo.site_seo.competitor_repository import site_competitors
 from src.seo.site_seo.constants import COMPETITOR_NOT_FOUND, MAX_COMPETITORS, TOO_MANY_COMPETITORS
-from src.seo.site_seo.schemas import CompetitorRecord, CompetitorsChange
+from src.seo.site_seo.schemas import (
+    CompareRequest,
+    CompetitorComparison,
+    CompetitorRanking,
+    CompetitorRecord,
+    CompetitorsChange,
+)
 
 
 class SiteSeoService:
@@ -55,6 +62,28 @@ class SiteSeoService:
             unchanged=[d for d in domains if d not in removed],
             competitors=[c.domain for c in await site_competitors.list(db, site_id)],
         )
+
+    async def compare(
+        self, db: AsyncSession, caller: Caller, site_id: str, body: CompareRequest, market: dict
+    ) -> CompetitorComparison:
+        competitors = await site_competitors.list(db, site_id)
+        await db.commit()
+        rankings: dict[str, list[CompetitorRanking]] = {}
+        failed: list[str] = []
+        for competitor in competitors:
+            try:
+                rows = await seo_data.rankings_for(caller, competitor.domain, body.keywords, market)
+            except NoCreditsError:
+                raise
+            except ProviderError:
+                failed.append(competitor.domain)
+                continue
+            rankings[competitor.domain] = [
+                CompetitorRanking(keyword=r["keyword"], position=r["rankGroup"], url=r["url"])
+                for r in rows
+                if r["rankGroup"]
+            ]
+        return CompetitorComparison(keywords=body.keywords, rankings=rankings, failed=failed)
 
     async def delete_competitor(self, db: AsyncSession, site_id: str, competitor_id: str) -> None:
         found = await site_competitors.get(db, site_id, competitor_id)

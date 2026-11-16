@@ -12,7 +12,6 @@ import { cn, formatRelative } from "@/lib/utils";
 import { normalizeKeyword, shortPath, type Competitor, type TrackedOverview } from "../search/shared";
 import {
   MAX_COMPARE_KEYWORDS,
-  normalizeDomain,
   oursOf,
   positionOf,
   runComparison,
@@ -91,22 +90,6 @@ export default function CompetitorsPage() {
     return out;
   }, [comparison, list, tracked]);
 
-  const suggested = useMemo(() => {
-    if (!comparison) return [];
-    const saved = new Set(list.map((c) => normalizeDomain(c.domain)));
-    const counts = new Map<string, number>();
-    for (const k of comparison.keywords) {
-      const seen = new Set<string>();
-      for (const r of comparison.results[k] ?? []) {
-        const d = normalizeDomain(r.domain);
-        if (r.ours || saved.has(d) || seen.has(d)) continue;
-        seen.add(d);
-        counts.set(d, (counts.get(d) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  }, [comparison, list]);
-
   const run = async (key: string, work: () => Promise<unknown>) => {
     setBusy(key);
     setProblem(null);
@@ -152,7 +135,7 @@ export default function CompetitorsPage() {
     <PageEnter>
       <Page
         title="Competitors"
-        subtitle="See the sites you compete with on Google, where they show up and beat you, and which of their pages win."
+        subtitle="See the sites you compete with on Google, where they rank above you, and which of their pages win."
         askAction="ask-seo"
         askTitle="Ask Meelu — Competitors"
         askChips={ASK_CHIPS}
@@ -191,8 +174,8 @@ export default function CompetitorsPage() {
             <Spinner />
           ) : list.length === 0 ? (
             <p className="py-6 text-center text-sub">
-              You have no competitors saved yet. Add the sites you lose customers to, or ask Meelu who shows up next
-              to you on Google.
+              You have no competitors saved yet. Add the sites you lose customers to, or ask Meelu which sites rank for
+              the same searches as you.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -212,7 +195,7 @@ export default function CompetitorsPage() {
                 <tbody>
                   {list.map((c) => {
                     const r = perCompetitor.get(c.domain);
-                    const onPage = r ? r.filter((x) => x.them !== null).length : null;
+                    const onPage = r ? r.filter((x) => x.them !== null && x.them <= 10).length : null;
                     const beat = r ? r.filter((x) => x.view === "gap" || x.view === "behind").length : null;
                     const fetched = links.get(c.domain);
                     const active = current?.id === c.id;
@@ -292,16 +275,6 @@ export default function CompetitorsPage() {
               </table>
             </div>
           )}
-          {suggested.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="text-xs font-semibold text-faint">Meelu sees these on page 1 next to you often:</span>
-              {suggested.map(([d, n]) => (
-                <FilterChip key={d} active={false} onClick={() => void add([d])}>
-                  + {d} <span className="font-normal text-faint">· {n} of your searches</span>
-                </FilterChip>
-              ))}
-            </div>
-          )}
         </section>
 
         <section className="rounded-2xl border border-edge bg-panel p-[18px]">
@@ -321,8 +294,9 @@ export default function CompetitorsPage() {
           ) : (
             <div className="mb-3 flex flex-wrap items-center gap-3">
               <p className="flex-1 text-[13px] text-sub">
-                Meelu checks Google&apos;s first page for {Math.min(trackedKeywords.length, MAX_COMPARE_KEYWORDS)} of your
-                tracked searches to show who appears there, and it reuses the results for a week.
+                Meelu looks up where each competitor ranks for {Math.min(trackedKeywords.length, MAX_COMPARE_KEYWORDS)} of
+                your tracked searches, from monthly ranking data, and your own position from Search Console. It reuses
+                the data for a week.
               </p>
               <button
                 type="button"
@@ -338,8 +312,7 @@ export default function CompetitorsPage() {
             <>
               {comparison.failed.length > 0 && (
                 <p className="mb-2 text-[13px] text-warn">
-                  Could not check {comparison.failed.length} search{comparison.failed.length === 1 ? "" : "es"}:{" "}
-                  {comparison.failed.join(", ")}.
+                  Meelu could not get ranking data for {comparison.failed.join(", ")}.
                 </p>
               )}
               <div className="mb-2.5 flex flex-wrap gap-2">
@@ -411,7 +384,7 @@ export default function CompetitorsPage() {
           <section className="rounded-2xl border border-edge bg-panel p-[18px]">
             <h2 className="mb-1 font-display text-lg font-bold text-ink">Their pages on your searches</h2>
             <p className="mb-2.5 text-[13px] text-sub">
-              These pages of {current.domain} show up on Google&apos;s first page for your tracked searches.
+              These pages of {current.domain} rank on Google for your tracked searches.
             </p>
             {topPages.map((p) => (
               <div key={p.url} className="flex flex-wrap justify-between gap-2.5 border-t border-panel2 py-2 text-[13px]">

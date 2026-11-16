@@ -20,12 +20,15 @@ router = APIRouter()
 async def list_clusters(
     search: str | None = Query(None),
     min_volume: int | None = Query(None, alias="minVolume"),
+    max_difficulty: int | None = Query(None, alias="maxDifficulty", ge=0, le=100),
     ranked: bool | None = Query(None),
     paging: PaginationParams = Depends(get_pagination_params),
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> PaginatedApiResponse[ClusterRecord]:
-    filters = ClusterFilters(search=search, min_volume=min_volume, ranked=ranked)
+    filters = ClusterFilters(
+        search=search, min_volume=min_volume, max_difficulty=max_difficulty, ranked=ranked
+    )
     return await keyword_cluster_service.list(db, ctx.site_id, filters, paging)
 
 

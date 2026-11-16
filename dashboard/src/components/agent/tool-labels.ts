@@ -16,9 +16,6 @@ const KNOWN: Record<string, Label> = {
   save_review_reply_drafts: { doing: "Drafting review replies", done: "Drafted review replies" },
   save_note: { doing: "Saving a note", done: "Saved a note" },
   create_site_issue: { doing: "Recording a site problem", done: "Recorded a site problem" },
-  get_serp_results: { doing: "Checking Google results", done: "Checked Google results" },
-  get_search_suggestions: { doing: "Checking Google's suggestions", done: "Checked Google's suggestions" },
-  keyword_serp_history: { doing: "Checking ranking history", done: "Checked ranking history" },
   seo_ranked_keywords: { doing: "Checking ranked keywords", done: "Checked ranked keywords" },
   seo_relevant_pages: { doing: "Checking competitor pages", done: "Checked competitor pages" },
   seo_trend: { doing: "Checking search trends", done: "Checked search trends" },
@@ -81,7 +78,7 @@ const VERBS: Record<string, [string, string]> = {
   finish: ["Finishing", "Finished"],
 };
 
-const WORDS: Record<string, string> = { seo: "SEO", geo: "AI search", serp: "Google results", sql: "data" };
+const WORDS: Record<string, string> = { seo: "SEO", geo: "AI search", sql: "data" };
 
 function words(parts: string[]): string {
   return parts.map((p) => WORDS[p] ?? p).join(" ");

@@ -66,6 +66,8 @@ class KeywordClusterRepository:
             )
         if filters.min_volume is not None:
             query = query.where(SeoKeywordCluster.volume >= filters.min_volume)
+        if filters.max_difficulty is not None:
+            query = query.where(SeoKeywordCluster.difficulty <= filters.max_difficulty)
         if filters.ranked is not None:
             query = query.where(SeoKeywordCluster.is_ranked.is_(filters.ranked))
         return await PaginationService.paginate_query(
@@ -188,6 +190,9 @@ class KeywordClusterRepository:
                     **MERGED,
                     "volume": statement.excluded.volume,
                     "core_keyword": statement.excluded.core_keyword,
+                    "difficulty": func.coalesce(
+                        statement.excluded.difficulty, SeoKeywordCluster.difficulty
+                    ),
                     "intent": func.coalesce(SeoKeywordCluster.intent, statement.excluded.intent),
                     "importance": func.coalesce(
                         SeoKeywordCluster.importance, statement.excluded.importance

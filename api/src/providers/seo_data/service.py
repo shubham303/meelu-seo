@@ -193,42 +193,6 @@ class SeoDataProvider(ProviderFacade):
         rankings.sort(key=lambda r: r["rankGroup"])
         return {"rankings": rankings[:limit], "fetchedAt": now_iso()}
 
-    async def serp_organic(
-        self,
-        caller: Caller,
-        keyword: str,
-        device: str,
-        depth: int,
-        locale: dict,
-        ttl: timedelta | None = None,
-        refresh: bool = False,
-    ) -> dict | None:
-        envelope = await self._fetch(
-            caller,
-            "serp.organic",
-            lambda a: a.serp_organic(keyword, locale, device, depth),
-            ttl=ttl,
-            refresh=refresh,
-        )
-        return first_result(envelope)
-
-    async def serp_autocomplete(
-        self,
-        caller: Caller,
-        keyword: str,
-        locale: dict,
-        ttl: timedelta | None = None,
-        refresh: bool = False,
-    ) -> dict | None:
-        envelope = await self._fetch(
-            caller,
-            "serp.autocomplete",
-            lambda a: a.serp_autocomplete(keyword, locale),
-            ttl=ttl,
-            refresh=refresh,
-        )
-        return first_result(envelope)
-
     async def backlinks(self, caller: Caller, target: str, limit: int) -> list[dict]:
         found = first_result(
             await self._fetch(caller, "backlinks.list", lambda a: a.backlinks_list(target, limit))
@@ -295,23 +259,6 @@ class SeoDataProvider(ProviderFacade):
                     found[own_domain(item["target"])] = round(value)
         return found
 
-    async def historical_serps(
-        self,
-        caller: Caller,
-        keyword: str,
-        locale: dict,
-        date_from: str,
-        ttl: timedelta | None = None,
-    ) -> list[dict]:
-        envelope = await self._fetch(
-            caller,
-            "serp.history",
-            lambda a: a.historical_serps(keyword, locale, date_from),
-            ttl=ttl,
-        )
-        snapshots = [s for s in bundle_items(envelope) if s and s.get("datetime")]
-        return sorted(snapshots, key=lambda s: s["datetime"])
-
     async def trend(
         self,
         caller: Caller,
@@ -372,6 +319,56 @@ class SeoDataProvider(ProviderFacade):
         ]
         pages.sort(key=lambda p: -(p["organicEtv"] or 0))
         return {"domain": target, "pages": pages}
+
+    async def rankings_for(
+        self, caller: Caller, domain: str, keywords: list[str], locale: dict
+    ) -> list[dict]:
+        target = own_domain(domain)
+        wanted = normalize_keywords(keywords)
+        if not target or not wanted:
+            return []
+        filters = [["keyword_data.keyword", "in", wanted]]
+        items = bundle_items(
+            await self._fetch(
+                caller,
+                "domains.ranked_keywords",
+                lambda a: a.ranked_keywords(target, locale, len(wanted) * 3, filters),
+            )
+        )
+        rows = [r for r in (ranked_row(i, target) for i in items) if r]
+        best: dict[str, dict] = {}
+        for row in sorted(rows, key=lambda r: r["rankGroup"]):
+            best.setdefault(row["keyword"], row)
+        return list(best.values())
+
+    async def competitor_domains(
+        self, caller: Caller, domain: str, locale: dict, limit: int = 30
+    ) -> list[dict]:
+        target = own_domain(domain)
+        items = bundle_items(
+            await self._fetch(
+                caller,
+                "domains.competitors",
+                lambda a: a.competitor_domains(target, locale, limit),
+                ttl=PAGE_RANK_TTL,
+            )
+        )
+        found = [
+            {
+                "domain": own_domain(str(i["domain"])),
+                "sharedKeywords": pick(i.get("intersections")),
+                "averagePosition": pick(i.get("avg_position")),
+                "organicKeywords": pick(
+                    ((i.get("full_domain_metrics") or {}).get("organic") or {}).get("count")
+                ),
+                "organicEtv": pick(
+                    ((i.get("full_domain_metrics") or {}).get("organic") or {}).get("etv")
+                ),
+            }
+            for i in items
+            if i and i.get("domain")
+        ]
+        return [c for c in found if c["domain"] and c["domain"] != target]
 
     async def lighthouse(self, caller: Caller, url: str, strategy: str = "mobile") -> dict:
         report = first_result(

@@ -34,6 +34,9 @@ FACTS = {
 }
 
 
+DIFFICULTY = {"espresso machine for home": 23, "espresso machine": 61}
+
+
 def envelope(items: list[dict]) -> dict:
     return {
         "status_code": 20000,
@@ -68,7 +71,10 @@ class FakeDataForSeo(DataForSeoAdapter):
                         "keyword": k,
                         "keyword_info": {"search_volume": FACTS[k][0]},
                         "clickstream_keyword_info": {"search_volume": FACTS[k][1]},
-                        "keyword_properties": {"core_keyword": FACTS[k][2]},
+                        "keyword_properties": {
+                            "core_keyword": FACTS[k][2],
+                            "keyword_difficulty": DIFFICULTY.get(k),
+                        },
                     }
                     for k in task["keywords"]
                     if k in FACTS
@@ -84,6 +90,13 @@ class FakeDataForSeo(DataForSeoAdapter):
                         },
                     }
                     for k in self.competitor_keywords
+                ]
+            )
+        elif endpoint == ENDPOINTS["competitors_domain"]:
+            body = envelope(
+                [
+                    {"domain": task["target"], "intersections": 99},
+                    {"domain": "rival.com", "intersections": 40, "avg_position": 7.5},
                 ]
             )
         else:
@@ -235,6 +248,10 @@ async def test_search_console_queries_become_clusters_we_rank_for(client, email,
     clusters = await clusters_by_main(client)
     assert list(clusters) == ["espresso machine for home"]
     assert clusters["espresso machine for home"]["isRanked"] is True
+    assert clusters["espresso machine for home"]["difficulty"] == 23
+
+    r = await client.get("/api/v1/site/seo/clusters", params={"maxDifficulty": 20})
+    assert r.json()["data"] == []
 
 
 async def add(user_id, site, caller, *keywords):
@@ -426,3 +443,43 @@ def test_seed_clusters_need_a_seed():
         SeedClustersRequest(seeds=[])
     with pytest.raises(ValueError, match="seed"):
         SeedClustersRequest(seeds=["  "])
+
+
+async def test_keyword_ideas_come_from_keyword_research_without_the_seeds(client, email, vendor):
+    await make_site(client, email)
+    r = await client.post("/api/v1/site/seo/keyword-ideas", json={"seeds": ["Espresso Machine"]})
+    assert r.status_code == 200, r.text
+    ideas = r.json()["data"]["keywords"]
+    assert "espresso machine" not in ideas
+    assert {"best espresso machine", "milk frother", "espresso machine for home"} <= set(ideas)
+    assert all("/serp/" not in q["endpoint"] for q in vendor.sent)
+
+
+async def test_competitors_compare_on_ranking_data(client, email, vendor):
+    user_id, site, _ = await make_site(client, email)
+    vendor.competitor_keywords = ["best espresso machine"]
+    async with unit_of_work() as db:
+        await site_competitors.add_many(db, user_id, site.id, {"rival.com": 30})
+    r = await client.post(
+        "/api/v1/site/seo/competitors/compare",
+        json={"keywords": ["Best Espresso Machine", "milk frother"]},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()["data"]
+    assert body["keywords"] == ["best espresso machine", "milk frother"]
+    assert body["rankings"]["rival.com"] == [
+        {"keyword": "best espresso machine", "position": 5, "url": "https://rival.com/x"}
+    ]
+    sent = next(q for q in vendor.sent if q["endpoint"] == ENDPOINTS["ranked_keywords"])
+    assert sent["task"]["filters"] == [
+        ["keyword_data.keyword", "in", ["best espresso machine", "milk frother"]]
+    ]
+
+
+async def test_competitor_domains_drop_the_site_itself(client, email, vendor):
+    _, site, caller = await make_site(client, email)
+    found = await seo_data.competitor_domains(
+        caller, site.domain, {"location_code": 2826, "language_code": "en"}
+    )
+    assert [c["domain"] for c in found] == ["rival.com"]
+    assert found[0]["sharedKeywords"] == 40

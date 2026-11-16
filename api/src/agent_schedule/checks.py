@@ -16,6 +16,7 @@ from src.agent_schedule.constants import (
     HISTORY,
     HISTORY_DAYS,
     NO_COMPETITOR_BACKLINKS,
+    NO_CREDITS,
     NO_DAILY_DATA,
     NO_PAGE_EMBEDDINGS,
     NO_PAGE_TYPES,
@@ -38,7 +39,15 @@ from src.connected_apps.catalog import ANALYTICS as GA_TOOLKIT
 from src.connected_apps.catalog import BUSINESS_PROFILE as GBP_TOOLKIT
 from src.connected_apps.catalog import SEARCH_CONSOLE as GSC_TOOLKIT
 from src.connected_apps.catalog import SOCIAL as SOCIAL_GROUP
+from src.core.logging import get_logger
 from src.local_seo.service import SYNC_FRESH_FOR, local_seo_service
+from src.providers.errors import NoCreditsError, ProviderError
+from src.providers.registry import Caller
+from src.providers.seo_data.service import seo_data
+from src.providers.seo_data.shape import own_domain
+from src.seo.keyword_clusters.schemas import KeywordFacts, normalize_keyword
+from src.seo.keyword_clusters.service import keyword_facts
+from src.seo.market import markets
 from src.site_structure.constants import (
     CONVERSION_BROAD_TYPES,
     CTA_ANCHOR,
@@ -49,6 +58,8 @@ from src.site_structure.links.repository import REPEATED_BODY_LINKS
 from src.site_structure.links.service import parent_of, path_of
 from src.site_structure.pipeline.ranking import is_home
 from src.technical_seo.service import technical_seo_service
+
+log = get_logger()
 
 
 @dataclass(frozen=True)
@@ -239,18 +250,51 @@ async def striking_distance(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     )
     if not found:
         return NO_WORK
+    try:
+        measured = await keyword_measures(db, ctx, [r["query"] for r in found])
+    except NoCreditsError:
+        return CheckResult(work=False, reason=NO_CREDITS)
     return CheckResult(
         work=True,
         context=lines(
             "Searches close to page one (last 28 days of Search Console):",
             [
                 f'- "{r["query"]}" · position {r["pos"]} · {r["imp"]} impressions · {r["clk"]} clicks'
+                f" · {measure_line(measured.get(normalize_keyword(r['query'])))}"
                 f" · ranking page {r['top_page']}"
                 + (f" · also showing: {', '.join(r['others'])}" if r["others"] else "")
                 for r in found
             ],
         ),
     )
+
+
+def measure_line(facts: KeywordFacts | None) -> str:
+    if facts is None:
+        return "monthly searches and difficulty unknown"
+    volume = facts.clickstream_volume if facts.clickstream_volume is not None else "?"
+    difficulty = facts.difficulty if facts.difficulty is not None else "?"
+    return f"{volume} searches a month · keyword difficulty {difficulty}/100"
+
+
+async def keyword_measures(
+    db: AsyncSession, ctx: CheckContext, keywords: list[str]
+) -> dict[str, KeywordFacts]:
+    site = (
+        await rows(db, "select markets, language from site where id = :site", site=ctx.site_id)
+    )[0]
+    try:
+        market = markets(site["markets"] or [], site.get("language"))[0]
+        items = await seo_data.keyword_overview(
+            Caller(user_id=ctx.user_id, site_id=ctx.site_id), keywords, market
+        )
+    except NoCreditsError:
+        raise
+    except (ProviderError, ValueError) as exc:
+        log.warning("keyword_measures.failed", site_id=ctx.site_id, error=str(exc))
+        return {}
+    facts = [keyword_facts(i) for i in items if i and i.get("keyword")]
+    return {f.keyword: f for f in facts}
 
 
 async def low_ctr_titles(db: AsyncSession, ctx: CheckContext) -> CheckResult:
@@ -1629,6 +1673,7 @@ async def profile_vs_website(db: AsyncSession, ctx: CheckContext) -> CheckResult
 
 COMPETITOR_TARGET = 10
 COMPETITOR_QUERIES = 10
+COMPETITOR_CANDIDATES = 15
 
 
 def brand_words(name: str, domain: str) -> list[str]:
@@ -1641,7 +1686,7 @@ async def find_competitors(db: AsyncSession, ctx: CheckContext) -> CheckResult:
     site = (
         await rows(
             db,
-            "select name, domain, summary, markets from site where id = :site",
+            "select name, domain, summary, markets, language from site where id = :site",
             site=ctx.site_id,
         )
     )[0]
@@ -1686,6 +1731,22 @@ async def find_competitors(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         [f"- {c['domain']} · domain rank {c['domain_rank'] or 'unknown'}" for c in saved]
         or ["- (none yet)"],
     )
+    try:
+        rivals = await competitor_domains(ctx, site)
+    except NoCreditsError:
+        return CheckResult(work=False, reason=NO_CREDITS)
+    known = {own_domain(c["domain"]) for c in saved}
+    rivals = [r for r in rivals if r["domain"] not in known][:COMPETITOR_CANDIDATES]
+    overlap = lines(
+        "Domains that rank on Google for many of the same keywords as this site:",
+        [
+            f"- {r['domain']} · {r['sharedKeywords'] or 0} shared keywords"
+            f" · average position {r['averagePosition'] or '?'}"
+            f" · {r['organicKeywords'] or '?'} keywords in total"
+            for r in rivals
+        ]
+        or ["- (none found; use web search only)"],
+    )
     searches = lines(
         "Non-brand searches this site shows for where others rank above it (last 90 days):",
         [
@@ -1694,7 +1755,23 @@ async def find_competitors(db: AsyncSession, ctx: CheckContext) -> CheckResult:
         ]
         or ["- (no Search Console data; use web search only)"],
     )
-    return CheckResult(work=True, context="\n\n".join([profile, current, searches]))
+    return CheckResult(work=True, context="\n\n".join([profile, current, overlap, searches]))
+
+
+async def competitor_domains(ctx: CheckContext, site: dict[str, Any]) -> list[dict[str, Any]]:
+    try:
+        market = markets(site["markets"] or [], site.get("language"))[0]
+        return await seo_data.competitor_domains(
+            Caller(user_id=ctx.user_id, site_id=ctx.site_id),
+            site["domain"],
+            market,
+            COMPETITOR_CANDIDATES * 3,
+        )
+    except NoCreditsError:
+        raise
+    except (ProviderError, ValueError) as exc:
+        log.warning("find_competitors.overlap_failed", site_id=ctx.site_id, error=str(exc))
+        return []
 
 
 QUESTION_WORDS = (

@@ -15,11 +15,9 @@ SEO_CAPABILITIES = frozenset(
         "backlinks.lost",
         "backlinks.domain_ranks",
         "backlinks.spam_scores",
-        "serp.history",
         "domains.relevant_pages",
-        "serp.organic",
+        "domains.competitors",
         "serp.maps",
-        "serp.autocomplete",
         "pages.lighthouse",
         "llm.mentions",
         "ai.answer",
@@ -64,20 +62,14 @@ class SeoDataAdapter(ProviderAdapter):
     def bulk_spam_scores(self, targets: list[str]) -> dict:
         raise self.unsupported("backlinks.spam_scores")
 
-    def historical_serps(self, keyword: str, locale: dict, date_from: str) -> dict:
-        raise self.unsupported("serp.history")
+    def competitor_domains(self, target: str, locale: dict, limit: int) -> dict:
+        raise self.unsupported("domains.competitors")
 
     def relevant_pages(self, target: str, locale: dict, limit: int) -> dict:
         raise self.unsupported("domains.relevant_pages")
 
-    def serp_organic(self, keyword: str, locale: dict, device: str, depth: int) -> dict:
-        raise self.unsupported("serp.organic")
-
     def serp_maps(self, keyword: str, place: dict, depth: int) -> dict:
         raise self.unsupported("serp.maps")
-
-    def serp_autocomplete(self, keyword: str, locale: dict) -> dict:
-        raise self.unsupported("serp.autocomplete")
 
     def lighthouse(self, url: str, for_mobile: bool) -> dict:
         raise self.unsupported("pages.lighthouse")

@@ -72,6 +72,7 @@ export interface KeywordCluster {
   mainKeyword: string;
   keywords: string[];
   volume: number;
+  difficulty: number | null;
 }
 
 export interface Competitor {

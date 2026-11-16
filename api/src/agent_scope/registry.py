@@ -3,9 +3,6 @@ import src.connected_apps.tools
 import src.data_analytics.tools
 import src.providers.seo_data.tools
 import src.providers.web_search.tools
-import src.seo.search_suggestions.tools
-import src.seo.serp_history.tools
-import src.seo.serp_results.tools
 import src.social.tools  # noqa: F401
 from src.agent import server
 from src.agent_scope.analytics import ACTIONS as ANALYTICS_ACTIONS
@@ -48,7 +45,7 @@ DESK_NAMES = frozenset(scope.desk for scope in AGENT_SCOPES.values())
 
 DESK_BLURBS: dict[str, str] = {
     "profile": "The business profile record — who the user is, what they sell, voice and positioning; save or clear its fields.",
-    "seo": "Keyword research and search competition — build keyword clusters (with intent and importance), read live and past Google results and search suggestions, track search volume, and curate competitors over Search Console and Analytics.",
+    "seo": "Keyword research and search competition — build keyword clusters (with intent and importance), measure search volume and keyword difficulty, track search volume, and curate competitors over Search Console and Analytics.",
     "backlinks": "Backlinks of this website, its competitors and any domain the user checks — fetch them, read backlink opportunities, dismiss or remove linking domains.",
     "technical-seo": "The technical audit — open issues, turn-downs, record, reject, restore or correct findings, fix briefs.",
     "internal-links": "Internal link and pillar page suggestions — run a link strategy through the generate, screen, review and rank pipeline.",

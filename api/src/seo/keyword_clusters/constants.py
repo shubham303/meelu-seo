@@ -24,10 +24,6 @@ RELEVANCE_BATCH = 25
 
 LLM_CONCURRENCY = 16
 
-SERP_DEPTH = 30
-
-SERP_DEVICE = "desktop"
-
 CLUSTER_NOT_FOUND = "No such keyword cluster on this website."
 
 NO_CLUSTER_GIVEN = "Pass cluster ids or keywords."

@@ -3,23 +3,23 @@
 import { useSyncExternalStore } from "react";
 import { api, useCurrentSite } from "@/lib/use-api";
 
-export interface SerpResult {
+export interface RankResult {
   position: number;
-  url: string;
+  url: string | null;
   domain: string;
-  title?: string | null;
   ours: boolean;
 }
 
-interface SerpResults {
-  keyword: string;
-  results: SerpResult[];
+interface CompetitorComparison {
+  keywords: string[];
+  rankings: Record<string, { keyword: string; position: number; url: string | null }[]>;
+  failed: string[];
 }
 
 export interface Comparison {
   checkedAt: string;
   keywords: string[];
-  results: Record<string, SerpResult[]>;
+  results: Record<string, RankResult[]>;
   failed: string[];
 }
 
@@ -61,49 +61,54 @@ export function normalizeDomain(domain: string): string {
 
 export async function runComparison(site: string, keywords: string[], locationCode?: number) {
   const list = keywords.slice(0, MAX_COMPARE_KEYWORDS);
-  const results: Record<string, SerpResult[]> = {};
-  const failed: string[] = [];
-  let done = 0;
-  set(site, { comparison: runs.get(site)?.comparison ?? null, running: true, done, total: list.length });
-  const queue = [...list];
-  const worker = async () => {
-    for (let k = queue.shift(); k !== undefined; k = queue.shift()) {
-      try {
-        const res = await api<SerpResults>("/api/v1/site/seo/serp-results", {
-          method: "POST",
-          body: { keyword: k, useCache: true, ...(locationCode ? { locationCode } : {}) },
-        });
-        results[k] = res.results;
-      } catch {
-        failed.push(k);
+  set(site, { comparison: runs.get(site)?.comparison ?? null, running: true, done: 0, total: list.length });
+  const results: Record<string, RankResult[]> = Object.fromEntries(list.map((k) => [k, []]));
+  let failed: string[] = [];
+  try {
+    const res = await api<CompetitorComparison>("/api/v1/site/seo/competitors/compare", {
+      method: "POST",
+      body: { keywords: list, ...(locationCode ? { locationCode } : {}) },
+    });
+    for (const [domain, rows] of Object.entries(res.rankings)) {
+      for (const r of rows) {
+        const key = list.find((k) => k.toLowerCase().trim() === r.keyword) ?? r.keyword;
+        (results[key] ??= []).push({ position: r.position, url: r.url, domain, ours: false });
       }
-      done += 1;
-      set(site, { ...(runs.get(site) ?? IDLE), running: true, done, total: list.length });
     }
-  };
-  await Promise.all([worker(), worker(), worker()]);
+    failed = res.failed;
+  } catch {
+    failed = ["every competitor"];
+  }
+  for (const k of Object.keys(results)) results[k].sort((a, b) => a.position - b.position);
   set(site, {
     comparison: { checkedAt: new Date().toISOString(), keywords: list, results, failed },
     running: false,
-    done,
+    done: list.length,
     total: list.length,
   });
 }
 
-export function positionOf(results: SerpResult[] | undefined, domain: string): SerpResult | null {
+export function positionOf(results: RankResult[] | undefined, domain: string): RankResult | null {
   const d = normalizeDomain(domain);
   return (results ?? []).find((r) => normalizeDomain(r.domain) === d || normalizeDomain(r.domain).endsWith(`.${d}`)) ?? null;
 }
 
-export function oursOf(results: SerpResult[] | undefined): SerpResult | null {
+export function oursOf(results: RankResult[] | undefined): RankResult | null {
   return (results ?? []).find((r) => r.ours) ?? null;
 }
 
-export function topTenCounts(comparison: Comparison): Map<string, number> {
+export function topTenCounts(comparison: Comparison, yourPositions: Map<string, number | null>): Map<string, number> {
   const counts = new Map<string, number>();
+  counts.set(
+    "__you__",
+    comparison.keywords.filter((k) => {
+      const position = yourPositions.get(k.toLowerCase().trim());
+      return position !== undefined && position !== null && position <= 10;
+    }).length,
+  );
   for (const k of comparison.keywords) {
     const seen = new Set<string>();
-    for (const r of comparison.results[k] ?? []) {
+    for (const r of (comparison.results[k] ?? []).filter((x) => x.position <= 10)) {
       const d = r.ours ? "__you__" : normalizeDomain(r.domain);
       if (seen.has(d)) continue;
       seen.add(d);
