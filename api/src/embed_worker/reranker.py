@@ -2,15 +2,16 @@ import json
 
 import numpy as np
 import onnxruntime
-from huggingface_hub import hf_hub_download
 from tokenizers import Tokenizer
+
+from src.embed_worker.model_files import model_file
 
 
 class Reranker:
     def __init__(self, model_id, threads):
-        model_path = hf_hub_download(model_id, "onnx/model_quantized.onnx")
-        tokenizer_path = hf_hub_download(model_id, "tokenizer.json")
-        config_path = hf_hub_download(model_id, "tokenizer_config.json")
+        model_path = model_file(model_id, "onnx/model_quantized.onnx")
+        tokenizer_path = model_file(model_id, "tokenizer.json")
+        config_path = model_file(model_id, "tokenizer_config.json")
 
         with open(config_path) as f:
             config = json.load(f)
