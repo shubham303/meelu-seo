@@ -56,6 +56,8 @@ class Settings(EnvSettings):
     composio_base_url: str = "https://backend.composio.dev/api/v3.1"
     wordpress_com_client_id: str = ""
     wordpress_com_client_secret: str = ""
+    google_business_profile_client_id: str = ""
+    google_business_profile_client_secret: str = ""
     parallel_api_key: str = ""
     parallel_base_url: str = "https://api.parallel.ai"
     openrouter_api_key: str = ""

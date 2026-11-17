@@ -344,7 +344,7 @@ LOCAL_SEO = Desk(
         App(
             toolkit=BUSINESS_PROFILE,
             name="Google Business Profile",
-            auth="managed",
+            auth="oauth",
             reads=(
                 GBP_ACCOUNTS,
                 GBP_LOCATIONS,

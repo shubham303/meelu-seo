@@ -127,7 +127,14 @@ class FakeComposio:
         self.reviews = [review(2, "TWO", False), review(1, "FIVE", True)]
 
     async def auth_configs(self, toolkit):
-        return [{"id": f"ac_{toolkit}", "status": "ENABLED", "is_composio_managed": True}]
+        return [
+            {
+                "id": f"ac_{toolkit}",
+                "status": "ENABLED",
+                "auth_scheme": "OAUTH2",
+                "is_composio_managed": False,
+            }
+        ]
 
     async def create_link(self, auth_config_id, user_id):
         self.links += 1

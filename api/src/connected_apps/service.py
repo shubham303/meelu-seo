@@ -12,6 +12,7 @@ from src.agent_schedule.waiting.service import waiting_service
 from src.connected_apps import composio
 from src.connected_apps.catalog import (
     ACTIVE,
+    BUSINESS_PROFILE,
     CONNECTABLE,
     INITIATED,
     LISTED,
@@ -44,6 +45,10 @@ OAUTH_CLIENTS: dict[str, Callable[[], tuple[str, str]]] = {
     "wordpress_com": lambda: (
         settings.wordpress_com_client_id,
         settings.wordpress_com_client_secret,
+    ),
+    BUSINESS_PROFILE: lambda: (
+        settings.google_business_profile_client_id,
+        settings.google_business_profile_client_secret,
     ),
 }
 
