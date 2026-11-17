@@ -29,6 +29,7 @@ function grantLabel(grant: CreditGrant, plan: Plan): string {
   if (grant.kind === "monthly") return name ? `Monthly credits for ${name}` : "Monthly credits";
   if (grant.kind === "upgrade") return name ? `Upgrade to ${name}` : "Upgrade";
   if (grant.kind === "pack") return "Credits you bought";
+  if (grant.kind === "trial") return "One-time free credits";
   return grant.note ? `Added by Meelu: ${grant.note}` : "Added by Meelu";
 }
 
@@ -44,6 +45,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 
 export function CreditsCard({ plan, onError }: { plan: Plan; onError: (message: string | null) => void }) {
   const { credits, creditPack } = plan;
+  const monthly = credits.monthlyGrant > 0;
   const grants = useCreditGrants();
   const refreshGrants = grants.refresh;
   useEffect(() => {
@@ -81,7 +83,9 @@ export function CreditsCard({ plan, onError }: { plan: Plan; onError: (message: 
             {count(credits.balance)}
           </div>
           <p className="mt-1 text-sm text-sub">
-            Your plan adds {count(credits.monthlyGrant)} credits on {nextGrant}.
+            {monthly
+              ? `Your plan adds ${count(credits.monthlyGrant)} credits on ${nextGrant}.`
+              : "These are your one-time free credits. Paid plans add credits every month."}
           </p>
         </div>
         {creditPack.available && (
@@ -112,51 +116,67 @@ export function CreditsCard({ plan, onError }: { plan: Plan; onError: (message: 
 
       {credits.empty && (
         <p role="status" className="rounded-xl border border-bad/30 bg-bad/10 px-4 py-3 text-sm text-ink">
-          You have no credits left, so chat, page drafts, lookups and background agents are paused. Your plan adds
-          more credits on {nextGrant}
-          {creditPack.available ? ", or you can buy more credits now." : ", or you can upgrade to get more each month."}
+          You have no credits left, so chat, page drafts, lookups and background agents are paused.{" "}
+          {!monthly
+            ? "Move to a paid plan to get credits every month."
+            : creditPack.available
+              ? `Your plan adds more credits on ${nextGrant}, or you can buy more credits now.`
+              : `Your plan adds more credits on ${nextGrant}, or you can upgrade to get more each month.`}
         </p>
       )}
 
-      <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
-        <Stat
-          label="Added this month"
-          value={count(credits.grantedThisMonth)}
-          hint={`Your plan gives ${count(credits.monthlyGrant)} a month`}
-        />
-        <Stat label="Used this month" value={count(credits.usedThisMonth)} />
-        <Stat label="Plan credits" value={count(credits.planCredits)} hint={`Carry over up to ${count(credits.rolloverCap)}`} />
-        <Stat label="Extra credits" value={count(credits.extraCredits)} hint="Bought or added by Meelu, and never expire" />
-      </div>
+      {monthly && (
+        <>
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
+            <Stat
+              label="Added this month"
+              value={count(credits.grantedThisMonth)}
+              hint={`Your plan gives ${count(credits.monthlyGrant)} a month`}
+            />
+            <Stat label="Used this month" value={count(credits.usedThisMonth)} />
+            <Stat label="Plan credits" value={count(credits.planCredits)} hint={`Carry over up to ${count(credits.rolloverCap)}`} />
+            <Stat label="Extra credits" value={count(credits.extraCredits)} hint="Bought or added by Meelu, and never expire" />
+          </div>
 
-      <div>
-        <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm">
-          <span className="font-semibold text-ink">
-            {count(credits.usedThisMonth)} credits used this month
-          </span>
-          <span className="text-faint">Next credits on {nextGrant}</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-panel2">
-          <i
-            className={cn(
-              "block h-full rounded-full transition-[width] duration-500",
-              credits.empty ? "bg-bad" : monthShare >= 0.8 ? "bg-warn" : "bg-accent",
-            )}
-            style={{ width: `${Math.round(monthShare * 100)}%` }}
-          />
-        </div>
-      </div>
+          <div>
+            <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm">
+              <span className="font-semibold text-ink">
+                {count(credits.usedThisMonth)} credits used this month
+              </span>
+              <span className="text-faint">Next credits on {nextGrant}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-panel2">
+              <i
+                className={cn(
+                  "block h-full rounded-full transition-[width] duration-500",
+                  credits.empty ? "bg-bad" : monthShare >= 0.8 ? "bg-warn" : "bg-accent",
+                )}
+                style={{ width: `${Math.round(monthShare * 100)}%` }}
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="flex flex-col gap-2 text-[13px] leading-relaxed text-sub">
-        <p>
-          Your monthly price pays for the platform, which covers crawling your site, site checks, your Google data
-          and the app itself, and it includes credits. Credits pay for the outside services Meelu uses for you: AI
-          models, web search and SEO data. Nothing else costs credits.
-        </p>
-        <p>
-          Unused plan credits carry over, up to {carryWords}. Credits you buy never expire, and Meelu uses your plan
-          credits first. You can buy more credits at any time.
-        </p>
+        {monthly ? (
+          <p>
+            Your monthly price pays for the platform, which covers crawling your site, site checks, your Google data
+            and the app itself, and it includes credits. Credits pay for the outside services Meelu uses for you: AI
+            models, web search and SEO data. Nothing else costs credits.
+          </p>
+        ) : (
+          <p>
+            Credits pay for the outside services Meelu uses for you: AI models, web search and SEO data. Crawling your
+            site, site checks and your Google data never use credits.
+          </p>
+        )}
+        {monthly && (
+          <p>
+            Unused plan credits carry over, up to {carryWords}. Credits you buy never expire, and Meelu uses your plan
+            credits first. You can buy more credits at any time.
+          </p>
+        )}
         <p>
           A background agent run uses about 1 to 5 credits, a chat question about 1 to 5, a page draft about 10, and
           one tracked AI-search question about 30 a month.

@@ -49,7 +49,7 @@ interface CreditPack {
   cents: number;
 }
 
-type CreditGrantKind = "monthly" | "upgrade" | "pack" | "admin";
+type CreditGrantKind = "monthly" | "upgrade" | "pack" | "admin" | "trial";
 
 export interface CreditGrant {
   id: string;

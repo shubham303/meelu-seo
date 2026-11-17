@@ -290,13 +290,7 @@ export function PlanTab() {
 
       </Card>
 
-      {paid ? (
-        <CreditsCard plan={data} onError={setError} />
-      ) : (
-        <p className="text-sm text-sub">
-          Paid plans include credits every month, which pay for the AI writing, chat and SEO data Meelu uses for you.
-        </p>
-      )}
+      <CreditsCard plan={data} onError={setError} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-lg font-bold text-ink">Plans</h2>
@@ -423,7 +417,7 @@ function PlanCard({ offer, period, action }: { offer: PlanOffer; period: Billing
           `Unused credits carry over, up to ${count(offer.rolloverCredits)}`,
           includedText(offer),
         ]
-      : ["A Technical SEO audit of your site", "Write your pages by hand"]),
+      : [includedText(offer), "Free credits once to try chat and every agent"]),
   ];
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-edge bg-panel p-4">
