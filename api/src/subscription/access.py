@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.subscription.plans import ALL_DESKS, FREE_PLAN, Plan, plan
+from src.subscription.plans import FREE_PLAN, Plan, plan
 from src.subscription.repository import account_subscriptions
 from src.subscription.schemas import SubscriptionRecord
 
@@ -46,7 +46,7 @@ def plan_of(record: SubscriptionRecord | None) -> Plan:
     if record is not None and live(record):
         return plan(record.plan)
     if record is not None and has_credits(record):
-        return replace(FREE_PLAN, desks=ALL_DESKS, background_ai=True, ai=True)
+        return replace(FREE_PLAN, background_ai=True, ai=True)
     return FREE_PLAN
 
 

@@ -262,7 +262,7 @@ export default function SeoPage() {
           "Issues categorised by severity so you know what to fix first",
           "Checks whether AI search crawlers can access and read your pages",
           "Export issues as CSV or send them directly to GitHub, Linear, or Jira",
-          "Start with a free technical SEO check of up to 1,000 pages",
+          "Start free with every desk, up to 500 pages and 100 free credits",
         ]}
         visual={
           <div className="flex justify-center">

@@ -25,7 +25,7 @@ from src.subscription import credits, dodo
 from src.subscription.access import AI_UPGRADE, WRITER_UPGRADE
 from src.subscription.credits import add_months, monthly_periods, usage_window
 from src.subscription.models.credit_grant import CreditGrant
-from src.subscription.plans import MICROS_PER_CREDIT, PLANS_BY_KEY
+from src.subscription.plans import ALL_DESKS, MICROS_PER_CREDIT, PLANS_BY_KEY
 from src.subscription.repository import account_subscriptions, credit_grants
 from src.subscription.schemas import SubscriptionRecord
 from src.subscription.service import PACKS_NEED_A_PLAN, subscription_service
@@ -203,7 +203,7 @@ async def test_me_and_plan_report_the_plan_its_desks_and_credits(client, email):
     await signup(client, email, plan="free")
     me = (await client.get("/api/auth/me")).json()["data"]
     assert me["plan"] == "free"
-    assert sorted(me["desks"]) == ["content", "technical-seo"]
+    assert sorted(me["desks"]) == sorted(ALL_DESKS)
     assert me["ai"] is False
 
     plan = await current_plan(client)
@@ -1049,4 +1049,4 @@ async def test_free_accounts_get_one_time_credits_that_unlock_ai_until_spent(
         )
     me = (await client.get("/api/auth/me")).json()["data"]
     assert me["ai"] is False
-    assert sorted(me["desks"]) == ["content", "technical-seo"]
+    assert sorted(me["desks"]) == sorted(ALL_DESKS)
