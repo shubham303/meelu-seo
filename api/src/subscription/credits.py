@@ -20,6 +20,7 @@ MONTHLY = "monthly"
 UPGRADE = "upgrade"
 PACK = "pack"
 ADMIN = "admin"
+TRIAL = "trial"
 
 
 def add_months(at: datetime, months: int) -> datetime:
@@ -224,7 +225,19 @@ async def grant_extra_credits(
     return True
 
 
+async def ensure_trial(db: AsyncSession, user_id: str) -> None:
+    record = await account_subscriptions.ensure(db, user_id)
+    if live(record) or settings.plan_free_trial_credits <= 0:
+        return
+    if await credit_grants.exists(db, user_id, TRIAL):
+        return
+    await grant_extra_credits(
+        db, user_id, TRIAL, TRIAL, settings.plan_free_trial_credits, "One-time free credits"
+    )
+
+
 async def ensure_monthly(db: AsyncSession, user_id: str) -> SubscriptionRecord:
+    await ensure_trial(db, user_id)
     record = await account_subscriptions.ensure(db, user_id)
     last = await credit_grants.latest_period_start(db, user_id, MONTHLY)
     granted = False

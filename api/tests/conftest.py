@@ -152,6 +152,7 @@ def better_auth_keys(monkeypatch):
     monkeypatch.setattr(settings, "auth_issuer", AUTH_ORIGIN)
     monkeypatch.setattr(settings, "auth_audience", AUTH_ORIGIN)
     monkeypatch.setattr(better_auth, "jwks", TestKeys())
+    monkeypatch.setattr(settings, "plan_free_trial_credits", 0)
 
 
 async def signup(client, email, name="Test User", plan="pro", period="monthly"):

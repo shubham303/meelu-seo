@@ -1,8 +1,9 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.subscription.plans import FREE_PLAN, Plan, plan
+from src.subscription.plans import ALL_DESKS, FREE_PLAN, Plan, plan
 from src.subscription.repository import account_subscriptions
 from src.subscription.schemas import SubscriptionRecord
 
@@ -37,8 +38,16 @@ def live(record: SubscriptionRecord | None, now: datetime | None = None) -> bool
     )
 
 
+def has_credits(record: SubscriptionRecord) -> bool:
+    return record.plan_credits_micros + record.extra_credits_micros > 0
+
+
 def plan_of(record: SubscriptionRecord | None) -> Plan:
-    return plan(record.plan) if record is not None and live(record) else FREE_PLAN
+    if record is not None and live(record):
+        return plan(record.plan)
+    if record is not None and has_credits(record):
+        return replace(FREE_PLAN, desks=ALL_DESKS, background_ai=True, ai=True)
+    return FREE_PLAN
 
 
 async def account_plan(db: AsyncSession, user_id: str) -> Plan:
@@ -53,6 +62,6 @@ async def plans_by_user(db: AsyncSession, user_ids: list[str]) -> dict[str, Plan
 async def background_ai_users(db: AsyncSession) -> list[str]:
     return [
         r.user_id
-        for r in await account_subscriptions.with_paid_plan(db)
+        for r in await account_subscriptions.with_paid_plan_or_credits(db)
         if plan_of(r).background_ai
     ]

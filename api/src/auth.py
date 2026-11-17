@@ -13,6 +13,7 @@ from src.profile.repository import access_tokens, users
 from src.profile.schemas import UserRecord
 from src.settings import settings
 from src.sites.repository import sites
+from src.subscription import credits
 from src.subscription.access import account_plan
 
 
@@ -70,6 +71,7 @@ class UserResponse(EntityModel):
 
 
 async def user_response(db: AsyncSession, user: UserRecord) -> UserResponse:
+    await credits.ensure_trial(db, user.id)
     current = await account_plan(db, user.id)
     return UserResponse(
         id=user.id,

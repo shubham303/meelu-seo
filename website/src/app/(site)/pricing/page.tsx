@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 const faqs = [
   {
     q: "What is on the Free plan?",
-    a: `The Free plan needs no card. It covers ${websitesLabel(freePlan.maxWebsites)} with a technical SEO audit of up to ${formatCount(freePlan.pagesPerWebsite)} pages, and you can write your pages by hand in Meelu's editor. It includes no credits, so chat, AI writing and SEO data lookups come with the paid plans.`,
+    a: `The Free plan needs no card. It covers ${websitesLabel(freePlan.maxWebsites)} with a technical SEO audit of up to ${formatCount(freePlan.pagesPerWebsite)} pages, and you can write your pages by hand in Meelu's editor. You also get 100 free credits once, so you can try chat, AI writing and every agent. When they run out, those wait for a paid plan.`,
   },
   {
     q: "What do the paid plans include?",
@@ -134,7 +134,8 @@ export default function PricingPage() {
           </p>
           <p className="mx-auto mt-3 max-w-2xl text-base text-ink text-pretty sm:text-lg">
             The Free plan needs no card and checks up to {formatCount(freePlan.pagesPerWebsite)} pages
-            of your site for technical problems.
+            of your site for technical problems. You also get 100 free credits once to try every
+            agent.
           </p>
         </div>
       </section>

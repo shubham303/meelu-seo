@@ -362,11 +362,7 @@ async def test_free_has_no_ai_and_keeps_writing_by_hand(client, email, monkeypat
 
     await set_balance(user_id, 0, 500)
     async with unit_of_work() as db:
-        assert await credits.refusal(db, user_id) == AI_UPGRADE
-    stable = StableAdapter(cost=30_000)
-    with pytest.raises(NoCreditsError, match="paid plans"):
-        await ThingFacade([stable]).get(Caller(user_id=user_id), uuid.uuid4().hex)
-    assert stable.calls == 0
+        assert await credits.refusal(db, user_id) is None
 
 
 async def test_chat_refuses_when_credits_run_out(client, email, monkeypatch):
@@ -1017,3 +1013,40 @@ async def test_credit_packs_need_a_pack_product(client, email, dodo_config, monk
     await signup(client, email, plan="free")
     r = await client.post("/api/v1/plan/credits/checkout", json={"quantity": 1})
     assert r.status_code == 503
+
+
+async def test_free_accounts_get_one_time_credits_that_unlock_ai_until_spent(
+    client, email, monkeypatch
+):
+    monkeypatch.setattr(settings, "plan_free_trial_credits", 100)
+    await signup(client, email, plan="free")
+    me = (await client.get("/api/auth/me")).json()["data"]
+    assert me["plan"] == "free"
+    assert me["ai"] is True
+    assert "seo" in me["desks"]
+
+    plan = await current_plan(client)
+    assert plan["credits"]["extraCredits"] == 100
+    assert plan["credits"]["balance"] == 100
+
+    me = (await client.get("/api/auth/me")).json()["data"]
+    plan = await current_plan(client)
+    assert plan["credits"]["extraCredits"] == 100
+    async with unit_of_work() as db:
+        trials = await db.scalar(
+            text("select count(*) from credit_grants where user_id = :u and kind = 'trial'"),
+            {"u": me["id"]},
+        )
+    assert trials == 1
+
+    async with unit_of_work() as db:
+        await db.execute(
+            text(
+                "update account_subscriptions set extra_credits_micros = 0,"
+                " plan_credits_micros = 0 where user_id = :u"
+            ),
+            {"u": me["id"]},
+        )
+    me = (await client.get("/api/auth/me")).json()["data"]
+    assert me["ai"] is False
+    assert sorted(me["desks"]) == ["content", "technical-seo"]

@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,9 +55,16 @@ class AccountSubscriptionRepository:
             .values(**values, updated_at=datetime.now(UTC))
         )
 
-    async def with_paid_plan(self, db: AsyncSession) -> list[SubscriptionRecord]:
+    async def with_paid_plan_or_credits(self, db: AsyncSession) -> list[SubscriptionRecord]:
         result = await db.execute(
-            select(AccountSubscription).where(AccountSubscription.plan != "free")
+            select(AccountSubscription).where(
+                or_(
+                    AccountSubscription.plan != "free",
+                    AccountSubscription.plan_credits_micros
+                    + AccountSubscription.extra_credits_micros
+                    > 0,
+                )
+            )
         )
         return [SubscriptionRecord.model_validate(r) for r in result.scalars()]
 

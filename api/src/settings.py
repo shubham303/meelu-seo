@@ -44,6 +44,7 @@ class Settings(EnvSettings):
 
     plan_rollover_months: int = 3
     plan_credit_pack_credits: int = 500
+    plan_free_trial_credits: int = 100
     plan_credit_pack_cents: int = 500
     plan_contact_email: str = "hello@meelu.tech"
 

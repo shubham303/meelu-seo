@@ -25,13 +25,13 @@ export const plans: Plan[] = [
   {
     key: "free",
     name: "Free",
-    summary: "Check one website for technical problems and write your pages by hand, without a card.",
+    summary: "Check one website for technical problems, write pages by hand, and try every agent with 100 free credits.",
     monthlyCents: 0,
     yearlyCents: 0,
     maxWebsites: 1,
     pagesPerWebsite: 1000,
     monthlyCredits: 0,
-    includes: ["Technical SEO audit", "Write pages by hand"],
+    includes: ["Technical SEO audit", "Write pages by hand", "100 free credits once to try every agent"],
   },
   {
     key: "starter",
