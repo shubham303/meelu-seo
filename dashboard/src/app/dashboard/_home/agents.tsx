@@ -1,367 +1,261 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, ChevronRight, Clock } from "lucide-react";
+import { ChevronRight, Lock } from "lucide-react";
 import { stepLine } from "@/components/agent/tool-labels";
-import { NEED_LABEL, isActiveRun, waitingFor, type AgentNeed, type AgentRun } from "@/components/agents";
-import { DESK_LABEL } from "@/components/desks";
+import {
+  NEED_LABEL,
+  foundNothing,
+  waitingFor,
+  type AgentRun,
+  type SiteAgent,
+  type SiteDesk,
+} from "@/components/agents";
+import { DESK_COLOR, DESK_LABEL } from "@/components/desks";
 import { StopRunButton } from "@/features/agent-runs/stop-run";
-import type { useSiteHealth } from "@/components/site-health";
-import { Spinner } from "@/components/ui";
-import type { SiteProfile } from "@/lib/types";
-import { cn, formatRelative } from "@/lib/utils";
-import type { CrawlStatus } from "./health";
-import { DAY_MS, firstSentence, nameList, plural, type HomeAgent } from "./lib";
+import { showPaywall } from "@/features/plan/paywall-signal";
+import { cn } from "@/lib/utils";
+import { DAY_MS, daysAgo, firstSentence, inDays, type HomeAgent } from "./lib";
 
-const HISTORY_DAYS: Record<string, number> = { not_enough_history: 56 };
+const SITE_AUDIT = "site-audit";
 
-function short(text: string): string {
-  const s = firstSentence(text);
-  return s.length > 140 ? `${s.slice(0, 137).trimEnd()}…` : s;
+export interface CrawlStatus {
+  state: string;
+  active: boolean;
+  fetched: number;
+  queued: number;
+  discovered: number;
+  pages: number;
+  lastCrawledAt?: string | null;
 }
 
-function activeFirst(a: AgentRun, b: AgentRun): number {
-  const rank = (r: AgentRun) => (r.status === "running" ? 0 : 1);
-  if (rank(a) !== rank(b)) return rank(a) - rank(b);
-  return (a.startedAt ?? a.createdAt).localeCompare(b.startedAt ?? b.createdAt);
+type Tone = "running" | "next" | "waiting" | "done" | "quiet" | "off";
+
+const DOT: Record<Tone, string> = {
+  running: "bg-accent",
+  next: "bg-[#94a3b8]",
+  waiting: "bg-[#d97706]",
+  done: "bg-good",
+  quiet: "bg-edge2",
+  off: "bg-edge2",
+};
+
+const LINE: Record<Tone, string> = {
+  running: "text-accent-hi",
+  next: "text-sub",
+  waiting: "text-[#92400e]",
+  done: "text-sub",
+  quiet: "text-faint",
+  off: "text-faint",
+};
+
+function crawlProgress(crawl: CrawlStatus | null): { pct: number; text: string } | null {
+  if (!crawl?.active) return null;
+  const total = Math.max(crawl.discovered, crawl.fetched + crawl.queued, crawl.fetched, 1);
+  return {
+    pct: Math.min(99, Math.round((crawl.fetched / total) * 100)),
+    text: `${crawl.fetched.toLocaleString("en-US")} of about ${total.toLocaleString("en-US")} pages read`,
+  };
+}
+
+function shortResult(summary: string | null | undefined): string {
+  const s = firstSentence(summary).replace(/\.$/, "");
+  return s.length > 90 ? `${s.slice(0, 87).trimEnd()}…` : s;
+}
+
+function agentLine(agent: SiteAgent, active: AgentRun | undefined, now: number): { tone: Tone; text: string } {
+  if (active?.status === "running") return { tone: "running", text: `Running now · ${stepLine(active.step)}` };
+  if (active?.status === "queued") return { tone: "next", text: "Up next" };
+  if (agent.missing.length > 0) return { tone: "waiting", text: `Waiting for ${NEED_LABEL[agent.missing[0]]}` };
+  const last = agent.lastRun;
+  if (!last) return { tone: "quiet", text: "Not run yet. It starts on its own." };
+  if (last.status === "waiting") return { tone: "waiting", text: `Waiting for ${waitingFor(last.skipReason) ?? "something it needs"}` };
+  if (last.status === "running") return { tone: "running", text: "Running now" };
+  if (last.status === "queued") return { tone: "next", text: "Up next" };
+  const at = last.finishedAt ?? null;
+  const next = at ? new Date(at).getTime() + agent.everyDays * DAY_MS : null;
+  if (last.status === "failed") return { tone: "quiet", text: at ? `Did not finish ${daysAgo(at, now)}. It will try again.` : "Did not finish. It will try again." };
+  if (last.status === "stopped") return { tone: "quiet", text: at ? `Stopped by you ${daysAgo(at, now)}` : "Stopped by you" };
+  if (last.status === "done") {
+    const result = shortResult(last.summary);
+    return { tone: "done", text: `Ran ${at ? daysAgo(at, now) : "recently"}${result ? ` · ${result}` : ""}` };
+  }
+  if (foundNothing({ status: last.status, skipReason: last.skipReason }) && next && next > now)
+    return { tone: "quiet", text: `Nothing new last time · next run ${inDays(next, now)}` };
+  return { tone: "quiet", text: next && next > now ? `Next run ${inDays(next, now)}` : "Runs again soon" };
 }
 
 export function WorkingNow({
   runs,
   agents,
+  crawl,
   onOpen,
+  onStopped,
 }: {
-  runs: AgentRun[] | null;
+  runs: AgentRun[];
   agents: Map<string, HomeAgent>;
+  crawl: CrawlStatus | null;
   onOpen: (runId: string) => void;
+  onStopped: () => void;
 }) {
-  const [stopped, setStopped] = useState<string[]>([]);
-  const active = (runs ?? [])
-    .filter((r) => isActiveRun(r) && agents.has(r.agentKey) && !stopped.includes(r.id))
-    .sort(activeFirst);
-  if (active.length === 0) return null;
-  const running = active.filter((r) => r.status === "running").length;
-  const waiting = active.length - running;
-  const line = [
-    running > 0 ? `${plural(running, "agent")} ${running === 1 ? "is" : "are"} working on your site right now` : "",
-    waiting > 0 ? `${plural(waiting, "agent")} ${waiting === 1 ? "is" : "are"} up next` : "",
-  ]
-    .filter(Boolean)
-    .join(", and ");
+  const sorted = [...runs].sort((a, b) => (a.status === b.status ? 0 : a.status === "running" ? -1 : 1));
+  const progress = crawlProgress(crawl);
+  const auditActive = sorted.some((r) => r.agentKey === SITE_AUDIT);
+  if (sorted.length === 0 && !progress) return null;
 
   return (
-    <section aria-label="Agents working now" className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-        <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">Working now</div>
-        <span className="text-[13px] text-sub">
-          {line}. Open one to watch it work, stop it, or{" "}
-          <Link href="/dashboard/agents" className="font-semibold text-accent-hi">
-            see all activity
-          </Link>
-          .
-        </span>
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-[#c7d2fe] bg-panel">
+      <div className="bg-accent-soft px-4 py-2.5 text-xs font-bold uppercase tracking-[.04em] text-accent-hi">
+        Working now
       </div>
-      <div className="flex flex-col divide-y divide-panel2 rounded-[14px] border border-edge bg-panel">
-        {active.map((r) => {
-          const agent = agents.get(r.agentKey)!;
-          const live = r.status === "running";
-          return (
-            <div
-              key={r.id}
-              role="button"
-              tabIndex={0}
-              onClick={() => onOpen(r.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onOpen(r.id);
-                }
-              }}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors first:rounded-t-[14px] last:rounded-b-[14px] hover:bg-panel2/60 cursor-pointer"
-            >
-              <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden>
-                {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />}
-                <span className={cn("relative inline-flex h-2.5 w-2.5 rounded-full", live ? "bg-accent" : "bg-[#94a3b8]")} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-ink">
-                  {agent.name}
-                  <span className="ml-2 text-xs font-normal text-faint">{DESK_LABEL[agent.desk]}</span>
-                </span>
-                <span className={cn("block truncate text-[13px]", live ? "text-accent-hi" : "text-sub")}>
-                  {live ? `${stepLine(r.step)}…` : "Up next, and it will start on its own."}
-                </span>
-              </span>
-              <span className="shrink-0 text-xs text-faint">
-                {live ? `Started ${formatRelative(r.startedAt ?? r.createdAt)}` : `Queued ${formatRelative(r.createdAt)}`}
-              </span>
-              <StopRunButton
-                path={`/api/v1/site/agent-runs/${encodeURIComponent(r.id)}/stop`}
-                onStopped={() => setStopped((ids) => [...ids, r.id])}
-              />
-              <ChevronRight size={15} className="shrink-0 text-faint" aria-hidden />
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-export function AgentsStrip({
-  runs,
-  waiting,
-  loading,
-  error,
-  agents,
-  previousVisit,
-  addedAt,
-  onOpen,
-}: {
-  runs: AgentRun[] | null;
-  waiting: AgentRun[] | null;
-  loading: boolean;
-  error: string | null;
-  agents: Map<string, HomeAgent>;
-  previousVisit: string | null;
-  addedAt: string;
-  onOpen: (runId: string) => void;
-}) {
-  const nameOf = (key: string) => agents.get(key)?.name ?? key;
-  const since = previousVisit ?? addedAt;
-  const finished = (runs ?? [])
-    .filter((r) => {
-      if (!agents.has(r.agentKey) || r.status !== "done") return false;
-      return (r.finishedAt ?? r.createdAt) > since;
-    })
-    .map((r) => {
-      const name = nameOf(r.agentKey);
-      return {
-        id: r.id,
-        text: r.summary ? `${name}: ${short(r.summary)}` : `${name} finished its check`,
-        color: "#10b981",
-      };
-    });
-  const held = (waiting ?? [])
-    .filter((r) => agents.has(r.agentKey) && r.status === "waiting")
-    .map((r) => {
-      const what = waitingFor(r.skipReason);
-      const name = nameOf(r.agentKey);
-      return {
-        id: r.id,
-        text: what ? `${name} is waiting for ${what}` : `${name} is waiting for something it needs`,
-        color: "#f59e0b",
-      };
-    });
-  const entries = [...finished, ...held];
-
-  const label = previousVisit
-    ? `Since your last visit ${formatRelative(previousVisit)}`
-    : `Since you added the site ${formatRelative(addedAt)}`;
-
-  return (
-    <div className="flex flex-col gap-[22px]">
-      <WorkingNow runs={runs} agents={agents} onOpen={onOpen} />
-      <section aria-label="What your agents did" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-          <div className="text-xs font-bold uppercase tracking-[.04em] text-faint">{label}</div>
-          <span className="flex items-baseline gap-4">
-            <Link href="/dashboard/agents" className="text-[13px] font-semibold text-accent-hi">
-              See all activity
-            </Link>
-            <Link href="/dashboard/settings?tab=desks" className="text-[13px] font-semibold text-accent-hi">
-              All agents
-            </Link>
+      {progress && !auditActive && (
+        <div className="flex flex-wrap items-center gap-3.5 border-t border-accent-soft px-4 py-3.5">
+          <Pulse live />
+          <span className="min-w-0 flex-[1_1_240px]">
+            <span className="block text-[15px] font-bold text-ink">
+              Site audit <span className="text-xs font-medium text-faint">{DESK_LABEL["technical-seo"]}</span>
+            </span>
+            <span className="block text-[13px] text-accent-hi">Reading your pages before it checks each one for problems</span>
           </span>
+          <Progress progress={progress} />
         </div>
-        {loading && !runs ? (
-          <Spinner className="py-4" />
-        ) : error && !runs ? (
-          <p className="text-sm text-bad">{error}</p>
-        ) : entries.length === 0 ? (
-          <div className="rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
-            No agent has finished a run since then, because each one runs on its own schedule.
-          </div>
-        ) : (
-          <div className="flex gap-[22px] overflow-x-auto whitespace-nowrap rounded-[14px] border border-edge bg-panel px-4 py-3 text-[13px] text-sub">
-            {entries.map((e) => (
-              <button
-                key={e.id}
-                type="button"
-                onClick={() => onOpen(e.id)}
-                className="inline-flex max-w-[460px] items-center gap-2 text-left hover:text-ink cursor-pointer"
-                title={`${e.text}. Open the run to see more.`}
-              >
-                <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: e.color }} aria-hidden />
-                <span className="truncate">{e.text}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-export function WaitingForHistory({ agents, addedAt, now }: { agents: HomeAgent[]; addedAt: string; now: number }) {
-  const waiting = agents.filter(
-    (a) => a.lastRun?.status === "waiting" && a.lastRun.skipReason && a.lastRun.skipReason in HISTORY_DAYS,
-  );
-  if (waiting.length === 0) return null;
-  return (
-    <section aria-label="Agents waiting for more history" className="flex flex-col gap-2">
-      <h2 className="font-display text-[17px] font-bold text-ink">Waiting for more history</h2>
-      <p className="text-sm text-sub">
-        Some agents compare one week with another, so they need several weeks of daily data first. They will start on their own.
-      </p>
-      {waiting.map((a) => {
-        const days = HISTORY_DAYS[a.lastRun!.skipReason!];
-        const at = Math.max(new Date(addedAt).getTime() + days * DAY_MS, now + DAY_MS);
+      )}
+      {sorted.map((r) => {
+        const agent = agents.get(r.agentKey);
+        const live = r.status === "running";
+        const crawlBar = r.agentKey === SITE_AUDIT ? progress : null;
         return (
-          <div key={a.key} className="flex items-start gap-3 rounded-xl border border-edge bg-panel px-3.5 py-3">
-            <CalendarDays size={18} className="mt-0.5 shrink-0 text-faint" aria-hidden />
-            <div className="min-w-0 flex-1 text-sm text-ink">
-              <b>{a.name}</b>
-              {a.job ? `: ${a.job.replace(/\.$/, "")}.` : "."} It needs about {Math.round(days / 7)} weeks of daily
-              visits or Google clicks.
-            </div>
-            <span className="shrink-0 rounded-full bg-panel2 px-2.5 text-xs font-semibold leading-5 text-[#334155]">
-              First run around {new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+          <div
+            key={r.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => onOpen(r.id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpen(r.id);
+              }
+            }}
+            className="flex cursor-pointer flex-wrap items-center gap-3.5 border-t border-accent-soft px-4 py-3.5 hover:bg-panel2/60"
+          >
+            <Pulse live={live} />
+            <span className="min-w-0 flex-[1_1_240px]">
+              <span className="block text-[15px] font-bold text-ink">
+                {agent?.name ?? r.agentKey.replace(/[-_]+/g, " ")}{" "}
+                {agent && <span className="text-xs font-medium text-faint">{DESK_LABEL[agent.desk]}</span>}
+              </span>
+              <span className={cn("block text-[13px]", live ? "text-accent-hi" : "text-sub")}>
+                {live ? `${stepLine(r.step)}…` : "Up next. It starts when a slot frees up."}
+              </span>
+            </span>
+            {crawlBar && <Progress progress={crawlBar} />}
+            <span className="text-xs text-faint">{live ? "Running" : "Queued"}</span>
+            <StopRunButton path={`/api/v1/site/agent-runs/${encodeURIComponent(r.id)}/stop`} onStopped={onStopped} />
+            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-hi">
+              Watch <ChevronRight size={14} aria-hidden />
             </span>
           </div>
         );
       })}
-    </section>
+    </div>
   );
 }
 
-type RowState = "done" | "running" | "waiting";
-
-export function FirstLook({
-  site,
-  crawl,
-  health,
-  runs,
-  agents,
-}: {
-  site: SiteProfile;
-  crawl: CrawlStatus | null;
-  health: ReturnType<typeof useSiteHealth>;
-  runs: AgentRun[] | null;
-  agents: HomeAgent[];
-}) {
-  const read = !!site.summary;
-  const crawlFailed = crawl?.state === "failed";
-  const crawled = !!crawl && !crawl.active && crawl.pages > 0 && (crawl.lastCrawlComplete || !!crawl.lastCrawledAt);
-  const scored = health.score !== null;
-  const active = (runs ?? []).filter(
-    (r) => (r.status === "running" || r.status === "queued") && agents.some((a) => a.key === r.agentKey),
-  );
-  const nameOf = (key: string) => agents.find((a) => a.key === key)?.name ?? key;
-  const waitFor = (["search_console", "analytics", "business_profile"] as AgentNeed[])
-    .map((need) => ({ need, names: agents.filter((a) => a.missing.includes(need)).map((a) => a.name) }))
-    .filter((w) => w.names.length > 0)
-    .map((w) => `${nameList(w.names, 1)} ${w.names.length === 1 ? "waits" : "wait"} for ${NEED_LABEL[w.need]}.`);
-
-  const rows: { name: string; state: RowState; text: string }[] = [
-    {
-      name: "Reading the site",
-      state: read ? "done" : "running",
-      text: read
-        ? `${firstSentence(site.summary)}${site.sitemapUrlCount ? ` Found a sitemap with ${plural(site.sitemapUrlCount, "page")}.` : ""}`
-        : "Reading your homepage and sitemap…",
-    },
-    {
-      name: "Checking pages",
-      state: crawled ? "done" : crawl?.active ? "running" : "waiting",
-      text: crawled
-        ? `Meelu checked ${plural(crawl!.pages, "page")} and read them the way Google does.`
-        : crawl?.active
-          ? `Checked ${crawl.fetched.toLocaleString("en-US")} of ${Math.max(crawl.discovered, crawl.fetched).toLocaleString("en-US")} pages…`
-          : crawlFailed
-            ? "The first page check stopped, so Meelu will try again on the next run."
-            : "Starts in a moment",
-    },
-    {
-      name: "First site health score",
-      state: scored ? "done" : crawled ? "running" : "waiting",
-      text: scored
-        ? `${health.score} out of 100 · ${plural(health.problems, "problem")}, ${health.serious} serious`
-        : crawled
-          ? "Meelu is scoring the results…"
-          : "Starts once Meelu has checked every page",
-    },
-    {
-      name: "Agents queued to run next",
-      state: active.length > 0 ? "running" : "waiting",
-      text: [
-        active.length > 0
-          ? `${nameList(active.map((r) => nameOf(r.agentKey)))} ${active.length === 1 ? "is" : "are"} running or queued now.`
-          : "Your agents start after the first page check.",
-        ...waitFor,
-      ].join(" "),
-    },
-  ];
-  const doneCount = rows.filter((r) => r.state === "done").length;
-  const pct = Math.round(((doneCount + rows.filter((r) => r.state === "running").length * 0.4) / rows.length) * 100);
-
+function Pulse({ live }: { live: boolean }) {
   return (
-    <>
-      <section
-        aria-label="First look"
-        className="flex flex-col gap-2.5 rounded-2xl border border-edge bg-panel px-[22px] py-5"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2.5">
-          <h2 className="font-display text-lg font-bold text-ink">First look</h2>
-          <span className="text-[13px] text-faint">
-            {scored ? "Meelu has checked your pages, and the other agents start next." : "This takes a few minutes for most sites"}
-          </span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-[3px] bg-[#e0e7ff]" aria-hidden>
-          <i className="block h-full bg-accent transition-[width] duration-400" style={{ width: `${pct}%` }} />
-        </div>
-        {rows.map((r, i) => (
-          <div key={r.name} className={cn("flex items-start gap-3 py-2.5", i > 0 && "border-t border-panel2")}>
-            <span
-              className={cn(
-                "flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full",
-                r.state === "done" ? "bg-[#d1fae5]" : r.state === "running" ? "bg-accent-soft" : "bg-panel2",
-              )}
-            >
-              {r.state === "done" ? (
-                <Check size={14} strokeWidth={3} className="text-good" aria-hidden />
-              ) : r.state === "running" ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-[2.5px] border-[#c7d2fe] border-t-accent" />
-              ) : (
-                <span className="h-2 w-2 rounded-full bg-[#94a3b8]" />
-              )}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold text-ink">{r.name}</div>
-              <div
-                className={cn(
-                  "text-[13px]",
-                  r.state === "done" ? "text-good" : r.state === "running" ? "text-accent-hi" : "text-faint",
-                )}
-              >
-                {r.text}
-              </div>
+    <span className="relative inline-flex h-2.5 w-2.5 shrink-0" aria-hidden>
+      {live && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60" />}
+      <span className={cn("relative inline-flex h-2.5 w-2.5 rounded-full", live ? "bg-accent" : "bg-[#94a3b8]")} />
+    </span>
+  );
+}
+
+function Progress({ progress }: { progress: { pct: number; text: string } }) {
+  return (
+    <span className="flex flex-[0_1_200px] flex-col gap-1">
+      <span className="h-1.5 overflow-hidden rounded-full bg-[#e0e7ff]">
+        <span className="block h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${progress.pct}%` }} />
+      </span>
+      <span className="text-[11px] text-sub">{progress.text}</span>
+    </span>
+  );
+}
+
+export function DeskGrid({
+  desks,
+  active,
+  hasDesk,
+  now,
+}: {
+  desks: SiteDesk[];
+  active: Map<string, AgentRun>;
+  hasDesk: (desk: string) => boolean;
+  now: number;
+}) {
+  return (
+    <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))]">
+      {desks.map((d) => {
+        const locked = !hasDesk(d.desk);
+        return (
+          <section
+            key={d.desk}
+            aria-label={DESK_LABEL[d.desk]}
+            className="flex flex-col overflow-hidden rounded-2xl border border-edge bg-panel"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-panel2 px-4 py-3">
+              <span className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                <span className="h-[9px] w-[9px] rounded-[3px]" style={{ background: DESK_COLOR[d.desk] }} aria-hidden />
+                {DESK_LABEL[d.desk]}
+              </span>
+              {locked ? (
+                <button
+                  type="button"
+                  onClick={showPaywall}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-accent-hi hover:underline"
+                >
+                  <Lock size={12} aria-hidden /> Upgrade
+                </button>
+              ) : !d.enabled ? (
+                <Link href="/dashboard/settings?tab=desks" className="text-xs font-semibold text-faint hover:text-ink">
+                  Turned off
+                </Link>
+              ) : null}
             </div>
-          </div>
-        ))}
-      </section>
-      <div className="flex items-start gap-3.5 rounded-2xl border border-edge bg-panel px-[22px] py-[18px]">
-        <Clock size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden />
-        <div>
-          <div className="text-base font-semibold text-ink">
-            Your first brief will be ready after the first checks, which usually take less than an hour.
-          </div>
-          <div className="mt-0.5 text-sub">
-            You can close this page while your agents keep working, and the brief will be waiting here for you.
-          </div>
-        </div>
-      </div>
-    </>
+            {d.agents.map((a) => {
+              const line = locked
+                ? { tone: "off" as Tone, text: "Included in a paid plan" }
+                : !d.enabled
+                  ? { tone: "off" as Tone, text: "This desk is turned off" }
+                  : agentLine(a, active.get(a.key), now);
+              const row = (
+                <>
+                  <span className={cn("h-2.5 w-2.5 shrink-0 rounded-full", DOT[line.tone])} aria-hidden />
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="block truncate text-sm font-semibold text-ink">{a.name}</span>
+                    <span className={cn("block truncate text-xs", LINE[line.tone])} title={line.text}>
+                      {line.text}
+                    </span>
+                  </span>
+                </>
+              );
+              return locked ? (
+                <button
+                  key={a.key}
+                  type="button"
+                  onClick={showPaywall}
+                  className="flex cursor-pointer items-center gap-2.5 border-b border-bg px-4 py-2.5 hover:bg-panel2/60"
+                >
+                  {row}
+                </button>
+              ) : (
+                <div key={a.key} className="flex items-center gap-2.5 border-b border-bg px-4 py-2.5" title={a.job}>
+                  {row}
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
   );
 }

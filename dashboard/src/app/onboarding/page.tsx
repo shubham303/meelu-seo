@@ -4,7 +4,7 @@ import { sessionUser } from "@/lib/server-session";
 import { PlanProvider } from "@/features/plan/plan";
 import { Onboarding, type OnboardingStep } from "./onboarding";
 
-const STEPS: OnboardingStep[] = ["site", "connect", "first"];
+const STEPS: OnboardingStep[] = ["site", "connect"];
 
 export default async function OnboardingPage({
   searchParams,

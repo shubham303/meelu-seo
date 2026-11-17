@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
@@ -11,9 +12,8 @@ import { cn } from "@/lib/utils";
 import { usePlan } from "@/features/plan/plan";
 import { SiteStep } from "./site-step";
 import { ConnectStep } from "./connect-step";
-import { FirstRunStep } from "./first-run-step";
 
-export type OnboardingStep = "site" | "connect" | "first";
+export type OnboardingStep = "site" | "connect";
 
 function StepMark({ n, label, state }: { n: number; label: string; state: "on" | "done" | "todo" }) {
   return (
@@ -39,14 +39,19 @@ function StepMark({ n, label, state }: { n: number; label: string; state: "on" |
 export function Onboarding({ step: asked, site }: { step: OnboardingStep; site: string | null }) {
   const router = useRouter();
   const { free } = usePlan();
-  const step: OnboardingStep = free && asked === "connect" ? "first" : asked;
+  const step: OnboardingStep = asked;
   const siteId = useCurrentSite();
   const { data: current } = useApi<SiteProfile>(siteId && step !== "site" ? "/api/v1/site" : null);
 
-  const order: OnboardingStep[] = free ? ["site", "first"] : ["site", "connect", "first"];
+  const order: OnboardingStep[] = free ? ["site"] : ["site", "connect"];
   const at = order.indexOf(step);
   const state = (s: OnboardingStep) => (s === step ? "on" : order.indexOf(s) < at ? "done" : "todo");
   const go = (next: OnboardingStep) => router.push(`/onboarding?step=${next}`);
+  const home = () => router.push("/dashboard");
+
+  useEffect(() => {
+    if (free && step === "connect") router.replace("/dashboard");
+  }, [free, step, router]);
 
   return (
     <div className="flex min-h-screen flex-col bg-bg">
@@ -55,12 +60,10 @@ export function Onboarding({ step: asked, site }: { step: OnboardingStep; site: 
         <nav className="flex flex-wrap gap-5" aria-label="Steps">
           <StepMark n={1} label={step !== "site" && current ? current.domain : "Your website"} state={state("site")} />
           {!free && <StepMark n={2} label="Connect" state={state("connect")} />}
-          <StepMark n={free ? 2 : 3} label={free ? "Site check" : "First look"} state={state("first")} />
         </nav>
       </header>
-      {step === "site" && <SiteStep initialDomain={siteParam(site) ?? ""} onDone={() => go(free ? "first" : "connect")} />}
-      {step === "connect" && siteId && <ConnectStep onDone={() => go("first")} />}
-      {step === "first" && siteId && <FirstRunStep site={current} />}
+      {step === "site" && <SiteStep initialDomain={siteParam(site) ?? ""} onDone={() => (free ? home() : go("connect"))} />}
+      {step === "connect" && siteId && !free && <ConnectStep onDone={home} />}
       {step !== "site" && !siteId && (
         <main className="flex flex-1 items-center justify-center p-6">
           <p className="text-sub">

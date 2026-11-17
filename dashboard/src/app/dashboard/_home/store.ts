@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 const HIDDEN_PREFIX = "meelu-home-hidden:";
-const VISIT_PREFIX = "meelu-home-visit:";
 const listeners = new Set<() => void>();
 
 function read(key: string): string | null {
@@ -56,13 +55,4 @@ export function useHiddenConnections(siteId: string): [string[], (next: string[]
     [key],
   );
   return [hidden, save];
-}
-
-export function usePreviousVisit(siteId: string): string | null {
-  const key = VISIT_PREFIX + siteId;
-  const [previous] = useState(() => (typeof window === "undefined" ? null : read(key)));
-  useEffect(() => {
-    write(key, new Date().toISOString());
-  }, [key]);
-  return previous;
 }

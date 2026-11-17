@@ -29,8 +29,8 @@ const FULL_STEPS = [
   },
   { title: "Meelu checks every page", text: "It reads them the way Google does, on a computer and on a phone." },
   {
-    title: "Meelu shows you what it found",
-    text: "The first results arrive within a few minutes to a few hours, and after that Meelu keeps checking on its own.",
+    title: "Your agents start right away",
+    text: "Your home page shows each agent as it works, and the first results arrive within a few minutes to a few hours.",
   },
 ];
 

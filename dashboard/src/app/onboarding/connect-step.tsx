@@ -260,14 +260,14 @@ export function ConnectStep({ onDone }: { onDone: () => void }) {
           <span className="text-sub">
             {connected === 0
               ? "Without these, Meelu still checks your site and starts the agents that need nothing more."
-              : `${connected} connected, so more agents will run in the first look.`}
+              : "Connected apps give your agents more to work with from their first run."}
           </span>
           <button
             type="button"
             onClick={onDone}
             className="inline-flex min-h-12 cursor-pointer items-center rounded-xl bg-accent px-6 text-[15px] font-semibold text-white hover:bg-accent-hi"
           >
-            Continue
+            Go to my home page
           </button>
         </div>
       </div>

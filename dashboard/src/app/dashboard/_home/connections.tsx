@@ -18,7 +18,7 @@ import {
   type GoogleSource,
 } from "@/features/google-sync/google-sync";
 import { cn } from "@/lib/utils";
-import { nameList, type HomeAgent, type Stage } from "./lib";
+import { someNames, type HomeAgent } from "./lib";
 import { useHiddenConnections } from "./store";
 
 type SourceNeed = Extract<AgentNeed, "search_console" | "analytics" | "business_profile">;
@@ -37,8 +37,8 @@ const BRAND: Record<SourceNeed, string> = {
 };
 
 const READING_HISTORY: Partial<Record<SourceNeed, string>> = {
-  search_console: "Meelu is reading your last 16 months of Search Console data now, and your first brief will use it.",
-  analytics: "Meelu is reading your last 16 months of visits now, and your first brief will use it.",
+  search_console: "Meelu is reading your last 16 months of Search Console data now, and your agents will use it.",
+  analytics: "Meelu is reading your last 16 months of visits now, and your agents will use it.",
 };
 
 const NEED_DESKS: Record<SourceNeed, string[]> = {
@@ -54,17 +54,16 @@ interface Card {
   name: string;
   state: CardState;
   waiting: HomeAgent[];
-  running: HomeAgent[];
 }
 
 export function ConnectionsBlock({
   siteId,
-  stage,
+  first,
   agents,
   onChanged,
 }: {
   siteId: string;
-  stage: Stage;
+  first: boolean;
   agents: HomeAgent[];
   onChanged: () => void;
 }) {
@@ -104,7 +103,6 @@ export function ConnectionsBlock({
       name: NEED_LABEL[need],
       state: stateOf(need),
       waiting,
-      running: agents.filter((a) => !a.needs.includes(need)),
     };
   }).filter((c) => c.waiting.length > 0);
 
@@ -156,15 +154,15 @@ export function ConnectionsBlock({
   };
 
   const open = visible.filter((c) => c.state !== "ok").length;
-  const hot = stage === "just";
+  const hot = first;
   const title =
-    hot && open > 0
-      ? "Connect Google now so your first brief includes its data"
-      : open === 0
-        ? "All set, your agents have what they need"
+    open === 0
+      ? "All set, your agents have what they need"
+      : hot
+        ? "Connect Google so more agents can start"
         : open === 1
-          ? "Connect one more app to let more agents work"
-          : `Connect ${open} more apps to let more agents work`;
+          ? "Connect one more app so its waiting agents can start"
+          : "Connect your apps so the waiting agents can start";
 
   return (
     <section
@@ -180,7 +178,7 @@ export function ConnectionsBlock({
         <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
         <span className="text-[13px] text-faint">
           {hot
-            ? "Your agents are taking their first look now, and each connection gives them more data. Meelu only reads from these apps."
+            ? "Your agents have started, and each connection gives them more to work with. Meelu only reads from these apps."
             : "Meelu only reads from these apps and never changes anything there without asking you."}
         </span>
       </div>
@@ -192,7 +190,7 @@ export function ConnectionsBlock({
           <ConnectionCard
             key={c.need}
             card={c}
-            early={stage !== "settled"}
+            early={first}
             hot={hot}
             busy={busy === c.need}
             onConnect={() => void connect(c)}
@@ -228,7 +226,6 @@ function ConnectionCard({
   onPicked: () => Promise<void>;
 }) {
   const waitingNames = card.waiting.map((a) => a.name);
-  const runningNames = card.running.map((a) => a.name);
   const ok = card.state === "ok";
   const statusText: Record<CardState, string> = {
     off: "Not connected",
@@ -256,14 +253,12 @@ function ConnectionCard({
         <p className="text-sm text-[#065f46]">
           {early && READING_HISTORY[card.need]
             ? `Connected. ${READING_HISTORY[card.need]}`
-            : `Connected. ${nameList(waitingNames, 1)} ${waitingNames.length === 1 ? "starts" : "start"} on the next run.`}
+            : `Connected. ${someNames(waitingNames)} ${waitingNames.length === 1 ? "starts" : "start"} on the next run.`}
         </p>
       ) : (
         <>
           <p className="text-sm text-[#334155]">
-            {nameList(waitingNames)} {waitingNames.length === 1 ? "waits" : "wait"} for it.
-            {runningNames.length > 0 &&
-              ` ${nameList(runningNames, 2)} ${runningNames.length === 1 ? "keeps" : "keep"} running without it.`}
+            {someNames(waitingNames)} {waitingNames.length === 1 ? "waits" : "wait"} for it.
           </p>
           {card.state === "pick-property" ? (
             <AnalyticsPropertyPicker current={null} onPicked={onPicked} />
