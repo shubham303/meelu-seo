@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { AgentRun, AgentRunStatus } from "@/components/agents";
+import type { AgentRun } from "@/components/agents";
 import { Page } from "@/components/page";
 import { Button, Input, Select } from "@/components/ui";
 import { api, usePagedApi } from "@/lib/use-api";
@@ -186,29 +186,6 @@ export function Pager({
   );
 }
 
-const RUN_STYLE: Record<AgentRunStatus, { label: string; cls: string; dot: string }> = {
-  running: { label: "Running", cls: "bg-accent-soft text-accent-hi", dot: "#4f46e5" },
-  queued: { label: "Queued", cls: "bg-panel2 text-[#334155]", dot: "#94a3b8" },
-  waiting: { label: "Waiting", cls: "bg-warn/10 text-warn", dot: "#f59e0b" },
-  done: { label: "Done", cls: "bg-good/10 text-good", dot: "#10b981" },
-  skipped: { label: "Skipped", cls: "bg-bg text-faint", dot: "#cbd5e1" },
-  failed: { label: "Failed", cls: "bg-bad/10 text-bad", dot: "#ef4444" },
-  stopped: { label: "Stopped by you", cls: "bg-bg text-faint", dot: "#cbd5e1" },
-};
-
-export function RunChip({ status }: { status: AgentRunStatus }) {
-  const s = RUN_STYLE[status];
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold leading-5", s.cls)}>
-      <span
-        className={cn("h-2 w-2 rounded-full", status === "running" && "animate-pulse")}
-        style={{ background: s.dot }}
-      />
-      {s.label}
-    </span>
-  );
-}
-
 export function money(micros: number): string {
   const usd = micros / 1_000_000;
   return `$${usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -226,13 +203,6 @@ export function when(iso: string | null | undefined): string {
     hour: "numeric",
     minute: "2-digit",
   });
-}
-
-export function duration(start: string | null | undefined, end: string | null | undefined): string {
-  if (!start || !end) return "—";
-  const seconds = Math.max(0, (new Date(end).getTime() - new Date(start).getTime()) / 1000);
-  if (seconds < 60) return `${seconds.toFixed(seconds < 10 ? 1 : 0)}s`;
-  return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
 }
 
 export const TH = "px-3 py-2.5 text-left text-xs font-semibold text-faint whitespace-nowrap";

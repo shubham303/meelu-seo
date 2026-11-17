@@ -8,7 +8,7 @@ from src.agent_scope.lib import SiteRef
 from src.agent_scope.registry import (
     AGENT_SCOPES,
     DESK_NAMES,
-    WRITE_TOOL_NAMES,
+    WRITE_TOOLS,
 )
 from src.agent_scope.service import agent_scope_service
 from src.core.orm import Base
@@ -39,7 +39,7 @@ def test_render_tables_lists_the_scopes_columns():
 
 def test_every_action_writes_through_registered_tools():
     for action, scope in AGENT_SCOPES.items():
-        assert set(scope.write_names) <= WRITE_TOOL_NAMES, action
+        assert set(scope.write_names) <= {t.__name__ for t in WRITE_TOOLS}, action
         assert scope.desk in DESK_NAMES, action
 
 

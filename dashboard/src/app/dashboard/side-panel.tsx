@@ -6,7 +6,7 @@ import { Maximize2, Minimize2, X } from "lucide-react";
 import { gsap, useGSAP } from "@/components/animate";
 import { IconButton } from "@/components/ui";
 
-export const SHEET_MIN = 360;
+const SHEET_MIN = 360;
 export const SHEET_DEFAULT = 672;
 
 export function SidePanel({

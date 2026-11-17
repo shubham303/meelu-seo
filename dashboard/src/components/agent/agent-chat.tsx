@@ -38,41 +38,30 @@ function Dot({ delay }: { delay: string }) {
 
 interface ChatChip {
   label: string;
-  hint?: string;
-  tier?: "L" | "M" | "H";
-  disabled?: boolean;
 }
 
 function ChatChips<TChip extends ChatChip>({
   chips,
-  roomy,
   busy,
   onPick,
 }: {
   chips: TChip[];
-  roomy?: boolean;
   busy?: boolean;
   onPick: (chip: TChip) => void;
 }) {
   if (chips.length === 0) return null;
   return (
-    <div className={cn("flex flex-wrap gap-1.5", roomy && "gap-2")}>
+    <div className="flex flex-wrap gap-1.5">
       {chips.map((chip) => (
         <button
           key={chip.label}
           type="button"
-          disabled={busy || chip.disabled}
-          title={chip.hint}
+          disabled={busy}
           onClick={() => onPick(chip)}
           className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent transition-colors hover:border-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Sparkles size={11} className="shrink-0" />
           {chip.label}
-          {chip.tier && (
-            <span className="rounded bg-accent/15 px-1 font-mono text-[10px] leading-4">
-              {chip.tier}
-            </span>
-          )}
         </button>
       ))}
     </div>
@@ -90,26 +79,18 @@ interface AgentChatProps<TChip extends ChatChip = ChatChip> {
   thinkingLabel?: string;
   emptyState?: ReactNode;
   chips?: TChip[];
-  chipsRoomy?: boolean;
   onPickChip?: (chip: TChip) => void;
   onSend: (text: string) => void;
   onStop?: () => void;
   allowEmptySend?: boolean;
-  disabled?: boolean;
   placeholder?: string;
   busyPlaceholder?: string;
   onAttach?: () => void;
   attachmentsSlot?: ReactNode;
-  helperText?: string;
   error?: ReactNode;
   footer?: ReactNode;
-  sendLabel?: string;
-  stopLabel?: string;
   autoFocus?: boolean;
   draftKey?: string;
-  showThinking?: boolean;
-  layout?: "panel" | "bounded" | "inline";
-  logClassName?: string;
   className?: string;
 }
 
@@ -117,28 +98,20 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
   items,
   busy,
   thinkingLabel = "Thinking",
-  showThinking = true,
   emptyState,
   chips = [],
-  chipsRoomy,
   onPickChip,
   onSend,
   onStop,
   allowEmptySend,
-  disabled,
   placeholder = "Ask something, or say what you want done…",
   busyPlaceholder = "Working…",
   onAttach,
   attachmentsSlot,
-  helperText,
   error,
   footer,
-  sendLabel = "Send",
-  stopLabel = "Stop",
   autoFocus,
   draftKey,
-  layout = "panel",
-  logClassName,
   className,
 }: AgentChatProps<TChip>) {
   const [localText, setLocalText] = useState("");
@@ -149,11 +122,10 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (layout === "inline") return;
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [items, busy, layout]);
+  }, [items, busy]);
 
-  const canSend = !busy && !disabled && (text.trim().length > 0 || Boolean(allowEmptySend));
+  const canSend = !busy && (text.trim().length > 0 || Boolean(allowEmptySend));
 
   function submit() {
     if (!canSend) return;
@@ -167,20 +139,12 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
   const lastKind = items[items.length - 1]?.kind;
 
   return (
-    <div className={cn("flex flex-col gap-4", layout === "panel" && "h-full", className)}>
-      <div
-        ref={logRef}
-        className={cn(
-          "space-y-6",
-          layout === "inline" ? "" : "overflow-y-auto pr-1",
-          layout === "panel" && "flex-1",
-          layout === "bounded" && (logClassName ?? "max-h-80"),
-        )}
-      >
+    <div className={cn("flex flex-col gap-4 h-full", className)}>
+      <div ref={logRef} className="space-y-6 overflow-y-auto pr-1 flex-1">
         {showEmpty && (
           <div className="space-y-5 pt-2">
             {emptyState}
-            <ChatChips chips={chips} roomy={chipsRoomy} busy={busy} onPick={(c) => onPickChip?.(c)} />
+            <ChatChips chips={chips} busy={busy} onPick={(c) => onPickChip?.(c)} />
           </div>
         )}
 
@@ -217,7 +181,7 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
           return <div key={item.key}>{item.render}</div>;
         })}
 
-        {showThinking && busy && lastKind !== "assistant" && (
+        {busy && lastKind !== "assistant" && (
           <Said>
             <span className="inline-flex items-center gap-1.5 text-sm text-faint">
               {thinkingLabel}
@@ -234,13 +198,8 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
       {error && <p className="text-xs text-bad">{error}</p>}
 
       {footer ?? (
-        <div className={cn("flex flex-col gap-4", layout === "inline" && "sticky bottom-4")}>
-          <div
-            className={cn(
-              "rounded-2xl border border-edge2 bg-panel2 px-3 py-2.5 focus-within:border-accent transition-colors",
-              layout === "inline" && "shadow-[0_6px_20px_rgb(31_45_61/0.06)]",
-            )}
-          >
+        <div className="flex flex-col gap-4">
+          <div className="rounded-2xl border border-edge2 bg-panel2 px-3 py-2.5 focus-within:border-accent transition-colors">
             {attachmentsSlot}
             <div className="flex items-end gap-2">
               {onAttach && (
@@ -258,7 +217,7 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
                 autoFocus={autoFocus}
                 rows={1}
                 value={text}
-                disabled={busy || disabled}
+                disabled={busy}
                 onChange={(e) => {
                   setText(e.target.value);
                   const el = e.currentTarget;
@@ -278,8 +237,8 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
                 <button
                   type="button"
                   onClick={onStop}
-                  aria-label={stopLabel}
-                  title={stopLabel}
+                  aria-label="Stop"
+                  title="Stop"
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-edge2 text-sub transition-colors hover:border-accent hover:text-accent cursor-pointer"
                 >
                   <Square size={12} />
@@ -289,8 +248,8 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
                   type="button"
                   onClick={submit}
                   disabled={!canSend}
-                  aria-label={sendLabel}
-                  title={sendLabel}
+                  aria-label="Send"
+                  title="Send"
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-white transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <ArrowUp size={15} />
@@ -298,7 +257,6 @@ export function AgentChat<TChip extends ChatChip = ChatChip>({
               )}
             </div>
           </div>
-          {helperText && <p className="text-xs text-faint leading-relaxed">{helperText}</p>}
         </div>
       )}
     </div>

@@ -39,7 +39,7 @@ export interface SocialPost {
   metricsError?: string;
 }
 
-export type DraftState = "draft" | "posted" | "discarded";
+type DraftState = "draft" | "posted" | "discarded";
 
 export interface SocialDraft {
   id: string;

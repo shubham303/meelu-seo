@@ -94,9 +94,7 @@ async def update_seo_suggestion(
     }
     body = SuggestionUpdateRequest(**passed)
     async with unit_of_work() as db:
-        return await seo_suggestion_service.update(
-            db, ctx.user_id, ctx.site_id, suggestion_id, body
-        )
+        return await seo_suggestion_service.update(db, ctx.site_id, suggestion_id, body)
 
 
 @tool(writes=True, desk=DESK)

@@ -20,11 +20,6 @@ interface TurnPayload {
   history?: { role: "user" | "assistant"; text: string }[];
 }
 
-interface SiteSummaryEvent {
-  event: "summary:start" | "summary:done";
-  data: { siteId: string; ok?: boolean; skipped?: boolean; summary?: string; error?: string };
-}
-
 type PermissionDecision = "allow" | "always" | "full" | "deny";
 
 interface TurnFile {
@@ -40,7 +35,6 @@ interface AgentBridge {
   onEvent: (cb: (m: AgentEvent) => void) => () => void;
   abort: (turnId: string) => void;
   describeSite: (siteId: string) => Promise<{ started?: boolean; error?: string }>;
-  onSiteSummaryEvent: (cb: (m: SiteSummaryEvent) => void) => () => void;
   respondPermission: (
     requestId: string,
     decision: PermissionDecision,
@@ -50,49 +44,10 @@ interface AgentBridge {
 const RUNNER = "/api/v1/agent/runner";
 
 const turnListeners = new Set<(m: AgentEvent) => void>();
-const summaryListeners = new Set<(m: SiteSummaryEvent) => void>();
 const turnAborts = new Map<string, AbortController>();
-let events: EventSource | null = null;
 
 function emitTurn(m: AgentEvent) {
   for (const l of turnListeners) l(m);
-}
-
-function userEventsWanted(): boolean {
-  return summaryListeners.size > 0;
-}
-
-function openUserEvents() {
-  if (events || typeof window === "undefined" || typeof EventSource === "undefined") return;
-  events = new EventSource(`${RUNNER}/events`);
-  events.onmessage = (e) => {
-    let m: { event?: string; data?: Record<string, unknown> };
-    try {
-      m = JSON.parse(e.data);
-    } catch {
-      return;
-    }
-    const data = m.data ?? {};
-    if (m.event === "summary:start" || m.event === "summary:done") {
-      const event = { event: m.event, data } as SiteSummaryEvent;
-      for (const l of summaryListeners) l(event);
-    }
-  };
-}
-
-function closeUserEventsIfIdle() {
-  if (userEventsWanted() || !events) return;
-  events.close();
-  events = null;
-}
-
-function subscribeUser<T>(set: Set<T>, cb: T): () => void {
-  set.add(cb);
-  openUserEvents();
-  return () => {
-    set.delete(cb);
-    closeUserEventsIfIdle();
-  };
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
@@ -242,7 +197,6 @@ const webBridge: AgentBridge = {
       return { error: e instanceof Error ? e.message : "Could not describe the site." };
     }
   },
-  onSiteSummaryEvent: (cb) => subscribeUser(summaryListeners, cb),
   respondPermission: async (requestId, decision) => {
     try {
       return await post<{ ok: boolean }>(
@@ -263,15 +217,15 @@ export function bridge(): AgentBridge | null {
 interface TurnResult {
   ok: boolean;
   text: string;
-  sessionId: string | null;
   error?: string;
 }
 
-interface StreamOptions extends Omit<TurnPayload, "siteId"> {
-  siteId?: string | null;
+interface StreamOptions {
+  action: string;
+  siteId: string | null;
+  message: string;
   onText?: (chunk: string, full: string) => void;
   onTool?: (name: string) => void;
-  onEvent?: (e: AgentEvent) => void;
 }
 
 export interface RunningTurn {
@@ -287,16 +241,13 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
       result: Promise.resolve({
         ok: false,
         text: "",
-        sessionId: null,
         error: "The agent is not available here.",
       }),
     };
   }
 
-  const siteId = opts.siteId === undefined ? currentSiteId() : opts.siteId;
   let turnId: string | null = null;
   let raw = "";
-  let sessionId: string | null = opts.sessionId ?? null;
   let failure: string | null = null;
   let aborted = false;
   const pending: AgentEvent[] = [];
@@ -311,16 +262,12 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
     finish({
       ok: !failure,
       text: raw.trim(),
-      sessionId,
       error: failure ?? undefined,
     });
   };
 
   const handle = (m: AgentEvent) => {
-    opts.onEvent?.(m);
-    if (m.event === "session" && typeof m.data.sessionId === "string") {
-      sessionId = m.data.sessionId;
-    } else if (m.event === "text" && typeof m.data.text === "string") {
+    if (m.event === "text" && typeof m.data.text === "string") {
       raw += m.data.text;
       opts.onText?.(m.data.text, raw);
     } else if (m.event === "tool" && typeof m.data.name === "string") {
@@ -342,12 +289,9 @@ export function streamTurn(opts: StreamOptions): RunningTurn {
 
   const start = b.runTurn({
     action: opts.action,
-    siteId,
+    siteId: opts.siteId,
     message: opts.message,
-    sessionId: opts.sessionId,
-    form: opts.form ?? {},
-    params: opts.params,
-    history: opts.history,
+    form: {},
   });
 
   void start

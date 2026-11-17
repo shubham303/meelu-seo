@@ -34,7 +34,7 @@ export interface RunViewSource {
   canAsk: boolean;
 }
 
-export const SITE_RUN_SOURCE: RunViewSource = {
+const SITE_RUN_SOURCE: RunViewSource = {
   eventsPath: (runId) => `/api/v1/site/agent-runs/${encodeURIComponent(runId)}/events`,
   stopPath: (runId) => `/api/v1/site/agent-runs/${encodeURIComponent(runId)}/stop`,
   canAsk: true,

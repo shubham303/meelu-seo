@@ -13,7 +13,6 @@ ENDPOINTS = {
     "ideas": "/v3/dataforseo_labs/google/keyword_ideas/live",
     "suggestions": "/v3/dataforseo_labs/google/keyword_suggestions/live",
     "related": "/v3/dataforseo_labs/google/related_keywords/live",
-    "bulk_pages_summary": "/v3/backlinks/bulk_pages_summary/live",
     "keyword_overview": "/v3/dataforseo_labs/google/keyword_overview/live",
     "backlinks": "/v3/backlinks/backlinks/live",
     "maps": "/v3/serp/google/maps/live/advanced",
@@ -28,12 +27,10 @@ ENDPOINTS = {
 }
 
 LIMITS = {
-    "keywords_per_request": 1000,
     "overview_keywords_per_request": 700,
     "trends_per_request": 5,
     "seeds_per_request": 200,
     "discovered_per_request": 1000,
-    "summary_targets": 1000,
     "backlinks_per_request": 1000,
     "bulk_targets": 1000,
 }
@@ -192,9 +189,6 @@ class DataForSeoAdapter(SeoDataAdapter):
             "related",
             {"keyword": seed, "limit": clamp(limit, LIMITS["discovered_per_request"]), **locale},
         )
-
-    def bulk_pages_summary(self, targets):
-        return query("bulk_pages_summary", {"targets": targets[: LIMITS["summary_targets"]]})
 
     def trends_explore(self, keywords, locale):
         return query(

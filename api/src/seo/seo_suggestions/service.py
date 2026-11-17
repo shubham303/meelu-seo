@@ -58,7 +58,6 @@ class SeoSuggestionService:
     async def update(
         self,
         db: AsyncSession,
-        user_id: str,
         site_id: str,
         suggestion_id: str,
         body: SuggestionUpdateRequest,

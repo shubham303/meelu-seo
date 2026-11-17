@@ -150,18 +150,6 @@ class SeoDataProvider(ProviderFacade):
             )
         return list(found)
 
-    async def pages_summary(self, caller: Caller, targets: list[str]) -> dict[str, dict]:
-        found: dict[str, dict] = {}
-        for part in chunk(sorted(set(targets)), BULK_TARGETS):
-            envelope = await self._fetch(
-                caller,
-                "backlinks.pages_summary",
-                lambda a, part=part: a.bulk_pages_summary(part),
-                ttl=PAGE_RANK_TTL,
-            )
-            found.update({str(i["url"]): i for i in bundle_items(envelope) if i and i.get("url")})
-        return found
-
     async def ranked_keywords(
         self,
         caller: Caller,

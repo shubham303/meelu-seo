@@ -22,7 +22,6 @@ from src.notes.tools import delete_note, save_note, update_note
 from src.subscription.plans import PLANS
 
 WRITE_TOOLS = frozenset(server.WRITE_TOOLS)
-WRITE_TOOL_NAMES = frozenset(t.__name__ for t in WRITE_TOOLS)
 
 NOTE_TOOLS = (save_note, update_note, delete_note)
 

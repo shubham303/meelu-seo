@@ -411,9 +411,9 @@ def test_host_variant_rules_read_the_probe():
 
 
 def test_rule_set_is_complete_and_kinds_are_known():
-    from src.technical_seo.constants import SITE_ISSUE_KINDS
     from src.technical_seo.rules import PAGE_RULES, site_rules
     from src.technical_seo.rules.render import RenderCounts
+    from src.technical_seo.titles import ISSUE_TITLES
 
     NO_RENDERS = RenderCounts(0, 0, 0, 0)
 
@@ -421,11 +421,11 @@ def test_rule_set_is_complete_and_kinds_are_known():
     assert len(site_rules(_site(), NO_RENDERS)) == 26
 
     for rule in PAGE_RULES:
-        assert rule.kind in SITE_ISSUE_KINDS
+        assert rule.kind in ISSUE_TITLES
         assert rule.severity in ("p0", "p1", "p2", "p3")
     for rule in site_rules(_site(), NO_RENDERS):
-        assert rule.kind in SITE_ISSUE_KINDS
+        assert rule.kind in ISSUE_TITLES
 
     kinds = [r.kind for r in PAGE_RULES] + [r.kind for r in site_rules(_site(), NO_RENDERS)]
     assert len(kinds) == len(set(kinds))
-    assert set(kinds) == set(SITE_ISSUE_KINDS)
+    assert set(kinds) == set(ISSUE_TITLES)

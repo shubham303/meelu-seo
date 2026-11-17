@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export const COMPOSIO_NOTE =
+const COMPOSIO_NOTE =
   "Meelu connects to your apps through Composio. Composio handles the sign-in, and Meelu never sees your password.";
 
 export function ComposioNote({ className }: { className?: string }) {

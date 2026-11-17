@@ -35,12 +35,12 @@ const WAIT_REASON: Record<string, string> = {
   no_credits: "paused until you have credits",
 };
 
-export function skipText(reason: string | null | undefined): string {
+function skipText(reason: string | null | undefined): string {
   if (!reason) return "skipped";
   return SKIP_REASON[reason] ?? reason.replace(/_/g, " ");
 }
 
-export function waitText(reason: string | null | undefined): string {
+function waitText(reason: string | null | undefined): string {
   if (reason && WAIT_REASON[reason]) return WAIT_REASON[reason];
   const what = waitingFor(reason);
   return what ? `waiting for ${what}` : "waiting for something it needs";

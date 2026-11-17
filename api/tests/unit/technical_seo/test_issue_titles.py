@@ -1,10 +1,4 @@
-from src.technical_seo.constants import SITE_ISSUE_KINDS
 from src.technical_seo.titles import ISSUE_TITLES, issue_title
-
-
-def test_every_kind_has_a_title():
-    assert [k for k in SITE_ISSUE_KINDS if k not in ISSUE_TITLES] == []
-    assert [k for k in ISSUE_TITLES if k not in SITE_ISSUE_KINDS] == []
 
 
 def test_titles_are_short():

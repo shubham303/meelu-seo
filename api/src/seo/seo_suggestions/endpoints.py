@@ -57,7 +57,7 @@ async def update_suggestion(
     db: AsyncSession = Depends(get_db),
     ctx: AuthContext = Depends(require_site),
 ) -> SuggestionRecord:
-    return await seo_suggestion_service.update(db, ctx.user_id, ctx.site_id, suggestion_id, body)
+    return await seo_suggestion_service.update(db, ctx.site_id, suggestion_id, body)
 
 
 @router.delete("/site/seo/suggestions/{suggestion_id}")

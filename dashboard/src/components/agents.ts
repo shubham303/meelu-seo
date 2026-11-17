@@ -45,7 +45,7 @@ export interface AgentRun {
   createdAt: string;
 }
 
-export type AgentRunEventKind = "brief" | "text" | "tool" | "result" | "wrote" | "note";
+type AgentRunEventKind = "brief" | "text" | "tool" | "result" | "wrote" | "note";
 
 export interface AgentRunEvent {
   seq: number;

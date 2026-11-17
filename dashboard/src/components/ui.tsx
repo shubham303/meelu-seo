@@ -212,13 +212,11 @@ export function Modal({
   onClose,
   title,
   children,
-  elevated,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
-  elevated?: boolean;
 }) {
   const [shown, setShown] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -256,7 +254,7 @@ export function Modal({
 
   if (!shown || typeof document === "undefined") return null;
   return createPortal(
-    <div className={cn("fixed inset-0", elevated ? "z-[70]" : "z-50")}>
+    <div className="fixed inset-0 z-50">
       <div
         ref={backdropRef}
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"

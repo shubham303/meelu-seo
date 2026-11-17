@@ -8,7 +8,6 @@ SEO_CAPABILITIES = frozenset(
         "keywords.ideas",
         "keywords.suggestions",
         "keywords.related",
-        "backlinks.pages_summary",
         "keywords.trends",
         "domains.ranked_keywords",
         "backlinks.list",
@@ -40,9 +39,6 @@ class SeoDataAdapter(ProviderAdapter):
 
     def related_keywords(self, seed: str, locale: dict, limit: int) -> dict:
         raise self.unsupported("keywords.related")
-
-    def bulk_pages_summary(self, targets: list[str]) -> dict:
-        raise self.unsupported("backlinks.pages_summary")
 
     def trends_explore(self, keywords: list[str], locale: dict) -> dict:
         raise self.unsupported("keywords.trends")
