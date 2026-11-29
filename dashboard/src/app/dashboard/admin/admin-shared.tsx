@@ -65,6 +65,7 @@ interface AdminSiteChoice {
 }
 
 const NAV = [
+  { href: "/dashboard/admin/clients", label: "Clients" },
   { href: "/dashboard/admin", label: "Agents", exact: true },
   { href: "/dashboard/admin/runs", label: "Agent runs" },
   { href: "/dashboard/admin/users", label: "Users" },

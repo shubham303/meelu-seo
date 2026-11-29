@@ -1,11 +1,5 @@
 "use client";
 
-import type { MeeluSession } from "./auth";
-
-interface SiteRow {
-  domain: string;
-}
-
 export function siteParam(value: string | string[] | null | undefined): string | null {
   const raw = (Array.isArray(value) ? value[0] : value)?.trim().toLowerCase() ?? "";
   if (!raw) return null;
@@ -13,31 +7,19 @@ export function siteParam(value: string | string[] | null | undefined): string |
   return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(host) ? host : null;
 }
 
-function bare(host: string): string {
-  return host.replace(/^www\./, "");
-}
-
-function onboardingPath(site: string | null): string {
-  return site ? `/onboarding?site=${encodeURIComponent(site)}` : "/onboarding";
-}
-
 export function withSite(path: string, site: string | null): string {
   if (!site) return path;
   return `${path}${path.includes("?") ? "&" : "?"}site=${encodeURIComponent(site)}`;
 }
 
-export async function landingAfterSignIn(session: MeeluSession, site: string | null): Promise<string> {
-  if (session.created) return onboardingPath(site);
+export async function landingAfterSignIn(): Promise<string> {
   try {
-    const res = await fetch("/api/v1/sites?page_size=100", { cache: "no-store" });
-    if (!res.ok) return "/dashboard";
-    const body = (await res.json()) as { data?: SiteRow[] };
-    const domains = (body.data ?? []).map((s) => bare(s.domain));
-    if (domains.length === 0) return onboardingPath(site);
-    if (site && !domains.includes(bare(site))) return onboardingPath(site);
-    return "/dashboard";
+    const res = await fetch("/api/v1/admin/me", { cache: "no-store" });
+    if (!res.ok) return "/portal";
+    const body = (await res.json()) as { data?: { admin?: boolean } };
+    return body.data?.admin === true ? "/dashboard" : "/portal";
   } catch {
-    return "/dashboard";
+    return "/portal";
   }
 }
 

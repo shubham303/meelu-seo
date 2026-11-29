@@ -19,8 +19,8 @@ export function FinishSignIn({ site: rawSite }: { site: string | null }) {
     started.current = true;
     void (async () => {
       try {
-        const session = await finishGoogleSignIn();
-        router.replace(await landingAfterSignIn(session, site));
+        await finishGoogleSignIn();
+        router.replace(await landingAfterSignIn());
       } catch (err) {
         setError(errorText(err, "Sign-in failed, so please try again."));
       }

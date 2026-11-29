@@ -46,5 +46,5 @@ export function useSession(): { data: Session | null; isPending: boolean } {
 
 export async function signOut(): Promise<void> {
   await signOutEverywhere();
-  window.location.replace(new URL("/login", window.location.origin));
+  window.location.replace(new URL("/", window.location.origin));
 }

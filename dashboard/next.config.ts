@@ -53,7 +53,16 @@ const nextConfig: NextConfig = {
     };
   },
   async headers() {
-    return [{ source: "/:path*", headers: [...SECURITY_HEADERS, { key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+    return [
+      { source: "/:path*", headers: [...SECURITY_HEADERS, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      {
+        source: "/api/v1/portal/reports/:id/file",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+        ],
+      },
+    ];
   },
 };
 

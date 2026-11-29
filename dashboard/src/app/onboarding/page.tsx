@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { sessionUser } from "@/lib/server-session";
+import { sessionIsAdmin, sessionUser } from "@/lib/server-session";
 import { PlanProvider } from "@/features/plan/plan";
 import { Onboarding, type OnboardingStep } from "./onboarding";
 
@@ -16,8 +16,9 @@ export default async function OnboardingPage({
   const token = (await cookies()).get("meelu_session")?.value;
   const user = await sessionUser(token);
   if (!user) {
-    redirect(site ? `/login?site=${encodeURIComponent(site)}` : "/login");
+    redirect("/");
   }
+  if (!(await sessionIsAdmin(token))) redirect("/portal");
   const step = STEPS.find((s) => s === params.step) ?? "site";
   return (
     <PlanProvider plan={user.plan} desks={user.desks} ai={user.ai}>

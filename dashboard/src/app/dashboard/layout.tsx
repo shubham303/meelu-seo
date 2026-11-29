@@ -10,8 +10,9 @@ import { MainFrame } from "./main-frame";
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const token = (await cookies()).get("meelu_session")?.value;
   const user = await sessionUser(token);
-  if (!user) redirect("/login");
-  if ((await sessionSiteCount(token)) === 0 && !(await sessionIsAdmin(token))) redirect("/onboarding");
+  if (!user) redirect("/");
+  if (!(await sessionIsAdmin(token))) redirect("/portal");
+  if ((await sessionSiteCount(token)) === 0) redirect("/onboarding");
 
   return (
     <PlanProvider plan={user.plan} desks={user.desks} ai={user.ai}>
