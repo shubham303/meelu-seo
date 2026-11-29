@@ -34,8 +34,8 @@ function ResetForm({ email, site }: { email: string; site: string | null }) {
     setNotice(null);
     setBusy(true);
     try {
-      const session = await resetPasswordWithCode(email, code, password);
-      router.push(await landingAfterSignIn(session, site));
+      await resetPasswordWithCode(email, code, password);
+      router.push(await landingAfterSignIn());
     } catch (err) {
       setError(errorText(err, "We could not set the new password, so please try again."));
       setBusy(false);

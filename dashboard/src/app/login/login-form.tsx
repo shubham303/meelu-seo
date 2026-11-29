@@ -42,8 +42,8 @@ export function LoginForm({
   const [googleBusy, setGoogleBusy] = useState(false);
   const [verifying, setVerifying] = useState(false);
 
-  async function enter(session: MeeluSession) {
-    router.push(await landingAfterSignIn(session, site));
+  async function enter(_session: MeeluSession) {
+    router.push(await landingAfterSignIn());
   }
 
   async function handleGoogle() {
@@ -96,19 +96,13 @@ export function LoginForm({
 
   return (
     <AuthSplit
-      title="Sign in to Meelu"
-      subtitle={site ? `Sign in to start looking after ${site}.` : "Your agents' latest work is waiting."}
+      title="Meelu team sign in"
+      subtitle="Clients sign in with Google on the home page."
       footer={
         <>
           <p>
             <Link href={withSite("/forgot-password", site)} className={linkClass}>
               Forgot password?
-            </Link>
-          </p>
-          <p>
-            New to Meelu?{" "}
-            <Link href={withSite("/signup", site)} className={linkClass}>
-              Create an account
             </Link>
           </p>
         </>

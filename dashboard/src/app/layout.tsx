@@ -16,11 +16,11 @@ const schibsted = Schibsted_Grotesk({
 
 export const metadata: Metadata = {
   title: {
-    default: "Meelu — Your website's growth team",
+    default: "Meelu — AI-powered SEO agency",
     template: "%s · Meelu",
   },
   description:
-    "Meelu's agents watch your website and its data. They bring you suggestions. Nothing changes until you approve.",
+    "Meelu is an SEO agency powered by AI. Our agents check your site every day, our team fixes what they find, and you get a plain report.",
 };
 
 export default function RootLayout({

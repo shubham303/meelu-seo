@@ -11,6 +11,7 @@ from src.agent_scope.endpoints import router as agent_scope_router
 from src.analytics.endpoints import router as analytics_router
 from src.auth import session_router
 from src.backlinks.endpoints import router as backlinks_router
+from src.client_portal.endpoints import router as client_portal_router
 from src.connected_apps import cron as connected_apps_cron
 from src.connected_apps.endpoints import router as connected_apps_router
 from src.content.endpoints import router as content_router
@@ -119,6 +120,7 @@ for desk in (
     agent_scope_router,
     agent_runner_router,
     agent_schedule_router,
+    client_portal_router,
     admin_router,
     subscription_router,
     providers_router,

@@ -1,9 +1,10 @@
 # Meelu
 
-Meelu is a web app that helps you grow the organic traffic of
-your own website. It crawls your site, reads your Search Console and Google
-Analytics data, and tells you what to fix and why. Nothing changes on your site
-until you approve it.
+Meelu is an AI-powered SEO agency. Clients sign in with Google at
+[meelu.tech](https://meelu.tech), read the PDF reports the team shares and send
+the team files. Behind it, the team's agent app crawls each client's site, reads
+its Search Console and Google Analytics data, and finds what to fix; the team
+reviews it and does the work.
 
 [Follow me on X](https://x.com/shubham_19hshs)
 
