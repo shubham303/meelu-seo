@@ -54,7 +54,7 @@ so without it the browser drops the cookie and sign-in does not stick. Keep it
 `/openapi.json` are off unless `API_DOCS_ENABLED=true`.
 
 Open <http://localhost:3000>, sign up with an email and a password of at least
-12 characters, enter the emailed code, walk through onboarding. The account is provisioned with a default workspace API key, and it
+12 characters, enter the emailed code, and add a website from the sidebar. The account is provisioned with a default workspace API key, and it
 is still there after a restart — sign up once.
 
 The backend's integration tests live in `api/tests`:

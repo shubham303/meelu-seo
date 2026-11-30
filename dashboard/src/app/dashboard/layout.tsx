@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { sessionIsAdmin, sessionSiteCount, sessionUser } from "@/lib/server-session";
+import { sessionIsAdmin, sessionUser } from "@/lib/server-session";
 import { Sidebar } from "@/components/sidebar";
 import { PlanProvider } from "@/features/plan/plan";
 import { PaywallDialog, PlanGate } from "@/features/plan/paywall";
@@ -12,7 +12,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const user = await sessionUser(token);
   if (!user) redirect("/");
   if (!(await sessionIsAdmin(token))) redirect("/portal");
-  if ((await sessionSiteCount(token)) === 0) redirect("/onboarding");
 
   return (
     <PlanProvider plan={user.plan} desks={user.desks} ai={user.ai}>
