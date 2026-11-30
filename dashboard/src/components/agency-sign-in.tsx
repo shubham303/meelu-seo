@@ -304,7 +304,7 @@ export function AgencySignIn({ google, googleError }: { google: boolean; googleE
           <a href="mailto:hello@meelu.tech" className="hover:text-ink">
             hello@meelu.tech
           </a>
-          <Link href="/login?email=1" className="hover:text-ink">
+          <Link href="/admin" className="hover:text-ink">
             Team sign in
           </Link>
         </div>
