@@ -33,8 +33,8 @@ npm run dev
 # open http://localhost:3000
 ```
 
-Sign up with any email/password (nothing is sent anywhere), walk through
-onboarding, and you land on a populated dashboard.
+Sign up with any email/password (nothing is sent anywhere), add a website
+from the sidebar, and you land on a populated dashboard.
 
 ## Run in Docker
 
@@ -61,6 +61,6 @@ curl -H "x-api-key: meelu_..." http://localhost:3000/api/v1/site
 src/lib/        session forwarding, API hooks, shared types and helpers
 src/features/   feature modules (analytics chats, connected apps, LLM models, reports)
 src/components/ ui kit, GSAP primitives, charts, sidebar, logo
-src/app/        landing, login/signup, onboarding, dashboard/*
+src/app/        landing, login, admin sign-in, portal, dashboard/*
 next.config.ts  the /api rewrites to MEELU_API_URL and the CSP
 ```
