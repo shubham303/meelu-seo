@@ -19,7 +19,7 @@ import { Logo } from "@/components/logo";
 import { signInWithGoogle } from "@/lib/auth";
 import { googleCallbacks, googleErrorText } from "@/lib/after-sign-in";
 
-const CONTACT = "mailto:hello@meelu.tech?subject=Free%20SEO%20audit";
+const CONTACT = "mailto:hello@meelu.tech?subject=Meelu%20demo%20request";
 
 const FINDINGS = [
   { area: "Technical", text: "12 product pages blocked by a stray noindex", state: "Fixed" },
@@ -195,7 +195,7 @@ export function AgencySignIn({ google, googleError }: { google: boolean; googleE
                 href={CONTACT}
                 className="group inline-flex min-h-12 items-center gap-2 rounded-xl bg-indigo-500 px-6 text-[15px] font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:bg-indigo-400"
               >
-                Get a free SEO audit
+                Request a demo
                 <ArrowRight size={18} className="transition group-hover:translate-x-0.5" />
               </a>
               {google && <GoogleButton busy={busy} onClick={signIn} dark />}
@@ -262,16 +262,16 @@ export function AgencySignIn({ google, googleError }: { google: boolean; googleE
         <div className="flex flex-wrap items-stretch gap-6">
           <div className="flex min-w-0 flex-[1_1_420px] flex-col justify-between gap-8 rounded-3xl bg-slate-950 p-8 text-white sm:p-10">
             <div className="flex flex-col gap-4">
-              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">See where your site stands</h2>
+              <h2 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">See Meelu in action</h2>
               <p className="max-w-md text-lg leading-relaxed text-slate-300">
-                Send us your website. We will run a full check and walk you through what we find, free.
+                Tell us about your website. We will show you what our agents find and how our team works with you.
               </p>
             </div>
             <a
               href={CONTACT}
               className="group inline-flex min-h-12 w-fit items-center gap-2 rounded-xl bg-indigo-500 px-6 font-semibold text-white transition hover:bg-indigo-400"
             >
-              Get a free SEO audit
+              Request a demo
               <ArrowRight size={18} className="transition group-hover:translate-x-0.5" />
             </a>
           </div>
