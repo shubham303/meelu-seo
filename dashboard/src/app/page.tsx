@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AgencySignIn } from "@/components/agency-sign-in";
 import { googleSignInEnabled } from "@/lib/auth-server";
 import { sessionIsAdmin, sessionUser } from "@/lib/server-session";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "https://meelu.tech/" },
+};
 
 export default async function Home({
   searchParams,

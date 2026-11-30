@@ -64,7 +64,11 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: "/:path*", headers: [...SECURITY_HEADERS, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/:path*", headers: SECURITY_HEADERS },
+      {
+        source: "/:path+",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
       {
         source: "/api/v1/portal/reports/:id/file",
         headers: [
