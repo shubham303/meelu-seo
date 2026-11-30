@@ -98,7 +98,7 @@ function buildOptions() {
     baseURL,
     basePath: "/auth",
     secret: required("BETTER_AUTH_SECRET"),
-    trustedOrigins: [baseURL],
+    trustedOrigins: [baseURL, baseURL.replace("://", "://www.")],
     database: pool,
     disabledPaths: [
       "/sign-in/email-otp",

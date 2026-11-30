@@ -36,6 +36,16 @@ const nextConfig: NextConfig = {
     staleTimes: { dynamic: 300 },
   },
   images: { unoptimized: true },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www\\.(?<apex>.+)" }],
+        destination: "https://:apex/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     const api = process.env.MEELU_API_URL ?? "http://localhost:8100";
     const runner = process.env.MEELU_AGENT_RUNNER_URL ?? "http://localhost:8585";
